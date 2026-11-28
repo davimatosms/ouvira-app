@@ -1,0 +1,272 @@
+"""Gera as telas da extensão do Chrome (popup 360 px) em docs/design/extensao/.
+Rodar da raiz do projeto: python3 -I docs/design/extensao/gerador.py"""
+import os, sys
+_AQUI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(_AQUI, "..", "componentes"))
+import ui
+from ui import COR, txt, retangulo, circulo, caminho, grupo, icone
+
+W = 360
+VERM = "#DC2626"
+
+
+def svg(w, h, corpo, titulo):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
+            f'<title>{titulo}</title><defs>{ui.defs()}</defs>{corpo}</svg>')
+
+
+def salvar(nome, conteudo):
+    with open(os.path.join(_AQUI, nome), "w", encoding="utf-8") as f:
+        f.write(conteudo)
+    print(nome, round(len(conteudo) / 1024), "KB")
+
+
+def popup(nome, h, titulo, montar, logado=True):
+    ui.reiniciar_ids()
+    p = [ui.sombra(0, 0, W, h, 12, "p", "popup-sombra") if False else "",
+         retangulo(0.5, 0.5, W - 1, h - 1, 12, COR["fundo"], COR["borda"], 1, id="popup-fundo"),
+         cabecalho(logado)]
+    p += montar(h)
+    salvar(nome, svg(W, h, grupo("popup", *p), titulo))
+
+
+def cabecalho(logado):
+    p = [ui.imagem(16, 12, 28, 28, "icon-32.png", "cabecalho-icone"),
+         txt(52, 32, "Ouvira", 17, 800, COR["texto"], ls=-0.3, id="cabecalho-nome")]
+    if logado:
+        p.append(ui.avatar(316, 12, 28, "DM", 0, id="cabecalho-avatar"))
+    p.append(ui.divisor(0, 52, W, id="cabecalho-divisor"))
+    return grupo("cabecalho", *p)
+
+
+def fonte_meet(x, y, tam=36):
+    """Glifo genérico de câmera (não é a marca do Google)."""
+    k = tam / 36
+    return grupo("glifo-video",
+                 retangulo(x, y, tam, tam, 10, COR["neutro_bg"], COR["borda"], 1, id="glifo-video-fundo"),
+                 retangulo(x + 8 * k, y + 11 * k, 14 * k, 14 * k, 3 * k, COR["texto_sec"], id="glifo-video-corpo"),
+                 caminho(f"M{x + 24 * k} {y + 16 * k} L{x + 29 * k} {y + 13 * k} V{y + 23 * k} L{x + 24 * k} {y + 20 * k} Z",
+                         COR["texto_sec"], 1, COR["texto_sec"], id="glifo-video-lente"))
+
+
+def rodape(h, texto="Ouvira · Plano gratuito"):
+    return txt(W / 2, h - 16, texto, 12, 500, COR["texto_mudo"], "middle", id="rodape-texto")
+
+
+# ---------------------------------------------------------------- 01
+def entrar(h):
+    cx = W / 2
+    return [
+        circulo(cx, 150, 90, "url(#gHalo)", id="entrar-halo"),
+        ui.mascote(cx - 38, 96, 76, "entrar-guara", pose="sentado"),
+        txt(cx, 252, "Conecte sua conta Ouvira", 20, 800, COR["texto"], "middle", ls=-0.4, id="entrar-titulo"),
+        txt(cx, 282, "\n".join(ui.quebrar("Entre para gravar reuniões do Meet e do Teams e receber o resumo por e-mail.", 14, 290)),
+            14, 400, COR["texto_sec"], "middle", lh=1.5, id="entrar-texto"),
+        ui.botao(16, 346, "Entrar com Google", "primario", "lg", None, w=328, id="entrar-botao"),
+        txt(cx, 418, "Sem bot na chamada. A gente só ouve a aba.", 12, 500, COR["texto_mudo"], "middle", id="entrar-nota"),
+        rodape(h, "Ao entrar, você aceita os Termos e a Política de Privacidade"),
+    ]
+
+
+# ---------------------------------------------------------------- 02
+def pronto(h):
+    p = [
+        ui.card(16, 68, 328, 64, 16, "p", id="aba-card"),
+        fonte_meet(28, 82),
+        txt(76, 95, "Reunião no Google Meet", 15, 700, COR["texto"], id="aba-titulo"),
+        circulo(82, 111, 4, COR["sucesso"], id="aba-ponto"),
+        txt(92, 115, "aba atual", 13, 500, COR["sucesso"], id="aba-sub"),
+        ui.dropdown(16, 148, 328, "Tipo de reunião", "Reunião geral", id="tipo-reuniao"),
+        ui.botao(16, 244, "Começar a gravar", "primario", "lg", "microfone", w=328, id="comecar"),
+        ui.divisor(16, 322, 328, id="uso-divisor"),
+        ui.barra_progresso(16, 340, 328, 32, "Uso do mês · 3h 12min de 10h", id="uso-mes"),
+        txt(16, 392, "Faltam 6h 48min até renovar, em 01/12.", 12, 400, COR["texto_sec"], id="uso-nota"),
+        ui.icone("cadeado", 16, 418, 14, COR["texto_mudo"], 2, "privacidade-icone"),
+        txt(36, 430, "Só a aba é gravada. Seu microfone fica de fora.", 12, 400, COR["texto_mudo"], id="privacidade-nota"),
+    ]
+    return p
+
+
+# ---------------------------------------------------------------- 03
+MSG = "Oi! Vou gravar o áudio desta reunião com a Ouvira para gerar o resumo. Tudo bem?"
+
+
+def consentimento(h):
+    linhas = ui.quebrar(MSG, 14, 270)
+    mh = 28 + 21 * len(linhas)
+    return [
+        circulo(32, 82, 16, COR["aviso_bg"], id="aviso-selo"),
+        ui.icone("alerta", 24, 74, 16, COR["aviso"], 2.2, "aviso-icone"),
+        txt(58, 88, "Avise os participantes", 18, 800, COR["texto"], ls=-0.3, id="aviso-titulo"),
+        txt(16, 124, "\n".join(ui.quebrar("Quem está na chamada precisa saber que o áudio vai ser gravado. Cole esta mensagem no chat do Meet:", 14, 328)),
+            14, 400, COR["texto_sec"], lh=1.5, id="aviso-texto"),
+        retangulo(16, 192, 328, mh, 14, COR["primaria_suave"], COR["primaria_borda"], 1, id="mensagem-fundo"),
+        retangulo(16, 192, 4, mh, 2, COR["primaria"], id="mensagem-barra"),
+        txt(34, 218, "\n".join(linhas), 14, 500, COR["texto"], lh=1.5, id="mensagem-texto"),
+        ui.botao(16, 192 + mh + 16, "Copiar mensagem", "secundario", "md", "link", w=328, id="copiar"),
+        ui.checkbox(16, 192 + mh + 80, "Já avisei", False, id="ja-avisei"),
+        ui.botao(16, 192 + mh + 118, "Cancelar", "fantasma", "lg", None, w=104, id="cancelar"),
+        ui.botao(128, 192 + mh + 118, "Gravar", "primario", "lg", "microfone", "desabilitado", w=216, id="gravar"),
+        txt(W / 2, 192 + mh + 188, "O botão Gravar libera depois que você marcar \"Já avisei\".", 12, 400, COR["texto_mudo"], "middle", id="aviso-rodape"),
+    ]
+
+
+# ---------------------------------------------------------------- 04
+def onda(x, y, w, h, n=34):
+    import math
+    p = []
+    gap = w / n
+    for i in range(n):
+        a = 0.25 + 0.75 * abs(math.sin(i * 0.55) * math.cos(i * 0.21 + 1))
+        bh = max(6, h * a)
+        cor = COR["primaria"] if i < n - 8 else COR["pessego"]
+        p.append(retangulo(round(x + i * gap, 1), round(y + (h - bh) / 2, 1), 5, round(bh, 1), 2.5, cor,
+                           op=1 if i < n - 8 else 0.8, id=f"onda-barra-{i + 1}"))
+    return grupo("onda-audio", *p)
+
+
+def gravando(h):
+    return [
+        circulo(W / 2 - 74, 104, 14, VERM, op=0.16, id="rec-halo-externo"),
+        circulo(W / 2 - 74, 104, 9, VERM, op=0.28, id="rec-halo"),
+        circulo(W / 2 - 74, 104, 5, VERM, id="rec-ponto"),
+        txt(W / 2 - 58, 110, "Gravando", 17, 700, COR["texto"], id="rec-rotulo"),
+        txt(W / 2 + 28, 110, "· 00:23:41", 17, 700, COR["texto_sec"], id="rec-tempo"),
+        txt(W / 2, 140, "Google Meet · aba atual · Reunião geral", 13, 500, COR["texto_sec"], "middle", id="rec-origem"),
+        ui.card(16, 164, 328, 112, 20, "p", id="onda-card"),
+        onda(36, 184, 288, 72),
+        ui.botao(16, 300, "Pausar", "secundario", "lg", None, w=140, id="pausar"),
+        ui.botao(164, 300, "Parar e enviar", "primario", "lg", None, w=180, id="parar-enviar"),
+        ui.icone("cadeado", 20, 377, 15, COR["texto_sec"], 2, "nota-icone"),
+        txt(41, 389, "O áudio vai ser apagado depois do processamento.", 12.5, 400, COR["texto_sec"], id="nota-apagar"),
+        txt(W / 2, 440, "Pode trocar de aba: a gravação continua.", 12, 400, COR["texto_mudo"], "middle", id="nota-aba"),
+    ]
+
+
+# ---------------------------------------------------------------- 05
+def enviando(h):
+    return [
+        txt(16, 92, "Enviando a reunião", 20, 800, COR["texto"], ls=-0.4, id="envio-titulo"),
+        txt(16, 116, "Reunião geral · 00:41:08", 13, 500, COR["texto_sec"], id="envio-sub"),
+        ui.card(16, 140, 328, 84, 20, "p", id="envio-card"),
+        ui.barra_progresso(32, 162, 296, 68, "Enviando o áudio · 38 de 56 MB", id="envio-progresso"),
+        txt(32, 212, "Mantenha a internet ligada até terminar.", 12, 400, COR["texto_mudo"], id="envio-dica"),
+        txt(16, 262, "Próximas etapas", 13, 700, COR["texto_sec"], id="etapas-rotulo"),
+        ui.etapas(44, 282, 272, ["Enviando", "Na fila", "Processando"], 0, id="envio-etapas"),
+        ui.divisor(16, 366, 328, id="envio-divisor"),
+        ui.icone("info", 16, 386, 18, COR["info"], 2, "envio-info-icone"),
+        txt(42, 395, "\n".join(ui.quebrar("Depois do envio você pode fechar este popup. Avisamos por e-mail quando o resumo ficar pronto.", 13, 300)),
+            13, 400, COR["texto_sec"], lh=1.5, id="envio-info"),
+    ]
+
+
+# ---------------------------------------------------------------- 06
+def enviado(h):
+    cx = W / 2
+    return [
+        circulo(cx, 150, 90, "url(#gHalo)", id="ok-halo"),
+        ui.mascote(cx - 38, 98, 76, "ok-guara", pose="sentado"),
+        circulo(cx + 36, 196, 17, COR["sucesso"], "#FFFFFF", 3, id="ok-selo"),
+        ui.icone("check", cx + 28, 188, 16, "#FFFFFF", 2.8, "ok-selo-icone"),
+        txt(cx, 262, "Reunião enviada!", 22, 800, COR["texto"], "middle", ls=-0.4, id="ok-titulo"),
+        txt(cx, 292, "\n".join(ui.quebrar("Avisamos por e-mail quando o resumo ficar pronto.", 15, 270)),
+            15, 400, COR["texto_sec"], "middle", lh=1.5, id="ok-texto"),
+        ui.botao(16, 356, "Abrir na Ouvira", "primario", "lg", None, w=328, id="ok-abrir"),
+        ui.botao(16, 412, "Gravar outra reunião", "fantasma", "md", None, w=328, id="ok-outra"),
+        rodape(h, "O áudio original será apagado depois do processamento"),
+    ]
+
+
+# ---------------------------------------------------------------- 07
+def erro(h):
+    cx = W / 2
+    passos = ["Confirme que está na aba da reunião (Meet ou Teams).",
+              "Clique no ícone da Ouvira e, no aviso do Chrome, permita compartilhar o áudio da aba.",
+              "Se o aviso não aparecer, recarregue a aba da reunião e tente de novo."]
+    p = [circulo(cx, 118, 76, "url(#gHalo)", id="erro-halo"),
+         ui.mascote(cx - 42, 72, 84, "erro-guara"),
+         circulo(cx + 42, 140, 16, COR["erro"], "#FFFFFF", 3, id="erro-selo"),
+         ui.icone("alerta", cx + 34, 132, 16, "#FFFFFF", 2.2, "erro-selo-icone"),
+         txt(cx, 206, "Não conseguimos capturar\no áudio desta aba", 19, 800, COR["texto"], "middle", lh=1.25, ls=-0.3, id="erro-titulo"),
+         ui.card(16, 258, 328, 188, 16, "p", id="erro-card")]
+    y = 282
+    for i, s in enumerate(passos):
+        l = ui.quebrar(s, 13, 260)
+        p.append(circulo(40, y - 4, 11, COR["primaria_suave"], COR["primaria_borda"], 1, id=f"passo-{i + 1}-bola"))
+        p.append(txt(40, y, str(i + 1), 12, 700, COR["primaria_escura"], "middle", id=f"passo-{i + 1}-num"))
+        p.append(txt(62, y, "\n".join(l), 13, 400, COR["texto"], lh=1.45, id=f"passo-{i + 1}-texto"))
+        y += 19 * len(l) + 18
+    p.append(ui.botao(16, 466, "Tentar de novo", "primario", "lg", None, w=328, id="erro-tentar"))
+    p.append(txt(cx, 536, "Ainda não deu? Ver ajuda", 13, 600, COR["primaria_escura"], "middle", deco="underline", id="erro-ajuda"))
+    return p
+
+
+# ---------------------------------------------------------------- 08
+def pilula():
+    ui.reiniciar_ids()
+    p = [retangulo(0, 0, 800, 450, 0, "#2B2B2E", id="meet-fundo")]
+    nomes = ["AL", "BR", "CM", "DF", "EG", "VC"]
+    tw, th, gx, gy = 244, 150, 12, 12
+    x0, y0 = 16, 64
+    tons = ["#4A4A4F", "#424247", "#505055", "#3E3E43", "#47474C", "#3B3B40"]
+    for i, n in enumerate(nomes):
+        c, r = i % 3, i // 3
+        x, y = x0 + c * (tw + gx), y0 + r * (th + gy)
+        p.append(retangulo(x, y, tw, th, 12, tons[i], id=f"grade-quadro-{i + 1}"))
+        p.append(circulo(x + tw / 2, y + th / 2 - 8, 26, "#6B6B72", id=f"grade-avatar-{i + 1}"))
+        p.append(txt(x + tw / 2, y + th / 2 + 1, n, 17, 600, "#E5E5E8", "middle", id=f"grade-iniciais-{i + 1}"))
+        p.append(retangulo(x + 10, y + th - 28, 70, 18, 9, "#000000", op=0.35, id=f"grade-nome-fundo-{i + 1}"))
+    p.append(retangulo(0, 0, 800, 48, 0, "#222225", id="meet-topo"))
+    p.append(retangulo(16, 18, 120, 10, 5, "#4A4A4F", id="meet-topo-titulo"))
+    p.append(retangulo(0, 394, 800, 56, 0, "#222225", id="meet-barra"))
+    for i in range(5):
+        p.append(circulo(300 + i * 52, 422, 18, "#3B3B40", id=f"meet-botao-{i + 1}"))
+    p.append(retangulo(300 + 5 * 52 - 18, 404, 58, 36, 18, "#8E3A3A", id="meet-sair"))
+    # pílula
+    px, py, pw, ph = 494, 60, 294, 44
+    p.append(ui.sombra(px, py, pw, ph, 22, "m", "pilula-sombra"))
+    p.append(retangulo(px, py, pw, ph, 22, COR["escuro"], "#44403C", 1, id="pilula-fundo"))
+    p.append(ui.imagem(px + 10, py + 11, 22, 22, "icon-32.png", "pilula-icone"))
+    p.append(circulo(px + 49, py + 22, 10, VERM, op=0.3, id="pilula-halo"))
+    p.append(circulo(px + 49, py + 22, 5, VERM, id="pilula-ponto"))
+    p.append(txt(px + 64, py + 27, "Ouvira gravando", 14, 600, "#FFFFFF", id="pilula-texto"))
+    p.append(txt(px + 190, py + 27, "12:04", 14, 600, "#D6CFC4", id="pilula-tempo"))
+    p.append(circulo(px + 264, py + 22, 14, VERM, id="pilula-parar-fundo"))
+    p.append(retangulo(px + 259, py + 17, 10, 10, 2, "#FFFFFF", id="pilula-parar-icone"))
+    salvar("08-pilula-no-meet.svg", svg(800, 450, grupo("tela-meet-generica", *p), "Pílula flutuante da Ouvira sobre uma videochamada"))
+
+
+# ---------------------------------------------------------------- 00
+def icones():
+    ui.reiniciar_ids()
+    Wc, Hc = 640, 480
+    p = [retangulo(0, 0, Wc, Hc, 0, COR["fundo"], id="icones-fundo"),
+         txt(32, 44, "Ícone na barra de ferramentas", 20, 800, COR["texto"], ls=-0.3, id="icones-titulo"),
+         txt(32, 68, "PNGs de docs/icone/exportado/ · linha de cima: normal · linha de baixo: com selo de gravando", 13, 400, COR["texto_sec"], id="icones-sub")]
+    tams = [16, 32, 48, 128]
+    xs = [48, 140, 260, 440]
+    for lin, (y, selo) in enumerate(((100, False), (270, True))):
+        for t, x in zip(tams, xs):
+            yy = y + (128 - t) / 2 if t < 128 else y
+            p.append(ui.imagem(x, yy, t, t, f"icon-{t}.png", f"icone-{t}{'-gravando' if selo else ''}"))
+            if selo:
+                r = max(4.5, t * 0.17)
+                cx, cy = x + t - r * 0.55, yy + t - r * 0.55
+                p.append(circulo(round(cx, 1), round(cy, 1), round(r, 1), VERM, "#FFFFFF", max(1, t / 28), id=f"selo-gravando-{t}"))
+            if lin == 0 or True:
+                p.append(txt(x + t / 2, y + 150, f"{t} px", 12, 600, COR["texto_sec"], "middle", id=f"legenda-{t}{'-gravando' if selo else ''}"))
+    p.append(txt(32, 458, "O selo vermelho aparece só enquanto a gravação está ativa.", 12, 400, COR["texto_mudo"], id="icones-nota"))
+    # simulação de barra do navegador
+    salvar("00-icones-toolbar.svg", svg(Wc, Hc, grupo("icones-toolbar", *p), "Ícones da extensão"))
+
+
+if __name__ == "__main__":
+    icones()
+    popup("01-entrar.svg", 460, "Ouvira · Entrar", entrar, logado=False)
+    popup("02-pronto.svg", 460, "Ouvira · Pronto para gravar", pronto)
+    popup("03-consentimento.svg", 520, "Ouvira · Consentimento", consentimento)
+    popup("04-gravando.svg", 470, "Ouvira · Gravando", gravando)
+    popup("05-enviando.svg", 450, "Ouvira · Enviando", enviando)
+    popup("06-enviado.svg", 480, "Ouvira · Enviado", enviado)
+    popup("07-erro.svg", 560, "Ouvira · Erro de permissão", erro)
+    pilula()
