@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs><linearGradient id="gFundo" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FB923C"/><stop offset="0.55" stop-color="#EA580C"/><stop offset="1" stop-color="#C2410C"/></linearGradient>
+    <radialGradient id="brilhoFundo" cx="0.28" cy="0.12" r="0.65">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.4"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+    <radialGradient id="gCorpo" cx="0.35" cy="0.18" r="0.85">
+      <stop offset="0" stop-color="#4E4743"/><stop offset="0.45" stop-color="#26221F"/><stop offset="1" stop-color="#141110"/></radialGradient>
+    <radialGradient id="dentroOrelha" cx="0.5" cy="0.4" r="0.6">
+      <stop offset="0" stop-color="#FFF7ED"/><stop offset="1" stop-color="#FDBA8C"/></radialGradient>
+    <linearGradient id="gCreme" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FDE7D6"/></linearGradient>
+    <filter id="suave" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="22"/></filter>
+    <filter id="leve" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter>
+    <clipPath id="recorte"><rect width="1024" height="1024" rx="230"/></clipPath></defs>
+  <rect id="fundo" width="1024" height="1024" rx="230" fill="url(#gFundo)"/>
+  <rect id="brilho-fundo" width="1024" height="1024" rx="230" fill="url(#brilhoFundo)"/>
+  <g id="mascote" clip-path="url(#recorte)">
+    <path id="sombra-corpo" d="M140 1100 L140 695.5 C140 467.85 270.5 420 430 420 C589.5 420 720 467.85 720 695.5 L720 1100 Z" fill="#7C2D12" opacity="0.45" transform="translate(0 24)" filter="url(#suave)"/>
+    <path id="corpo" d="M140 1100 L140 695.5 C140 467.85 270.5 420 430 420 C589.5 420 720 467.85 720 695.5 L720 1100 Z" fill="url(#gCorpo)"/>
+    <ellipse id="brilho-corpo" cx="340" cy="530" rx="150" ry="80" fill="#FFFFFF" opacity="0.13" filter="url(#leve)"/>
+    <path id="olho-1" d="M318 680 A 46 46 0 0 0 410 680 Z" fill="#FFFFFF"/>
+    <path id="olho-2" d="M462 680 A 46 46 0 0 0 554 680 Z" fill="#FFFFFF"/>
+    <g id="balao">
+      <path id="balao-forma" d="M590 150 H 830 A 70 70 0 0 1 900 220 V 340 A 70 70 0 0 1 830 410 H 690 L 615 470 L 630 410 H 590 A 70 70 0 0 1 520 340 V 220 A 70 70 0 0 1 590 150 Z" fill="url(#gCreme)"/>
+      <g id="linhas" stroke="#C2410C" stroke-width="26" stroke-linecap="round">
+        <path id="linha-1" d="M585 225 H 835"/>
+        <path id="linha-2" d="M585 280 H 790"/>
+        <path id="linha-3" d="M585 335 H 700" opacity="0.55"/>
+      </g>
+    </g>
+  </g>
+  <rect id="borda-interna" x="4" y="4" width="1016" height="1016" rx="226" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="8"/>
+</svg>

@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1248" height="1360" viewBox="0 0 1248 1360">
+  <defs><linearGradient id="q0-gFundo" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FB923C"/><stop offset="0.55" stop-color="#EA580C"/><stop offset="1" stop-color="#C2410C"/></linearGradient>
+    <radialGradient id="q0-brilhoFundo" cx="0.28" cy="0.12" r="0.65">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.4"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+    <radialGradient id="q0-gCorpo" cx="0.35" cy="0.18" r="0.85">
+      <stop offset="0" stop-color="#4E4743"/><stop offset="0.45" stop-color="#26221F"/><stop offset="1" stop-color="#141110"/></radialGradient>
+    <radialGradient id="q0-dentroOrelha" cx="0.5" cy="0.4" r="0.6">
+      <stop offset="0" stop-color="#FFF7ED"/><stop offset="1" stop-color="#FDBA8C"/></radialGradient>
+    <linearGradient id="q0-gCreme" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FDE7D6"/></linearGradient>
+    <filter id="q0-suave" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="22"/></filter>
+    <filter id="q0-leve" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter>
+    <clipPath id="q0-recorte"><rect width="1024" height="1024" rx="230"/></clipPath><linearGradient id="q1-gFundo" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FB923C"/><stop offset="0.55" stop-color="#EA580C"/><stop offset="1" stop-color="#C2410C"/></linearGradient>
+    <radialGradient id="q1-brilhoFundo" cx="0.28" cy="0.12" r="0.65">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.4"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+    <radialGradient id="q1-gCorpo" cx="0.35" cy="0.18" r="0.85">
+      <stop offset="0" stop-color="#4E4743"/><stop offset="0.45" stop-color="#26221F"/><stop offset="1" stop-color="#141110"/></radialGradient>
+    <radialGradient id="q1-dentroOrelha" cx="0.5" cy="0.4" r="0.6">
+      <stop offset="0" stop-color="#FFF7ED"/><stop offset="1" stop-color="#FDBA8C"/></radialGradient>
+    <linearGradient id="q1-gCreme" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FDE7D6"/></linearGradient>
+    <filter id="q1-suave" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="22"/></filter>
+    <filter id="q1-leve" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter>
+    <clipPath id="q1-recorte"><rect width="1024" height="1024" rx="230"/></clipPath><linearGradient id="q2-gFundo" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FB923C"/><stop offset="0.55" stop-color="#EA580C"/><stop offset="1" stop-color="#C2410C"/></linearGradient>
+    <radialGradient id="q2-brilhoFundo" cx="0.28" cy="0.12" r="0.65">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.4"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+    <radialGradient id="q2-gCorpo" cx="0.35" cy="0.18" r="0.85">
+      <stop offset="0" stop-color="#4E4743"/><stop offset="0.45" stop-color="#26221F"/><stop offset="1" stop-color="#141110"/></radialGradient>
+    <radialGradient id="q2-dentroOrelha" cx="0.5" cy="0.4" r="0.6">
+      <stop offset="0" stop-color="#FFF7ED"/><stop offset="1" stop-color="#FDBA8C"/></radialGradient>
+    <linearGradient id="q2-gCreme" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FDE7D6"/></linearGradient>
+    <filter id="q2-suave" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="22"/></filter>
+    <filter id="q2-leve" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter>
+    <clipPath id="q2-recorte"><rect width="1024" height="1024" rx="230"/></clipPath><linearGradient id="q3-gFundo" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FB923C"/><stop offset="0.55" stop-color="#EA580C"/><stop offset="1" stop-color="#C2410C"/></linearGradient>
+    <radialGradient id="q3-brilhoFundo" cx="0.28" cy="0.12" r="0.65">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.4"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+    <radialGradient id="q3-gCorpo" cx="0.35" cy="0.18" r="0.85">
+      <stop offset="0" stop-color="#4E4743"/><stop offset="0.45" stop-color="#26221F"/><stop offset="1" stop-color="#141110"/></radialGradient>
+    <radialGradient id="q3-dentroOrelha" cx="0.5" cy="0.4" r="0.6">
+      <stop offset="0" stop-color="#FFF7ED"/><stop offset="1" stop-color="#FDBA8C"/></radialGradient>
+    <linearGradient id="q3-gCreme" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FDE7D6"/></linearGradient>
+    <filter id="q3-suave" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="22"/></filter>
+    <filter id="q3-leve" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter>
+    <clipPath id="q3-recorte"><rect width="1024" height="1024" rx="230"/></clipPath></defs>
+  <rect id="quadro" width="1248" height="1360" fill="#F5F0E8"/>
+  <g id="opcao-A" transform="translate(80 80) scale(0.5)"><rect id="q0-fundo" width="1024" height="1024" rx="230" fill="url(#q0-gFundo)"/>
+  <rect id="q0-brilho-fundo" width="1024" height="1024" rx="230" fill="url(#q0-brilhoFundo)"/>
+  <g id="q0-mascote" clip-path="url(#q0-recorte)">
+    <ellipse id="q0-orelha" cx="745" cy="420" rx="88" ry="132" transform="rotate(28 745 420)" fill="url(#q0-gCorpo)"/>
+    <ellipse id="q0-orelha-dentro" cx="757" cy="418" rx="44" ry="84" transform="rotate(28 757 418)" fill="url(#q0-dentroOrelha)"/>
+    <path id="q0-sombra-corpo" d="M170 1100 L170 615.0 C170 379.5 305.0 330 470 330 C635.0 330 770 379.5 770 615.0 L770 1100 Z" fill="#7C2D12" opacity="0.45" transform="translate(0 24)" filter="url(#q0-suave)"/>
+    <path id="q0-corpo" d="M170 1100 L170 615.0 C170 379.5 305.0 330 470 330 C635.0 330 770 379.5 770 615.0 L770 1100 Z" fill="url(#q0-gCorpo)"/>
+    <ellipse id="q0-brilho-corpo" cx="380" cy="450" rx="150" ry="80" fill="#FFFFFF" opacity="0.13" filter="url(#q0-leve)"/>
+    <ellipse id="q0-olho-1" cx="455" cy="600" rx="40" ry="60" transform="rotate(8 455 600)" fill="#FFFFFF"/>
+    <ellipse id="q0-olho-2" cx="590" cy="600" rx="40" ry="60" transform="rotate(8 590 600)" fill="#FFFFFF"/>
+    <g id="q0-ondas" fill="none" stroke="#FFF7ED" stroke-width="26" stroke-linecap="round">
+      <path id="q0-onda-1" d="M821.1 214.1 A 120 120 0 0 1 898.8 279.3"/>
+      <path id="q0-onda-2" d="M836.6 156.1 A 180 180 0 0 1 953.1 253.9" opacity="0.6"/>
+    </g>
+  </g>
+  <rect id="q0-borda-interna" x="4" y="4" width="1016" height="1016" rx="226" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="8"/></g>
+  <text id="rotulo-A" x="80" y="632" font-family="Inter, Helvetica, sans-serif" font-size="28" fill="#57514C">A · Atento</text>
+  <g id="opcao-B" transform="translate(656 80) scale(0.5)"><rect id="q1-fundo" width="1024" height="1024" rx="230" fill="url(#q1-gFundo)"/>
+  <rect id="q1-brilho-fundo" width="1024" height="1024" rx="230" fill="url(#q1-brilhoFundo)"/>
+  <g id="q1-mascote" clip-path="url(#q1-recorte)">
+    <path id="q1-sombra-corpo" d="M202 1100 L202 624.5 C202 381.15 341.5 330 512 330 C682.5 330 822 381.15 822 624.5 L822 1100 Z" fill="#7C2D12" opacity="0.45" transform="translate(0 24)" filter="url(#q1-suave)"/>
+    <path id="q1-corpo" d="M202 1100 L202 624.5 C202 381.15 341.5 330 512 330 C682.5 330 822 381.15 822 624.5 L822 1100 Z" fill="url(#q1-gCorpo)"/>
+    <ellipse id="q1-brilho-corpo" cx="410" cy="450" rx="150" ry="80" fill="#FFFFFF" opacity="0.13" filter="url(#q1-leve)"/>
+    <path id="q1-arco-fone" d="M232 600 C 232 330 380 235 512 235 C 644 235 792 330 792 600" fill="none" stroke="url(#q1-gCreme)" stroke-width="46" stroke-linecap="round"/>
+    <rect id="q1-concha-esq" x="168" y="520" width="118" height="190" rx="59" fill="url(#q1-gCreme)"/>
+    <rect id="q1-concha-dir" x="738" y="520" width="118" height="190" rx="59" fill="url(#q1-gCreme)"/>
+    <rect id="q1-concha-esq-detalhe" x="196" y="560" width="62" height="110" rx="31" fill="#FDBA8C"/>
+    <rect id="q1-concha-dir-detalhe" x="766" y="560" width="62" height="110" rx="31" fill="#FDBA8C"/>
+    <g id="q1-olhos-fechados" fill="none" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round">
+      <path id="q1-olho-1" d="M392 640 Q 435 592 478 640"/>
+      <path id="q1-olho-2" d="M546 640 Q 589 592 632 640"/>
+    </g>
+  </g>
+  <rect id="q1-borda-interna" x="4" y="4" width="1016" height="1016" rx="226" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="8"/></g>
+  <text id="rotulo-B" x="656" y="632" font-family="Inter, Helvetica, sans-serif" font-size="28" fill="#57514C">B · Fone</text>
+  <g id="opcao-C" transform="translate(80 712) scale(0.5)"><rect id="q2-fundo" width="1024" height="1024" rx="230" fill="url(#q2-gFundo)"/>
+  <rect id="q2-brilho-fundo" width="1024" height="1024" rx="230" fill="url(#q2-brilhoFundo)"/>
+  <g id="q2-mascote" clip-path="url(#q2-recorte)">
+    <path id="q2-sombra-corpo" d="M140 1100 L140 695.5 C140 467.85 270.5 420 430 420 C589.5 420 720 467.85 720 695.5 L720 1100 Z" fill="#7C2D12" opacity="0.45" transform="translate(0 24)" filter="url(#q2-suave)"/>
+    <path id="q2-corpo" d="M140 1100 L140 695.5 C140 467.85 270.5 420 430 420 C589.5 420 720 467.85 720 695.5 L720 1100 Z" fill="url(#q2-gCorpo)"/>
+    <ellipse id="q2-brilho-corpo" cx="340" cy="530" rx="150" ry="80" fill="#FFFFFF" opacity="0.13" filter="url(#q2-leve)"/>
+    <path id="q2-olho-1" d="M318 680 A 46 46 0 0 0 410 680 Z" fill="#FFFFFF"/>
+    <path id="q2-olho-2" d="M462 680 A 46 46 0 0 0 554 680 Z" fill="#FFFFFF"/>
+    <g id="q2-balao">
+      <path id="q2-balao-forma" d="M590 150 H 830 A 70 70 0 0 1 900 220 V 340 A 70 70 0 0 1 830 410 H 690 L 615 470 L 630 410 H 590 A 70 70 0 0 1 520 340 V 220 A 70 70 0 0 1 590 150 Z" fill="url(#q2-gCreme)"/>
+      <g id="q2-linhas" stroke="#C2410C" stroke-width="26" stroke-linecap="round">
+        <path id="q2-linha-1" d="M585 225 H 835"/>
+        <path id="q2-linha-2" d="M585 280 H 790"/>
+        <path id="q2-linha-3" d="M585 335 H 700" opacity="0.55"/>
+      </g>
+    </g>
+  </g>
+  <rect id="q2-borda-interna" x="4" y="4" width="1016" height="1016" rx="226" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="8"/></g>
+  <text id="rotulo-C" x="80" y="1264" font-family="Inter, Helvetica, sans-serif" font-size="28" fill="#57514C">C · Anotador</text>
+  <g id="opcao-D" transform="translate(656 712) scale(0.5)"><rect id="q3-fundo" width="1024" height="1024" rx="230" fill="url(#q3-gFundo)"/>
+  <rect id="q3-brilho-fundo" width="1024" height="1024" rx="230" fill="url(#q3-brilhoFundo)"/>
+  <g id="q3-mascote" clip-path="url(#q3-recorte)">
+    <path id="q3-sombra-corpo" d="M152 1100 L152 842.0 C152 559.4 314.0 500 512 500 C710.0 500 872 559.4 872 842.0 L872 1100 Z" fill="#7C2D12" opacity="0.45" transform="translate(0 24)" filter="url(#q3-suave)"/>
+    <path id="q3-corpo" d="M152 1100 L152 842.0 C152 559.4 314.0 500 512 500 C710.0 500 872 559.4 872 842.0 L872 1100 Z" fill="url(#q3-gCorpo)"/>
+    <ellipse id="q3-brilho-corpo" cx="400" cy="600" rx="190" ry="90" fill="#FFFFFF" opacity="0.13" filter="url(#q3-leve)"/>
+    <ellipse id="q3-olho-1" cx="430" cy="690" rx="58" ry="78" fill="#FFFFFF"/>
+    <ellipse id="q3-olho-2" cx="594" cy="690" rx="58" ry="78" fill="#FFFFFF"/>
+    <ellipse id="q3-pupila-1" cx="440" cy="652" rx="28" ry="36" fill="#1C1917"/>
+    <ellipse id="q3-pupila-2" cx="604" cy="652" rx="28" ry="36" fill="#1C1917"/>
+    <g id="q3-reticencias" fill="url(#q3-gCreme)">
+      <circle id="q3-ponto-1" cx="392" cy="330" r="40"/>
+      <circle id="q3-ponto-2" cx="512" cy="300" r="40" opacity="0.8"/>
+      <circle id="q3-ponto-3" cx="632" cy="270" r="40" opacity="0.55"/>
+    </g>
+  </g>
+  <rect id="q3-borda-interna" x="4" y="4" width="1016" height="1016" rx="226" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="8"/></g>
+  <text id="rotulo-D" x="656" y="1264" font-family="Inter, Helvetica, sans-serif" font-size="28" fill="#57514C">D · Espiando</text>
+</svg>
