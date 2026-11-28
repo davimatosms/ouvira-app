@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs><radialGradient id="corpoEco" cx="0.32" cy="0.28" r="0.85"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.45" stop-color="#FDE7D6"/><stop offset="0.8" stop-color="#FDBA8C"/><stop offset="1" stop-color="#F59E6B"/></radialGradient></defs>
+  <rect id="fundo" width="1024" height="1024" rx="230" fill="#1C1917"/>
+  <g id="mascote">
+    <path id="sombra" d="M590 250 C 755 250 860 365 860 500 C 860 650 740 755 580 750 C 440 746 340 650 322 520 C 310 380 420 250 590 250 Z" fill="#3A3431" transform="translate(16 20)"/>
+    <path id="corpo" d="M590 250 C 755 250 860 365 860 500 C 860 650 740 755 580 750 C 440 746 340 650 322 520 C 310 380 420 250 590 250 Z" fill="url(#corpoEco)"/>
+    <ellipse id="olho-esq" cx="610" cy="470" rx="30" ry="46" fill="#1C1917"/>
+    <ellipse id="olho-dir" cx="705" cy="470" rx="30" ry="46" fill="#1C1917"/>
+    <g id="ondas" fill="none" stroke="#EA580C" stroke-width="26" stroke-linecap="round"><path id="eco-1" d="M309.2 649.3 A 318 318 0 0 1 309.2 350.7" opacity="1"/><path id="eco-2" d="M265.1 672.8 A 368 368 0 0 1 265.1 327.2" opacity="0.7"/><path id="eco-3" d="M220.9 696.2 A 418 418 0 0 1 220.9 303.8" opacity="0.4"/></g>
+    <circle id="gota-1" cx="290" cy="675" r="15" fill="#EA580C" opacity="0.7"/>
+    <circle id="gota-2" cx="245" cy="350" r="10" fill="#EA580C" opacity="0.5"/>
+  </g>
+</svg>

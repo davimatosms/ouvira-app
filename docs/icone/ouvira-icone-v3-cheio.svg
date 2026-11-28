@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs><linearGradient id="fundoTerracota" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F97316"/><stop offset="1" stop-color="#C2410C"/></linearGradient>
+    <radialGradient id="brilhoFundo" cx="0.3" cy="0.15" r="0.7">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.35"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+    <radialGradient id="corpoCheio" cx="0.35" cy="0.2" r="0.8">
+      <stop offset="0" stop-color="#4A4440"/><stop offset="0.5" stop-color="#26221F"/><stop offset="1" stop-color="#161311"/></radialGradient>
+    <radialGradient id="dentroOrelha" cx="0.5" cy="0.45" r="0.55">
+      <stop offset="0" stop-color="#FFF7ED"/><stop offset="1" stop-color="#FDBA8C"/></radialGradient>
+    <clipPath id="recorte"><rect width="1024" height="1024" rx="230"/></clipPath></defs>
+  <rect id="fundo" width="1024" height="1024" rx="230" fill="url(#fundoTerracota)"/>
+  <rect id="brilho" width="1024" height="1024" rx="230" fill="url(#brilhoFundo)"/>
+  <g id="mascote" clip-path="url(#recorte)">
+    <ellipse id="orelha" cx="770" cy="520" rx="105" ry="150" transform="rotate(16 770 520)" fill="url(#corpoCheio)"/>
+    <ellipse id="orelha-dentro" cx="785" cy="522" rx="52" ry="92" transform="rotate(16 785 522)" fill="url(#dentroOrelha)"/>
+    <path id="corpo" d="M180 1060 L180 640 C180 450 320 340 470 340 C620 340 760 450 760 640 L760 1060 Z" fill="url(#corpoCheio)"/>
+    <ellipse id="olho-esq" cx="470" cy="580" rx="40" ry="60" fill="#FFFFFF"/>
+    <ellipse id="olho-dir" cx="600" cy="580" rx="40" ry="60" fill="#FFFFFF"/>
+    <g id="ondas" fill="none" stroke="#FFF7ED" stroke-width="24" stroke-linecap="round">
+      <path id="onda-1" d="M851.3 259.0 A 150 150 0 0 1 941.0 348.7"/>
+      <path id="onda-2" d="M870.1 207.4 A 205 205 0 0 1 992.6 329.9" opacity="0.6"/>
+    </g>
+  </g>
+</svg>

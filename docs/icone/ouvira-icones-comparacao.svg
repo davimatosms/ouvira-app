@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1248" height="1360" viewBox="0 0 1248 1360">
+  <defs>
+    <radialGradient id="q0-gradCorpo" cx="0.38" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#5C5550"/>
+      <stop offset="0.55" stop-color="#2E2A27"/>
+      <stop offset="1" stop-color="#1C1917"/>
+    </radialGradient>
+    <radialGradient id="q0-brilhoOrelha" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#EA580C"/>
+      <stop offset="1" stop-color="#C2410C"/>
+    </radialGradient>
+    <filter id="q0-pelucia" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+    <filter id="q0-sombra" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  <radialGradient id="q1-corpoEco" cx="0.32" cy="0.28" r="0.85"><stop offset="0" stop-color="#57514C"/><stop offset="0.6" stop-color="#2A2623"/><stop offset="1" stop-color="#1C1917"/></radialGradient><radialGradient id="q2-corpoEco" cx="0.32" cy="0.28" r="0.85"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.45" stop-color="#FDE7D6"/><stop offset="0.8" stop-color="#FDBA8C"/><stop offset="1" stop-color="#F59E6B"/></radialGradient><linearGradient id="q3-fundoTerracota" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F97316"/><stop offset="1" stop-color="#C2410C"/></linearGradient>
+    <radialGradient id="q3-brilhoFundo" cx="0.3" cy="0.15" r="0.7">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.35"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+    <radialGradient id="q3-corpoCheio" cx="0.35" cy="0.2" r="0.8">
+      <stop offset="0" stop-color="#4A4440"/><stop offset="0.5" stop-color="#26221F"/><stop offset="1" stop-color="#161311"/></radialGradient>
+    <radialGradient id="q3-dentroOrelha" cx="0.5" cy="0.45" r="0.55">
+      <stop offset="0" stop-color="#FFF7ED"/><stop offset="1" stop-color="#FDBA8C"/></radialGradient>
+    <clipPath id="q3-recorte"><rect width="1024" height="1024" rx="230"/></clipPath></defs>
+  <rect id="quadro" width="1248" height="1360" fill="#F5F0E8"/>
+  <g id="opcao-1" transform="translate(80 80) scale(0.5)">
+
+  <!-- Fundo squircle -->
+  <rect id="q0-fundo" width="1024" height="1024" rx="230" fill="#FAF7F2"/>
+
+  <g id="q0-mascote" transform="translate(-95 -15)">
+    <!-- Sombra no chão -->
+    <ellipse id="q0-sombra-chao" cx="500" cy="815" rx="230" ry="34" fill="#1C1917" opacity="0.16" filter="url(#q0-sombra)"/>
+
+    <!-- Pés -->
+    <ellipse id="q0-pe-esq" cx="425" cy="790" rx="72" ry="38" fill="#1F1C1A" filter="url(#q0-pelucia)"/>
+    <ellipse id="q0-pe-dir" cx="585" cy="790" rx="72" ry="38" fill="#1F1C1A" filter="url(#q0-pelucia)"/>
+
+    <g id="q0-corpo-inclinado" transform="rotate(-7 505 520)">
+
+      <!-- Corpo (formato de gota/feijão) -->
+      <path id="q0-corpo" d="M505 240 C 668 240 760 362 760 525 C 760 690 672 790 505 790 C 338 790 250 690 250 525 C 250 362 342 240 505 240 Z" fill="url(#q0-gradCorpo)" filter="url(#q0-pelucia)"/>
+
+      <!-- Braço que sobe até a orelha -->
+      <path id="q0-braco" d="M712 655 C 800 650 858 600 846 528" fill="none" stroke="#2E2A27" stroke-width="58" stroke-linecap="round" filter="url(#q0-pelucia)"/>
+
+      <!-- Mão em concha atrás da orelha -->
+      <ellipse id="q0-mao" cx="815" cy="458" rx="54" ry="80" transform="rotate(18 815 458)" fill="#3A3431" filter="url(#q0-pelucia)"/>
+
+      <!-- Orelha -->
+      <ellipse id="q0-orelha" cx="752" cy="455" rx="50" ry="76" fill="#2A2623" filter="url(#q0-pelucia)"/>
+      <ellipse id="q0-orelha-brilho" cx="756" cy="455" rx="22" ry="40" fill="url(#q0-brilhoOrelha)" opacity="0.9" filter="url(#q0-pelucia)"/>
+
+      <!-- Olho aberto -->
+      <ellipse id="q0-olho" cx="430" cy="470" rx="60" ry="72" fill="#FFFFFF"/>
+      <ellipse id="q0-pupila" cx="452" cy="476" rx="26" ry="40" fill="#1C1917"/>
+      <circle id="q0-reflexo" cx="462" cy="456" r="9" fill="#FFFFFF"/>
+
+      <!-- Olho piscando -->
+      <path id="q0-piscada" d="M560 468 Q 594 498 628 468" fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round"/>
+
+      <!-- Boca "hã?" -->
+      <ellipse id="q0-boca" cx="520" cy="590" rx="15" ry="19" fill="#F3E7DC" opacity="0.92"/>
+    </g>
+
+    <!-- Ondas de som (terracota) -->
+    <g id="q0-ondas" fill="none" stroke="#C2410C" stroke-linecap="round" stroke-width="22">
+      <path id="q0-onda-1" d="M887.8 385.5 A 95 95 0 0 1 887.8 494.5"/>
+      <path id="q0-onda-2" d="M924.7 359.6 A 140 140 0 0 1 924.7 520.4"/>
+      <path id="q0-onda-3" d="M961.5 333.8 A 185 185 0 0 1 961.5 546.2" opacity="0.55"/>
+    </g>
+  </g>
+</g>
+  <text id="rotulo-1" x="80" y="632" font-family="Inter, Helvetica, sans-serif" font-size="28" fill="#57514C">1. Orelha (v1)</text>
+  <g id="opcao-2" transform="translate(656 80) scale(0.5)"><rect id="q1-fundo" width="1024" height="1024" rx="230" fill="#FAF7F2"/>
+  <g id="q1-mascote">
+    <path id="q1-sombra" d="M590 250 C 755 250 860 365 860 500 C 860 650 740 755 580 750 C 440 746 340 650 322 520 C 310 380 420 250 590 250 Z" fill="#E7E1D8" transform="translate(16 20)"/>
+    <path id="q1-corpo" d="M590 250 C 755 250 860 365 860 500 C 860 650 740 755 580 750 C 440 746 340 650 322 520 C 310 380 420 250 590 250 Z" fill="url(#q1-corpoEco)"/>
+    <ellipse id="q1-olho-esq" cx="610" cy="470" rx="30" ry="46" fill="#FFFFFF"/>
+    <ellipse id="q1-olho-dir" cx="705" cy="470" rx="30" ry="46" fill="#FFFFFF"/>
+    <g id="q1-ondas" fill="none" stroke="#C2410C" stroke-width="26" stroke-linecap="round"><path id="q1-eco-1" d="M309.2 649.3 A 318 318 0 0 1 309.2 350.7" opacity="1"/><path id="q1-eco-2" d="M265.1 672.8 A 368 368 0 0 1 265.1 327.2" opacity="0.7"/><path id="q1-eco-3" d="M220.9 696.2 A 418 418 0 0 1 220.9 303.8" opacity="0.4"/></g>
+    <circle id="q1-gota-1" cx="290" cy="675" r="15" fill="#C2410C" opacity="0.7"/>
+    <circle id="q1-gota-2" cx="245" cy="350" r="10" fill="#C2410C" opacity="0.5"/>
+  </g></g>
+  <text id="rotulo-2" x="656" y="632" font-family="Inter, Helvetica, sans-serif" font-size="28" fill="#57514C">2. Eco claro</text>
+  <g id="opcao-3" transform="translate(80 712) scale(0.5)"><rect id="q2-fundo" width="1024" height="1024" rx="230" fill="#1C1917"/>
+  <g id="q2-mascote">
+    <path id="q2-sombra" d="M590 250 C 755 250 860 365 860 500 C 860 650 740 755 580 750 C 440 746 340 650 322 520 C 310 380 420 250 590 250 Z" fill="#3A3431" transform="translate(16 20)"/>
+    <path id="q2-corpo" d="M590 250 C 755 250 860 365 860 500 C 860 650 740 755 580 750 C 440 746 340 650 322 520 C 310 380 420 250 590 250 Z" fill="url(#q2-corpoEco)"/>
+    <ellipse id="q2-olho-esq" cx="610" cy="470" rx="30" ry="46" fill="#1C1917"/>
+    <ellipse id="q2-olho-dir" cx="705" cy="470" rx="30" ry="46" fill="#1C1917"/>
+    <g id="q2-ondas" fill="none" stroke="#EA580C" stroke-width="26" stroke-linecap="round"><path id="q2-eco-1" d="M309.2 649.3 A 318 318 0 0 1 309.2 350.7" opacity="1"/><path id="q2-eco-2" d="M265.1 672.8 A 368 368 0 0 1 265.1 327.2" opacity="0.7"/><path id="q2-eco-3" d="M220.9 696.2 A 418 418 0 0 1 220.9 303.8" opacity="0.4"/></g>
+    <circle id="q2-gota-1" cx="290" cy="675" r="15" fill="#EA580C" opacity="0.7"/>
+    <circle id="q2-gota-2" cx="245" cy="350" r="10" fill="#EA580C" opacity="0.5"/>
+  </g></g>
+  <text id="rotulo-3" x="80" y="1264" font-family="Inter, Helvetica, sans-serif" font-size="28" fill="#57514C">3. Eco escuro</text>
+  <g id="opcao-4" transform="translate(656 712) scale(0.5)"><rect id="q3-fundo" width="1024" height="1024" rx="230" fill="url(#q3-fundoTerracota)"/>
+  <rect id="q3-brilho" width="1024" height="1024" rx="230" fill="url(#q3-brilhoFundo)"/>
+  <g id="q3-mascote" clip-path="url(#q3-recorte)">
+    <ellipse id="q3-orelha" cx="770" cy="520" rx="105" ry="150" transform="rotate(16 770 520)" fill="url(#q3-corpoCheio)"/>
+    <ellipse id="q3-orelha-dentro" cx="785" cy="522" rx="52" ry="92" transform="rotate(16 785 522)" fill="url(#q3-dentroOrelha)"/>
+    <path id="q3-corpo" d="M180 1060 L180 640 C180 450 320 340 470 340 C620 340 760 450 760 640 L760 1060 Z" fill="url(#q3-corpoCheio)"/>
+    <ellipse id="q3-olho-esq" cx="470" cy="580" rx="40" ry="60" fill="#FFFFFF"/>
+    <ellipse id="q3-olho-dir" cx="600" cy="580" rx="40" ry="60" fill="#FFFFFF"/>
+    <g id="q3-ondas" fill="none" stroke="#FFF7ED" stroke-width="24" stroke-linecap="round">
+      <path id="q3-onda-1" d="M851.3 259.0 A 150 150 0 0 1 941.0 348.7"/>
+      <path id="q3-onda-2" d="M870.1 207.4 A 205 205 0 0 1 992.6 329.9" opacity="0.6"/>
+    </g>
+  </g></g>
+  <text id="rotulo-4" x="656" y="1264" font-family="Inter, Helvetica, sans-serif" font-size="28" fill="#57514C">4. Cheio terracota</text>
+</svg>
