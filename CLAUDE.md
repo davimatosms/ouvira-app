@@ -1,0 +1,37 @@
+# Ouvira
+
+Plataforma web de transcrição e resumo de reuniões em PT-BR, com separação por falante (diarização), resumo, decisões, tarefas e perguntas sobre o histórico (RAG).
+
+**Documento completo do projeto:** `docs/ouvira.md`. Leia antes de qualquer decisão de arquitetura, stack ou visual.
+
+## Regras do projeto
+- **Tudo precisa caber em free tier.** Não sugerir nem adicionar serviço pago. Ver a seção 2 de `docs/ouvira.md`.
+- **Backend em Java 21 + Spring Boot 3.** Sem Python no MVP: transcrição via API da Groq, diarização e embeddings via ONNX (sherpa-onnx) dentro da JVM.
+- **Banco:** PostgreSQL + pgvector. A fila de jobs também é o Postgres (`FOR UPDATE SKIP LOCKED`), sem RabbitMQ.
+- **Hospedagem:** uma VM ARM do Oracle Always Free (2 OCPUs, 12 GB de RAM), com `docker-compose` e Caddy. Rodar um job de cada vez.
+- **Áudio é apagado depois do processamento.** Os dados ficam no perfil de quem gravou.
+- **Não usar o Gemini no plano gratuito** (os dados podem ser usados pelo Google). Groq é o fornecedor de IA.
+- Fornecedores ficam atrás das interfaces `SpeechToText`, `Diarizer` e `LlmClient`.
+- Respeitar a cota gratuita da Groq (limite por conta, compartilhado entre todos os usuários) na fila.
+
+## Visual
+- Paleta terracota sobre off-white quente: primária `#C2410C`, fundo `#FAF7F2`, texto `#1C1917`. Tabela completa e cores dos falantes na seção 7 de `docs/ouvira.md`.
+- Referências de estilo do ícone: `docs/referencias/icone-referencia*.png` (só inspiração; o mascote precisa ser original). Análise na seção 7 de `docs/ouvira.md`; versões atuais em `docs/icone/`.
+
+## Design (FigCraft)
+- Um arquivo só pro projeto: `docs/design/Ouvira.figcraft`, com **uma página por design** ("00 · Marca", "01 · Landing page", ...).
+- Cada design é gerado como SVG por um script em `docs/design/<pagina>/gerador.py` (Python sem dependências) e importado no FigCraft, que vira camadas editáveis.
+- Nos SVGs, ids de gradiente, filtro e clipPath começam com `g`, `f` ou `c` e nunca repetem o id de uma camada: o FigCraft descarta a camada quando há colisão.
+- Plano da landing: `docs/landing-page.md`.
+
+## Estrutura
+```
+api/          # Spring Boot (Java 21)
+web/          # Next.js (Cloudflare Pages)
+extension/    # Extensão Chrome (v0.2)
+infra/        # docker-compose, Caddy, backups, GitHub Actions
+docs/         # ouvira.md e referências
+```
+
+## Por onde começar
+Seguir o MVP (v0.1) do roadmap na seção 8 de `docs/ouvira.md`.
