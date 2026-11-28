@@ -1,0 +1,238 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   Tokens da marca (fonte única). Ver docs/ouvira.md, seção 7.
+------------------------------------------------------------------- */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+
+  --color-bg: #faf7f2;
+  --color-bg-warm: #f4ede2;
+  --color-sand: #f5f0e8;
+  --color-line: #e7e1d8;
+  --color-ink: #1c1917;
+  --color-ink-2: #57534e;
+  --color-mute: #6f6863; /* texto discreto com contraste AA */
+  --color-dot: #a8a29e; /* só ícones e detalhes */
+  --color-terra: #c2410c;
+  --color-terra-dark: #9a3412;
+  --color-terra-soft: #ffedd5;
+  --color-terra-line: #fed7aa;
+  --color-ok: #15803d;
+  --color-ok-soft: #dcfce7;
+
+  /* Cores dos falantes */
+  --color-spk-1: #c2410c;
+  --color-spk-2: #0f766e;
+  --color-spk-3: #7c3aed;
+  --color-spk-4: #b45309;
+  --color-spk-5: #2563eb;
+  --color-spk-6: #be185d;
+
+  --radius-card: 24px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 14px 36px rgba(124, 45, 18, 0.16);
+  --shadow-soft: 0 10px 24px rgba(124, 45, 18, 0.09);
+  --shadow-pill: 0 8px 20px rgba(124, 45, 18, 0.12);
+  --shadow-glow: 0 16px 32px rgba(194, 65, 12, 0.38);
+
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  background: var(--color-bg);
+  scroll-padding-top: 110px;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+/* ------------------------------------------------------------------
+   Barra de rolagem da marca (docs/landing-page.md)
+------------------------------------------------------------------- */
+html,
+* {
+  scrollbar-color: #c2410c #faf7f2;
+  scrollbar-width: thin;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #faf7f2;
+}
+::-webkit-scrollbar-thumb {
+  background: #c2410c;
+  border-radius: 999px;
+  border: 2px solid #faf7f2;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #9a3412;
+}
+
+::selection {
+  background: #fed7aa;
+  color: #1c1917;
+}
+
+/* Foco visível na cor da marca */
+:focus-visible {
+  outline: 3px solid var(--color-terra);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+.on-dark:focus-visible,
+.on-dark :focus-visible {
+  outline-color: #fed7aa;
+}
+
+/* ------------------------------------------------------------------
+   Lenis
+------------------------------------------------------------------- */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
+/* ------------------------------------------------------------------
+   Revelar na rolagem (só com JS ativo: classe .js no <html>)
+------------------------------------------------------------------- */
+.js .reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition:
+    opacity 0.7s var(--ease-soft),
+    transform 0.7s var(--ease-soft);
+  transition-delay: var(--d, 0ms);
+}
+.js .reveal.in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Entrada em cascata do hero */
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.js .hero-in {
+  animation: hero-in 0.9s var(--ease-soft) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 40px, 0) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.js .card-in {
+  animation: card-in 1.1s var(--ease-soft) both;
+  animation-delay: var(--d, 0ms);
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+.float {
+  animation: float var(--fd, 7s) ease-in-out var(--fdel, 0s) infinite;
+}
+
+@keyframes pulse-dot {
+  0% {
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.5);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 8px rgba(22, 163, 74, 0);
+  }
+}
+.pulse-dot {
+  animation: pulse-dot 2.2s ease-out infinite;
+}
+
+@keyframes bar-grow {
+  from {
+    width: 0;
+  }
+}
+.progress-bar {
+  animation: bar-grow 2.4s var(--ease-soft) 1.2s both;
+}
+
+@layer components {
+/* Botão com brilho que acompanha o cursor */
+.btn-glow {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition:
+    transform 0.35s var(--ease-soft),
+    box-shadow 0.35s var(--ease-soft);
+}
+.btn-glow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+    120px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.38),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 0.3s var(--ease-soft);
+}
+.btn-glow:hover::before {
+  opacity: 1;
+}
+.btn-glow:hover {
+  transform: translateY(-1px);
+}
+.btn-glow:active {
+  transform: translateY(0) scale(0.985);
+}
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .js .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
