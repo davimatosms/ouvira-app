@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs><linearGradient id="gPelo" x1="0.3" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#FB923C"/><stop offset="0.5" stop-color="#EA580C"/><stop offset="1" stop-color="#C2410C"/></linearGradient>
+    <linearGradient id="gPeloEscuro" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#EA580C"/><stop offset="1" stop-color="#9A3412"/></linearGradient>
+    <linearGradient id="gFocinho" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F97316"/><stop offset="0.55" stop-color="#9A3412"/><stop offset="0.85" stop-color="#1C1917"/></linearGradient>
+    <linearGradient id="gCreme" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FDE7D6"/></linearGradient>
+    <radialGradient id="gCrina" cx="0.5" cy="0.1" r="0.9">
+      <stop offset="0" stop-color="#3D3734"/><stop offset="1" stop-color="#141110"/></radialGradient>
+    <radialGradient id="gFundoClaro" cx="0.3" cy="0.15" r="0.9">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F3EBE0"/></radialGradient>
+    <radialGradient id="gFundoEscuro" cx="0.3" cy="0.15" r="0.9">
+      <stop offset="0" stop-color="#3A3431"/><stop offset="1" stop-color="#141110"/></radialGradient>
+    <filter id="fSuave" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="20"/></filter>
+    <filter id="fLeve" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8"/></filter>
+    <clipPath id="cRecorte"><rect width="1024" height="1024" rx="230"/></clipPath></defs>
+  <rect id="fundo" width="1024" height="1024" rx="230" fill="url(#gFundoClaro)"/>
+  <g id="lobo-guara" clip-path="url(#cRecorte)">
+    <path id="sombra" d="M512 340 C 640 340 740 390 776 480 C 800 545 770 600 720 640 C 660 690 590 760 512 790 C 434 760 364 690 304 640 C 254 600 224 545 248 480 C 284 390 384 340 512 340 Z" fill="#1C1917" opacity="0.25" transform="translate(0 40)" filter="url(#fSuave)"/>
+    <g id="corpo">
+      <path id="crina" d="M292 920 L318 770 L362 808 L392 722 L440 772 L512 700 L584 772 L632 722 L662 808 L706 770 L732 920 Z" fill="url(#gCrina)"/>
+      <path id="ombros" d="M180 1100 C180 950 290 856 420 836 L512 868 L604 836 C734 856 844 950 844 1100 Z" fill="url(#gPeloEscuro)"/>
+      <path id="peito" d="M436 846 C 446 930 478 990 512 1004 C 546 990 578 930 588 846 L512 870 Z" fill="url(#gCreme)"/>
+    </g>
+    <g id="cabeca" transform="rotate(-8 512 560)">
+      <g id="orelha-esq">
+        <path id="orelha-esq-fora" d="M300 500 C 250 380 215 220 232 100 C 236 70 266 62 288 80 C 384 160 448 280 468 400 Z" fill="url(#gPeloEscuro)"/>
+        <path id="orelha-esq-dentro" d="M322 452 C 290 360 270 240 280 150 C 350 214 400 304 424 396 Z" fill="url(#gCreme)"/>
+      </g>
+      <g id="orelha-dir" transform="rotate(10 600 420)">
+        <path id="orelha-dir-fora" d="M724 500 C 774 380 809 220 792 100 C 788 70 758 62 736 80 C 640 160 576 280 556 400 Z" fill="url(#gPeloEscuro)"/>
+        <path id="orelha-dir-dentro" d="M702 452 C 734 360 754 240 744 150 C 674 214 624 304 600 396 Z" fill="url(#gCreme)"/>
+      </g>
+      <path id="rosto" d="M512 340 C 640 340 740 390 776 480 C 800 545 770 600 720 640 C 660 690 590 760 512 790 C 434 760 364 690 304 640 C 254 600 224 545 248 480 C 284 390 384 340 512 340 Z" fill="url(#gPelo)"/>
+      <ellipse id="brilho-testa" cx="450" cy="420" rx="110" ry="45" fill="#FFFFFF" opacity="0.12" filter="url(#fLeve)"/>
+      <path id="bochecha-esq" d="M252 506 C 272 594 340 652 432 684 C 402 622 362 562 252 506 Z" fill="url(#gCreme)"/>
+      <path id="bochecha-dir" d="M772 506 C 752 594 684 652 592 684 C 622 622 662 562 772 506 Z" fill="url(#gCreme)"/>
+      <path id="focinho" d="M512 520 C 548 520 572 590 584 660 C 594 720 560 770 512 790 C 464 770 430 720 440 660 C 452 590 476 520 512 520 Z" fill="url(#gFocinho)"/>
+      <ellipse id="nariz" cx="512" cy="742" rx="36" ry="24" fill="#1C1917"/>
+      <ellipse id="nariz-brilho" cx="500" cy="734" rx="12" ry="6" fill="#FFFFFF" opacity="0.5"/>
+      <g id="olhos">
+        <path id="contorno-olho-esq" d="M392 548 Q 430 520 470 550 Q 432 590 392 548 Z" fill="#7C2D12" opacity="0.35"/>
+        <ellipse id="olho-esq" cx="432" cy="556" rx="30" ry="36" fill="#1C1917"/>
+        <circle id="olho-esq-brilho" cx="442" cy="544" r="9" fill="#FFFFFF"/>
+        <path id="contorno-olho-dir" d="M632 548 Q 594 520 554 550 Q 592 590 632 548 Z" fill="#7C2D12" opacity="0.35"/>
+        <ellipse id="olho-dir" cx="592" cy="556" rx="30" ry="36" fill="#1C1917"/>
+        <circle id="olho-dir-brilho" cx="602" cy="544" r="9" fill="#FFFFFF"/>
+      </g>
+    </g>
+  </g>
+  <rect id="borda-interna" x="4" y="4" width="1016" height="1016" rx="226" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="8"/>
+</svg>
