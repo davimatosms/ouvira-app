@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Versão plana (sem 3D): favicon, extensão do Chrome e impressos -->
+  <rect id="fundo" width="1024" height="1024" rx="230" fill="#FAF7F2"/>
+  <g id="mascote" transform="translate(-95 -15)">
+    <ellipse id="pe-esq" cx="425" cy="790" rx="72" ry="38" fill="#1C1917"/>
+    <ellipse id="pe-dir" cx="585" cy="790" rx="72" ry="38" fill="#1C1917"/>
+    <g id="corpo-inclinado" transform="rotate(-7 505 520)">
+      <path id="corpo" d="M505 240 C 668 240 760 362 760 525 C 760 690 672 790 505 790 C 338 790 250 690 250 525 C 250 362 342 240 505 240 Z" fill="#1C1917"/>
+      <path id="braco" d="M712 655 C 800 650 858 600 846 528" fill="none" stroke="#1C1917" stroke-width="58" stroke-linecap="round"/>
+      <ellipse id="mao" cx="815" cy="458" rx="54" ry="80" transform="rotate(18 815 458)" fill="#1C1917"/>
+      <ellipse id="orelha" cx="752" cy="455" rx="50" ry="76" fill="#1C1917" stroke="#FAF7F2" stroke-width="10"/>
+      <ellipse id="orelha-brilho" cx="756" cy="455" rx="22" ry="40" fill="#C2410C"/>
+      <ellipse id="olho" cx="430" cy="470" rx="60" ry="72" fill="#FFFFFF"/>
+      <ellipse id="pupila" cx="452" cy="476" rx="26" ry="40" fill="#1C1917"/>
+      <path id="piscada" d="M560 468 Q 594 498 628 468" fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>
+    </g>
+    <g id="ondas" fill="none" stroke="#C2410C" stroke-linecap="round" stroke-width="30">
+      <path id="onda-1" d="M887.8 385.5 A 95 95 0 0 1 887.8 494.5"/>
+      <path id="onda-2" d="M937 352 A 155 155 0 0 1 937 528"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="gradCorpo" cx="0.38" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#5C5550"/>
+      <stop offset="0.55" stop-color="#2E2A27"/>
+      <stop offset="1" stop-color="#1C1917"/>
+    </radialGradient>
+    <radialGradient id="brilhoOrelha" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#EA580C"/>
+      <stop offset="1" stop-color="#C2410C"/>
+    </radialGradient>
+    <filter id="pelucia" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+    <filter id="sombra" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+
+  <!-- Fundo squircle -->
+  <rect id="fundo" width="1024" height="1024" rx="230" fill="#FAF7F2"/>
+
+  <g id="mascote" transform="translate(-95 -15)">
+    <!-- Sombra no chão -->
+    <ellipse id="sombra-chao" cx="500" cy="815" rx="230" ry="34" fill="#1C1917" opacity="0.16" filter="url(#sombra)"/>
+
+    <!-- Pés -->
+    <ellipse id="pe-esq" cx="425" cy="790" rx="72" ry="38" fill="#1F1C1A" filter="url(#pelucia)"/>
+    <ellipse id="pe-dir" cx="585" cy="790" rx="72" ry="38" fill="#1F1C1A" filter="url(#pelucia)"/>
+
+    <g id="corpo-inclinado" transform="rotate(-7 505 520)">
+
+      <!-- Corpo (formato de gota/feijão) -->
+      <path id="corpo" d="M505 240 C 668 240 760 362 760 525 C 760 690 672 790 505 790 C 338 790 250 690 250 525 C 250 362 342 240 505 240 Z" fill="url(#gradCorpo)" filter="url(#pelucia)"/>
+
+      <!-- Braço que sobe até a orelha -->
+      <path id="braco" d="M712 655 C 800 650 858 600 846 528" fill="none" stroke="#2E2A27" stroke-width="58" stroke-linecap="round" filter="url(#pelucia)"/>
+
+      <!-- Mão em concha atrás da orelha -->
+      <ellipse id="mao" cx="815" cy="458" rx="54" ry="80" transform="rotate(18 815 458)" fill="#3A3431" filter="url(#pelucia)"/>
+
+      <!-- Orelha -->
+      <ellipse id="orelha" cx="752" cy="455" rx="50" ry="76" fill="#2A2623" filter="url(#pelucia)"/>
+      <ellipse id="orelha-brilho" cx="756" cy="455" rx="22" ry="40" fill="url(#brilhoOrelha)" opacity="0.9" filter="url(#pelucia)"/>
+
+      <!-- Olho aberto -->
+      <ellipse id="olho" cx="430" cy="470" rx="60" ry="72" fill="#FFFFFF"/>
+      <ellipse id="pupila" cx="452" cy="476" rx="26" ry="40" fill="#1C1917"/>
+      <circle id="reflexo" cx="462" cy="456" r="9" fill="#FFFFFF"/>
+
+      <!-- Olho piscando -->
+      <path id="piscada" d="M560 468 Q 594 498 628 468" fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round"/>
+
+      <!-- Boca "hã?" -->
+      <ellipse id="boca" cx="520" cy="590" rx="15" ry="19" fill="#F3E7DC" opacity="0.92"/>
+    </g>
+
+    <!-- Ondas de som (terracota) -->
+    <g id="ondas" fill="none" stroke="#C2410C" stroke-linecap="round" stroke-width="22">
+      <path id="onda-1" d="M887.8 385.5 A 95 95 0 0 1 887.8 494.5"/>
+      <path id="onda-2" d="M924.7 359.6 A 140 140 0 0 1 924.7 520.4"/>
+      <path id="onda-3" d="M961.5 333.8 A 185 185 0 0 1 961.5 546.2" opacity="0.55"/>
+    </g>
+  </g>
+</svg>
