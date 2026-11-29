@@ -1,0 +1,75 @@
+package app.ouvira.api.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.*;
+
+import app.ouvira.api.exception.NotFoundException;
+import app.ouvira.api.model.WaitlistEntry;
+import app.ouvira.api.repository.WaitlistRepository;
+import app.ouvira.api.service.WaitlistService.JoinResult;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.dao.DataIntegrityViolationException;
+
+class WaitlistServiceTest {
+
+    private final WaitlistRepository repo = mock(WaitlistRepository.class);
+    private final EmailSender email = mock(EmailSender.class);
+    private final WaitlistService service = new WaitlistService(repo, email, "http://api.test/");
+
+    @Test
+    void novoEmailEhNormalizadoSalvoEConfirmacaoEnviada() {
+        when(repo.findByEmail("ana@exemplo.com")).thenReturn(Optional.empty());
+
+        assertThat(service.join("  Ana@Exemplo.COM ", "hero")).isEqualTo(JoinResult.CREATED);
+
+        ArgumentCaptor<WaitlistEntry> saved = ArgumentCaptor.forClass(WaitlistEntry.class);
+        verify(repo).saveAndFlush(saved.capture());
+        assertThat(saved.getValue().getEmail()).isEqualTo("ana@exemplo.com");
+        assertThat(saved.getValue().getConfirmToken()).hasSizeGreaterThanOrEqualTo(40);
+        assertThat(saved.getValue().getSource()).isEqualTo("hero");
+        verify(email).sendWaitlistConfirmation(eq("ana@exemplo.com"),
+                eq("http://api.test/api/waitlist/confirm?token=" + saved.getValue().getConfirmToken()));
+    }
+
+    @Test
+    void emailExistenteNaoDuplicaNemReenvia() {
+        when(repo.findByEmail("ana@exemplo.com"))
+                .thenReturn(Optional.of(new WaitlistEntry("ana@exemplo.com", "t", null)));
+
+        assertThat(service.join("ANA@exemplo.com", null)).isEqualTo(JoinResult.ALREADY_EXISTS);
+
+        verify(repo, never()).saveAndFlush(any());
+        verifyNoInteractions(email);
+    }
+
+    @Test
+    void corridaNoBancoViraDuplicado() {
+        when(repo.findByEmail(anyString())).thenReturn(Optional.empty());
+        when(repo.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("dup"));
+
+        assertThat(service.join("a@b.com", null)).isEqualTo(JoinResult.ALREADY_EXISTS);
+        verifyNoInteractions(email);
+    }
+
+    @Test
+    void confirmaMarcaConfirmedAt() {
+        WaitlistEntry entry = new WaitlistEntry("a@b.com", "tok", null);
+        when(repo.findByConfirmToken("tok")).thenReturn(Optional.of(entry));
+
+        service.confirm("tok");
+
+        assertThat(entry.isConfirmed()).isTrue();
+        verify(repo).save(entry);
+    }
+
+    @Test
+    void tokenInvalidoLancaNotFound() {
+        when(repo.findByConfirmToken("x")).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.confirm("x")).isInstanceOf(NotFoundException.class);
+    }
+}
