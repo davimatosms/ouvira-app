@@ -7,6 +7,7 @@ Plataforma web de transcrição e resumo de reuniões em PT-BR, com separação 
 ## Regras do projeto
 - **Tudo precisa caber em free tier.** Não sugerir nem adicionar serviço pago. Ver a seção 2 de `docs/ouvira.md`.
 - **Backend em Java 21 + Spring Boot 3.** Sem Python no MVP: transcrição via API da Groq, diarização e embeddings via ONNX (sherpa-onnx) dentro da JVM.
+- **Backend segue o padrão MVC**, em camadas: `controller` (só HTTP) → `service` (regras de negócio) → `repository` (Spring Data JPA), com `model` (entidades), `dto` (requests/responses em records; controllers nunca expõem entidades), `config`, `exception` (`@RestControllerAdvice`, erros em PT-BR) e `provider` (interfaces e implementações dos fornecedores). A View é o front Next.js; a API responde JSON.
 - **Banco:** PostgreSQL + pgvector. A fila de jobs também é o Postgres (`FOR UPDATE SKIP LOCKED`), sem RabbitMQ.
 - **Hospedagem:** uma VM ARM do Oracle Always Free (2 OCPUs, 12 GB de RAM), com `docker-compose` e Caddy. Rodar um job de cada vez.
 - **Áudio é apagado depois do processamento.** Os dados ficam no perfil de quem gravou.
