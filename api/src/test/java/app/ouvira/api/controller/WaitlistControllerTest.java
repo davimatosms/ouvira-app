@@ -1,0 +1,99 @@
+package app.ouvira.api.controller;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import app.ouvira.api.config.WebConfig;
+import app.ouvira.api.exception.ApiExceptionHandler;
+import app.ouvira.api.exception.NotFoundException;
+import app.ouvira.api.service.WaitlistService;
+import app.ouvira.api.service.WaitlistService.JoinResult;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+@WebMvcTest(WaitlistController.class)
+@Import({WebConfig.class, ApiExceptionHandler.class})
+class WaitlistControllerTest {
+
+    @Autowired MockMvc mvc;
+    @MockitoBean WaitlistService service;
+
+    private static RequestPostProcessor ip(String addr) {
+        return r -> { r.setRemoteAddr(addr); return r; };
+    }
+
+    private org.springframework.test.web.servlet.ResultActions enviar(String json, String addr) throws Exception {
+        return mvc.perform(MockMvcRequestBuilders.post("/api/waitlist").with(ip(addr))
+                .contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    @Test
+    void criado201() throws Exception {
+        when(service.join("ana@exemplo.com", null)).thenReturn(JoinResult.CREATED);
+        enviar("{\"email\":\"ana@exemplo.com\"}", "10.0.0.1")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("ok"));
+    }
+
+    @Test
+    void duplicado200() throws Exception {
+        when(service.join(any(), any())).thenReturn(JoinResult.ALREADY_EXISTS);
+        enviar("{\"email\":\"ana@exemplo.com\"}", "10.0.0.2")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ok"));
+    }
+
+    @Test
+    void emailInvalido400ComMensagemEmPortugues() throws Exception {
+        enviar("{\"email\":\"nao-e-email\"}", "10.0.0.3")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Esse e-mail não parece válido."));
+        enviar("{}", "10.0.0.3").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void depoisDoLimite429() throws Exception {
+        when(service.join(any(), any())).thenReturn(JoinResult.CREATED);
+        for (int i = 0; i < 5; i++) {
+            enviar("{\"email\":\"ana@exemplo.com\"}", "10.0.0.4").andExpect(status().isCreated());
+        }
+        enviar("{\"email\":\"ana@exemplo.com\"}", "10.0.0.4")
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.message").exists());
+        enviar("{\"email\":\"ana@exemplo.com\"}", "10.0.0.5").andExpect(status().isCreated());
+    }
+
+    @Test
+    void confirmaToken() throws Exception {
+        mvc.perform(get("/api/waitlist/confirm").param("token", "abc"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void confirmaTokenInvalido404() throws Exception {
+        org.mockito.Mockito.doThrow(new NotFoundException("Link de confirmação inválido ou expirado."))
+                .when(service).confirm("ruim");
+        mvc.perform(get("/api/waitlist/confirm").param("token", "ruim"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void corsSoParaOrigemConfigurada() throws Exception {
+        mvc.perform(options("/api/waitlist").header("Origin", "http://localhost:3000")
+                        .header("Access-Control-Request-Method", "POST"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:3000"));
+        mvc.perform(options("/api/waitlist").header("Origin", "http://evil.test")
+                        .header("Access-Control-Request-Method", "POST"))
+                .andExpect(status().isForbidden());
+    }
+}
