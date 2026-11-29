@@ -6,3 +6,15 @@ out
 # gerados / locais
 *.tsbuildinfo
 docs/design/*.backup-*.figcraft
+
+# spike de diarizacao
+spikes/diarizacao/models/
+spikes/diarizacao/libs/
+spikes/diarizacao/audio/
+spikes/diarizacao/out/
+*.onnx
+
+# segredos locais
+.env
+.env.local
+spikes/diarizacao/audio2/
