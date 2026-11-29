@@ -1,0 +1,9 @@
+# Perfil local: valores padrão para desenvolvimento (banco do docker-compose).
+# Nenhum segredo real aqui; o ambiente pode sobrescrever tudo.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/ouvira}
+    username: ${DB_USER:ouvira}
+    password: ${DB_PASSWORD:ouvira_dev}
+ouvira:
+  cors-origins: ${CORS_ORIGINS:http://localhost:3000}

@@ -1,0 +1,6 @@
+# Perfil prod: tudo vem do ambiente (DB_URL, DB_USER, DB_PASSWORD, CORS_ORIGINS, PUBLIC_API_URL).
+server:
+  forward-headers-strategy: native
+logging:
+  level:
+    root: INFO

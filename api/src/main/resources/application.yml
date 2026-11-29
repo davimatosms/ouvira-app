@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: ouvira-api
+  profiles:
+    default: local
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+  flyway:
+    enabled: true
+
+ouvira:
+  cors-origins: ${CORS_ORIGINS}
+  waitlist:
+    rate-limit-per-minute: 5
+    confirm-base-url: ${PUBLIC_API_URL:http://localhost:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

@@ -1,0 +1,5 @@
+ouvira:
+  cors-origins: http://localhost:3000
+  waitlist:
+    rate-limit-per-minute: 5
+    confirm-base-url: http://localhost:8080
