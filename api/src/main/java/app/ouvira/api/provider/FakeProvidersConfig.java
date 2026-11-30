@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * Fornecedores falsos (etapa 4): devolvem uma reunião de exemplo em PT-BR.
- * Só entram se não houver implementação real (Groq, ffmpeg e sherpa chegam na etapa 5).
+ * Só entram se não houver implementação real (Groq, ffmpeg e sherpa; ver o README).
  */
 @Configuration
 public class FakeProvidersConfig {
@@ -37,6 +37,28 @@ public class FakeProvidersConfig {
                 new SpeakerSegment(30_000, 48_000, "SPEAKER_01"),
                 new SpeakerSegment(48_000, 70_000, "SPEAKER_00"),
                 new SpeakerSegment(70_000, 90_000, "SPEAKER_01"));
+    }
+
+    /** Sem ffmpeg (desenvolvimento): não converte nada e diz que a reunião tem 90 s. */
+    @Bean
+    @ConditionalOnMissingBean(AudioConverter.class)
+    AudioConverter fakeAudioConverter() {
+        return new AudioConverter() {
+            @Override
+            public int durationSec(Path audio) {
+                return 90;
+            }
+
+            @Override
+            public Path toWav16kMono(Path audio, Path outDir) {
+                return audio;
+            }
+
+            @Override
+            public List<Chunk> splitForTranscription(Path audio, Path outDir) {
+                return List.of(new Chunk(audio, 0));
+            }
+        };
     }
 
     @Bean
