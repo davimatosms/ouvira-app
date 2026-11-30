@@ -18,3 +18,7 @@ spikes/diarizacao/out/
 .env
 .env.local
 spikes/diarizacao/audio2/
+
+# extensão Chrome
+extension/node_modules
+extension/dist
