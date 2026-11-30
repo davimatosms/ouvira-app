@@ -12,15 +12,18 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserService {
 
     private final AppUserRepository users;
+    private final UsageService usage;
     private final int minutesLimit;
 
-    public UserService(AppUserRepository users,
+    public UserService(AppUserRepository users, UsageService usage,
                        @Value("${ouvira.usage.monthly-minutes-limit:600}") int minutesLimit) {
         this.users = users;
+        this.usage = usage;
         this.minutesLimit = minutesLimit;
     }
 
     public MeResponse me(long userId) {
+        usage.resetIfNewMonth(userId);
         return MeResponse.of(find(userId), minutesLimit);
     }
 
@@ -28,6 +31,13 @@ public class UserService {
     public MeResponse rename(long userId, String name) {
         AppUser user = find(userId);
         user.setName(name.trim());
+        return MeResponse.of(users.save(user), minutesLimit);
+    }
+
+    @Transactional
+    public MeResponse setNotifyEmail(long userId, boolean notifyEmail) {
+        AppUser user = find(userId);
+        user.setNotifyEmail(notifyEmail);
         return MeResponse.of(users.save(user), minutesLimit);
     }
 

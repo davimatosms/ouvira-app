@@ -26,7 +26,10 @@ public class MeController {
 
     @PatchMapping
     public MeResponse update(@AuthenticationPrincipal AuthUser user, @Valid @RequestBody UpdateMeRequest request) {
-        return service.rename(user.id(), request.name());
+        MeResponse result = null;
+        if (request.name() != null) result = service.rename(user.id(), request.name());
+        if (request.notifyEmail() != null) result = service.setNotifyEmail(user.id(), request.notifyEmail());
+        return result != null ? result : service.me(user.id());
     }
 
     @DeleteMapping
