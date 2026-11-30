@@ -34,6 +34,17 @@ ouvira:
     monthly-minutes: ${MONTHLY_MINUTES:600}
   worker:
     enabled: true
+  audio:
+    ffmpeg-enabled: ${OUVIRA_AUDIO_FFMPEG_ENABLED:false}   # true usa ffmpeg/ffprobe de verdade
+    ffmpeg-path: ${FFMPEG_PATH:ffmpeg}
+    ffprobe-path: ${FFPROBE_PATH:ffprobe}
+  groq:
+    api-key: ${GROQ_API_KEY:}              # vazio = transcrição falsa
+    stt-model: ${GROQ_STT_MODEL:whisper-large-v3}
+  diarization:
+    enabled: ${OUVIRA_DIARIZATION_ENABLED:false}
+    models-dir: ${OUVIRA_DIARIZATION_MODELS_DIR:/opt/sherpa/models}
+    libs-dir: ${OUVIRA_DIARIZATION_LIBS_DIR:/opt/sherpa/libs}
   waitlist:
     rate-limit-per-minute: 5
     confirm-base-url: ${PUBLIC_API_URL:http://localhost:8080}
