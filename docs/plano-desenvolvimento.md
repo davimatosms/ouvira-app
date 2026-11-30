@@ -9,8 +9,8 @@ Status em 29/11/2026: design completo (FigCraft) e landing em código (`web/`). 
 | 2 | Spike de diarização: sherpa-onnx na JVM com áudio PT-BR (risco técnico) | ✅ viável (ver `spikes/diarizacao/RESULTADO.md`). Falta medir na VM ARM e com áudio real |
 | 3 | Login: Google (OAuth2) ou código de 6 dígitos por e-mail, sem senha (decisão de 29/11/2026), + JWT e Turnstile | ✅ código e testes. Falta configurar o Google Cloud, o Turnstile e o SMTP |
 | 4 | Upload + fila no Postgres (`FOR UPDATE SKIP LOCKED`) + worker (um job por vez) | ✅ código e testes, com providers falsos. Falta validar no Postgres real |
-| 5 | Pipeline: ffmpeg → Groq Whisper → diarização → alinhamento → apagar áudio | ⏳ |
-| 6 | Resumo, decisões e tarefas (Groq LLM, map-reduce, JSON validado) | ⏳ |
+| 5 | Pipeline: ffmpeg → Groq Whisper → diarização → alinhamento → apagar áudio | ✅ código e testes; sherpa rodou de verdade. Falta testar ffmpeg real, Groq com chave e a imagem ARM |
+| 6 | Resumo, decisões e tarefas (Groq LLM, map-reduce, JSON validado) | ✅ código e testes (sem chamada real à Groq) |
 | 7 | Controle de cota da Groq (hora/dia, previsão na fila, limite por usuário) | ⏳ |
 | 8 | App web: telas do MVP em código (front começou em 29/11/2026 com API simulada) + SSE + e-mail "reunião pronta" | ⏳ |
 | 9 | Infra: VM Oracle Always Free, Caddy, GitHub Actions, backup, Cloudflare Pages | ⏳ |
