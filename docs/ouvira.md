@@ -35,7 +35,7 @@ Plataforma web que transforma reuniões em **transcrição separada por quem fal
 | **Fila de jobs** | O próprio Postgres (`FOR UPDATE SKIP LOCKED`) | Economiza RAM (sem RabbitMQ) |
 | **Transcrição** | Groq API — Whisper large-v3 (ou large-v3-turbo) | 20 req/min, 2.000 req/dia, 7.200 s de áudio/hora, 28.800 s/dia (~8 h/dia), arquivos até 25 MB; não treina com os dados |
 | **Diarização** | sherpa-onnx (API Java) na CPU da VM | Só CPU |
-| **LLM** (resumo, tarefas, perguntas) | Groq API — modelo aberto (ex.: Llama 3.3 70B) | Limite de tokens por minuto (conferir no console da Groq) |
+| **LLM** (resumo, tarefas, perguntas) | Groq API — `openai/gpt-oss-120b` (o Llama 3.3 70B saiu do plano gratuito; conferido em 29/11/2026) | Limite de tokens por minuto (conferir no console da Groq) |
 | **Embeddings** | Modelo multilíngue pequeno via ONNX dentro do Java | Só CPU |
 | **Processamento de áudio** | ffmpeg na VM | — |
 | **Front** | Next.js no Cloudflare Pages | — |

@@ -25,6 +25,11 @@ As migrações Flyway (`src/main/resources/db/migration`) rodam na subida. Stack
 | `MAIL_FROM` | `Ouvira <nao-responda@ouvira.app>` | remetente (precisa ser um sender aprovado) |
 | `AUDIO_DIR` | `./data/audio` | pasta do áudio enquanto a reunião espera o processamento (apagado no fim) |
 | `MONTHLY_MINUTES` | `600` | limite mensal de áudio por usuário (upload e `usage.minutesLimit` de `/api/me`) |
+| `DAILY_MINUTES_PER_USER` | `120` | teto diário de áudio por usuário (403 ao passar), para ninguém consumir a cota de todos |
+| `APP_URL` | `http://localhost:3000` | base do link do e-mail "reunião pronta" (`/app/reuniao?id=`) |
+| `OUVIRA_TIMEZONE` | `America/Sao_Paulo` | fuso do "dia" do usuário, do reset mensal e dos textos da previsão |
+| `GROQ_STT_AUDIO_PER_HOUR` / `GROQ_STT_AUDIO_PER_DAY` | `7200` / `28800` | cota de áudio do Whisper (segundos) |
+| `GROQ_LLM_TPD` (e `_TPM`, `_RPM`, `_RPD`) | `200000` (`8000`, `30`, `1000`) | cota do LLM; todos os limites ficam em `ouvira.groq.limits.*` |
 | `OUVIRA_AUDIO_FFMPEG_ENABLED` | `false` | `true` usa ffmpeg/ffprobe (`FFMPEG_PATH`, `FFPROBE_PATH`); `false` usa conversor falso |
 | `GROQ_API_KEY` | vazio | com chave: transcrição real (Whisper na Groq); vazio: `SpeechToText` falso |
 | `GROQ_STT_MODEL` | `whisper-large-v3` | modelo de transcrição |
@@ -65,6 +70,9 @@ Para ativar cada provider real (sem eles valem os falsos de `FakeProvidersConfig
 Teste de integração do sherpa (opcional): `SHERPA_LIBS_DIR`, `SHERPA_MODELS_DIR` e `SHERPA_TEST_WAV` definidos rodam `SherpaDiarizerIntegrationTest`.
 
 ## Resumo (LLM)
-A etapa SUMMARIZE chama o `SummaryService`: transcrição de até ~6k tokens (caracteres/4) vai numa chamada só; acima disso, blocos de ~5k tokens (map) e uma junção final (reduce), com até 8 decisões e tarefas sem duplicatas. Os prompts em PT-BR ficam em `src/main/resources/prompts/` (um `tipo-*.txt` por tipo de reunião). O `GroqLlmClient` usa `response_format: json_object`, valida com Bean Validation, tenta de novo uma vez se o JSON vier inválido e respeita o `retry-after` em 429 (3 tentativas, depois `LlmRateLimitException`).
+A etapa SUMMARIZE chama o `SummaryService`: transcrição de até ~3k tokens (caracteres/4) vai numa chamada só; acima disso, blocos de ~2,5k tokens (para caber nos 8K TPM do `openai/gpt-oss-120b` grátis) (map) e uma junção final (reduce), com até 8 decisões e tarefas sem duplicatas. Os prompts em PT-BR ficam em `src/main/resources/prompts/` (um `tipo-*.txt` por tipo de reunião). O `GroqLlmClient` usa `response_format: json_object`, valida com Bean Validation, tenta de novo uma vez se o JSON vier inválido e respeita o `retry-after` em 429 (3 tentativas, depois `LlmRateLimitException`).
 
-Variáveis: `GROQ_API_KEY` (`ouvira.groq.api-key`) e `GROQ_LLM_MODEL` (`ouvira.groq.llm-model`, padrão `llama-3.3-70b-versatile`).
+Variáveis: `GROQ_API_KEY` (`ouvira.groq.api-key`) e `GROQ_LLM_MODEL` (`ouvira.groq.llm-model`, padrão `openai/gpt-oss-120b`: o `llama-3.3-70b-versatile` não está no plano gratuito da Groq).
+
+## Cota da Groq (etapa 7)
+A cota é da conta. A tabela `groq_usage` (V6) é o livro de uso por hora e por dia (UTC), alimentado pelos providers via `GroqQuotaService` com o uso da resposta e os headers `x-ratelimit-*`. Antes de pegar um job, o worker estima o custo (segundos de áudio + tokens do resumo); se não couber, o job fica `QUEUED` com `run_after` no início da próxima janela, sem gastar tentativa. `queuePosition` e `etaText` ("em alguns minutos", "hoje à noite", "amanhã cedo"...) vêm do upload, do `GET /api/meetings/{id}` e do SSE. O uso mensal (`monthly_seconds_used`) zera sozinho quando `usage_month` fica para trás (upload, `/api/me` e worker). Ao concluir, o `MeetingNotifier` envia o e-mail "reunião pronta" se `notify_email` estiver ligado (`PATCH /api/me` com `notifyEmail`).

@@ -11,7 +11,7 @@ Status em 29/11/2026: design completo (FigCraft) e landing em código (`web/`). 
 | 4 | Upload + fila no Postgres (`FOR UPDATE SKIP LOCKED`) + worker (um job por vez) | ✅ código e testes, com providers falsos. Falta validar no Postgres real |
 | 5 | Pipeline: ffmpeg → Groq Whisper → diarização → alinhamento → apagar áudio | ✅ código e testes; sherpa rodou de verdade. Falta testar ffmpeg real, Groq com chave e a imagem ARM |
 | 6 | Resumo, decisões e tarefas (Groq LLM, map-reduce, JSON validado) | ✅ código e testes (sem chamada real à Groq) |
-| 7 | Controle de cota da Groq (hora/dia, previsão na fila, limite por usuário) | ⏳ |
+| 7 | Controle de cota da Groq (hora/dia, previsão na fila, limite por usuário) | ✅ código e testes (livro `groq_usage`, adiamento no worker, previsão, teto diário, reset mensal, e-mail "reunião pronta"); sem chamada real à Groq |
 | 8 | App web: telas do MVP em código (front começou em 29/11/2026 com API simulada) + SSE + e-mail "reunião pronta" | ⏳ |
 | 9 | Infra: VM Oracle Always Free, Caddy, GitHub Actions, backup, Cloudflare Pages | ⏳ |
 | 10 | Beta fechado: convites da lista de espera e áudios de teste PT-BR | ⏳ |
