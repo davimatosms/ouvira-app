@@ -1,17 +1,17 @@
 # Contrato da API (v0.1)
 
-Rascunho combinado entre o app web (`web/`), a extensão (`extension/`) e a API (`api/`). Enquanto o backend das etapas 3 a 8 não existe, o front e a extensão usam uma **camada simulada** (modo demo) com as mesmas formas. Base: `NEXT_PUBLIC_API_URL` (web) ou a configuração da extensão. Respostas em JSON e erros no formato `{ "message": "texto em PT-BR" }`.
+Alinhado ao código real da API (`api/.../controller` e `dto`), que é a fonte da verdade. Entre o app web (`web/`), a extensão (`extension/`) e a API (`api/`). Sem `NEXT_PUBLIC_API_URL` o front usa uma **camada simulada** (modo demo). **Ids são numéricos (`Long`) na API; o front converte para string.** Erros: `{ "status": "erro", "message": "texto em PT-BR" }`. Base: `NEXT_PUBLIC_API_URL` (web) ou a configuração da extensão. Respostas em JSON e erros no formato `{ "message": "texto em PT-BR" }`.
 
 ## Autenticação (sem senha)
 O header `Authorization: Bearer <jwt>` vale para todas as rotas, exceto as de login.
 
 | Método | Rota | Corpo | Resposta |
 |---|---|---|---|
-| POST | `/api/auth/google` | `{ idToken }` (Google Identity Services) | `200 { token, user }` |
-| POST | `/api/auth/email/start` | `{ email, turnstileToken }` | `204`: envia um código de 6 dígitos, válido por 10 min. Pode reenviar após 60 s |
+| POST | `/api/auth/google` | `{ idToken }` (o `credential` do Google Identity Services) | `200 { token, user }` |
+| POST | `/api/auth/email/start` | `{ email, turnstileToken }` (token pode ir vazio em dev) | `204`: envia um código de 6 dígitos, válido por 10 min. Pode reenviar após 60 s |
 | POST | `/api/auth/email/verify` | `{ email, code }` | `200 { token, user }`, `400` se o código for inválido ou expirado. Bloqueia após 5 tentativas |
 | GET | `/api/me` | — | `{ id, name, email, avatarUrl, usage: { minutesUsed, minutesLimit } }` |
-| PATCH | `/api/me` | `{ name }` | `/api/me` atualizado (boas-vindas) |
+| PATCH | `/api/me` | `{ name }` e, quando o backend tiver, `{ notifyEmail }` | `/api/me` atualizado. `notifyEmail` é opcional em `GET /api/me` |
 | DELETE | `/api/me` | — | `204`: exclui a conta e todos os dados (LGPD) |
 | POST | `/api/auth/logout` | — | `204` |
 
@@ -20,15 +20,15 @@ O header `Authorization: Bearer <jwt>` vale para todas as rotas, exceto as de lo
 ## Reuniões
 | Método | Rota | Corpo | Resposta |
 |---|---|---|---|
-| GET | `/api/meetings?q=&status=` | — | `[{ id, title, type, durationSec, createdAt, status, speakers }]` |
-| POST | `/api/meetings` | multipart: `file`, `title`, `type`, `source` (`upload` ou `extension`) | `201 { id, status: "QUEUED", queuePosition, etaText }` |
-| GET | `/api/meetings/{id}` | — | `{ id, title, type, status, durationSec, createdAt, speakers: [{ label, name, color }], segments: [{ speaker, startSec, endSec, text }], summary, decisions: [string], tasks: [Task] }` |
+| GET | `/api/meetings?q=&status=` | — | `[{ id, title, type, durationSec, createdAt, status, speakers: [{ label, name, color }] }]` (`speakers` é a lista, não a contagem; sem `snippet`, `step` ou `progress`) |
+| POST | `/api/meetings` | multipart: `file`, `title`, `type`, `source` (`upload` ou `extension`) | `201 { id, status: "QUEUED", queuePosition, etaText }`. Erros: `403` cota do mês, `413` arquivo acima de 500 MB, `400` formato/tipo inválido |
+| GET | `/api/meetings/{id}` | — | `{ id, title, type, status, durationSec, createdAt, speakers: [{ label, name, color }] (`color` é hex, ex. `#C2410C`), segments: [{ speaker, startSec, endSec, text }], summary, decisions: [string], tasks: [Task] }` |
 | PATCH | `/api/meetings/{id}` | `{ title?, summary?, speakers? }` | reunião atualizada |
 | DELETE | `/api/meetings/{id}` | — | `204` |
-| GET | `/api/meetings/{id}/events` | SSE | `{ status, step, progress }` (por enquanto o front consulta a lista a cada poucos segundos) |
-| POST | `/api/meetings/{id}/reprocess` | — | `202 { status: "QUEUED", queuePosition, etaText }` |
-| POST | `/api/meetings/{id}/tasks` | `{ text, owner?, due? }` | `201 Task` |
-| GET | `/api/meetings/{id}/share` | — | `{ url, includeTranscript, expiresAt }` ou `404` |
+| GET | `/api/meetings/{id}/events` | SSE | evento `status` com `{ status, step, progress }`: `step` é texto (`PREPARE`, `TRANSCRIBE`, `DIARIZE`, `ALIGN`, `SUMMARIZE`, `SAVE`, `FINALIZE`, `DONE`) e `progress` vai de 0 a 100. O servidor consulta a cada 2 s e fecha em `DONE`/`FAILED`. O front lê com `fetch` (EventSource não envia `Authorization`) |
+| POST | `/api/meetings/{id}/reprocess` | — | `202 { id, status: "QUEUED", queuePosition, etaText }` |
+| POST | `/api/meetings/{id}/tasks` | `{ text, owner?, due? }` (`due` = `yyyy-mm-dd`) | `201 Task` |
+| GET | `/api/meetings/{id}/share` (**ainda não existe na API**) | — | `{ url, includeTranscript, expiresAt }` ou `404` |
 | POST | `/api/meetings/{id}/share` | `{ includeTranscript, expiresInDays }` | `201 { url, includeTranscript, expiresAt }` |
 | DELETE | `/api/meetings/{id}/share` | — | `204`: revoga o link |
 
@@ -39,6 +39,8 @@ O header `Authorization: Bearer <jwt>` vale para todas as rotas, exceto as de lo
 |---|---|---|---|
 | GET | `/api/tasks?done=` | — | `[Task]` |
 | PATCH | `/api/tasks/{id}` | `{ done }` | `Task` |
-| POST | `/api/ask` | `{ question }` | `{ answer, citations: [{ meetingId, meetingTitle, startSec, quote }] }` |
+| POST | `/api/ask` (**ainda não existe na API**) | `{ question }` | `{ answer, citations: [{ meetingId, meetingTitle, startSec, quote }] }` |
 
 `Task` = `{ id, meetingId, meetingTitle, text, owner, due, done, startSec }`.
+
+`Task` na API: `startSec` pode ser nulo (o front usa 0). `/share` e `/ask` só funcionam no modo demo até o backend implementar.
