@@ -69,6 +69,11 @@ public class GroqLlmClient implements LlmClient {
     }
 
     @Override
+    public String modelName() {
+        return model;
+    }
+
+    @Override
     public <T> T structured(String prompt, Class<T> schema) {
         List<Map<String, String>> messages = new ArrayList<>();
         messages.add(Map.of("role", "user", "content", prompt));

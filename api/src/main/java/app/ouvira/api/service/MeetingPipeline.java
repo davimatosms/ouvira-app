@@ -1,6 +1,6 @@
 package app.ouvira.api.service;
 
-import app.ouvira.api.dto.LlmMeetingResult;
+import app.ouvira.api.dto.MeetingSummary;
 import app.ouvira.api.exception.PermanentJobException;
 import app.ouvira.api.model.Job;
 import app.ouvira.api.model.Meeting;
@@ -11,7 +11,6 @@ import app.ouvira.api.model.Task;
 import app.ouvira.api.provider.AudioConverter;
 import app.ouvira.api.provider.AudioStorage;
 import app.ouvira.api.provider.Diarizer;
-import app.ouvira.api.provider.LlmClient;
 import app.ouvira.api.provider.SpeakerSegment;
 import app.ouvira.api.provider.SpeechToText;
 import app.ouvira.api.provider.Transcript;
@@ -49,7 +48,7 @@ public class MeetingPipeline {
 
     private final SpeechToText speechToText;
     private final Diarizer diarizer;
-    private final LlmClient llm;
+    private final SummaryService summaryService;
     private final AudioStorage storage;
     private final AudioConverter converter;
     private final MeetingRepository meetings;
@@ -61,14 +60,14 @@ public class MeetingPipeline {
     private final UserUsageRepository usage;
     private final TransactionTemplate tx;
 
-    public MeetingPipeline(SpeechToText speechToText, Diarizer diarizer, LlmClient llm, AudioStorage storage,
+    public MeetingPipeline(SpeechToText speechToText, Diarizer diarizer, SummaryService summaryService, AudioStorage storage,
                            AudioConverter converter,
                            MeetingRepository meetings, SpeakerRepository speakers, SegmentRepository segments,
                            SummaryRepository summaries, TaskRepository tasks, JobQueueRepository jobs,
                            UserUsageRepository usage, PlatformTransactionManager txManager) {
         this.speechToText = speechToText;
         this.diarizer = diarizer;
-        this.llm = llm;
+        this.summaryService = summaryService;
         this.storage = storage;
         this.converter = converter;
         this.meetings = meetings;
@@ -104,7 +103,7 @@ public class MeetingPipeline {
             List<Aligner.Turn> turns = align(transcript, speakerSegments);
 
             progress(job, "SUMMARIZE", 70);
-            LlmMeetingResult result = summarize(turns);
+            MeetingSummary result = summarize(job.getMeetingId(), turns);
 
             progress(job, "SAVE", 90);
             save(job.getMeetingId(), durationSec, turns, result);
@@ -139,18 +138,13 @@ public class MeetingPipeline {
         return Aligner.align(transcript, speakerSegments);
     }
 
-    LlmMeetingResult summarize(List<Aligner.Turn> turns) {
-        String transcriptText = turns.stream()
-                .map(t -> t.speakerId() + ": " + t.text())
-                .collect(Collectors.joining("\n"));
-        String prompt = "Resuma a reunião abaixo em português do Brasil. Responda em JSON com "
-                + "\"resumo\", \"decisoes\" (lista de textos) e \"tarefas\" (lista de {responsavel, tarefa, prazo}).\n\n"
-                + transcriptText;
-        return llm.structured(prompt, LlmMeetingResult.class);
+    MeetingSummary summarize(Long meetingId, List<Aligner.Turn> turns) {
+        String type = meetings.findById(meetingId).map(Meeting::getType).orElse("geral");
+        return summaryService.summarize(turns, type);
     }
 
     /** Grava falantes, trechos, resumo e tarefas. Reprocessar substitui o resultado anterior. */
-    void save(Long meetingId, int durationSec, List<Aligner.Turn> turns, LlmMeetingResult result) {
+    void save(Long meetingId, int durationSec, List<Aligner.Turn> turns, MeetingSummary result) {
         tx.executeWithoutResult(status -> {
             tasks.deleteAllByMeeting(meetingId);
             segments.deleteAllByMeeting(meetingId);
@@ -167,20 +161,17 @@ public class MeetingPipeline {
             }
             segments.saveAll(rows);
 
-            List<String> decisions = result.decisoes() == null ? List.of() : result.decisoes();
+            String model = summaryService.modelName();
             Summary summary = summaries.findById(meetingId).orElse(null);
             if (summary == null) {
-                summaries.save(new Summary(meetingId, result.resumo(), decisions, "ia"));
+                summaries.save(new Summary(meetingId, result.summaryMd(), result.decisions(), model));
             } else {
-                summary.replace(result.resumo(), decisions, "ia");
+                summary.replace(result.summaryMd(), result.decisions(), model);
             }
 
-            if (result.tarefas() != null) {
-                for (LlmMeetingResult.TarefaDraft draft : result.tarefas()) {
-                    if (draft.tarefa() == null || draft.tarefa().isBlank()) continue;
-                    tasks.save(new Task(meetingId, draft.responsavel(), draft.tarefa().trim(),
-                            parseDate(draft.prazo()), null));
-                }
+            for (MeetingSummary.Task draft : result.tasks()) {
+                Integer startMs = draft.startSec() == null ? null : draft.startSec() * 1000;
+                tasks.save(new Task(meetingId, draft.owner(), draft.text().trim(), parseDate(draft.due()), startMs));
             }
             meetings.findById(meetingId).ifPresent(m -> m.setDurationS(durationSec));
         });

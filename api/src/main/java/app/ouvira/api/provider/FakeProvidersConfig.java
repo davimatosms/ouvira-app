@@ -1,6 +1,6 @@
 package app.ouvira.api.provider;
 
-import app.ouvira.api.dto.LlmMeetingResult;
+import app.ouvira.api.dto.MeetingSummary;
 import java.nio.file.Path;
 import java.util.List;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -67,12 +67,12 @@ public class FakeProvidersConfig {
         return new LlmClient() {
             @Override
             public <T> T structured(String prompt, Class<T> schema) {
-                LlmMeetingResult result = new LlmMeetingResult(
+                MeetingSummary result = new MeetingSummary(
                         "Reunião de alinhamento sobre o lançamento da versão nova. O time confirmou a data e "
                                 + "concordou em priorizar os testes.",
                         List.of("Manter a data de lançamento.", "Priorizar os testes antes do lançamento."),
-                        List.of(new LlmMeetingResult.TarefaDraft("Falante 2", "Fechar a documentação até sexta-feira", null),
-                                new LlmMeetingResult.TarefaDraft(null, "Avisar o time de suporte sobre as mudanças", null)));
+                        List.of(new MeetingSummary.Task("Fechar a documentação até sexta-feira", "Falante 2", null, 30),
+                                new MeetingSummary.Task("Avisar o time de suporte sobre as mudanças", null, null, 70)));
                 return schema.cast(result);
             }
         };

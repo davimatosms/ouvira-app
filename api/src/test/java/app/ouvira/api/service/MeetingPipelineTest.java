@@ -7,14 +7,15 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
-import app.ouvira.api.dto.LlmMeetingResult;
+import app.ouvira.api.dto.MeetingSummary;
+import app.ouvira.api.model.Task;
+import org.mockito.ArgumentCaptor;
 import app.ouvira.api.exception.PermanentJobException;
 import app.ouvira.api.model.Job;
 import app.ouvira.api.model.Meeting;
 import app.ouvira.api.model.Speaker;
 import app.ouvira.api.provider.AudioStorage;
 import app.ouvira.api.provider.Diarizer;
-import app.ouvira.api.provider.LlmClient;
 import app.ouvira.api.provider.SpeakerSegment;
 import app.ouvira.api.provider.SpeechToText;
 import app.ouvira.api.provider.Transcript;
@@ -37,7 +38,7 @@ class MeetingPipelineTest {
 
     SpeechToText stt = mock(SpeechToText.class);
     Diarizer diarizer = mock(Diarizer.class);
-    LlmClient llm = mock(LlmClient.class);
+    SummaryService summaryService = mock(SummaryService.class);
     AudioStorage storage = mock(AudioStorage.class);
     MeetingRepository meetings = mock(MeetingRepository.class);
     SpeakerRepository speakers = mock(SpeakerRepository.class);
@@ -54,7 +55,7 @@ class MeetingPipelineTest {
 
     @BeforeEach
     void setUp() {
-        pipeline = new MeetingPipeline(stt, diarizer, llm, storage, converter, meetings, speakers, segments, summaries, tasks,
+        pipeline = new MeetingPipeline(stt, diarizer, summaryService, storage, converter, meetings, speakers, segments, summaries, tasks,
                 jobs, usage, mock(PlatformTransactionManager.class));
         doReturn(5L).when(job).getId();
         doReturn(10L).when(meeting).getId();
@@ -69,8 +70,9 @@ class MeetingPipelineTest {
                 new Transcript.Segment(0, 5000, "Oi."), new Transcript.Segment(5000, 61_500, "Tchau."))));
         when(diarizer.diarize(any())).thenReturn(List.of(
                 new SpeakerSegment(0, 5000, "SPEAKER_00"), new SpeakerSegment(5000, 61_500, "SPEAKER_01")));
-        when(llm.structured(anyString(), eq(LlmMeetingResult.class))).thenReturn(new LlmMeetingResult("Resumo",
-                List.of("Decisão"), List.of(new LlmMeetingResult.TarefaDraft("Ana", "Fazer X", "2026-12-01"))));
+        when(summaryService.modelName()).thenReturn("modelo-x");
+        when(summaryService.summarize(anyList(), eq("daily"))).thenReturn(new MeetingSummary("Resumo",
+                List.of("Decisão"), List.of(new MeetingSummary.Task("Fazer X", "Ana", "2026-12-01", 5))));
     }
 
     @Test
@@ -93,7 +95,17 @@ class MeetingPipelineTest {
         assertNull(job.getAudioPath());
         verify(speakers, times(2)).save(any(Speaker.class));
         verify(segments).saveAll(anyList());
-        verify(tasks).save(any());
+        ArgumentCaptor<Task> task = ArgumentCaptor.forClass(Task.class);
+        verify(tasks).save(task.capture());
+        assertEquals("Fazer X", task.getValue().getDescription());
+        assertEquals("Ana", task.getValue().getAssignee());
+        assertEquals(5000, task.getValue().getStartMs());
+        assertEquals(java.time.LocalDate.of(2026, 12, 1), task.getValue().getDueDate());
+        ArgumentCaptor<app.ouvira.api.model.Summary> summary = ArgumentCaptor.forClass(app.ouvira.api.model.Summary.class);
+        verify(summaries).save(summary.capture());
+        assertEquals("Resumo", summary.getValue().getSummaryMd());
+        assertEquals(List.of("Decisão"), summary.getValue().getDecisions());
+        assertEquals("modelo-x", summary.getValue().getModel());
     }
 
     @Test
