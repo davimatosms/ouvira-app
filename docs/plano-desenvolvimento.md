@@ -7,17 +7,17 @@ Status em 29/11/2026: design completo (FigCraft) e landing em código (`web/`). 
 |---|---|---|
 | 1 | Base do backend (`api/`): Spring Boot 3 + Java 21, Postgres + pgvector no docker-compose, schema da seção 5, endpoint da lista de espera ligado à landing | ✅ |
 | 2 | Spike de diarização: sherpa-onnx na JVM com áudio PT-BR (risco técnico) | ✅ viável (ver `spikes/diarizacao/RESULTADO.md`). Falta medir na VM ARM e com áudio real |
-| 3 | Login com Google (OAuth2 + JWT) | ⏳ |
+| 3 | Login: Google (OAuth2) ou código de 6 dígitos por e-mail, sem senha (decisão de 29/11/2026), + JWT e Turnstile | ⏳ |
 | 4 | Upload + fila no Postgres (`FOR UPDATE SKIP LOCKED`) + worker (um job por vez) | ⏳ |
 | 5 | Pipeline: ffmpeg → Groq Whisper → diarização → alinhamento → apagar áudio | ⏳ |
 | 6 | Resumo, decisões e tarefas (Groq LLM, map-reduce, JSON validado) | ⏳ |
 | 7 | Controle de cota da Groq (hora/dia, previsão na fila, limite por usuário) | ⏳ |
-| 8 | App web: telas do MVP em código + SSE + e-mail "reunião pronta" | ⏳ |
+| 8 | App web: telas do MVP em código (front começou em 29/11/2026 com API simulada) + SSE + e-mail "reunião pronta" | ⏳ |
 | 9 | Infra: VM Oracle Always Free, Caddy, GitHub Actions, backup, Cloudflare Pages | ⏳ |
 | 10 | Beta fechado: convites da lista de espera e áudios de teste PT-BR | ⏳ |
 
 ## v0.2
-Link compartilhável · extensão do Chrome · Perguntar (RAG com citações) · tela de tarefas · modelos de reunião.
+Link compartilhável · extensão do Chrome (código começou em 29/11/2026, em `extension/`) · Perguntar (RAG com citações) · tela de tarefas · modelos de reunião.
 
 ## v0.3+
 Gravador desktop · opção de manter áudio · integração com o Arara.

@@ -15,7 +15,7 @@ Design no FigCraft: `design/Ouvira.figcraft`, páginas "04 · App web" (v1) e "0
 
 | # | Tela / estado | Fluxo | v1 | v2 |
 |---|---|---|---|---|
-| 01 | Entrar com Google | 1 | ✅ | |
+| 01 | Entrar: Google ou e-mail (pede o e-mail → código de 6 dígitos, com reenviar e trocar e-mail). Sem senha (decisão de 29/11/2026) | 1 | ✅ | |
 | 02 | Boas-vindas / onboarding (3 passos: o que a Ouvira faz, aviso de consentimento, enviar áudio ou instalar extensão) | 1 | | ✅ |
 | 03 | Minhas reuniões (lista, filtros, busca) | 2 | ✅ | |
 | 04 | Minhas reuniões: vazio | 1 | ✅ | |

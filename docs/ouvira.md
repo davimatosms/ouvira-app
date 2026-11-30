@@ -41,7 +41,7 @@ Plataforma web que transforma reuniões em **transcrição separada por quem fal
 | **Front** | Next.js no Cloudflare Pages | — |
 | **HTTPS + proxy** | Caddy na VM (certificado automático) | — |
 | **Domínio** | Subdomínio gratuito (ex.: DuckDNS) | Domínio próprio fica pra depois |
-| **Login** | Spring Security OAuth2 com Google | — |
+| **Login** | Spring Security: OAuth2 com Google **ou** código de 6 dígitos por e-mail (sem senha), JWT; Cloudflare Turnstile contra robôs | O código gasta a cota de e-mail (100/dia) |
 | **E-mail** (aviso de "reunião pronta") | Oracle Email Delivery (Always Free) | 100 e-mails/dia |
 | **Backup do banco** | `pg_dump` diário pro Object Storage do Always Free | Espaço limitado; guardar só os últimos dias |
 | **Extensão** | Chrome Manifest V3 | Publicar na Chrome Web Store tem taxa única; no início, distribuir pelo GitHub (modo desenvolvedor) |
@@ -64,7 +64,7 @@ Plataforma web que transforma reuniões em **transcrição separada por quem fal
 │  Pages, Next.js) │            │   │                                             │
 │  - upload        │◄───SSE─────│   ▼                                             │
 │  - telas         │            │ Spring Boot (Java 21)                           │
-├──────────────────┤            │   ├── Auth (OAuth2 Google + JWT)                │
+├──────────────────┤            │   ├── Auth (Google/código + JWT)                │
 │ Extensão Chrome  │──HTTPS────►│   ├── Upload ──► disco temporário               │
 │  (grava a aba)   │            │   ├── JobWorker (lê fila no Postgres)           │
 └──────────────────┘            │   │     1. ffmpeg: mono 16 kHz, comprime, corta │
@@ -338,7 +338,7 @@ O que falta pra usar em produção:
 
 ### MVP (v0.1)
 - [ ] VM Oracle + docker-compose (Caddy, Postgres, Spring Boot) + deploy via GitHub Actions
-- [ ] Login com Google
+- [ ] Login com Google ou código por e-mail
 - [ ] Upload de arquivo → transcrição (Groq) → diarização (sherpa-onnx) → tela da reunião
 - [ ] Renomear falantes
 - [ ] Resumo, decisões e tarefas (Groq LLM)
