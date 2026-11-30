@@ -1,0 +1,159 @@
+package app.ouvira.api.provider;
+
+import app.ouvira.api.exception.RateLimitedException;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Stream;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClient;
+
+/** Whisper na Groq. Só existe com {@code ouvira.groq.api-key} preenchida (env GROQ_API_KEY). */
+@Component
+@ConditionalOnExpression("'${ouvira.groq.api-key:}' != ''")
+public class GroqSpeechToText implements SpeechToText {
+
+    private static final Logger log = LoggerFactory.getLogger(GroqSpeechToText.class);
+
+    static final int MAX_ATTEMPTS = 3;
+    /** Esperas maiores que isso não são feitas aqui: a exceção devolve o job para a fila. */
+    static final long MAX_INLINE_WAIT_SEC = 60;
+    static final long OVERLAP_MS = 2000;
+
+    @FunctionalInterface
+    interface Sleeper {
+        void sleep(long millis) throws InterruptedException;
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record GroqSegment(double start, double end, String text) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record GroqResponse(String text, List<GroqSegment> segments) {}
+
+    private final RestClient http;
+    private final AudioConverter converter;
+    private final String model;
+    private final Sleeper sleeper;
+
+    @Autowired
+    public GroqSpeechToText(AudioConverter converter,
+                            @Value("${ouvira.groq.api-key}") String apiKey,
+                            @Value("${ouvira.groq.stt-model:whisper-large-v3}") String model,
+                            @Value("${ouvira.groq.base-url:https://api.groq.com/openai/v1}") String baseUrl) {
+        this(RestClient.builder(), converter, apiKey, model, baseUrl, Thread::sleep);
+    }
+
+    GroqSpeechToText(RestClient.Builder builder, AudioConverter converter, String apiKey, String model,
+                     String baseUrl, Sleeper sleeper) {
+        this.http = builder.baseUrl(baseUrl).defaultHeader("Authorization", "Bearer " + apiKey).build();
+        this.converter = converter;
+        this.model = model;
+        this.sleeper = sleeper;
+    }
+
+    @Override
+    public Transcript transcribe(Path audio, String language) {
+        Path tmp = null;
+        try {
+            tmp = Files.createTempDirectory("ouvira-stt-");
+            List<AudioConverter.Chunk> chunks = converter.splitForTranscription(audio, tmp);
+            List<List<Transcript.Segment>> parts = new ArrayList<>();
+            for (AudioConverter.Chunk chunk : chunks) {
+                parts.add(transcribeChunk(chunk, language));
+            }
+            List<Transcript.Segment> merged = merge(chunks, parts);
+            String text = String.join(" ", merged.stream().map(Transcript.Segment::text).toList());
+            return new Transcript(language, text, merged);
+        } catch (IOException e) {
+            throw new IllegalStateException("Falha ao preparar a transcrição: " + e.getMessage(), e);
+        } finally {
+            deleteTree(tmp);
+        }
+    }
+
+    /**
+     * Junta os pedaços no tempo do áudio original. Entre dois pedaços vale o ponto médio da sobreposição:
+     * o pedaço anterior fica com os trechos que começam antes dele, o seguinte com os demais.
+     */
+    static List<Transcript.Segment> merge(List<AudioConverter.Chunk> chunks, List<List<Transcript.Segment>> parts) {
+        List<Transcript.Segment> out = new ArrayList<>();
+        for (int i = 0; i < chunks.size(); i++) {
+            long offset = chunks.get(i).offsetMs();
+            long from = i == 0 ? Long.MIN_VALUE : offset + OVERLAP_MS / 2;
+            long to = i == chunks.size() - 1 ? Long.MAX_VALUE : chunks.get(i + 1).offsetMs() + OVERLAP_MS / 2;
+            for (Transcript.Segment s : parts.get(i)) {
+                long start = s.startMs() + offset;
+                if (start < from || start >= to) continue;
+                out.add(new Transcript.Segment(start, s.endMs() + offset, s.text().trim()));
+            }
+        }
+        return out;
+    }
+
+    private List<Transcript.Segment> transcribeChunk(AudioConverter.Chunk chunk, String language) {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
+                form.add("file", new FileSystemResource(chunk.file()));
+                form.add("model", model);
+                form.add("language", language);
+                form.add("response_format", "verbose_json");
+                form.add("temperature", "0");
+                GroqResponse response = http.post().uri("/audio/transcriptions")
+                        .contentType(org.springframework.http.MediaType.MULTIPART_FORM_DATA)
+                        .body(form).retrieve().body(GroqResponse.class);
+                if (response == null || response.segments() == null) return List.of();
+                return response.segments().stream()
+                        .filter(s -> s.text() != null && !s.text().isBlank())
+                        .map(s -> new Transcript.Segment(Math.round(s.start() * 1000), Math.round(s.end() * 1000), s.text()))
+                        .toList();
+            } catch (HttpClientErrorException e) {
+                if (!e.getStatusCode().isSameCodeAs(HttpStatusCode.valueOf(429))) throw e;
+                long wait = retryAfterSec(e);
+                if (attempt >= MAX_ATTEMPTS || wait > MAX_INLINE_WAIT_SEC) {
+                    throw new RateLimitedException("Cota da Groq esgotada; tentar de novo em " + wait + " s.", wait);
+                }
+                log.warn("Groq respondeu 429; esperando {} s (tentativa {}/{})", wait, attempt, MAX_ATTEMPTS);
+                try {
+                    sleeper.sleep(wait * 1000);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException("Interrompido durante a espera da Groq", ie);
+                }
+            }
+        }
+    }
+
+    private static long retryAfterSec(HttpClientErrorException e) {
+        String header = e.getResponseHeaders() == null ? null : e.getResponseHeaders().getFirst("retry-after");
+        try {
+            return header == null ? 30 : Math.max(1, (long) Math.ceil(Double.parseDouble(header.trim())));
+        } catch (NumberFormatException ex) {
+            return 30;
+        }
+    }
+
+    private static void deleteTree(Path dir) {
+        if (dir == null) return;
+        try (Stream<Path> walk = Files.walk(dir)) {
+            walk.sorted(Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
+        } catch (IOException ignored) {
+            // melhor esforço
+        }
+    }
+}
