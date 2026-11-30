@@ -11,6 +11,8 @@ O header `Authorization: Bearer <jwt>` vale para todas as rotas, exceto as de lo
 | POST | `/api/auth/email/start` | `{ email, turnstileToken }` | `204`: envia um código de 6 dígitos, válido por 10 min. Pode reenviar após 60 s |
 | POST | `/api/auth/email/verify` | `{ email, code }` | `200 { token, user }`, `400` se o código for inválido ou expirado. Bloqueia após 5 tentativas |
 | GET | `/api/me` | — | `{ id, name, email, avatarUrl, usage: { minutesUsed, minutesLimit } }` |
+| PATCH | `/api/me` | `{ name }` | `/api/me` atualizado (boas-vindas) |
+| DELETE | `/api/me` | — | `204`: exclui a conta e todos os dados (LGPD) |
 | POST | `/api/auth/logout` | — | `204` |
 
 `user` = `{ id, name, email, avatarUrl }`. Quem entra pela primeira vez por e-mail tem `name` nulo; o onboarding pede o nome.
@@ -23,7 +25,12 @@ O header `Authorization: Bearer <jwt>` vale para todas as rotas, exceto as de lo
 | GET | `/api/meetings/{id}` | — | `{ id, title, type, status, durationSec, createdAt, speakers: [{ label, name, color }], segments: [{ speaker, startSec, endSec, text }], summary, decisions: [string], tasks: [Task] }` |
 | PATCH | `/api/meetings/{id}` | `{ title?, summary?, speakers? }` | reunião atualizada |
 | DELETE | `/api/meetings/{id}` | — | `204` |
-| GET | `/api/meetings/{id}/events` | SSE | `{ status, step, progress }` |
+| GET | `/api/meetings/{id}/events` | SSE | `{ status, step, progress }` (por enquanto o front consulta a lista a cada poucos segundos) |
+| POST | `/api/meetings/{id}/reprocess` | — | `202 { status: "QUEUED", queuePosition, etaText }` |
+| POST | `/api/meetings/{id}/tasks` | `{ text, owner?, due? }` | `201 Task` |
+| GET | `/api/meetings/{id}/share` | — | `{ url, includeTranscript, expiresAt }` ou `404` |
+| POST | `/api/meetings/{id}/share` | `{ includeTranscript, expiresInDays }` | `201 { url, includeTranscript, expiresAt }` |
+| DELETE | `/api/meetings/{id}/share` | — | `204`: revoga o link |
 
 `status`: `QUEUED`, `PROCESSING`, `DONE` ou `FAILED`. `type`: `geral`, `daily`, `1:1`, `entrevista`, `aula` ou `cliente`.
 
