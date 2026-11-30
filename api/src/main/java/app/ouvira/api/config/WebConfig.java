@@ -7,6 +7,10 @@ import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+/**
+ * CORS: origens em {@code ouvira.cors-origins} (CORS_ORIGINS, separadas por vírgula).
+ * A extensão do Chrome precisa entrar na lista como {@code chrome-extension://<id>}.
+ */
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
@@ -23,8 +27,8 @@ public class WebConfig implements WebMvcConfigurer {
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/api/**")
                 .allowedOrigins(corsOrigins)
-                .allowedMethods("GET", "POST", "OPTIONS")
-                .allowedHeaders("Content-Type")
+                .allowedMethods("GET", "POST", "PATCH", "DELETE", "OPTIONS")
+                .allowedHeaders("Authorization", "Content-Type")
                 .maxAge(3600);
     }
 

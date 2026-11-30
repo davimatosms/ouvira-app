@@ -3,3 +3,5 @@ ouvira:
   waitlist:
     rate-limit-per-minute: 5
     confirm-base-url: http://localhost:8080
+  auth:
+    jwt-secret: test-only-jwt-secret-with-at-least-32-chars

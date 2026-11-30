@@ -7,3 +7,6 @@ spring:
     password: ${DB_PASSWORD:ouvira_dev}
 ouvira:
   cors-origins: ${CORS_ORIGINS:http://localhost:3000}
+  auth:
+    # Só para desenvolvimento local. NUNCA usar em produção.
+    jwt-secret: ${JWT_SECRET:DEV-ONLY-INSECURE-jwt-secret-do-not-use-in-prod-0000}
