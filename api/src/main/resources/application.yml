@@ -32,6 +32,11 @@ ouvira:
     dir: ${AUDIO_DIR:./data/audio}
   limits:
     monthly-minutes: ${MONTHLY_MINUTES:600}
+    daily-minutes-per-user: ${DAILY_MINUTES_PER_USER:120}   # teto diário por usuário (a cota da Groq é de todos)
+  app-url: ${APP_URL:http://localhost:3000}   # base do link do e-mail "reunião pronta"
+  timezone: ${OUVIRA_TIMEZONE:America/Sao_Paulo}
+  queue:
+    default-audio-seconds: 1800   # duração assumida na previsão para jobs ainda não medidos
   worker:
     enabled: true
   audio:
@@ -41,7 +46,21 @@ ouvira:
   groq:
     api-key: ${GROQ_API_KEY:}              # vazio = transcrição e resumo falsos
     stt-model: ${GROQ_STT_MODEL:whisper-large-v3}
-    llm-model: ${GROQ_LLM_MODEL:llama-3.3-70b-versatile}
+    llm-model: ${GROQ_LLM_MODEL:openai/gpt-oss-120b}   # llama-3.3-70b-versatile NÃO está no plano gratuito
+    # Limites do plano gratuito, conferidos em 29/11/2026 em https://console.groq.com/docs/rate-limits
+    # (aba Free Plan). Valores por conta, compartilhados por todos os usuários.
+    limits:
+      stt-audio-seconds-per-hour: ${GROQ_STT_AUDIO_PER_HOUR:7200}   # whisper-large-v3: 7,2K ASH
+      stt-audio-seconds-per-day: ${GROQ_STT_AUDIO_PER_DAY:28800}    # 28,8K ASD
+      stt-requests-per-minute: ${GROQ_STT_RPM:20}
+      stt-requests-per-day: ${GROQ_STT_RPD:2000}
+      llm-requests-per-minute: ${GROQ_LLM_RPM:30}                   # gpt-oss-120b: 30 RPM
+      llm-requests-per-day: ${GROQ_LLM_RPD:1000}                    # 1K RPD
+      llm-tokens-per-minute: ${GROQ_LLM_TPM:8000}                   # 8K TPM
+      llm-tokens-per-day: ${GROQ_LLM_TPD:200000}                    # 200K TPD
+    estimate:
+      tokens-per-audio-second: 5     # fala em PT-BR ~ 5 tokens por segundo (entrada + saída do resumo)
+      overhead-tokens: 3000          # prompts fixos e resposta
   diarization:
     enabled: ${OUVIRA_DIARIZATION_ENABLED:false}
     models-dir: ${OUVIRA_DIARIZATION_MODELS_DIR:/opt/sherpa/models}

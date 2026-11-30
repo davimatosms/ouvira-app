@@ -15,7 +15,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.core.io.FileSystemResource;
+import app.ouvira.api.service.GroqQuotaService;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -43,23 +45,26 @@ public class GroqSpeechToText implements SpeechToText {
     record GroqSegment(double start, double end, String text) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record GroqResponse(String text, List<GroqSegment> segments) {}
+    record GroqResponse(String text, Double duration, List<GroqSegment> segments) {}
 
     private final RestClient http;
     private final AudioConverter converter;
     private final String model;
     private final Sleeper sleeper;
+    private final GroqQuotaService quota;
 
     @Autowired
     public GroqSpeechToText(AudioConverter converter,
                             @Value("${ouvira.groq.api-key}") String apiKey,
                             @Value("${ouvira.groq.stt-model:whisper-large-v3}") String model,
-                            @Value("${ouvira.groq.base-url:https://api.groq.com/openai/v1}") String baseUrl) {
-        this(RestClient.builder(), converter, apiKey, model, baseUrl, Thread::sleep);
+                            @Value("${ouvira.groq.base-url:https://api.groq.com/openai/v1}") String baseUrl,
+                            GroqQuotaService quota) {
+        this(RestClient.builder(), converter, apiKey, model, baseUrl, Thread::sleep, quota);
     }
 
     GroqSpeechToText(RestClient.Builder builder, AudioConverter converter, String apiKey, String model,
-                     String baseUrl, Sleeper sleeper) {
+                     String baseUrl, Sleeper sleeper, GroqQuotaService quota) {
+        this.quota = quota;
         this.http = builder.baseUrl(baseUrl).defaultHeader("Authorization", "Bearer " + apiKey).build();
         this.converter = converter;
         this.model = model;
@@ -114,9 +119,11 @@ public class GroqSpeechToText implements SpeechToText {
                 form.add("language", language);
                 form.add("response_format", "verbose_json");
                 form.add("temperature", "0");
-                GroqResponse response = http.post().uri("/audio/transcriptions")
+                ResponseEntity<GroqResponse> entity = http.post().uri("/audio/transcriptions")
                         .contentType(org.springframework.http.MediaType.MULTIPART_FORM_DATA)
-                        .body(form).retrieve().body(GroqResponse.class);
+                        .body(form).retrieve().toEntity(GroqResponse.class);
+                GroqResponse response = entity.getBody();
+                quota.recordAudio(seconds(response), entity.getHeaders());
                 if (response == null || response.segments() == null) return List.of();
                 return response.segments().stream()
                         .filter(s -> s.text() != null && !s.text().isBlank())
@@ -137,6 +144,14 @@ public class GroqSpeechToText implements SpeechToText {
                 }
             }
         }
+    }
+
+    /** Segundos de áudio cobrados: o campo duration da resposta ou, sem ele, o fim do último trecho. */
+    private static int seconds(GroqResponse r) {
+        if (r == null) return 0;
+        if (r.duration() != null) return (int) Math.ceil(r.duration());
+        if (r.segments() == null || r.segments().isEmpty()) return 0;
+        return (int) Math.ceil(r.segments().get(r.segments().size() - 1).end());
     }
 
     private static long retryAfterSec(HttpClientErrorException e) {

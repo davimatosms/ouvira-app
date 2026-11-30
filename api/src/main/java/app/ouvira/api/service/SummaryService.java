@@ -27,8 +27,8 @@ import org.springframework.stereotype.Service;
 public class SummaryService {
 
     /** Estimativa de tokens: caracteres / 4. */
-    static final int SINGLE_CALL_MAX_TOKENS = 6_000;
-    static final int BLOCK_TOKENS = 5_000;
+    static final int SINGLE_CALL_MAX_TOKENS = 3_000; // cabe nos 8K TPM do gpt-oss-120b grátis (entrada + prompt + raciocínio + saída)
+    static final int BLOCK_TOKENS = 2_500;
     static final int CHARS_PER_TOKEN = 4;
     static final int MAX_DECISIONS = 8;
 

@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.LongConsumer;
 import java.util.stream.Collectors;
+import app.ouvira.api.service.GroqQuotaService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,16 +40,19 @@ public class GroqLlmClient implements LlmClient {
     private final Validator validator;
     private final String model;
     private final LongConsumer sleeper;
+    private final GroqQuotaService quota;
 
     @Autowired
     public GroqLlmClient(RestClient.Builder builder, ObjectMapper mapper, Validator validator,
                          @Value("${ouvira.groq.api-key}") String apiKey,
-                         @Value("${ouvira.groq.llm-model:llama-3.3-70b-versatile}") String model) {
-        this(withTimeout(builder), mapper, validator, apiKey, model, GroqLlmClient::sleepSeconds);
+                         @Value("${ouvira.groq.llm-model:openai/gpt-oss-120b}") String model,
+                         GroqQuotaService quota) {
+        this(withTimeout(builder), mapper, validator, apiKey, model, GroqLlmClient::sleepSeconds, quota);
     }
 
     GroqLlmClient(RestClient.Builder builder, ObjectMapper mapper, Validator validator, String apiKey, String model,
-                  LongConsumer sleeper) {
+                  LongConsumer sleeper, GroqQuotaService quota) {
+        this.quota = quota;
         this.http = builder
                 .defaultHeader("Authorization", "Bearer " + apiKey)
                 .defaultStatusHandler(status -> true, (req, res) -> { })
@@ -120,7 +124,9 @@ public class GroqLlmClient implements LlmClient {
             }
             JsonNode text;
             try {
-                text = mapper.readTree(res.getBody()).path("choices").path(0).path("message").path("content");
+                JsonNode root = mapper.readTree(res.getBody());
+                quota.recordTokens(root.path("usage").path("total_tokens").asLong(0), res.getHeaders());
+                text = root.path("choices").path(0).path("message").path("content");
             } catch (Exception e) {
                 throw new LlmException("Resposta da Groq ilegível.", e);
             }

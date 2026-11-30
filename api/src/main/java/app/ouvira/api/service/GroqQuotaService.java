@@ -1,0 +1,181 @@
+package app.ouvira.api.service;
+
+import app.ouvira.api.model.GroqUsage;
+import app.ouvira.api.model.Job;
+import app.ouvira.api.provider.AudioConverter;
+import app.ouvira.api.provider.AudioStorage;
+import app.ouvira.api.repository.GroqUsageRepository;
+import java.time.Clock;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.stereotype.Service;
+
+/**
+ * Livro de uso da cota gratuita da Groq. A cota é da conta, dividida entre todos os usuários.
+ * Os providers registram o que gastaram; o worker e a previsão da fila consultam o que sobra.
+ * As janelas são de hora e de dia em UTC.
+ *
+ * Limites padrão do plano gratuito (conferidos em 29/11/2026 em https://console.groq.com/docs/rate-limits):
+ * whisper-large-v3: 20 RPM, 2K RPD, 7,2K audio s/hora, 28,8K audio s/dia.
+ * openai/gpt-oss-120b: 30 RPM, 1K RPD, 8K TPM, 200K TPD. O llama-3.3-70b-versatile não está na tabela gratuita.
+ */
+@Service
+public class GroqQuotaService {
+
+    private static final Logger log = LoggerFactory.getLogger(GroqQuotaService.class);
+
+    public static final String STT = "STT";
+    public static final String LLM = "LLM";
+    static final String HOUR = "HOUR";
+    static final String DAY = "DAY";
+
+    /** Custo estimado de um job: segundos de áudio e tokens do resumo (entrada e saída). */
+    public record Cost(int audioSeconds, long tokens) {}
+
+    /** O que ainda cabe nas janelas atuais, em segundos de áudio (a cota de tokens é convertida em áudio). */
+    public record Remaining(long hourLeft, long dayLeft, long perHour, long perDay,
+                            OffsetDateTime nextHour, OffsetDateTime nextDay) {}
+
+    private final GroqUsageRepository repo;
+    private final AudioStorage storage;
+    private final AudioConverter converter;
+    private final Clock clock;
+    private final long audioPerHour;
+    private final long audioPerDay;
+    private final long tokensPerDay;
+    private final double tokensPerAudioSecond;
+    private final long overheadTokens;
+
+    public GroqQuotaService(GroqUsageRepository repo, AudioStorage storage, AudioConverter converter, Clock clock,
+                            @Value("${ouvira.groq.limits.stt-audio-seconds-per-hour:7200}") long audioPerHour,
+                            @Value("${ouvira.groq.limits.stt-audio-seconds-per-day:28800}") long audioPerDay,
+                            @Value("${ouvira.groq.limits.llm-tokens-per-day:200000}") long tokensPerDay,
+                            @Value("${ouvira.groq.estimate.tokens-per-audio-second:5}") double tokensPerAudioSecond,
+                            @Value("${ouvira.groq.estimate.overhead-tokens:3000}") long overheadTokens) {
+        this.repo = repo;
+        this.storage = storage;
+        this.converter = converter;
+        this.clock = clock;
+        this.audioPerHour = audioPerHour;
+        this.audioPerDay = audioPerDay;
+        this.tokensPerDay = tokensPerDay;
+        this.tokensPerAudioSecond = tokensPerAudioSecond;
+        this.overheadTokens = overheadTokens;
+    }
+
+    // ---- registro (chamado pelos providers) ----
+
+    public void recordAudio(int audioSeconds, HttpHeaders headers) {
+        record(STT, audioSeconds, 0, headers);
+    }
+
+    public void recordTokens(long tokens, HttpHeaders headers) {
+        record(LLM, 0, tokens, headers);
+    }
+
+    private void record(String kind, int audioSeconds, long tokens, HttpHeaders headers) {
+        try {
+            Long remReq = header(headers, "x-ratelimit-remaining-requests");
+            Long remTok = header(headers, "x-ratelimit-remaining-tokens");
+            repo.add(kind, HOUR, hourStart(), audioSeconds, 1, tokens, remReq, remTok);
+            repo.add(kind, DAY, dayStart(), audioSeconds, 1, tokens, remReq, remTok);
+        } catch (RuntimeException e) {
+            // o livro nunca derruba a transcrição ou o resumo
+            log.warn("Não foi possível registrar o uso da Groq: {}", e.getMessage());
+        }
+    }
+
+    private static Long header(HttpHeaders headers, String name) {
+        String v = headers == null ? null : headers.getFirst(name);
+        if (v == null) return null;
+        try {
+            return (long) Double.parseDouble(v.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    // ---- estimativa e decisão ----
+
+    public Cost estimate(int audioSeconds) {
+        return new Cost(audioSeconds, Math.round(audioSeconds * tokensPerAudioSecond) + overheadTokens);
+    }
+
+    /** Preenche a duração do job (uma vez) medindo o áudio guardado. Devolve null se não der para medir. */
+    public Integer ensureDuration(Job job) {
+        if (job.getAudioSeconds() == null) {
+            try {
+                int sec = converter.durationSec(storage.resolve(job.getAudioPath()));
+                if (sec > 0) job.setAudioSeconds(sec);
+            } catch (RuntimeException e) {
+                log.warn("Não foi possível medir o áudio do job {}: {}", job.getId(), e.getMessage());
+            }
+        }
+        return job.getAudioSeconds();
+    }
+
+    /**
+     * Se o job não couber nas janelas atuais, devolve quando tentar de novo (início da próxima janela).
+     * Um job maior que a janela inteira só espera a janela esvaziar, para nunca ficar preso.
+     */
+    public Optional<OffsetDateTime> deferUntil(Job job) {
+        Integer duration = ensureDuration(job);
+        if (duration == null) return Optional.empty();
+        Cost cost = estimate(duration);
+        OffsetDateTime hour = hourStart();
+        OffsetDateTime day = dayStart();
+        GroqUsage sttHour = repo.find(STT, HOUR, hour);
+        GroqUsage sttDay = repo.find(STT, DAY, day);
+        GroqUsage llmDay = repo.find(LLM, DAY, day);
+
+        OffsetDateTime until = null;
+        if (!fits(sttHour.audioSeconds(), cost.audioSeconds(), audioPerHour)) {
+            until = hour.plusHours(1);
+        }
+        boolean dayFull = !fits(sttDay.audioSeconds(), cost.audioSeconds(), audioPerDay)
+                || !fits(llmDay.tokens(), cost.tokens(), tokensPerDay)
+                || exhausted(sttDay) || exhausted(llmDay);
+        if (dayFull) {
+            until = day.plusDays(1);
+        }
+        return Optional.ofNullable(until);
+    }
+
+    private static boolean fits(long used, long need, long limit) {
+        return used + Math.min(need, limit) <= limit;
+    }
+
+    private static boolean exhausted(GroqUsage u) {
+        return u.remainingRequests() != null && u.remainingRequests() <= 0;
+    }
+
+    /** O que sobra agora, para a previsão. O limite diário vale o menor entre áudio e tokens. */
+    public Remaining remaining() {
+        OffsetDateTime hour = hourStart();
+        OffsetDateTime day = dayStart();
+        long dayCapacity = Math.min(audioPerDay, Math.max(0, Math.round((tokensPerDay - overheadTokens) / tokensPerAudioSecond)));
+        GroqUsage sttHour = repo.find(STT, HOUR, hour);
+        GroqUsage sttDay = repo.find(STT, DAY, day);
+        GroqUsage llmDay = repo.find(LLM, DAY, day);
+        long tokenDayLeftAsAudio = Math.max(0, Math.round((tokensPerDay - llmDay.tokens()) / tokensPerAudioSecond));
+        long dayLeft = Math.min(Math.max(0, audioPerDay - sttDay.audioSeconds()), tokenDayLeftAsAudio);
+        if (exhausted(sttDay) || exhausted(llmDay)) dayLeft = 0;
+        long hourLeft = Math.min(Math.max(0, audioPerHour - sttHour.audioSeconds()), dayLeft);
+        return new Remaining(hourLeft, dayLeft, Math.min(audioPerHour, dayCapacity), dayCapacity,
+                hour.plusHours(1), day.plusDays(1));
+    }
+
+    private OffsetDateTime hourStart() {
+        return OffsetDateTime.now(clock).withOffsetSameInstant(ZoneOffset.UTC).truncatedTo(ChronoUnit.HOURS);
+    }
+
+    private OffsetDateTime dayStart() {
+        return OffsetDateTime.now(clock).withOffsetSameInstant(ZoneOffset.UTC).truncatedTo(ChronoUnit.DAYS);
+    }
+}
