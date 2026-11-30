@@ -1,0 +1,53 @@
+package app.ouvira.api.model;
+
+import jakarta.persistence.*;
+import java.time.Instant;
+
+@Entity
+@Table(name = "app_user")
+public class AppUser {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, unique = true)
+    private String email;
+
+    private String name;
+
+    @Column(name = "google_sub", unique = true)
+    private String googleSub;
+
+    @Column(name = "avatar_url")
+    private String avatarUrl;
+
+    @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "last_login_at")
+    private Instant lastLoginAt;
+
+    @Column(name = "monthly_seconds_used", nullable = false)
+    private int monthlySecondsUsed;
+
+    protected AppUser() {}
+
+    public AppUser(String email) {
+        this.email = email;
+    }
+
+    public Long getId() { return id; }
+    public String getEmail() { return email; }
+    public String getName() { return name; }
+    public String getGoogleSub() { return googleSub; }
+    public String getAvatarUrl() { return avatarUrl; }
+    public Instant getCreatedAt() { return createdAt; }
+    public Instant getLastLoginAt() { return lastLoginAt; }
+    public int getMonthlySecondsUsed() { return monthlySecondsUsed; }
+
+    public void setName(String name) { this.name = name; }
+    public void setGoogleSub(String googleSub) { this.googleSub = googleSub; }
+    public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
+    public void setLastLoginAt(Instant lastLoginAt) { this.lastLoginAt = lastLoginAt; }
+}
