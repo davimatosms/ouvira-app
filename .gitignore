@@ -22,3 +22,6 @@ spikes/diarizacao/audio2/
 # extensão Chrome
 extension/node_modules
 extension/dist
+
+# worktrees e config local do Claude Code
+.claude/
