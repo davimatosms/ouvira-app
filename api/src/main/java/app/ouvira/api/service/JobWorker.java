@@ -1,6 +1,7 @@
 package app.ouvira.api.service;
 
 import app.ouvira.api.exception.PermanentJobException;
+import app.ouvira.api.exception.RateLimitedException;
 import app.ouvira.api.model.Job;
 import app.ouvira.api.model.Meeting;
 import app.ouvira.api.repository.JobQueueRepository;
@@ -93,10 +94,30 @@ public class JobWorker {
         } catch (PermanentJobException e) {
             log.warn("Job {} falhou sem nova tentativa: {}", id, e.getMessage());
             failure(id, e.getMessage(), true);
+        } catch (RateLimitedException e) {
+            log.warn("Job {} reagendado: cota do fornecedor esgotada ({} s)", id, e.getRetryAfterSec());
+            reschedule(id, e.getRetryAfterSec());
         } catch (Exception e) {
             log.error("Job {} falhou", id, e);
             failure(id, String.valueOf(e.getMessage()), false);
         }
+    }
+
+    /** Cota do fornecedor: volta para a fila para depois de {@code seconds}, sem gastar uma tentativa. */
+    private void reschedule(long jobId, long seconds) {
+        tx.executeWithoutResult(status -> jobs.findById(jobId).ifPresent(job -> {
+            job.setStatus(Job.QUEUED);
+            job.setLockedAt(null);
+            job.setAttempts(Math.max(0, job.getAttempts() - 1));
+            job.setRunAfter(OffsetDateTime.now().plusSeconds(Math.max(seconds, 1)));
+            jobs.save(job);
+            meetings.findById(job.getMeetingId()).ifPresent(m -> {
+                m.setStatus(Meeting.QUEUED);
+                m.setStep(null);
+                m.setProgress(0);
+                m.setError(null);
+            });
+        }));
     }
 
     private void failure(long jobId, String message, boolean permanent) {

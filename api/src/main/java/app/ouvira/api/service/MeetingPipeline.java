@@ -8,6 +8,7 @@ import app.ouvira.api.model.Segment;
 import app.ouvira.api.model.Speaker;
 import app.ouvira.api.model.Summary;
 import app.ouvira.api.model.Task;
+import app.ouvira.api.provider.AudioConverter;
 import app.ouvira.api.provider.AudioStorage;
 import app.ouvira.api.provider.Diarizer;
 import app.ouvira.api.provider.LlmClient;
@@ -21,21 +22,25 @@ import app.ouvira.api.repository.SpeakerRepository;
 import app.ouvira.api.repository.SummaryRepository;
 import app.ouvira.api.repository.TaskRepository;
 import app.ouvira.api.repository.UserUsageRepository;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Pipeline de uma reunião. Cada etapa é um método; o progresso vai pro banco antes de cada uma.
- * Nesta etapa os fornecedores são os falsos; Groq, ffmpeg e sherpa entram na etapa 5.
+ * Os fornecedores vêm das interfaces (reais ou falsos, conforme a configuração).
  */
 @Service
 public class MeetingPipeline {
@@ -46,6 +51,7 @@ public class MeetingPipeline {
     private final Diarizer diarizer;
     private final LlmClient llm;
     private final AudioStorage storage;
+    private final AudioConverter converter;
     private final MeetingRepository meetings;
     private final SpeakerRepository speakers;
     private final SegmentRepository segments;
@@ -56,6 +62,7 @@ public class MeetingPipeline {
     private final TransactionTemplate tx;
 
     public MeetingPipeline(SpeechToText speechToText, Diarizer diarizer, LlmClient llm, AudioStorage storage,
+                           AudioConverter converter,
                            MeetingRepository meetings, SpeakerRepository speakers, SegmentRepository segments,
                            SummaryRepository summaries, TaskRepository tasks, JobQueueRepository jobs,
                            UserUsageRepository usage, PlatformTransactionManager txManager) {
@@ -63,6 +70,7 @@ public class MeetingPipeline {
         this.diarizer = diarizer;
         this.llm = llm;
         this.storage = storage;
+        this.converter = converter;
         this.meetings = meetings;
         this.speakers = speakers;
         this.segments = segments;
@@ -75,30 +83,39 @@ public class MeetingPipeline {
 
     /** Roda todas as etapas. Lança exceção se algo falhar; quem chama decide entre nova tentativa e FAILED. */
     public void run(Job job) {
-        progress(job, "PREPARE", 5);
-        Path audio = prepare(job);
+        Path tmp = null;
+        try {
+            tmp = Files.createTempDirectory("ouvira-job-");
+            progress(job, "PREPARE", 5);
+            Path audio = prepare(job);
+            int durationSec = converter.durationSec(audio);
+            if (durationSec > MAX_DURATION_SEC) {
+                throw new PermanentJobException("A reunião passa de 2 horas, que é o limite por arquivo.");
+            }
+            Path wav = converter.toWav16kMono(audio, tmp);
 
-        progress(job, "TRANSCRIBE", 15);
-        Transcript transcript = transcribe(audio);
-        int durationSec = durationSec(transcript);
-        if (durationSec > MAX_DURATION_SEC) {
-            throw new PermanentJobException("A reunião passa de 2 horas, que é o limite por arquivo.");
+            progress(job, "TRANSCRIBE", 15);
+            Transcript transcript = transcribe(audio);
+
+            progress(job, "DIARIZE", 45);
+            List<SpeakerSegment> speakerSegments = diarize(wav);
+
+            progress(job, "ALIGN", 60);
+            List<Aligner.Turn> turns = align(transcript, speakerSegments);
+
+            progress(job, "SUMMARIZE", 70);
+            LlmMeetingResult result = summarize(turns);
+
+            progress(job, "SAVE", 90);
+            save(job.getMeetingId(), durationSec, turns, result);
+
+            progress(job, "FINALIZE", 98);
+            finish(job, durationSec);
+        } catch (IOException e) {
+            throw new IllegalStateException("Não foi possível criar a pasta temporária: " + e.getMessage(), e);
+        } finally {
+            deleteTree(tmp);
         }
-
-        progress(job, "DIARIZE", 45);
-        List<SpeakerSegment> speakerSegments = diarize(audio);
-
-        progress(job, "ALIGN", 60);
-        List<Aligner.Turn> turns = align(transcript, speakerSegments);
-
-        progress(job, "SUMMARIZE", 70);
-        LlmMeetingResult result = summarize(turns);
-
-        progress(job, "SAVE", 90);
-        save(job.getMeetingId(), durationSec, turns, result);
-
-        progress(job, "FINALIZE", 98);
-        finish(job, durationSec);
     }
 
     // ---- etapas ----
@@ -198,9 +215,14 @@ public class MeetingPipeline {
         meetings.updateProgress(job.getMeetingId(), step, percent);
     }
 
-    private static int durationSec(Transcript transcript) {
-        long end = transcript.segments().stream().mapToLong(Transcript.Segment::endMs).max().orElse(0);
-        return (int) Math.ceil(end / 1000.0);
+    /** Apaga os arquivos temporários (WAV etc.), inclusive quando a etapa falha. */
+    private static void deleteTree(Path dir) {
+        if (dir == null) return;
+        try (Stream<Path> walk = Files.walk(dir)) {
+            walk.sorted(Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
+        } catch (IOException ignored) {
+            // melhor esforço
+        }
     }
 
     private static LocalDate parseDate(String text) {
