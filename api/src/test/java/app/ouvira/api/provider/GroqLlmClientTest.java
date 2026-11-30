@@ -36,7 +36,7 @@ class GroqLlmClientTest {
         RestClient.Builder builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
         client = new GroqLlmClient(builder, new ObjectMapper(), Validation.buildDefaultValidatorFactory().getValidator(),
-                "chave-teste", "modelo-x", sleeps::add);
+                "chave-teste", "modelo-x", sleeps::add, org.mockito.Mockito.mock(app.ouvira.api.service.GroqQuotaService.class));
     }
 
     static String completion(String content) {

@@ -40,7 +40,7 @@ class GroqSpeechToTextTest {
             public Path toWav16kMono(Path a, Path d) { return a; }
             public List<Chunk> splitForTranscription(Path a, Path d) { return chunks; }
         };
-        stt = new GroqSpeechToText(builder, converter, "chave", "whisper-large-v3", "https://groq.test/v1", sleeps::add);
+        stt = new GroqSpeechToText(builder, converter, "chave", "whisper-large-v3", "https://groq.test/v1", sleeps::add, org.mockito.Mockito.mock(app.ouvira.api.service.GroqQuotaService.class));
     }
 
     static String json(String... segments) {

@@ -13,7 +13,7 @@ import app.ouvira.api.model.Meeting;
 import app.ouvira.api.provider.AudioStorage;
 import app.ouvira.api.repository.JobQueueRepository;
 import app.ouvira.api.repository.MeetingRepository;
-import app.ouvira.api.repository.UserUsageRepository;
+import app.ouvira.api.provider.AudioConverter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -25,13 +25,14 @@ class UploadServiceTest {
     AudioStorage storage = mock(AudioStorage.class);
     MeetingRepository meetings = mock(MeetingRepository.class);
     JobQueueRepository jobs = mock(JobQueueRepository.class);
-    UserUsageRepository usage = mock(UserUsageRepository.class);
+    UsageService usage = mock(UsageService.class);
+    AudioConverter converter = mock(AudioConverter.class);
     QueueService queue = mock(QueueService.class);
     UploadService service;
 
     @BeforeEach
     void setUp() throws Exception {
-        service = new UploadService(storage, meetings, jobs, usage, queue, mock(PlatformTransactionManager.class), 600);
+        service = new UploadService(storage, meetings, jobs, usage, queue, mock(PlatformTransactionManager.class), converter, 600, 120);
         when(storage.save(any(), anyString())).thenReturn("abc.mp3");
         when(meetings.save(any(Meeting.class))).thenAnswer(i -> i.getArgument(0));
         when(jobs.save(any(Job.class))).thenAnswer(i -> i.getArgument(0));
@@ -96,7 +97,7 @@ class UploadServiceTest {
 
     @Test
     void bloqueiaQuandoPassaDoLimiteMensal() {
-        when(usage.secondsUsed(1L)).thenReturn(600L * 60);
+        when(usage.secondsUsedThisMonth(1L)).thenReturn(600L * 60);
         assertThrows(QuotaExceededException.class,
                 () -> service.upload(1L, file("a.mp3", "audio/mpeg"), null, null, null));
         verifyNoInteractions(storage);
@@ -108,5 +109,25 @@ class UploadServiceTest {
         assertThrows(IllegalStateException.class,
                 () -> service.upload(1L, file("a.mp3", "audio/mpeg"), null, null, null));
         verify(storage).delete("abc.mp3");
+    }
+
+    @Test
+    void tetoDiarioPorUsuarioDa403ApagaOAudio() {
+        when(converter.durationSec(any())).thenReturn(3600);
+        when(usage.secondsEnqueuedToday(1L)).thenReturn(4000L); // 4000 + 3600 > 7200
+        QuotaExceededException e = assertThrows(QuotaExceededException.class,
+                () -> service.upload(1L, file("a.mp3", "audio/mpeg"), "A", "geral", "upload"));
+        assertTrue(e.getMessage().contains("limite diário de 120 minutos"));
+        verify(storage).delete("abc.mp3");
+        verifyNoInteractions(meetings);
+    }
+
+    @Test
+    void duracaoMedidaFicaNoJob() {
+        when(converter.durationSec(any())).thenReturn(600);
+        service.upload(1L, file("a.mp3", "audio/mpeg"), "A", "geral", "upload");
+        ArgumentCaptor<Job> j = ArgumentCaptor.forClass(Job.class);
+        verify(jobs).save(j.capture());
+        assertEquals(600, j.getValue().getAudioSeconds());
     }
 }

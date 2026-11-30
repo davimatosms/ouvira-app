@@ -49,7 +49,7 @@ class SummaryServiceTest {
 
     @Test
     void transcricaoLongaDivideEmBlocosEFazReduce() {
-        // 60 trechos de 1000 caracteres = ~60k chars = ~15k tokens: 4 blocos de ~20k chars.
+        // 60 trechos de 1000 caracteres = ~60k chars = ~15k tokens: 7 blocos de até ~10k chars.
         when(llm.structured(anyString(), eq(MeetingSummary.class))).thenAnswer(i -> {
             String prompt = i.getArgument(0);
             if (prompt.contains("RESUMOS PARCIAIS")) return result("Final", List.of("D1"), List.of());
@@ -60,13 +60,13 @@ class SummaryServiceTest {
 
         assertEquals("Final", r.summaryMd());
         ArgumentCaptor<String> prompts = ArgumentCaptor.forClass(String.class);
-        verify(llm, times(5)).structured(prompts.capture(), eq(MeetingSummary.class));
+        verify(llm, times(8)).structured(prompts.capture(), eq(MeetingSummary.class));
         List<String> all = prompts.getAllValues();
-        assertTrue(all.get(0).contains("parte 1 de 4"));
-        assertTrue(all.get(3).contains("parte 4 de 4"));
-        assertTrue(all.get(4).contains("RESUMOS PARCIAIS"));
-        assertTrue(all.get(4).contains("Parcial"));
-        for (int i = 0; i < 4; i++) assertTrue(all.get(i).length() < 20_000 + 4_000);
+        assertTrue(all.get(0).contains("parte 1 de 7"));
+        assertTrue(all.get(6).contains("parte 7 de 7"));
+        assertTrue(all.get(7).contains("RESUMOS PARCIAIS"));
+        assertTrue(all.get(7).contains("Parcial"));
+        for (int i = 0; i < 7; i++) assertTrue(all.get(i).length() < 10_000 + 4_000);
     }
 
     @Test

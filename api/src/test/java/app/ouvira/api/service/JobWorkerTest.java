@@ -22,6 +22,7 @@ class JobWorkerTest {
     JobQueueRepository jobs = mock(JobQueueRepository.class);
     MeetingRepository meetings = mock(MeetingRepository.class);
     MeetingPipeline pipeline = mock(MeetingPipeline.class);
+    GroqQuotaService quota = mock(GroqQuotaService.class);
     JobWorker worker;
 
     Job job = spy(new Job(10L, "a.mp3"));
@@ -29,7 +30,7 @@ class JobWorkerTest {
 
     @BeforeEach
     void setUp() {
-        worker = new JobWorker(jobs, meetings, pipeline, mock(PlatformTransactionManager.class), true, 30);
+        worker = new JobWorker(jobs, meetings, pipeline, mock(PlatformTransactionManager.class), quota, true, 30);
         doReturn(5L).when(job).getId();
         when(jobs.save(any(Job.class))).thenAnswer(i -> i.getArgument(0));
         when(jobs.findById(5L)).thenReturn(Optional.of(job));
@@ -59,7 +60,7 @@ class JobWorkerTest {
 
     @Test
     void desligadoNaoConsultaAFila() {
-        new JobWorker(jobs, meetings, pipeline, mock(PlatformTransactionManager.class), false, 30).poll();
+        new JobWorker(jobs, meetings, pipeline, mock(PlatformTransactionManager.class), quota, false, 30).poll();
         verifyNoInteractions(jobs);
     }
 
@@ -142,5 +143,19 @@ class JobWorkerTest {
 
         assertEquals(Job.FAILED, job.getStatus());
         assertEquals(Meeting.FAILED, meeting.getStatus());
+    }
+
+    @Test
+    void cotaCheiaAdiaOJobSemGastarTentativa() {
+        OffsetDateTime next = OffsetDateTime.parse("2026-11-30T00:00:00Z");
+        when(jobs.lockNext()).thenReturn(Optional.of(job));
+        when(quota.deferUntil(job)).thenReturn(Optional.of(next));
+
+        worker.poll();
+
+        assertEquals(Job.QUEUED, job.getStatus());
+        assertEquals(0, job.getAttempts());
+        assertEquals(next, job.getRunAfter());
+        verifyNoInteractions(pipeline);
     }
 }

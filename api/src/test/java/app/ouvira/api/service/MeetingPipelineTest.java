@@ -25,7 +25,6 @@ import app.ouvira.api.repository.SegmentRepository;
 import app.ouvira.api.repository.SpeakerRepository;
 import app.ouvira.api.repository.SummaryRepository;
 import app.ouvira.api.repository.TaskRepository;
-import app.ouvira.api.repository.UserUsageRepository;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -46,7 +45,8 @@ class MeetingPipelineTest {
     SummaryRepository summaries = mock(SummaryRepository.class);
     TaskRepository tasks = mock(TaskRepository.class);
     JobQueueRepository jobs = mock(JobQueueRepository.class);
-    UserUsageRepository usage = mock(UserUsageRepository.class);
+    UsageService usage = mock(UsageService.class);
+    MeetingNotifier notifier = mock(MeetingNotifier.class);
     app.ouvira.api.provider.AudioConverter converter = mock(app.ouvira.api.provider.AudioConverter.class);
     MeetingPipeline pipeline;
 
@@ -56,7 +56,7 @@ class MeetingPipelineTest {
     @BeforeEach
     void setUp() {
         pipeline = new MeetingPipeline(stt, diarizer, summaryService, storage, converter, meetings, speakers, segments, summaries, tasks,
-                jobs, usage, mock(PlatformTransactionManager.class));
+                jobs, usage, notifier, mock(PlatformTransactionManager.class));
         doReturn(5L).when(job).getId();
         doReturn(10L).when(meeting).getId();
         when(converter.durationSec(any())).thenReturn(62);

@@ -75,4 +75,21 @@ class MeControllerTest {
         mvc.perform(delete("/api/me").with(logado())).andExpect(status().isNoContent());
         verify(service).delete(7);
     }
+
+    @Test
+    void patchSoNotifyEmail() throws Exception {
+        when(service.setNotifyEmail(7, false)).thenReturn(new MeResponse(7, "Ana", "ana@exemplo.com", null,
+                new MeResponse.Usage(12, 600), false));
+        mvc.perform(patch("/api/me").with(logado()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"notifyEmail\":false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.notifyEmail").value(false));
+    }
+
+    @Test
+    void patchNomeComMaisDe80CaracteresDa400() throws Exception {
+        mvc.perform(patch("/api/me").with(logado()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"" + "a".repeat(81) + "\"}"))
+                .andExpect(status().isBadRequest());
+    }
 }
