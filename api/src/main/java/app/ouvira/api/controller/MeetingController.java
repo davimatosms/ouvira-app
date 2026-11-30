@@ -1,0 +1,89 @@
+package app.ouvira.api.controller;
+
+import app.ouvira.api.config.security.AuthUser;
+import app.ouvira.api.dto.MeetingDetailResponse;
+import app.ouvira.api.dto.MeetingSummaryResponse;
+import app.ouvira.api.dto.QueueResponse;
+import app.ouvira.api.dto.TaskRequest;
+import app.ouvira.api.dto.TaskResponse;
+import app.ouvira.api.dto.UpdateMeetingRequest;
+import app.ouvira.api.service.MeetingEventsService;
+import app.ouvira.api.service.MeetingService;
+import app.ouvira.api.service.TaskService;
+import app.ouvira.api.service.UploadService;
+import jakarta.validation.Valid;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+@RestController
+@RequestMapping("/api/meetings")
+public class MeetingController {
+
+    private final UploadService uploads;
+    private final MeetingService meetings;
+    private final TaskService tasks;
+    private final MeetingEventsService events;
+
+    public MeetingController(UploadService uploads, MeetingService meetings, TaskService tasks,
+                             MeetingEventsService events) {
+        this.uploads = uploads;
+        this.meetings = meetings;
+        this.tasks = tasks;
+        this.events = events;
+    }
+
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<QueueResponse> upload(@AuthenticationPrincipal AuthUser user,
+                                                @RequestPart("file") MultipartFile file,
+                                                @RequestParam(value = "title", required = false) String title,
+                                                @RequestParam(value = "type", required = false) String type,
+                                                @RequestParam(value = "source", required = false) String source) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(uploads.upload(user.id(), file, title, type, source));
+    }
+
+    @GetMapping
+    public List<MeetingSummaryResponse> list(@AuthenticationPrincipal AuthUser user,
+                                             @RequestParam(value = "q", required = false) String q,
+                                             @RequestParam(value = "status", required = false) String status) {
+        return meetings.list(user.id(), q, status);
+    }
+
+    @GetMapping("/{id}")
+    public MeetingDetailResponse get(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+        return meetings.get(user.id(), id);
+    }
+
+    @PatchMapping("/{id}")
+    public MeetingDetailResponse update(@AuthenticationPrincipal AuthUser user, @PathVariable long id,
+                                        @Valid @RequestBody UpdateMeetingRequest request) {
+        return meetings.update(user.id(), id, request);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+        meetings.delete(user.id(), id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/reprocess")
+    public ResponseEntity<QueueResponse> reprocess(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(meetings.reprocess(user.id(), id));
+    }
+
+    @GetMapping(value = "/{id}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter events(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+        return events.subscribe(user.id(), id);
+    }
+
+    @PostMapping("/{id}/tasks")
+    public ResponseEntity<TaskResponse> addTask(@AuthenticationPrincipal AuthUser user, @PathVariable long id,
+                                                @Valid @RequestBody TaskRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(tasks.create(user.id(), id, request));
+    }
+}

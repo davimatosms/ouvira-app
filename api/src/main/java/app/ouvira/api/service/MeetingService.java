@@ -1,0 +1,167 @@
+package app.ouvira.api.service;
+
+import app.ouvira.api.dto.MeetingDetailResponse;
+import app.ouvira.api.dto.MeetingStatusEvent;
+import app.ouvira.api.dto.MeetingSummaryResponse;
+import app.ouvira.api.dto.QueueResponse;
+import app.ouvira.api.dto.SegmentResponse;
+import app.ouvira.api.dto.SpeakerResponse;
+import app.ouvira.api.dto.UpdateMeetingRequest;
+import app.ouvira.api.exception.ConflictException;
+import app.ouvira.api.exception.NotFoundException;
+import app.ouvira.api.model.Job;
+import app.ouvira.api.model.Meeting;
+import app.ouvira.api.model.Segment;
+import app.ouvira.api.model.Speaker;
+import app.ouvira.api.model.Summary;
+import app.ouvira.api.provider.AudioStorage;
+import app.ouvira.api.repository.JobQueueRepository;
+import app.ouvira.api.repository.MeetingRepository;
+import app.ouvira.api.repository.SegmentRepository;
+import app.ouvira.api.repository.SpeakerRepository;
+import app.ouvira.api.repository.SummaryRepository;
+import app.ouvira.api.repository.TaskRepository;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class MeetingService {
+
+    private final MeetingRepository meetings;
+    private final SpeakerRepository speakers;
+    private final SegmentRepository segments;
+    private final SummaryRepository summaries;
+    private final TaskRepository tasks;
+    private final JobQueueRepository jobs;
+    private final AudioStorage storage;
+    private final QueueService queue;
+
+    public MeetingService(MeetingRepository meetings, SpeakerRepository speakers, SegmentRepository segments,
+                          SummaryRepository summaries, TaskRepository tasks, JobQueueRepository jobs,
+                          AudioStorage storage, QueueService queue) {
+        this.meetings = meetings;
+        this.speakers = speakers;
+        this.segments = segments;
+        this.summaries = summaries;
+        this.tasks = tasks;
+        this.jobs = jobs;
+        this.storage = storage;
+        this.queue = queue;
+    }
+
+    @Transactional(readOnly = true)
+    public List<MeetingSummaryResponse> list(long userId, String q, String status) {
+        String query = q == null ? "" : q.trim();
+        String st = status == null ? "" : status.trim().toUpperCase(Locale.ROOT);
+        List<Meeting> found = meetings.search(userId, query, st);
+        if (found.isEmpty()) return List.of();
+        Map<Long, List<Speaker>> byMeeting = new LinkedHashMap<>();
+        for (Speaker s : speakers.findByMeetingIdInOrderByIdAsc(found.stream().map(Meeting::getId).toList())) {
+            byMeeting.computeIfAbsent(s.getMeetingId(), k -> new ArrayList<>()).add(s);
+        }
+        return found.stream()
+                .map(m -> new MeetingSummaryResponse(m.getId(), m.getTitle(), m.getType(), m.getDurationS(),
+                        m.getCreatedAt(), m.getStatus(),
+                        SpeakerPalette.toResponses(byMeeting.getOrDefault(m.getId(), List.of()))))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public MeetingDetailResponse get(long userId, long id) {
+        return detail(find(userId, id));
+    }
+
+    @Transactional
+    public MeetingDetailResponse update(long userId, long id, UpdateMeetingRequest request) {
+        Meeting meeting = find(userId, id);
+        if (request.title() != null && !request.title().isBlank()) {
+            meeting.setTitle(request.title().trim());
+        }
+        if (request.summary() != null) {
+            Summary summary = summaries.findById(id).orElse(null);
+            if (summary == null) {
+                summaries.save(new Summary(id, request.summary(), List.of(), "manual"));
+            } else {
+                summary.setSummaryMd(request.summary());
+            }
+        }
+        if (request.speakers() != null) {
+            List<Speaker> current = speakers.findByMeetingIdOrderByIdAsc(id);
+            for (UpdateMeetingRequest.SpeakerRename rename : request.speakers()) {
+                current.stream().filter(s -> s.getLabel().equals(rename.label())).findFirst().ifPresent(s ->
+                        s.setDisplayName(rename.name() == null || rename.name().isBlank() ? null : rename.name().trim()));
+            }
+        }
+        return detail(meeting);
+    }
+
+    @Transactional
+    public void delete(long userId, long id) {
+        Meeting meeting = find(userId, id);
+        for (Job job : jobs.findByMeetingId(id)) {
+            storage.delete(job.getAudioPath());
+        }
+        meetings.delete(meeting);
+    }
+
+    @Transactional
+    public QueueResponse reprocess(long userId, long id) {
+        Meeting meeting = find(userId, id);
+        if (!Meeting.FAILED.equals(meeting.getStatus())) {
+            throw new ConflictException("Só dá para reprocessar reuniões que falharam.");
+        }
+        Job job = jobs.findFirstByMeetingIdOrderByIdDesc(id)
+                .orElseThrow(() -> new ConflictException("Não há o que reprocessar nesta reunião."));
+        if (!storage.exists(job.getAudioPath())) {
+            throw new ConflictException("O áudio desta reunião já foi apagado. Envie o arquivo de novo.");
+        }
+        job.setStatus(Job.QUEUED);
+        job.setStep("PREPARE");
+        job.setAttempts(0);
+        job.setError(null);
+        job.setLockedAt(null);
+        job.setRunAfter(OffsetDateTime.now());
+        meeting.setStatus(Meeting.QUEUED);
+        meeting.setStep(null);
+        meeting.setProgress(0);
+        meeting.setError(null);
+        jobs.save(job);
+        return queue.info(meeting, job);
+    }
+
+    @Transactional(readOnly = true)
+    public MeetingStatusEvent status(long userId, long id) {
+        Meeting m = find(userId, id);
+        return new MeetingStatusEvent(m.getStatus(), m.getStep(), m.getProgress());
+    }
+
+    private Meeting find(long userId, long id) {
+        return meetings.findByIdAndOwnerId(id, userId)
+                .orElseThrow(() -> new NotFoundException("Reunião não encontrada."));
+    }
+
+    private MeetingDetailResponse detail(Meeting m) {
+        List<Speaker> speakerList = speakers.findByMeetingIdOrderByIdAsc(m.getId());
+        List<SpeakerResponse> speakerResponses = SpeakerPalette.toResponses(speakerList);
+        Map<Long, String> labels = new LinkedHashMap<>();
+        speakerList.forEach(s -> labels.put(s.getId(), s.getLabel()));
+        List<SegmentResponse> segmentResponses = new ArrayList<>();
+        for (Segment s : segments.findByMeetingIdOrderByStartMsAsc(m.getId())) {
+            segmentResponses.add(new SegmentResponse(labels.get(s.getSpeakerId()),
+                    s.getStartMs() / 1000, s.getEndMs() / 1000, s.getText()));
+        }
+        Summary summary = summaries.findById(m.getId()).orElse(null);
+        return new MeetingDetailResponse(m.getId(), m.getTitle(), m.getType(), m.getStatus(), m.getDurationS(),
+                m.getCreatedAt(), speakerResponses, segmentResponses,
+                summary == null ? null : summary.getSummaryMd(),
+                summary == null ? List.of() : List.copyOf(summary.getDecisions()),
+                tasks.findByMeetingIdOrderByIdAsc(m.getId()).stream()
+                        .map(t -> TaskService.toResponse(t, m.getTitle())).toList());
+    }
+}

@@ -1,0 +1,31 @@
+package app.ouvira.api.service;
+
+import app.ouvira.api.dto.SpeakerResponse;
+import app.ouvira.api.model.Speaker;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Cores dos falantes (seção 7 de docs/ouvira.md). Do 7º em diante a sequência se repete. */
+public final class SpeakerPalette {
+
+    private static final List<String> COLORS =
+            List.of("#C2410C", "#0F766E", "#7C3AED", "#B45309", "#2563EB", "#BE185D");
+
+    private SpeakerPalette() {}
+
+    public static String color(int index) {
+        return COLORS.get(index % COLORS.size());
+    }
+
+    /** Falantes de uma reunião, em ordem de criação, já com cor e nome (ou "Falante N"). */
+    public static List<SpeakerResponse> toResponses(List<Speaker> speakers) {
+        List<SpeakerResponse> out = new ArrayList<>();
+        for (int i = 0; i < speakers.size(); i++) {
+            Speaker s = speakers.get(i);
+            String name = s.getDisplayName() != null && !s.getDisplayName().isBlank()
+                    ? s.getDisplayName() : "Falante " + (i + 1);
+            out.add(new SpeakerResponse(s.getLabel(), name, color(i)));
+        }
+        return out;
+    }
+}

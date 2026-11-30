@@ -1,0 +1,79 @@
+package app.ouvira.api.service;
+
+import app.ouvira.api.dto.MeetingStatusEvent;
+import app.ouvira.api.model.Meeting;
+import jakarta.annotation.PreDestroy;
+import java.io.IOException;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import org.springframework.stereotype.Service;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+/** SSE simples: consulta o status a cada 2 s e fecha quando a reunião chega em DONE ou FAILED. */
+@Service
+public class MeetingEventsService {
+
+    static final long POLL_SECONDS = 2;
+    static final long TIMEOUT_MS = 30 * 60 * 1000L;
+
+    private final MeetingService meetings;
+    private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(2, r -> {
+        Thread t = new Thread(r, "meeting-events");
+        t.setDaemon(true);
+        return t;
+    });
+
+    public MeetingEventsService(MeetingService meetings) {
+        this.meetings = meetings;
+    }
+
+    /** Falha com 404 na hora se a reunião não for do usuário. */
+    public SseEmitter subscribe(long userId, long meetingId) {
+        MeetingStatusEvent first = meetings.status(userId, meetingId);
+        SseEmitter emitter = new SseEmitter(TIMEOUT_MS);
+        AtomicReference<ScheduledFuture<?>> task = new AtomicReference<>();
+        Runnable cancel = () -> {
+            ScheduledFuture<?> f = task.get();
+            if (f != null) f.cancel(false);
+        };
+        emitter.onCompletion(cancel);
+        emitter.onTimeout(cancel);
+        emitter.onError(e -> cancel.run());
+
+        Runnable tick = new Runnable() {
+            private MeetingStatusEvent last = null;
+            private boolean firstRun = true;
+
+            @Override
+            public void run() {
+                try {
+                    MeetingStatusEvent current = firstRun ? first : meetings.status(userId, meetingId);
+                    firstRun = false;
+                    if (!current.equals(last)) {
+                        emitter.send(SseEmitter.event().name("status").data(current));
+                        last = current;
+                    }
+                    if (Meeting.DONE.equals(current.status()) || Meeting.FAILED.equals(current.status())) {
+                        cancel.run();
+                        emitter.complete();
+                    }
+                } catch (IOException e) {
+                    cancel.run();
+                } catch (RuntimeException e) {
+                    cancel.run();
+                    emitter.completeWithError(e);
+                }
+            }
+        };
+        task.set(scheduler.scheduleWithFixedDelay(tick, 0, POLL_SECONDS, TimeUnit.SECONDS));
+        return emitter;
+    }
+
+    @PreDestroy
+    void shutdown() {
+        scheduler.shutdownNow();
+    }
+}

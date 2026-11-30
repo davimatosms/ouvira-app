@@ -37,4 +37,10 @@ public class Summary {
     public void setSummaryMd(String summaryMd) { this.summaryMd = summaryMd; }
     public List<String> getDecisions() { return decisions; }
     public String getModel() { return model; }
+
+    public void replace(String summaryMd, List<String> decisions, String model) {
+        this.summaryMd = summaryMd;
+        this.decisions = decisions == null ? new ArrayList<>() : new ArrayList<>(decisions);
+        this.model = model;
+    }
 }

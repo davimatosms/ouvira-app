@@ -1,0 +1,58 @@
+package app.ouvira.api.provider;
+
+import app.ouvira.api.dto.LlmMeetingResult;
+import java.nio.file.Path;
+import java.util.List;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * Fornecedores falsos (etapa 4): devolvem uma reunião de exemplo em PT-BR.
+ * Só entram se não houver implementação real (Groq, ffmpeg e sherpa chegam na etapa 5).
+ */
+@Configuration
+public class FakeProvidersConfig {
+
+    @Bean
+    @ConditionalOnMissingBean(SpeechToText.class)
+    SpeechToText fakeSpeechToText() {
+        return (Path audio, String language) -> {
+            List<Transcript.Segment> segments = List.of(
+                    new Transcript.Segment(0, 12_000, "Bom dia, pessoal. Vamos começar revisando o que ficou da última semana."),
+                    new Transcript.Segment(12_000, 30_000, "O lançamento da versão nova está de pé, falta só fechar a documentação."),
+                    new Transcript.Segment(30_000, 48_000, "Combinado, eu cuido da documentação até sexta-feira."),
+                    new Transcript.Segment(48_000, 70_000, "Ótimo. Então decidimos manter a data de lançamento e priorizar os testes."),
+                    new Transcript.Segment(70_000, 90_000, "Perfeito. Alguém precisa avisar o time de suporte sobre as mudanças."));
+            String text = String.join(" ", segments.stream().map(Transcript.Segment::text).toList());
+            return new Transcript(language, text, segments);
+        };
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(Diarizer.class)
+    Diarizer fakeDiarizer() {
+        return audio -> List.of(
+                new SpeakerSegment(0, 30_000, "SPEAKER_00"),
+                new SpeakerSegment(30_000, 48_000, "SPEAKER_01"),
+                new SpeakerSegment(48_000, 70_000, "SPEAKER_00"),
+                new SpeakerSegment(70_000, 90_000, "SPEAKER_01"));
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(LlmClient.class)
+    LlmClient fakeLlmClient() {
+        return new LlmClient() {
+            @Override
+            public <T> T structured(String prompt, Class<T> schema) {
+                LlmMeetingResult result = new LlmMeetingResult(
+                        "Reunião de alinhamento sobre o lançamento da versão nova. O time confirmou a data e "
+                                + "concordou em priorizar os testes.",
+                        List.of("Manter a data de lançamento.", "Priorizar os testes antes do lançamento."),
+                        List.of(new LlmMeetingResult.TarefaDraft("Falante 2", "Fechar a documentação até sexta-feira", null),
+                                new LlmMeetingResult.TarefaDraft(null, "Avisar o time de suporte sobre as mudanças", null)));
+                return schema.cast(result);
+            }
+        };
+    }
+}

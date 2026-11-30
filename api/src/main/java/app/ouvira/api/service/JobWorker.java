@@ -1,0 +1,127 @@
+package app.ouvira.api.service;
+
+import app.ouvira.api.exception.PermanentJobException;
+import app.ouvira.api.model.Job;
+import app.ouvira.api.model.Meeting;
+import app.ouvira.api.repository.JobQueueRepository;
+import app.ouvira.api.repository.MeetingRepository;
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * Worker da fila no Postgres. Um job por vez (o {@code @Scheduled} é sequencial).
+ * O job é reivindicado com {@code FOR UPDATE SKIP LOCKED} numa transação curta; o pipeline roda fora dela.
+ */
+@Service
+public class JobWorker {
+
+    private static final Logger log = LoggerFactory.getLogger(JobWorker.class);
+
+    static final int MAX_ATTEMPTS = 3;
+    static final String GENERIC_ERROR = "Não foi possível processar esta reunião. Tente reprocessar.";
+
+    private final JobQueueRepository jobs;
+    private final MeetingRepository meetings;
+    private final MeetingPipeline pipeline;
+    private final TransactionTemplate tx;
+    private final boolean enabled;
+    private final Duration stuckAfter;
+
+    public JobWorker(JobQueueRepository jobs, MeetingRepository meetings, MeetingPipeline pipeline,
+                     PlatformTransactionManager txManager,
+                     @Value("${ouvira.worker.enabled:true}") boolean enabled,
+                     @Value("${ouvira.worker.stuck-minutes:30}") long stuckMinutes) {
+        this.jobs = jobs;
+        this.meetings = meetings;
+        this.pipeline = pipeline;
+        this.tx = new TransactionTemplate(txManager);
+        this.enabled = enabled;
+        this.stuckAfter = Duration.ofMinutes(stuckMinutes);
+    }
+
+    @Scheduled(fixedDelayString = "${ouvira.worker.poll-ms:3000}")
+    public void poll() {
+        if (!enabled) return;
+        try {
+            recoverStuck();
+            claim().ifPresent(this::process);
+        } catch (RuntimeException e) {
+            log.error("Falha no ciclo do worker", e);
+        }
+    }
+
+    /** Jobs com lock antigo (worker caiu no meio) voltam para a fila, ou falham se as tentativas acabaram. */
+    void recoverStuck() {
+        tx.executeWithoutResult(status -> {
+            for (Job job : jobs.lockStuck(OffsetDateTime.now().minus(stuckAfter))) {
+                log.warn("Job {} travado; recuperando", job.getId());
+                retryOrFail(job, "Processamento travado (lock expirou).", false);
+            }
+        });
+    }
+
+    /** Pega o próximo job: PROCESSING, lock e uma tentativa a mais. */
+    Optional<Job> claim() {
+        return tx.execute(status -> jobs.lockNext().map(job -> {
+            job.setStatus(Job.PROCESSING);
+            job.setLockedAt(OffsetDateTime.now());
+            job.setAttempts(job.getAttempts() + 1);
+            job.setStep("PREPARE");
+            meetings.findById(job.getMeetingId()).ifPresent(m -> {
+                m.setStatus(Meeting.PROCESSING);
+                m.setStep("PREPARE");
+                m.setProgress(0);
+                m.setError(null);
+            });
+            return jobs.save(job);
+        }));
+    }
+
+    void process(Job job) {
+        long id = job.getId();
+        try {
+            pipeline.run(job);
+            log.info("Job {} concluído", id);
+        } catch (PermanentJobException e) {
+            log.warn("Job {} falhou sem nova tentativa: {}", id, e.getMessage());
+            failure(id, e.getMessage(), true);
+        } catch (Exception e) {
+            log.error("Job {} falhou", id, e);
+            failure(id, String.valueOf(e.getMessage()), false);
+        }
+    }
+
+    private void failure(long jobId, String message, boolean permanent) {
+        tx.executeWithoutResult(status -> jobs.findById(jobId)
+                .ifPresent(job -> retryOrFail(job, message, permanent)));
+    }
+
+    /** Até 3 tentativas, com espera crescente (1 min, 2 min); depois FAILED, mantendo o áudio para reprocessar. */
+    private void retryOrFail(Job job, String message, boolean permanent) {
+        String technical = message != null && message.length() > 1000 ? message.substring(0, 1000) : message;
+        job.setError(technical);
+        job.setLockedAt(null);
+        boolean giveUp = permanent || job.getAttempts() >= MAX_ATTEMPTS;
+        if (giveUp) {
+            job.setStatus(Job.FAILED);
+        } else {
+            job.setStatus(Job.QUEUED);
+            job.setRunAfter(OffsetDateTime.now().plusMinutes(job.getAttempts()));
+        }
+        jobs.save(job);
+        meetings.findById(job.getMeetingId()).ifPresent(m -> {
+            m.setStatus(giveUp ? Meeting.FAILED : Meeting.QUEUED);
+            m.setStep(null);
+            m.setProgress(0);
+            m.setError(giveUp ? (permanent ? message : GENERIC_ERROR) : null);
+        });
+    }
+}
