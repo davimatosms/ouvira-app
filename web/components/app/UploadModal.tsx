@@ -8,7 +8,7 @@ import { duration, hoursText } from "@/lib/format";
 import type { MeetingType } from "@/lib/types";
 import { useApp } from "./AppProvider";
 import { AlertIcon, FileIcon, UploadIcon } from "./icons";
-import { Button, Chips, Modal, Notice, Spinner, inputClass } from "./ui";
+import { Button, Chips, Modal, Notice, ProgressBar, Spinner, inputClass } from "./ui";
 
 const ACCEPT = ["mp3", "wav", "m4a", "mp4"];
 const MAX_BYTES = 500 * 1024 * 1024;
@@ -51,7 +51,7 @@ function size(b: number) {
 type Problem = { kind: "format" | "size" | "month"; title: string; text: string } | null;
 
 export function UploadModal() {
-  const { uploadOpen, closeUpload, me, toast, bump } = useApp();
+  const { uploadOpen, closeUpload, me, toast, bump, track } = useApp();
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -62,6 +62,7 @@ export function UploadModal() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [drag, setDrag] = useState(false);
+  const [sent, setSent] = useState(0);
 
   useEffect(() => {
     if (uploadOpen) return;
@@ -73,6 +74,7 @@ export function UploadModal() {
       setProblem(null);
       setError("");
       setSending(false);
+      setSent(0);
     }, 350);
     return () => clearTimeout(t);
   }, [uploadOpen]);
@@ -103,15 +105,23 @@ export function UploadModal() {
   async function send() {
     if (!file || problem) return;
     setSending(true);
+    setSent(0);
     setError("");
     try {
-      const r = await api.createMeeting(file, title, type, dur);
+      const r = await api.createMeeting(file, title, type, dur, setSent);
+      track(r.id, title || file.name, r);
       bump();
       closeUpload();
       toast({ text: "Enviado! Estamos processando", sub: "Avisamos quando estiver pronta.", tone: "info" });
       router.push(`/app/reuniao/?id=${encodeURIComponent(r.id)}`);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Não deu certo. Tente de novo.");
+      if (e instanceof ApiError && e.status === 403) {
+        setProblem({ kind: "month", title: me ? `Você usou as ${hoursText(me.usage.minutesLimit)} grátis do mês` : "Você usou as horas grátis do mês", text: `${e.message} O contador zera no dia 1º do próximo mês.` });
+      } else if (e instanceof ApiError && e.status === 413) {
+        setProblem({ kind: "size", title: "O arquivo é grande demais", text: `${e.message} O limite é de 500 MB e 2 horas por reunião. Divida em partes ou exporte em MP3.` });
+      } else {
+        setError(e instanceof ApiError ? e.message : "Não deu certo. Tente de novo.");
+      }
       setSending(false);
     }
   }
@@ -194,11 +204,12 @@ export function UploadModal() {
           </div>
 
           <Notice tone="info" className="mt-5">Pode fechar esta janela depois de enviar. Avisamos quando a reunião estiver pronta, e o áudio é apagado em seguida.</Notice>
+          {sending && <ProgressBar value={sent} className="mt-4" />}
           {error && <Notice tone="error" className="mt-3">{error}</Notice>}
           <div className="mt-5 flex justify-end gap-3">
             <Button variant="ghost" onClick={closeUpload} disabled={sending}>Cancelar</Button>
             <Button onClick={() => void send()} disabled={sending}>
-              {sending ? (<><Spinner /> Enviando…</>) : "Enviar para a fila"}
+              {sending ? (<><Spinner /> Enviando… {Math.round(sent * 100)}%</>) : "Enviar para a fila"}
             </Button>
           </div>
         </>
