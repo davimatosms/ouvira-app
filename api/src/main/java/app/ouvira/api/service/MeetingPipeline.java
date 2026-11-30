@@ -20,7 +20,6 @@ import app.ouvira.api.repository.SegmentRepository;
 import app.ouvira.api.repository.SpeakerRepository;
 import app.ouvira.api.repository.SummaryRepository;
 import app.ouvira.api.repository.TaskRepository;
-import app.ouvira.api.repository.UserUsageRepository;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -57,14 +56,15 @@ public class MeetingPipeline {
     private final SummaryRepository summaries;
     private final TaskRepository tasks;
     private final JobQueueRepository jobs;
-    private final UserUsageRepository usage;
+    private final UsageService usage;
+    private final MeetingNotifier notifier;
     private final TransactionTemplate tx;
 
     public MeetingPipeline(SpeechToText speechToText, Diarizer diarizer, SummaryService summaryService, AudioStorage storage,
                            AudioConverter converter,
                            MeetingRepository meetings, SpeakerRepository speakers, SegmentRepository segments,
                            SummaryRepository summaries, TaskRepository tasks, JobQueueRepository jobs,
-                           UserUsageRepository usage, PlatformTransactionManager txManager) {
+                           UsageService usage, MeetingNotifier notifier, PlatformTransactionManager txManager) {
         this.speechToText = speechToText;
         this.diarizer = diarizer;
         this.summaryService = summaryService;
@@ -77,6 +77,7 @@ public class MeetingPipeline {
         this.tasks = tasks;
         this.jobs = jobs;
         this.usage = usage;
+        this.notifier = notifier;
         this.tx = new TransactionTemplate(txManager);
     }
 
@@ -180,8 +181,12 @@ public class MeetingPipeline {
     /** Marca DONE, soma o uso do mês e só então apaga o áudio. */
     void finish(Job job, int durationSec) {
         String audioKey = job.getAudioPath();
+        long[] owner = new long[1];
+        String[] title = new String[1];
         tx.executeWithoutResult(status -> {
             Meeting meeting = meetings.findById(job.getMeetingId()).orElseThrow();
+            owner[0] = meeting.getOwnerId();
+            title[0] = meeting.getTitle();
             meeting.setStatus(Meeting.DONE);
             meeting.setStep("DONE");
             meeting.setProgress(100);
@@ -196,6 +201,7 @@ public class MeetingPipeline {
             fresh.setAudioPath(null);
         });
         storage.delete(audioKey);
+        notifier.meetingReady(owner[0], job.getMeetingId(), title[0]);
     }
 
     // ---- apoio ----

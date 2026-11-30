@@ -32,17 +32,19 @@ public class JobWorker {
     private final JobQueueRepository jobs;
     private final MeetingRepository meetings;
     private final MeetingPipeline pipeline;
+    private final GroqQuotaService quota;
     private final TransactionTemplate tx;
     private final boolean enabled;
     private final Duration stuckAfter;
 
     public JobWorker(JobQueueRepository jobs, MeetingRepository meetings, MeetingPipeline pipeline,
-                     PlatformTransactionManager txManager,
+                     PlatformTransactionManager txManager, GroqQuotaService quota,
                      @Value("${ouvira.worker.enabled:true}") boolean enabled,
                      @Value("${ouvira.worker.stuck-minutes:30}") long stuckMinutes) {
         this.jobs = jobs;
         this.meetings = meetings;
         this.pipeline = pipeline;
+        this.quota = quota;
         this.tx = new TransactionTemplate(txManager);
         this.enabled = enabled;
         this.stuckAfter = Duration.ofMinutes(stuckMinutes);
@@ -71,7 +73,7 @@ public class JobWorker {
 
     /** Pega o próximo job: PROCESSING, lock e uma tentativa a mais. */
     Optional<Job> claim() {
-        return tx.execute(status -> jobs.lockNext().map(job -> {
+        return tx.execute(status -> jobs.lockNext().filter(job -> !deferIfQuotaFull(job)).map(job -> {
             job.setStatus(Job.PROCESSING);
             job.setLockedAt(OffsetDateTime.now());
             job.setAttempts(job.getAttempts() + 1);
@@ -84,6 +86,22 @@ public class JobWorker {
             });
             return jobs.save(job);
         }));
+    }
+
+    /**
+     * Se o custo estimado não cabe na janela atual da Groq, o job continua QUEUED com {@code run_after}
+     * no início da próxima janela, sem gastar tentativa. Devolve true quando adiou.
+     */
+    private boolean deferIfQuotaFull(Job job) {
+        Optional<OffsetDateTime> until = quota.deferUntil(job);
+        if (until.isEmpty()) {
+            jobs.save(job); // guarda a duração medida
+            return false;
+        }
+        log.info("Job {} adiado até {}: cota da Groq cheia", job.getId(), until.get());
+        job.setRunAfter(until.get());
+        jobs.save(job);
+        return true;
     }
 
     void process(Job job) {

@@ -37,7 +37,14 @@ public interface JobQueueRepository extends JpaRepository<Job, Long> {
     /** Quantos jobs estão na frente: fila anterior mais o que está processando. */
     @Query(value = """
             SELECT count(*) FROM job
-            WHERE (status = 'QUEUED' AND id < :id) OR status = 'PROCESSING'
+            WHERE (status = 'QUEUED' AND id < :id) OR (status = 'PROCESSING' AND id <> :id)
             """, nativeQuery = true)
     long countAhead(@Param("id") Long id);
+
+    /** Segundos de áudio dos jobs na frente; os que ainda não têm duração medida valem {@code fallback}. */
+    @Query(value = """
+            SELECT COALESCE(SUM(COALESCE(audio_seconds, :fallback)), 0) FROM job
+            WHERE (status = 'QUEUED' AND id < :id) OR (status = 'PROCESSING' AND id <> :id)
+            """, nativeQuery = true)
+    long sumAudioSecondsAhead(@Param("id") Long id, @Param("fallback") int fallback);
 }

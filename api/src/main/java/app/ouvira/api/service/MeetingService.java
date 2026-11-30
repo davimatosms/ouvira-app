@@ -138,7 +138,9 @@ public class MeetingService {
     @Transactional(readOnly = true)
     public MeetingStatusEvent status(long userId, long id) {
         Meeting m = find(userId, id);
-        return new MeetingStatusEvent(m.getStatus(), m.getStep(), m.getProgress());
+        QueueResponse q = queueOf(m);
+        return new MeetingStatusEvent(m.getStatus(), m.getStep(), m.getProgress(),
+                q == null ? null : q.queuePosition(), q == null ? null : q.etaText());
     }
 
     private Meeting find(long userId, long id) {
@@ -146,7 +148,14 @@ public class MeetingService {
                 .orElseThrow(() -> new NotFoundException("Reunião não encontrada."));
     }
 
+    /** Posição e previsão reais, só enquanto a reunião está na fila ou processando. */
+    private QueueResponse queueOf(Meeting m) {
+        if (!Meeting.QUEUED.equals(m.getStatus()) && !Meeting.PROCESSING.equals(m.getStatus())) return null;
+        return jobs.findFirstByMeetingIdOrderByIdDesc(m.getId()).map(job -> queue.info(m, job)).orElse(null);
+    }
+
     private MeetingDetailResponse detail(Meeting m) {
+        QueueResponse q = queueOf(m);
         List<Speaker> speakerList = speakers.findByMeetingIdOrderByIdAsc(m.getId());
         List<SpeakerResponse> speakerResponses = SpeakerPalette.toResponses(speakerList);
         Map<Long, String> labels = new LinkedHashMap<>();
@@ -162,6 +171,7 @@ public class MeetingService {
                 summary == null ? null : summary.getSummaryMd(),
                 summary == null ? List.of() : List.copyOf(summary.getDecisions()),
                 tasks.findByMeetingIdOrderByIdAsc(m.getId()).stream()
-                        .map(t -> TaskService.toResponse(t, m.getTitle())).toList());
+                        .map(t -> TaskService.toResponse(t, m.getTitle())).toList(),
+                q == null ? null : q.queuePosition(), q == null ? null : q.etaText());
     }
 }
