@@ -1,0 +1,5 @@
+Abaixo estão resumos parciais (em JSON) de partes consecutivas da MESMA reunião. Junte tudo em um único resultado final:
+- summaryMd: um resumo único, coerente e curto em markdown, seguindo o estilo pedido abaixo, sem repetir o que já foi dito e sem separar por partes.
+- decisions: no máximo 8, sem duplicatas (junte as que dizem a mesma coisa).
+- tasks: sem duplicatas (junte as que dizem a mesma coisa, mantendo o startSec da primeira vez que apareceu).
+Use apenas o que está nos resumos parciais. Não invente nada.

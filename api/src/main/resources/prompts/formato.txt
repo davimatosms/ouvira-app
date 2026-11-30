@@ -1,0 +1,3 @@
+FORMATO DA RESPOSTA: responda apenas com um objeto JSON, sem texto fora dele, assim:
+{"summaryMd": "resumo em markdown curto", "decisions": ["..."], "tasks": [{"text": "...", "owner": "... ou null", "due": "AAAA-MM-DD ou null", "startSec": 0}]}
+Se não houver decisões ou tarefas, use listas vazias.

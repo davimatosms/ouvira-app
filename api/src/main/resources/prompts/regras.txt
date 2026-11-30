@@ -1,0 +1,8 @@
+REGRAS (siga todas):
+- Escreva em português do Brasil.
+- Use SOMENTE o que está na transcrição. Não invente fatos, nomes, números, datas, decisões nem tarefas.
+- Se algo não estiver claro na transcrição, deixe de fora (ou use null no campo opcional).
+- Cite as pessoas pelos nomes dos falantes como aparecem na transcrição (por exemplo "Falante 1" ou o nome dito em voz alta).
+- Decisões: só o que o grupo realmente decidiu ou combinou. No máximo 8, sem repetir.
+- Tarefas: só compromissos ou pedidos explícitos. "owner" é quem vai fazer (ou null). "due" é a data no formato AAAA-MM-DD só se uma data exata puder ser deduzida, senão null. "startSec" é o segundo (inteiro) da transcrição em que a tarefa foi dita, a partir dos tempos [mm:ss] das linhas.
+- Não repita tarefas.

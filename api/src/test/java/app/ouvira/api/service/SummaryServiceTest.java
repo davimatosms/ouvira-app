@@ -1,0 +1,110 @@
+package app.ouvira.api.service;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
+import app.ouvira.api.dto.MeetingSummary;
+import app.ouvira.api.provider.LlmClient;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+class SummaryServiceTest {
+
+    LlmClient llm = mock(LlmClient.class);
+    SummaryService service = new SummaryService(llm, new ObjectMapper());
+
+    static MeetingSummary result(String md, List<String> decisions, List<MeetingSummary.Task> tasks) {
+        return new MeetingSummary(md, decisions, tasks);
+    }
+
+    static List<Aligner.Turn> turns(int count, int charsEach) {
+        List<Aligner.Turn> out = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            out.add(new Aligner.Turn(i % 2 == 0 ? "SPEAKER_00" : "SPEAKER_01", i * 10_000L, i * 10_000L + 9_000,
+                    "x".repeat(charsEach)));
+        }
+        return out;
+    }
+
+    @Test
+    void transcricaoCurtaFazUmaChamadaSo() {
+        when(llm.structured(anyString(), eq(MeetingSummary.class)))
+                .thenReturn(result("Resumo", List.of("D"), List.of()));
+
+        MeetingSummary r = service.summarize(turns(4, 100), "daily");
+
+        assertEquals("Resumo", r.summaryMd());
+        ArgumentCaptor<String> prompt = ArgumentCaptor.forClass(String.class);
+        verify(llm, times(1)).structured(prompt.capture(), eq(MeetingSummary.class));
+        assertTrue(prompt.getValue().contains("[00:00] Falante 1:"));
+        assertTrue(prompt.getValue().contains("[00:10] Falante 2:"));
+        assertTrue(prompt.getValue().contains("Não invente"));
+        assertTrue(prompt.getValue().contains("reuniões diárias"));
+    }
+
+    @Test
+    void transcricaoLongaDivideEmBlocosEFazReduce() {
+        // 60 trechos de 1000 caracteres = ~60k chars = ~15k tokens: 4 blocos de ~20k chars.
+        when(llm.structured(anyString(), eq(MeetingSummary.class))).thenAnswer(i -> {
+            String prompt = i.getArgument(0);
+            if (prompt.contains("RESUMOS PARCIAIS")) return result("Final", List.of("D1"), List.of());
+            return result("Parcial", List.of("D"), List.of(new MeetingSummary.Task("Tarefa", "Ana", null, 10)));
+        });
+
+        MeetingSummary r = service.summarize(turns(60, 1000), "geral");
+
+        assertEquals("Final", r.summaryMd());
+        ArgumentCaptor<String> prompts = ArgumentCaptor.forClass(String.class);
+        verify(llm, times(5)).structured(prompts.capture(), eq(MeetingSummary.class));
+        List<String> all = prompts.getAllValues();
+        assertTrue(all.get(0).contains("parte 1 de 4"));
+        assertTrue(all.get(3).contains("parte 4 de 4"));
+        assertTrue(all.get(4).contains("RESUMOS PARCIAIS"));
+        assertTrue(all.get(4).contains("Parcial"));
+        for (int i = 0; i < 4; i++) assertTrue(all.get(i).length() < 20_000 + 4_000);
+    }
+
+    @Test
+    void blocosNaoPassamDoLimiteECortamTrechoGigante() {
+        List<String> blocks = SummaryService.blocks(List.of("a ".repeat(500), "b".repeat(50)), 300);
+        assertTrue(blocks.size() >= 4);
+        blocks.forEach(b -> assertTrue(b.length() <= 300));
+    }
+
+    @Test
+    void limpaDuplicatasELimitaDecisoes() {
+        List<String> decisions = new ArrayList<>(List.of("Manter a data.", "manter a data"));
+        for (int i = 0; i < 9; i++) decisions.add("Decisão " + i + " diferente");
+        MeetingSummary raw = new MeetingSummary(" Resumo ", decisions, List.of(
+                new MeetingSummary.Task("Enviar relatório", "Ana", null, 1),
+                new MeetingSummary.Task("enviar relatorio!", "Ana", null, 2)));
+
+        MeetingSummary clean = SummaryService.clean(raw);
+
+        assertEquals("Resumo", clean.summaryMd());
+        assertEquals(8, clean.decisions().size());
+        assertEquals("Manter a data.", clean.decisions().get(0));
+        assertEquals(1, clean.tasks().size());
+    }
+
+    @Test
+    void cadaTipoUsaSeuModelo() {
+        for (String type : List.of("geral", "daily", "1:1", "entrevista", "aula", "cliente")) {
+            String p = service.mapPrompt(type, "texto", 1, 1);
+            assertTrue(p.contains("TRANSCRIÇÃO:\ntexto"), type);
+        }
+        assertTrue(service.mapPrompt("daily", "t", 1, 1).contains("Bloqueios"));
+        assertTrue(service.mapPrompt("1:1", "t", 1, 1).contains("Feedbacks"));
+        assertTrue(service.mapPrompt("entrevista", "t", 1, 1).contains("entrevistas"));
+        assertTrue(service.mapPrompt("aula", "t", 1, 1).contains("Conceitos principais"));
+        assertTrue(service.mapPrompt("cliente", "t", 1, 1).contains("clientes"));
+        assertTrue(service.mapPrompt("geral", "t", 1, 1).contains("principais assuntos"));
+        assertEquals("geral", SummaryService.normalizeType("desconhecido"));
+        assertEquals("geral", SummaryService.normalizeType(null));
+    }
+}
