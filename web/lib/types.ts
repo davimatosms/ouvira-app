@@ -1,0 +1,46 @@
+export type Status = "QUEUED" | "PROCESSING" | "DONE" | "FAILED";
+export type MeetingType = "geral" | "daily" | "1:1" | "entrevista" | "aula" | "cliente";
+
+export type User = { id: string; name: string | null; email: string; avatarUrl: string | null };
+export type Me = User & { usage: { minutesUsed: number; minutesLimit: number } };
+
+export type MeetingSummary = {
+  id: string;
+  title: string;
+  type: MeetingType;
+  durationSec: number;
+  createdAt: string;
+  status: Status;
+  speakers: number;
+  /** Trecho encontrado pela busca (opcional). */
+  snippet?: string;
+  /** Só em PROCESSING: etapa 0..3 e progresso 0..1. */
+  step?: number;
+  progress?: number;
+};
+
+export type Speaker = { label: string; name: string; color: number };
+export type Segment = { speaker: string; startSec: number; endSec: number; text: string };
+export type Task = { id: string; meetingId: string; meetingTitle: string; text: string; owner: string | null; due: string | null; done: boolean; startSec: number };
+
+export type Meeting = {
+  id: string;
+  title: string;
+  type: MeetingType;
+  status: Status;
+  durationSec: number;
+  createdAt: string;
+  speakers: Speaker[];
+  segments: Segment[];
+  summary: string;
+  decisions: string[];
+  tasks: Task[];
+  step?: number;
+  progress?: number;
+  etaText?: string;
+  errorCode?: string;
+};
+
+export type Citation = { meetingId: string; meetingTitle: string; startSec: number; quote: string };
+export type Answer = { answer: string; citations: Citation[] };
+export type ShareInfo = { url: string; includeTranscript: boolean; expiresAt: string | null };
