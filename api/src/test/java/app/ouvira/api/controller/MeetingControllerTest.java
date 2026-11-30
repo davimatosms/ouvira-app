@@ -1,0 +1,187 @@
+package app.ouvira.api.controller;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import app.ouvira.api.config.WebConfig;
+import app.ouvira.api.config.security.AuthUser;
+import app.ouvira.api.config.security.SecurityConfig;
+import app.ouvira.api.dto.MeetingDetailResponse;
+import app.ouvira.api.dto.MeetingSummaryResponse;
+import app.ouvira.api.dto.QueueResponse;
+import app.ouvira.api.dto.SpeakerResponse;
+import app.ouvira.api.dto.TaskResponse;
+import app.ouvira.api.exception.ApiExceptionHandler;
+import app.ouvira.api.exception.ConflictException;
+import app.ouvira.api.exception.InvalidUploadException;
+import app.ouvira.api.exception.MeetingExceptionHandler;
+import app.ouvira.api.exception.NotFoundException;
+import app.ouvira.api.exception.QuotaExceededException;
+import app.ouvira.api.service.MeetingEventsService;
+import app.ouvira.api.service.MeetingService;
+import app.ouvira.api.service.TaskService;
+import app.ouvira.api.service.UploadService;
+import java.time.OffsetDateTime;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+@WebMvcTest(MeetingController.class)
+@Import({WebConfig.class, ApiExceptionHandler.class, MeetingExceptionHandler.class, SecurityConfig.class})
+class MeetingControllerTest {
+
+    @Autowired MockMvc mvc;
+    @MockitoBean UploadService uploads;
+    @MockitoBean MeetingService meetings;
+    @MockitoBean TaskService tasks;
+    @MockitoBean MeetingEventsService events;
+
+    private static RequestPostProcessor ana() {
+        return authentication(new UsernamePasswordAuthenticationToken(new AuthUser(1L, "ana@x.com"), null, List.of()));
+    }
+
+    private static MockMultipartFile audio() {
+        return new MockMultipartFile("file", "reuniao.mp3", "audio/mpeg", new byte[] {1, 2, 3});
+    }
+
+    @Test
+    void semLoginRetorna401ou403() throws Exception {
+        mvc.perform(get("/api/meetings")).andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    void uploadCriado201() throws Exception {
+        when(uploads.upload(eq(1L), any(), eq("Daily"), eq("daily"), eq("upload")))
+                .thenReturn(new QueueResponse(7L, "QUEUED", 1, "em alguns minutos"));
+        mvc.perform(multipart("/api/meetings").file(audio()).param("title", "Daily").param("type", "daily")
+                        .param("source", "upload").with(ana()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(7))
+                .andExpect(jsonPath("$.status").value("QUEUED"))
+                .andExpect(jsonPath("$.queuePosition").value(1))
+                .andExpect(jsonPath("$.etaText").value("em alguns minutos"));
+    }
+
+    @Test
+    void uploadSemArquivoRetorna400() throws Exception {
+        mvc.perform(multipart("/api/meetings").param("title", "x").with(ana()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").exists());
+    }
+
+    @Test
+    void uploadInvalidoRetorna400EmPortugues() throws Exception {
+        when(uploads.upload(eq(1L), any(), any(), any(), any()))
+                .thenThrow(new InvalidUploadException("Formato não suportado."));
+        mvc.perform(multipart("/api/meetings").file(audio()).with(ana()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Formato não suportado."));
+    }
+
+    @Test
+    void uploadAcimaDaCotaRetorna403() throws Exception {
+        when(uploads.upload(eq(1L), any(), any(), any(), any())).thenThrow(new QuotaExceededException(600));
+        mvc.perform(multipart("/api/meetings").file(audio()).with(ana()))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("Você atingiu o limite de 600 minutos de áudio neste mês."));
+    }
+
+    @Test
+    void listaComFiltros() throws Exception {
+        when(meetings.list(1L, "daily", "DONE")).thenReturn(List.of(new MeetingSummaryResponse(
+                3L, "Daily", "daily", 90, OffsetDateTime.parse("2026-01-01T10:00:00Z"), "DONE",
+                List.of(new SpeakerResponse("SPEAKER_00", "Falante 1", "#C2410C")))));
+        mvc.perform(get("/api/meetings").param("q", "daily").param("status", "DONE").with(ana()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].durationSec").value(90))
+                .andExpect(jsonPath("$[0].speakers[0].color").value("#C2410C"));
+    }
+
+    @Test
+    void detalheSegueOContrato() throws Exception {
+        when(meetings.get(1L, 3L)).thenReturn(new MeetingDetailResponse(3L, "Daily", "daily", "DONE", 90,
+                OffsetDateTime.parse("2026-01-01T10:00:00Z"), List.of(), List.of(), "Resumo", List.of("Decisão"),
+                List.of(new TaskResponse(1L, 3L, "Daily", "Fazer X", "Ana", null, false, 12))));
+        mvc.perform(get("/api/meetings/3").with(ana()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.summary").value("Resumo"))
+                .andExpect(jsonPath("$.decisions[0]").value("Decisão"))
+                .andExpect(jsonPath("$.tasks[0].startSec").value(12))
+                .andExpect(jsonPath("$.tasks[0].text").value("Fazer X"));
+    }
+
+    @Test
+    void reuniaoDeOutraPessoaRetorna404() throws Exception {
+        when(meetings.get(1L, 99L)).thenThrow(new NotFoundException("Reunião não encontrada."));
+        mvc.perform(get("/api/meetings/99").with(ana()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Reunião não encontrada."));
+    }
+
+    @Test
+    void patchAtualizaReuniao() throws Exception {
+        when(meetings.update(eq(1L), eq(3L), any())).thenReturn(new MeetingDetailResponse(3L, "Novo", "geral",
+                "DONE", 90, OffsetDateTime.parse("2026-01-01T10:00:00Z"), List.of(), List.of(), null, List.of(), List.of()));
+        mvc.perform(patch("/api/meetings/3").with(ana()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Novo\",\"speakers\":[{\"label\":\"SPEAKER_00\",\"name\":\"Ana\"}]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Novo"));
+    }
+
+    @Test
+    void deleteRetorna204() throws Exception {
+        mvc.perform(delete("/api/meetings/3").with(ana())).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void reprocessRetorna202() throws Exception {
+        when(meetings.reprocess(1L, 3L)).thenReturn(new QueueResponse(3L, "QUEUED", 2, "em alguns minutos"));
+        mvc.perform(post("/api/meetings/3/reprocess").with(ana()))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.queuePosition").value(2));
+    }
+
+    @Test
+    void reprocessForaDeFailedRetorna409() throws Exception {
+        when(meetings.reprocess(1L, 3L)).thenThrow(new ConflictException("Só dá para reprocessar reuniões que falharam."));
+        mvc.perform(post("/api/meetings/3/reprocess").with(ana())).andExpect(status().isConflict());
+    }
+
+    @Test
+    void eventosAbremSse() throws Exception {
+        when(events.subscribe(1L, 3L)).thenReturn(new SseEmitter());
+        mvc.perform(get("/api/meetings/3/events").with(ana()).accept(MediaType.TEXT_EVENT_STREAM))
+                .andExpect(request().asyncStarted());
+    }
+
+    @Test
+    void criaTarefa() throws Exception {
+        when(tasks.create(eq(1L), eq(3L), any())).thenReturn(
+                new TaskResponse(5L, 3L, "Daily", "Enviar ata", "Ana", null, false, null));
+        mvc.perform(post("/api/meetings/3/tasks").with(ana()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"Enviar ata\",\"owner\":\"Ana\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(5));
+    }
+
+    @Test
+    void tarefaSemTextoRetorna400() throws Exception {
+        mvc.perform(post("/api/meetings/3/tasks").with(ana()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Escreva a tarefa."));
+    }
+}
