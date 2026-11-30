@@ -53,6 +53,15 @@ def rodape(h, texto="Ouvira · Plano gratuito"):
     return txt(W / 2, h - 16, texto, 12, 500, COR["texto_mudo"], "middle", id="rodape-texto")
 
 
+def google_g(x, y, s=20):
+    k = s / 24
+    return (f'<g id="logo-google" transform="translate({x} {y}) scale({round(k, 4)})">'
+            '<path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>'
+            '<path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>'
+            '<path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/>'
+            '<path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></g>')
+
+
 # ---------------------------------------------------------------- 01
 def entrar(h):
     cx = W / 2
@@ -62,10 +71,34 @@ def entrar(h):
         txt(cx, 252, "Conecte sua conta Ouvira", 20, 800, COR["texto"], "middle", ls=-0.4, id="entrar-titulo"),
         txt(cx, 282, "\n".join(ui.quebrar("Entre para gravar reuniões do Meet e do Teams e receber o resumo por e-mail.", 14, 290)),
             14, 400, COR["texto_sec"], "middle", lh=1.5, id="entrar-texto"),
-        ui.botao(16, 346, "Entrar com Google", "primario", "lg", None, w=328, id="entrar-botao"),
-        txt(cx, 418, "Sem bot na chamada. A gente só ouve a aba.", 12, 500, COR["texto_mudo"], "middle", id="entrar-nota"),
+        ui.botao(16, 346, "Entrar com Google", "secundario", "lg", None, w=328, id="entrar-botao"),
+        google_g(round(cx - ui.larg_texto("Entrar com Google", 16, 600) / 2 - 32, 1), 360, 20),
+        ui.divisor(16, 427, 140, "entrar-ou-linha-esq"),
+        txt(cx, 432, "ou", 13, 500, COR["texto_mudo"], "middle", id="entrar-ou"),
+        ui.divisor(204, 427, 140, "entrar-ou-linha-dir"),
+        ui.botao(16, 450, "Entrar com e-mail", "fantasma", "lg", None, w=328, id="entrar-email"),
+        txt(cx, 524, "Sem bot na chamada. A gente só ouve a aba.", 12, 500, COR["texto_mudo"], "middle", id="entrar-nota"),
         rodape(h, "Ao entrar, você aceita os Termos e a Política de Privacidade"),
     ]
+
+
+def codigo(h):
+    cx = W / 2
+    p = [txt(cx, 112, "Digite o código", 20, 800, COR["texto"], "middle", ls=-0.4, id="codigo-titulo"),
+         txt(cx, 142, "Enviamos um código para", 14, 400, COR["texto_sec"], "middle", id="codigo-texto-1"),
+         txt(cx, 164, "ana@empresa.com", 14, 700, COR["texto"], "middle", id="codigo-email")]
+    x0 = (W - (6 * 44 + 5 * 8)) / 2
+    for i in range(6):
+        x = x0 + i * 52
+        foco = i == 3
+        p.append(retangulo(x, 196, 44, 52, 12, "#FFFFFF", COR["primaria"] if foco else COR["borda"], 2 if foco else 1.5, id=f"codigo-caixa-{i + 1}"))
+        if i < 3:
+            p.append(txt(x + 22, 231, "482"[i], 22, 700, COR["texto"], "middle", id=f"codigo-digito-{i + 1}"))
+    p += [ui.botao(16, 276, "Entrar", "primario", "lg", None, w=328, id="codigo-entrar"),
+          txt(cx, 354, "Reenviar em 0:42", 13, 500, COR["texto_sec"], "middle", id="codigo-reenviar"),
+          ui.botao(16, 376, "Trocar e-mail", "fantasma", "md", None, w=328, id="codigo-trocar"),
+          rodape(h, "O código vale por 10 minutos")]
+    return p
 
 
 # ---------------------------------------------------------------- 02
@@ -262,7 +295,8 @@ def icones():
 
 if __name__ == "__main__":
     icones()
-    popup("01-entrar.svg", 460, "Ouvira · Entrar", entrar, logado=False)
+    popup("01-entrar.svg", 560, "Ouvira · Entrar", entrar, logado=False)
+    popup("01b-codigo.svg", 460, "Ouvira · Digite o código", codigo, logado=False)
     popup("02-pronto.svg", 460, "Ouvira · Pronto para gravar", pronto)
     popup("03-consentimento.svg", 520, "Ouvira · Consentimento", consentimento)
     popup("04-gravando.svg", 470, "Ouvira · Gravando", gravando)
