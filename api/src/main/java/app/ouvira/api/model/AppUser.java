@@ -31,6 +31,9 @@ public class AppUser {
     @Column(name = "monthly_seconds_used", nullable = false)
     private int monthlySecondsUsed;
 
+    @Column(name = "notify_email", nullable = false)
+    private boolean notifyEmail = true;
+
     protected AppUser() {}
 
     public AppUser(String email) {
@@ -46,6 +49,8 @@ public class AppUser {
     public Instant getLastLoginAt() { return lastLoginAt; }
     public int getMonthlySecondsUsed() { return monthlySecondsUsed; }
 
+    public boolean isNotifyEmail() { return notifyEmail; }
+    public void setNotifyEmail(boolean notifyEmail) { this.notifyEmail = notifyEmail; }
     public void setName(String name) { this.name = name; }
     public void setGoogleSub(String googleSub) { this.googleSub = googleSub; }
     public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }

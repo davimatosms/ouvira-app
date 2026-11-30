@@ -39,6 +39,9 @@ public class Job {
     @Column(name = "run_after", nullable = false)
     private OffsetDateTime runAfter = OffsetDateTime.now();
 
+    @Column(name = "audio_seconds")
+    private Integer audioSeconds;
+
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt = OffsetDateTime.now();
 
@@ -65,6 +68,9 @@ public class Job {
     public void setLockedAt(OffsetDateTime lockedAt) { this.lockedAt = lockedAt; }
     public OffsetDateTime getRunAfter() { return runAfter; }
     public void setRunAfter(OffsetDateTime runAfter) { this.runAfter = runAfter; }
+
+    public Integer getAudioSeconds() { return audioSeconds; }
+    public void setAudioSeconds(Integer audioSeconds) { this.audioSeconds = audioSeconds; }
 
     private void touch() { this.updatedAt = OffsetDateTime.now(); }
 }
