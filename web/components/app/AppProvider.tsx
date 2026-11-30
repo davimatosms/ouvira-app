@@ -6,9 +6,10 @@ import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { MotionProvider } from "@/components/ui/MotionProvider";
-import { api, getToken } from "@/lib/api";
+import { IS_DEMO, api, getToken } from "@/lib/api";
+import { watchMeeting } from "@/lib/events";
 import { EASE_SOFT } from "@/lib/tokens";
-import type { Me, MeetingSummary } from "@/lib/types";
+import type { Live, Me, MeetingSummary, QueueInfo } from "@/lib/types";
 import { BellIcon, CloseIcon } from "./icons";
 import { Spinner } from "./ui";
 
@@ -28,6 +29,10 @@ type Ctx = {
   unread: number;
   clearUnread: () => void;
   bump: () => void;
+  /** Andamento ao vivo (SSE) das reuniões em fila ou processamento, por id. */
+  live: Record<string, Live>;
+  /** Passa a acompanhar uma reunião recém-enviada ou reprocessada. */
+  track: (id: string, title: string, queue?: QueueInfo) => void;
 };
 
 const AppCtx = createContext<Ctx | null>(null);
@@ -46,6 +51,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [tick, setTick] = useState(0);
   const [unread, setUnread] = useState(0);
   const pending = useRef<Map<string, string>>(new Map());
+  const watching = useRef<Map<string, () => void>>(new Map());
+  const [live, setLive] = useState<Record<string, Live>>({});
   const nextId = useRef(1);
 
   const refreshMe = useCallback(async () => {
@@ -83,9 +90,48 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setTimeout(() => setToasts((l) => l.filter((x) => x.id !== id)), 9000);
   }, []);
 
-  // Acompanha reuniões em andamento e avisa quando ficam prontas.
+  // Real: um stream SSE por reunião em andamento. Demo: consulta a lista.
+  const track = useCallback(
+    (id: string, title: string, queue?: QueueInfo) => {
+      if (IS_DEMO || watching.current.has(id)) return;
+      setLive((l) => ({ ...l, [id]: { status: "QUEUED", step: 1, progress: 0, queuePosition: queue?.queuePosition, etaText: queue?.etaText } }));
+      const stop = watchMeeting(id, (e) => {
+        setLive((l) => ({ ...l, [id]: { ...l[id], ...e } }));
+        if (e.status === "DONE" || e.status === "FAILED") {
+          watching.current.delete(id);
+          setTick((t) => t + 1);
+          if (e.status === "DONE") {
+            setUnread((n) => n + 1);
+            toast({ text: "Sua reunião está pronta", sub: title, href: `/app/reuniao/?id=${encodeURIComponent(id)}`, tone: "ok" });
+            void refreshMe();
+          } else {
+            toast({ text: "Não foi possível processar", sub: title, href: `/app/reuniao/?id=${encodeURIComponent(id)}`, tone: "info" });
+          }
+        }
+      });
+      watching.current.set(id, stop);
+    },
+    [toast, refreshMe],
+  );
+
   useEffect(() => {
     if (!ready) return;
+    if (!IS_DEMO) {
+      let alive = true;
+      api.listMeetings().then(
+        (list) => {
+          if (!alive) return;
+          for (const mt of list) if (mt.status === "QUEUED" || mt.status === "PROCESSING") track(mt.id, mt.title);
+        },
+        () => {},
+      );
+      const w = watching.current;
+      return () => {
+        alive = false;
+        w.forEach((stop) => stop());
+        w.clear();
+      };
+    }
     let stop = false;
     const check = async () => {
       let list: MeetingSummary[] = [];
@@ -120,7 +166,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       stop = true;
       clearInterval(iv);
     };
-  }, [ready, toast, refreshMe]);
+  }, [ready, toast, refreshMe, track]);
 
   const logout = useCallback(async () => {
     await api.logout();
@@ -141,8 +187,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       unread,
       clearUnread: () => setUnread(0),
       bump: () => setTick((t) => t + 1),
+      live,
+      track,
     }),
-    [me, refreshMe, logout, uploadOpen, toast, tick, unread],
+    [me, refreshMe, logout, uploadOpen, toast, tick, unread, live, track],
   );
 
   if (!ready) {

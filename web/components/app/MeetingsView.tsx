@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { cx } from "@/components/ui/primitives";
-import { api } from "@/lib/api";
+import { IS_DEMO, api } from "@/lib/api";
 import { duration, plural, when } from "@/lib/format";
 import { useLoad } from "@/lib/useLoad";
 import type { MeetingSummary, Status } from "@/lib/types";
@@ -49,7 +49,7 @@ function Highlight({ text, term }: { text: string; term: string }) {
 }
 
 export function MeetingsView() {
-  const { openUpload, tick, me } = useApp();
+  const { openUpload, tick, me, live } = useApp();
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
   const [status, setStatus] = useState<Status | "">("");
@@ -61,13 +61,17 @@ export function MeetingsView() {
 
   const { data, loading, error, reload } = useLoad(() => api.listMeetings(term, status), `${term}|${status}|${tick}`);
 
-  // Atualiza o progresso enquanto há reunião sendo processada.
-  const active = data?.some((x) => x.status === "PROCESSING");
+  // Demo: atualiza o progresso por consulta. Real: o progresso chega pelo SSE (live).
+  const active = IS_DEMO && data?.some((x) => x.status === "PROCESSING");
   useEffect(() => {
     if (!active) return;
     const iv = setInterval(reload, 3000);
     return () => clearInterval(iv);
   }, [active, reload]);
+  const rows = data?.map((x) => {
+    const l = live[x.id];
+    return l && (x.status === "PROCESSING" || x.status === "QUEUED") && (l.status === "PROCESSING" || l.status === "QUEUED") ? { ...x, status: l.status, step: l.step, progress: l.progress } : x;
+  });
 
   const searching = term.length > 0;
   const empty = !loading && data?.length === 0;
@@ -120,11 +124,11 @@ export function MeetingsView() {
         </EmptyState>
       )}
 
-      {data && data.length > 0 && (
+      {rows && rows.length > 0 && (
         <>
           {!searching && <p className="mb-3 mt-7 text-[12px] font-bold uppercase tracking-[0.1em] text-mute">Recentes</p>}
           <ul className={cx("flex flex-col gap-3", searching && "mt-5")}>
-            {data.map((r) => (
+            {rows.map((r) => (
               <li key={r.id}>
                 <Link href={`/app/reuniao/?id=${encodeURIComponent(r.id)}`} className="group flex items-center gap-4 rounded-[20px] border border-line bg-white p-4 shadow-soft transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-card sm:p-5">
                   <div className="min-w-0 flex-1">
