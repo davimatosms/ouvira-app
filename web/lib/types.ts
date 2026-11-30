@@ -2,7 +2,10 @@ export type Status = "QUEUED" | "PROCESSING" | "DONE" | "FAILED";
 export type MeetingType = "geral" | "daily" | "1:1" | "entrevista" | "aula" | "cliente";
 
 export type User = { id: string; name: string | null; email: string; avatarUrl: string | null };
-export type Me = User & { usage: { minutesUsed: number; minutesLimit: number } };
+export type Me = User & { usage: { minutesUsed: number; minutesLimit: number }; /** Opcional: o backend pode ainda não devolver. */ notifyEmail?: boolean };
+export type QueueInfo = { id: string; queuePosition?: number; etaText?: string };
+/** Andamento ao vivo (SSE): step 1..4 e progress 0..1. */
+export type Live = { status: Status; step: number; progress: number; queuePosition?: number; etaText?: string };
 
 export type MeetingSummary = {
   id: string;
@@ -38,6 +41,7 @@ export type Meeting = {
   step?: number;
   progress?: number;
   etaText?: string;
+  queuePosition?: number;
   errorCode?: string;
 };
 

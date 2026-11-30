@@ -1,7 +1,7 @@
 import { DEMO_CODE, demo, demoUser, demoUserFor } from "./demo";
-import type { Answer, Me, Meeting, MeetingSummary, MeetingType, ShareInfo, Speaker, Status, Task, User } from "./types";
+import type { Answer, Me, Meeting, MeetingSummary, MeetingType, QueueInfo, Segment, ShareInfo, Speaker, Status, Task, User } from "./types";
 
-const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
+export const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
 export const IS_DEMO = !BASE;
 
 const TOKEN_KEY = "ouvira.token";
@@ -50,6 +50,40 @@ function writeDemoUser(u: User) {
   } catch {}
 }
 
+/** Sessão vencida: apaga o token e manda para o login. */
+export function expireSession() {
+  setToken(null);
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+  if (typeof window !== "undefined" && !window.location.pathname.startsWith("/entrar")) window.location.href = "/entrar/";
+}
+
+// ---- formas cruas da API (dto/ em Java) -> tipos do app
+const PALETTE = ["#C2410C", "#0F766E", "#7C3AED", "#B45309", "#2563EB", "#BE185D"];
+type RawSpeaker = { label: string; name: string; color: string };
+type RawTask = { id: number; meetingId: number; meetingTitle: string; text: string; owner: string | null; due: string | null; done: boolean; startSec: number | null };
+type RawUser = { id: number | string; name: string | null; email: string; avatarUrl: string | null };
+const toUser = (u: RawUser): User => ({ id: String(u.id), name: u.name, email: u.email, avatarUrl: u.avatarUrl });
+const toSpeaker = (s: RawSpeaker, i: number): Speaker => {
+  const k = PALETTE.indexOf(s.color?.toUpperCase());
+  return { label: s.label, name: s.name, color: k >= 0 ? k : i };
+};
+const toTask = (t: RawTask): Task => ({ id: String(t.id), meetingId: String(t.meetingId), meetingTitle: t.meetingTitle, text: t.text, owner: t.owner, due: t.due, done: t.done, startSec: t.startSec ?? 0 });
+const toQueue = (q: { id?: number; queuePosition?: number; etaText?: string }): QueueInfo => ({ id: String(q.id ?? ""), queuePosition: q.queuePosition, etaText: q.etaText });
+/** Etapa do pipeline (MeetingPipeline) -> 1..4 das etapas desenhadas. */
+export function stepNumber(step: string | null | undefined): number {
+  switch (step) {
+    case "TRANSCRIBE": return 2;
+    case "DIARIZE": case "ALIGN": return 3;
+    case "SUMMARIZE": case "SAVE": case "FINALIZE": case "DONE": return 4;
+    default: return 1;
+  }
+}
+type RawMeeting = { id: number; title: string; type: MeetingType; status: Status; durationSec: number | null; createdAt: string; speakers: RawSpeaker[]; segments: Segment[]; summary: string | null; decisions: string[]; tasks: RawTask[] };
+const toMeeting = (m: RawMeeting): Meeting => ({
+  id: String(m.id), title: m.title, type: m.type, status: m.status, durationSec: m.durationSec ?? 0, createdAt: m.createdAt,
+  speakers: (m.speakers ?? []).map(toSpeaker), segments: m.segments ?? [], summary: m.summary ?? "", decisions: m.decisions ?? [], tasks: (m.tasks ?? []).map(toTask),
+});
+
 async function req<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
   const headers: Record<string, string> = { ...(init.headers as Record<string, string>) };
   const token = getToken();
@@ -66,10 +100,37 @@ async function req<T>(path: string, init: RequestInit & { json?: unknown } = {})
   }
   if (!res.ok) {
     const body = await res.json().catch(() => null);
+    if (res.status === 401 && !path.startsWith("/api/auth/")) expireSession();
     throw new ApiError(body?.message ?? "Não deu certo. Tente de novo em instantes.", res.status);
   }
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
+}
+
+/** Upload multipart com progresso real (fetch ainda não expõe progresso de envio). */
+function uploadXhr(file: File, title: string, type: MeetingType, onProgress?: (f: number) => void): Promise<QueueInfo> {
+  return new Promise((resolve, reject) => {
+    const f = new FormData();
+    f.append("file", file);
+    f.append("title", title);
+    f.append("type", type);
+    f.append("source", "upload");
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${BASE}/api/meetings`);
+    const token = getToken();
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
+    xhr.onerror = () => reject(new ApiError("Sem conexão com o servidor. Confira sua internet e tente de novo.", 0));
+    xhr.onload = () => {
+      let body: { message?: string } | null = null;
+      try { body = JSON.parse(xhr.responseText); } catch {}
+      if (xhr.status >= 200 && xhr.status < 300) return resolve(toQueue((body ?? {}) as { id?: number }));
+      if (xhr.status === 401) expireSession();
+      const fallback = xhr.status === 413 ? "O arquivo passa do limite de 500 MB." : "Não deu certo. Tente de novo em instantes.";
+      reject(new ApiError(body?.message ?? fallback, xhr.status));
+    };
+    xhr.send(f);
+  });
 }
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -83,9 +144,9 @@ export const api = {
       writeDemoUser(demoUser);
       return demoUser;
     }
-    const r = await req<{ token: string; user: User }>("/api/auth/google", { method: "POST", json: { idToken } });
+    const r = await req<{ token: string; user: RawUser }>("/api/auth/google", { method: "POST", json: { idToken } });
     setToken(r.token);
-    return r.user;
+    return toUser(r.user);
   },
   async emailStart(email: string, turnstileToken: string): Promise<void> {
     if (IS_DEMO) return wait(700);
@@ -100,20 +161,26 @@ export const api = {
       writeDemoUser(u);
       return u;
     }
-    const r = await req<{ token: string; user: User }>("/api/auth/email/verify", { method: "POST", json: { email, code } });
+    const r = await req<{ token: string; user: RawUser }>("/api/auth/email/verify", { method: "POST", json: { email, code } });
     setToken(r.token);
-    return r.user;
+    return toUser(r.user);
   },
   async me(): Promise<Me> {
     if (IS_DEMO) {
       if (!getToken()) throw new ApiError("Sessão expirada.", 401);
       return demo.me(readDemoUser());
     }
-    return req<Me>("/api/me");
+    const r = await req<RawUser & { usage: Me["usage"]; notifyEmail?: boolean }>("/api/me");
+    return { ...toUser(r), usage: r.usage, notifyEmail: r.notifyEmail };
   },
   async updateName(name: string): Promise<void> {
     if (IS_DEMO) return writeDemoUser({ ...readDemoUser(), name });
     await req<void>("/api/me", { method: "PATCH", json: { name } });
+  },
+  /** Preferência de aviso por e-mail (PATCH /api/me, campo opcional no backend). */
+  async setNotifyEmail(notifyEmail: boolean): Promise<void> {
+    if (IS_DEMO) return;
+    await req<void>("/api/me", { method: "PATCH", json: { notifyEmail } });
   },
   async logout(): Promise<void> {
     if (!IS_DEMO) await req<void>("/api/auth/logout", { method: "POST" }).catch(() => {});
@@ -129,40 +196,36 @@ export const api = {
   async listMeetings(q = "", status: Status | "" = ""): Promise<MeetingSummary[]> {
     if (IS_DEMO) return demo.list(q, status);
     const p = new URLSearchParams({ q, status });
-    return req<MeetingSummary[]>(`/api/meetings?${p}`);
+    const r = await req<{ id: number; title: string; type: MeetingType; durationSec: number | null; createdAt: string; status: Status; speakers: RawSpeaker[] }[]>(`/api/meetings?${p}`);
+    return r.map((m) => ({ id: String(m.id), title: m.title, type: m.type, durationSec: m.durationSec ?? 0, createdAt: m.createdAt, status: m.status, speakers: m.speakers?.length ?? 0 }));
   },
   async getMeeting(id: string): Promise<Meeting | null> {
     if (IS_DEMO) return demo.get(id);
     try {
-      return await req<Meeting>(`/api/meetings/${encodeURIComponent(id)}`);
+      return toMeeting(await req<RawMeeting>(`/api/meetings/${encodeURIComponent(id)}`));
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;
     }
   },
-  async createMeeting(file: File, title: string, type: MeetingType, durationSec: number): Promise<{ id: string }> {
+  async createMeeting(file: File, title: string, type: MeetingType, durationSec: number, onProgress?: (fraction: number) => void): Promise<QueueInfo> {
     if (IS_DEMO) return demo.create(file, title, type, durationSec);
-    const f = new FormData();
-    f.append("file", file);
-    f.append("title", title);
-    f.append("type", type);
-    f.append("source", "upload");
-    return req<{ id: string }>("/api/meetings", { method: "POST", body: f });
+    return uploadXhr(file, title, type, onProgress);
   },
   async patchMeeting(id: string, p: { title?: string; summary?: string; speakers?: Speaker[] }): Promise<Meeting | null> {
     if (IS_DEMO) return demo.patch(id, p);
-    return req<Meeting>(`/api/meetings/${encodeURIComponent(id)}`, { method: "PATCH", json: p });
+    const body = { title: p.title, summary: p.summary, speakers: p.speakers?.map((x) => ({ label: x.label, name: x.name })) };
+    return toMeeting(await req<RawMeeting>(`/api/meetings/${encodeURIComponent(id)}`, { method: "PATCH", json: body }));
   },
   async deleteMeeting(id: string): Promise<void> {
     if (IS_DEMO) return demo.remove(id);
     await req<void>(`/api/meetings/${encodeURIComponent(id)}`, { method: "DELETE" });
   },
-  /** Fora do contrato v0.1: `POST /api/meetings/{id}/reprocess`. */
-  async reprocess(id: string): Promise<void> {
-    if (IS_DEMO) return demo.reprocess(id);
-    await req<void>(`/api/meetings/${encodeURIComponent(id)}/reprocess`, { method: "POST" });
+  async reprocess(id: string): Promise<QueueInfo | undefined> {
+    if (IS_DEMO) return void (await demo.reprocess(id));
+    return toQueue(await req<{ id: number; queuePosition: number; etaText: string }>(`/api/meetings/${encodeURIComponent(id)}/reprocess`, { method: "POST" }));
   },
-  /** Fora do contrato v0.1: `GET/POST/DELETE /api/meetings/{id}/share`. */
+  /** Ainda sem rota na API: `GET/POST/DELETE /api/meetings/{id}/share` só existem no modo demo. */
   async getShare(id: string): Promise<ShareInfo | null> {
     if (IS_DEMO) return demo.shareInfo(id);
     try {
@@ -183,17 +246,17 @@ export const api = {
   // ---- tarefas e perguntas
   async listTasks(done?: boolean): Promise<Task[]> {
     if (IS_DEMO) return demo.tasks(done);
-    return req<Task[]>(`/api/tasks${done === undefined ? "" : `?done=${done}`}`);
+    return (await req<RawTask[]>(`/api/tasks${done === undefined ? "" : `?done=${done}`}`)).map(toTask);
   },
   async setTaskDone(id: string, done: boolean): Promise<Task | null> {
     if (IS_DEMO) return demo.setTask(id, done);
-    return req<Task>(`/api/tasks/${encodeURIComponent(id)}`, { method: "PATCH", json: { done } });
+    return toTask(await req<RawTask>(`/api/tasks/${encodeURIComponent(id)}`, { method: "PATCH", json: { done } }));
   },
-  /** Fora do contrato v0.1: `POST /api/meetings/{id}/tasks`. */
   async addTask(meetingId: string, text: string): Promise<Task | null> {
     if (IS_DEMO) return demo.addTask(meetingId, text);
-    return req<Task>(`/api/meetings/${encodeURIComponent(meetingId)}/tasks`, { method: "POST", json: { text } });
+    return toTask(await req<RawTask>(`/api/meetings/${encodeURIComponent(meetingId)}/tasks`, { method: "POST", json: { text } }));
   },
+  /** Ainda sem rota na API (`POST /api/ask`). */
   async ask(question: string): Promise<Answer> {
     if (IS_DEMO) return demo.ask(question);
     return req<Answer>("/api/ask", { method: "POST", json: { question } });
