@@ -1,0 +1,47 @@
+import type { SVGProps } from "react";
+
+type P = SVGProps<SVGSVGElement>;
+const b = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+const mk = (d: string) => {
+  const Icon = (p: P) => (
+    <svg {...b} {...p}>
+      <path d={d} />
+    </svg>
+  );
+  return Icon;
+};
+
+export const MeetingsIcon = mk("M4 6h16M4 12h16M4 18h10");
+export const TasksIcon = mk("M5 12.5l4.5 4.5L19 7.5");
+export const AskIcon = mk("M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z");
+export const UserIcon = mk("M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0");
+export const SearchIcon = mk("M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4");
+export const ChevronIcon = mk("M9 6l6 6-6 6");
+export const ClockIcon = mk("M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z");
+export const ShareIcon = mk("M12 4v11M7 9l5-5 5 5M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4");
+export const EditIcon = mk("M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4");
+export const TrashIcon = mk("M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 11v5M14 11v5");
+export const AlertIcon = mk("M12 4l9 16H3L12 4zM12 10v4M12 17.5v.01");
+export const CopyIcon = mk("M9 9h10v11H9zM5 15V4h10");
+export const LogoutIcon = mk("M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h11");
+export const FileIcon = mk("M7 3h7l5 5v13H7zM14 3v5h5");
+export const DownloadIcon = mk("M12 4v11M7 11l5 5 5-5M5 20h14");
+export const SendIcon = mk("M5 12h14M13 6l6 6-6 6");
+export const SparkIcon = mk("M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z");
+export const ExtensionIcon = mk("M10 4h4v3h3v4h-3v1a2 2 0 1 0 4 0v-1h0M4 10h3V7h3M4 10v10h10v-3");
+export const BellIcon = mk("M6 17V11a6 6 0 1 1 12 0v6l1.5 2h-15zM10 21h4");
+export const CloseIcon = mk("M6 6l12 12M18 6L6 18");
+export const PlayIcon = mk("M8 5l11 7-11 7z");
+
+export function GoogleG({ size = 20 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden>
+      <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
+      <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
+      <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05" />
+      <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
+    </svg>
+  );
+}
+export const UploadIcon = mk("M12 18V7M7 11l5-5 5 5M5 20h14");
+export const LinkIcon = mk("M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1");

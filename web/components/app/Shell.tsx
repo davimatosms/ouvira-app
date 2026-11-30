@@ -1,0 +1,120 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import { cx } from "@/components/ui/primitives";
+import { Avatar } from "@/components/ui/primitives";
+import { hoursText, initials } from "@/lib/format";
+import { useApp } from "./AppProvider";
+import { AskIcon, BellIcon, LogoutIcon, MeetingsIcon, TasksIcon, UserIcon } from "./icons";
+import { ProgressBar, buttonClass } from "./ui";
+import { UploadModal } from "./UploadModal";
+
+function PlusIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden>
+      <path d="M5 12h14M12 5v14" />
+    </svg>
+  );
+}
+
+const NAV = [
+  { href: "/app/", label: "Reuniões", Icon: MeetingsIcon, match: (p: string) => p === "/app/" || p.startsWith("/app/reuniao") },
+  { href: "/app/tarefas/", label: "Tarefas", Icon: TasksIcon, match: (p: string) => p.startsWith("/app/tarefas") },
+  { href: "/app/perguntar/", label: "Perguntar", Icon: AskIcon, match: (p: string) => p.startsWith("/app/perguntar") },
+  { href: "/app/conta/", label: "Conta", Icon: UserIcon, match: (p: string) => p.startsWith("/app/conta") },
+];
+
+export function Logo() {
+  return (
+    <Link href="/app/" className="flex items-center gap-2.5 rounded-full" aria-label="Ouvira, início">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/icon-96.webp" alt="" width={36} height={36} className="size-9" />
+      <span className="text-[21px] font-extrabold tracking-[-0.03em]">Ouvira</span>
+    </Link>
+  );
+}
+
+export function Shell({ children }: { children: ReactNode }) {
+  const path = usePathname() ?? "/app/";
+  const { me, openUpload, logout, unread, clearUnread } = useApp();
+  const name = me?.name ?? me?.email ?? "";
+  const used = me?.usage.minutesUsed ?? 0;
+  const limit = me?.usage.minutesLimit ?? 600;
+
+  return (
+    <div className="min-h-dvh bg-bg lg:pl-[264px]">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] flex-col border-r border-line bg-white px-4 pb-4 pt-6 lg:flex">
+        <div className="px-2">
+          <Logo />
+        </div>
+        <button type="button" onClick={openUpload} className={buttonClass("primary", "md", "mt-6 w-full")}>
+          <PlusIcon className="size-[18px]" /> Enviar áudio
+        </button>
+        <nav aria-label="Principal" className="mt-6 flex flex-col gap-1">
+          {NAV.map(({ href, label, Icon, match }) => {
+            const on = match(path);
+            return (
+              <Link key={href} href={href} aria-current={on ? "page" : undefined} className={cx("flex h-11 items-center gap-3 rounded-2xl px-3.5 text-[15px] font-semibold transition-colors", on ? "bg-terra-soft text-terra-dark" : "text-ink-2 hover:bg-sand")}>
+                <Icon className="size-5" /> {label}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="mt-auto">
+          <div className="rounded-2xl border border-line bg-bg p-4">
+            <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-mute">Uso do mês</p>
+            <p className="mt-1 text-[16px] font-bold">
+              {hoursText(used)} <span className="font-medium text-mute">de {hoursText(limit)}</span>
+            </p>
+            <ProgressBar value={limit ? used / limit : 0} className="mt-2.5" />
+          </div>
+          <div className="mt-4 flex items-center gap-3 border-t border-line px-1 pt-4">
+            <Avatar letter={initials(name)} speaker={0} size={40} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[14px] font-semibold">{me?.name ?? "Sem nome"}</p>
+              <p className="truncate text-[12px] text-mute">{me?.email}</p>
+            </div>
+            <button type="button" onClick={() => void logout()} aria-label="Sair" title="Sair" className="grid size-9 place-items-center rounded-full text-mute hover:bg-sand">
+              <LogoutIcon className="size-5" />
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-bg/90 px-4 backdrop-blur-md lg:hidden">
+        <Logo />
+        <Link href="/app/" onClick={clearUnread} aria-label={unread ? `${unread} reunião pronta` : "Notificações"} className="relative grid size-10 place-items-center rounded-full text-ink-2">
+          <BellIcon className="size-5" />
+          {unread > 0 && <span className="absolute right-2 top-2 size-2.5 rounded-full bg-terra ring-2 ring-bg" />}
+        </Link>
+      </header>
+
+      <main className="mx-auto w-full max-w-[1180px] px-4 pb-32 pt-6 sm:px-8 lg:pb-16 lg:pt-10">{children}</main>
+
+      <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
+        {NAV.map(({ href, label, Icon, match }) => {
+          const on = match(path);
+          return (
+            <Link key={href} href={href} aria-current={on ? "page" : undefined} className={cx("flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold", on ? "text-terra" : "text-mute")}>
+              <Icon className="size-[22px]" /> {label}
+            </Link>
+          );
+        })}
+      </nav>
+      <button type="button" onClick={openUpload} aria-label="Enviar áudio" className="fixed bottom-24 right-4 z-40 grid size-14 place-items-center rounded-full bg-[linear-gradient(180deg,#CE4C15,#B53A08)] text-white shadow-glow transition-transform active:scale-95 lg:hidden">
+        <PlusIcon className="size-6" />
+      </button>
+
+      <UploadModal />
+    </div>
+  );
+}
+
+/** Mostra o menu em todas as telas do app, menos nas boas-vindas. */
+export function ShellGate({ children }: { children: ReactNode }) {
+  const path = usePathname() ?? "";
+  if (path.startsWith("/app/boas-vindas")) return <>{children}</>;
+  return <Shell>{children}</Shell>;
+}
