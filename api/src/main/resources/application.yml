@@ -21,9 +21,19 @@ spring:
     properties:
       mail.smtp.auth: true
       mail.smtp.starttls.enable: true
+  servlet:
+    multipart:
+      max-file-size: 500MB
+      max-request-size: 505MB
 
 ouvira:
   cors-origins: ${CORS_ORIGINS}
+  storage:
+    dir: ${AUDIO_DIR:./data/audio}
+  limits:
+    monthly-minutes: ${MONTHLY_MINUTES:600}
+  worker:
+    enabled: true
   waitlist:
     rate-limit-per-minute: 5
     confirm-base-url: ${PUBLIC_API_URL:http://localhost:8080}
@@ -34,7 +44,7 @@ ouvira:
     google-client-id: ${GOOGLE_CLIENT_ID:}
     turnstile-secret: ${TURNSTILE_SECRET:}
   usage:
-    monthly-minutes-limit: ${MONTHLY_MINUTES_LIMIT:600}
+    monthly-minutes-limit: ${MONTHLY_MINUTES:600}  # mesmo valor de ouvira.limits.monthly-minutes
   mail:
     from: ${MAIL_FROM:Ouvira <nao-responda@ouvira.app>}
 

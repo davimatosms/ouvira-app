@@ -1,0 +1,43 @@
+package app.ouvira.api.repository;
+
+import app.ouvira.api.model.Job;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+/** Fila de jobs no Postgres. As consultas com lock precisam rodar dentro de uma transação. */
+public interface JobQueueRepository extends JpaRepository<Job, Long> {
+
+    /** Próximo job pronto. Quem já está travado por outro worker é pulado. */
+    @Query(value = """
+            SELECT * FROM job
+            WHERE status = 'QUEUED' AND run_after <= now()
+            ORDER BY id
+            LIMIT 1
+            FOR UPDATE SKIP LOCKED
+            """, nativeQuery = true)
+    Optional<Job> lockNext();
+
+    /** Jobs em PROCESSING com lock mais antigo que o limite (o worker morreu no meio). */
+    @Query(value = """
+            SELECT * FROM job
+            WHERE status = 'PROCESSING' AND locked_at < :cutoff
+            ORDER BY id
+            FOR UPDATE SKIP LOCKED
+            """, nativeQuery = true)
+    List<Job> lockStuck(@Param("cutoff") OffsetDateTime cutoff);
+
+    Optional<Job> findFirstByMeetingIdOrderByIdDesc(Long meetingId);
+
+    List<Job> findByMeetingId(Long meetingId);
+
+    /** Quantos jobs estão na frente: fila anterior mais o que está processando. */
+    @Query(value = """
+            SELECT count(*) FROM job
+            WHERE (status = 'QUEUED' AND id < :id) OR status = 'PROCESSING'
+            """, nativeQuery = true)
+    long countAhead(@Param("id") Long id);
+}
