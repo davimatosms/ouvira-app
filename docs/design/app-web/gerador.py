@@ -128,26 +128,61 @@ def tela_entrar():
         if i == 1:
             pass
     # cartão de login (direita)
-    cx0, cw, cy0, ch = 800, 540, 190, 520
+    cx0, cw, cy0, ch = 800, 540, 110, 680
     p.append(ui.card(cx0, cy0, cw, ch, 28, "m", id="cartao-entrar"))
     mx = cx0 + cw / 2
     p.append(ui.imagem(mx - 28, cy0 + 44, 56, 56, "icon-128.png", "logo"))
     p.append(ui.txt(mx, cy0 + 142, "Entrar na Ouvira", 28, 800, C["texto"], "middle", ls=-0.6, id="titulo-entrar"))
-    p.append(ui.txt(mx, cy0 + 174, "Use sua conta Google. Não precisa criar senha.", 15, 400, C["texto_sec"], "middle", id="subtitulo-entrar"))
+    p.append(ui.txt(mx, cy0 + 174, "Sem senha: entre com Google ou com um código no seu e-mail.", 15, 400, C["texto_sec"], "middle", id="subtitulo-entrar"))
     bw, bx0, byy = 420, mx - 210, cy0 + 214
     p.append(ui.botao(bx0, byy, "Entrar com Google", "secundario", "lg", None, w=bw, id="botao-google"))
     tw = ui.larg_texto("Entrar com Google", 16, 600)
     p.append(google_g(round(mx - tw / 2 - 32, 1), byy + 14, 20))
-    p.append(ui.divisor(cx0 + 60, cy0 + 300, cw - 120, "divisor-lgpd"))
+    p.append(ui.divisor(cx0 + 60, cy0 + 296, 190, "divisor-ou-esq"))
+    p.append(ui.txt(mx, cy0 + 301, "ou", 13, 500, C["texto_mudo"], "middle", id="divisor-ou"))
+    p.append(ui.divisor(cx0 + cw - 250, cy0 + 296, 190, "divisor-ou-dir"))
+    p.append(ui.campo(bx0, cy0 + 318, bw, "E-mail", "voce@empresa.com", id="campo-email"))
+    p.append(ui.botao(bx0, cy0 + 396, "Receber código", "primario", "lg", None, w=bw, id="botao-codigo"))
+    p.append(ui.divisor(cx0 + 60, cy0 + 480, cw - 120, "divisor-lgpd"))
     # nota LGPD
-    p.append(ui.retangulo(cx0 + 40, cy0 + 328, cw - 80, 132, 16, C["fundo"], C["borda"], 1.5, id="nota-lgpd-fundo"))
-    p.append(ui.icone("cadeado", cx0 + 60, cy0 + 350, 20, C["primaria"], 1.9, "nota-lgpd-icone"))
-    p.append(ui.txt(cx0 + 92, cy0 + 366, "Seus dados, sob seu controle (LGPD)", 14, 700, C["texto"], id="nota-lgpd-titulo"))
-    p.append(ui.txt(cx0 + 60, cy0 + 394,
+    p.append(ui.retangulo(cx0 + 40, cy0 + 508, cw - 80, 132, 16, C["fundo"], C["borda"], 1.5, id="nota-lgpd-fundo"))
+    p.append(ui.icone("cadeado", cx0 + 60, cy0 + 530, 20, C["primaria"], 1.9, "nota-lgpd-icone"))
+    p.append(ui.txt(cx0 + 92, cy0 + 546, "Seus dados, sob seu controle (LGPD)", 14, 700, C["texto"], id="nota-lgpd-titulo"))
+    p.append(ui.txt(cx0 + 60, cy0 + 574,
                     "\n".join(ui.quebrar("O áudio é apagado assim que o processamento termina. Transcrições e resumos ficam só no seu perfil, e você pode exportar ou excluir tudo quando quiser.", 13, cw - 120)),
                     13, 400, C["texto_sec"], lh=1.5, id="nota-lgpd-texto"))
     p.append(ui.txt(mx, cy0 + ch + 36, "Ao entrar, você concorda com os Termos de Uso e a Política de Privacidade.", 13, 400, C["texto_sec"], "middle", id="termos"))
     salvar("01-entrar.svg", H, p)
+
+
+def tela_codigo():
+    ui.reiniciar_ids()
+    H = 900
+    p = []
+    p.append(ui.retangulo(0, 0, 720, H, 0, C["primaria_suave"], id="painel-marca-fundo"))
+    p.append(ui.circulo(360, 360, 300, "url(#gHalo)", id="painel-marca-halo"))
+    p.append(ui.mascote(275, 182, 170, "guara", pose="sentado"))
+    p.append(ui.txt(360, 520, "Suas reuniões,\nresumidas.", 44, 800, C["texto"], "middle", lh=1.15, ls=-1.2, id="frase"))
+    p.append(ui.txt(360, 622, "Transcrição em português, quem falou o quê,\ndecisões e tarefas. Sem ninguém tomando nota.", 17, 400, C["texto_sec"], "middle", lh=1.5, id="frase-apoio"))
+    cx0, cw, cy0, ch = 800, 540, 190, 520
+    p.append(ui.card(cx0, cy0, cw, ch, 28, "m", id="cartao-codigo"))
+    mx = cx0 + cw / 2
+    p.append(ui.imagem(mx - 28, cy0 + 44, 56, 56, "icon-128.png", "logo"))
+    p.append(ui.txt(mx, cy0 + 142, "Digite o código", 28, 800, C["texto"], "middle", ls=-0.6, id="titulo-codigo"))
+    p.append(ui.txt(mx, cy0 + 174, "Enviamos um código de 6 dígitos para", 15, 400, C["texto_sec"], "middle", id="subtitulo-codigo"))
+    p.append(ui.txt(mx, cy0 + 196, "ana@empresa.com", 15, 700, C["texto"], "middle", id="email-codigo"))
+    bx0 = mx - (6 * 56 + 5 * 12) / 2
+    for i in range(6):
+        x = bx0 + i * 68
+        foco = i == 3
+        p.append(ui.retangulo(x, cy0 + 230, 56, 68, 14, "#FFFFFF", C["primaria"] if foco else C["borda"], 2 if foco else 1.5, id=f"codigo-caixa-{i + 1}"))
+        if i < 3:
+            p.append(ui.txt(x + 28, cy0 + 274, "482"[i], 28, 700, C["texto"], "middle", id=f"codigo-digito-{i + 1}"))
+    p.append(ui.botao(mx - 210, cy0 + 330, "Entrar", "primario", "lg", None, w=420, id="botao-entrar-codigo"))
+    p.append(ui.txt(mx, cy0 + 410, "Reenviar em 0:42", 14, 500, C["texto_sec"], "middle", id="reenviar"))
+    p.append(ui.botao(mx - 100, cy0 + 432, "Trocar e-mail", "fantasma", "md", None, w=200, id="botao-trocar-email"))
+    p.append(ui.txt(mx, cy0 + ch + 36, "O código vale por 10 minutos. Confira também a caixa de spam.", 13, 400, C["texto_sec"], "middle", id="nota-codigo"))
+    salvar("01b-codigo.svg", H, p)
 
 
 # ------------------------------------------------------------ 02 reuniões
@@ -584,6 +619,7 @@ def tela_conta():
 
 if __name__ == "__main__":
     tela_entrar()
+    tela_codigo()
     tela_reunioes()
     tela_vazio()
     tela_enviar()
