@@ -1,0 +1,119 @@
+package app.ouvira.api.service;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
+import app.ouvira.api.dto.LlmMeetingResult;
+import app.ouvira.api.exception.PermanentJobException;
+import app.ouvira.api.model.Job;
+import app.ouvira.api.model.Meeting;
+import app.ouvira.api.model.Speaker;
+import app.ouvira.api.provider.AudioStorage;
+import app.ouvira.api.provider.Diarizer;
+import app.ouvira.api.provider.LlmClient;
+import app.ouvira.api.provider.SpeakerSegment;
+import app.ouvira.api.provider.SpeechToText;
+import app.ouvira.api.provider.Transcript;
+import app.ouvira.api.repository.JobQueueRepository;
+import app.ouvira.api.repository.MeetingRepository;
+import app.ouvira.api.repository.SegmentRepository;
+import app.ouvira.api.repository.SpeakerRepository;
+import app.ouvira.api.repository.SummaryRepository;
+import app.ouvira.api.repository.TaskRepository;
+import app.ouvira.api.repository.UserUsageRepository;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
+import org.springframework.transaction.PlatformTransactionManager;
+
+class MeetingPipelineTest {
+
+    SpeechToText stt = mock(SpeechToText.class);
+    Diarizer diarizer = mock(Diarizer.class);
+    LlmClient llm = mock(LlmClient.class);
+    AudioStorage storage = mock(AudioStorage.class);
+    MeetingRepository meetings = mock(MeetingRepository.class);
+    SpeakerRepository speakers = mock(SpeakerRepository.class);
+    SegmentRepository segments = mock(SegmentRepository.class);
+    SummaryRepository summaries = mock(SummaryRepository.class);
+    TaskRepository tasks = mock(TaskRepository.class);
+    JobQueueRepository jobs = mock(JobQueueRepository.class);
+    UserUsageRepository usage = mock(UserUsageRepository.class);
+    MeetingPipeline pipeline;
+
+    Job job = spy(new Job(10L, "a.mp3"));
+    Meeting meeting = spy(new Meeting(1L, "Daily", "daily", "upload"));
+
+    @BeforeEach
+    void setUp() {
+        pipeline = new MeetingPipeline(stt, diarizer, llm, storage, meetings, speakers, segments, summaries, tasks,
+                jobs, usage, mock(PlatformTransactionManager.class));
+        doReturn(5L).when(job).getId();
+        doReturn(10L).when(meeting).getId();
+        when(storage.exists("a.mp3")).thenReturn(true);
+        when(storage.resolve("a.mp3")).thenReturn(Path.of("/tmp/a.mp3"));
+        when(meetings.findById(10L)).thenReturn(Optional.of(meeting));
+        when(jobs.findById(5L)).thenReturn(Optional.of(job));
+        when(speakers.save(any(Speaker.class))).thenAnswer(i -> i.getArgument(0));
+        when(stt.transcribe(any(), eq("pt"))).thenReturn(new Transcript("pt", "Oi. Tchau.", List.of(
+                new Transcript.Segment(0, 5000, "Oi."), new Transcript.Segment(5000, 61_500, "Tchau."))));
+        when(diarizer.diarize(any())).thenReturn(List.of(
+                new SpeakerSegment(0, 5000, "SPEAKER_00"), new SpeakerSegment(5000, 61_500, "SPEAKER_01")));
+        when(llm.structured(anyString(), eq(LlmMeetingResult.class))).thenReturn(new LlmMeetingResult("Resumo",
+                List.of("Decisão"), List.of(new LlmMeetingResult.TarefaDraft("Ana", "Fazer X", "2026-12-01"))));
+    }
+
+    @Test
+    void rodaTodasAsEtapasEFinalizaApagandoOAudio() {
+        pipeline.run(job);
+
+        InOrder order = inOrder(meetings, usage, storage);
+        order.verify(meetings).updateProgress(10L, "PREPARE", 5);
+        order.verify(meetings).updateProgress(10L, "TRANSCRIBE", 15);
+        order.verify(meetings).updateProgress(10L, "DIARIZE", 45);
+        order.verify(meetings).updateProgress(10L, "ALIGN", 60);
+        order.verify(meetings).updateProgress(10L, "SUMMARIZE", 70);
+        order.verify(meetings).updateProgress(10L, "SAVE", 90);
+        order.verify(usage).addSeconds(1L, 62);
+        order.verify(storage).delete("a.mp3");
+        assertEquals(Meeting.DONE, meeting.getStatus());
+        assertEquals(100, meeting.getProgress());
+        assertEquals(62, meeting.getDurationS());
+        assertEquals(Job.DONE, job.getStatus());
+        assertNull(job.getAudioPath());
+        verify(speakers, times(2)).save(any(Speaker.class));
+        verify(segments).saveAll(anyList());
+        verify(tasks).save(any());
+    }
+
+    @Test
+    void audioAusenteFalhaSemNovaTentativa() {
+        when(storage.exists("a.mp3")).thenReturn(false);
+        assertThrows(PermanentJobException.class, () -> pipeline.run(job));
+        verify(stt, never()).transcribe(any(), anyString());
+    }
+
+    @Test
+    void reuniaoComMaisDeDuasHorasFalhaSemNovaTentativa() {
+        when(stt.transcribe(any(), eq("pt"))).thenReturn(new Transcript("pt", "x",
+                List.of(new Transcript.Segment(0, 2 * 3600 * 1000L + 1000, "longo"))));
+        assertThrows(PermanentJobException.class, () -> pipeline.run(job));
+        verify(storage, never()).delete(anyString());
+        verify(usage, never()).addSeconds(anyLong(), anyInt());
+    }
+
+    @Test
+    void falhaDoProvedorNaoApagaOAudio() {
+        when(diarizer.diarize(any())).thenThrow(new IllegalStateException("sherpa fora do ar"));
+        assertThrows(IllegalStateException.class, () -> pipeline.run(job));
+        verify(storage, never()).delete(anyString());
+        assertNotEquals(Meeting.DONE, meeting.getStatus());
+    }
+}

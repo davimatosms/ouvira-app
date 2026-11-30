@@ -1,0 +1,145 @@
+package app.ouvira.api.service;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+import app.ouvira.api.dto.MeetingDetailResponse;
+import app.ouvira.api.dto.MeetingSummaryResponse;
+import app.ouvira.api.dto.QueueResponse;
+import app.ouvira.api.dto.UpdateMeetingRequest;
+import app.ouvira.api.exception.ConflictException;
+import app.ouvira.api.exception.NotFoundException;
+import app.ouvira.api.model.Job;
+import app.ouvira.api.model.Meeting;
+import app.ouvira.api.model.Speaker;
+import app.ouvira.api.provider.AudioStorage;
+import app.ouvira.api.repository.JobQueueRepository;
+import app.ouvira.api.repository.MeetingRepository;
+import app.ouvira.api.repository.SegmentRepository;
+import app.ouvira.api.repository.SpeakerRepository;
+import app.ouvira.api.repository.SummaryRepository;
+import app.ouvira.api.repository.TaskRepository;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class MeetingServiceTest {
+
+    MeetingRepository meetings = mock(MeetingRepository.class);
+    SpeakerRepository speakers = mock(SpeakerRepository.class);
+    SegmentRepository segments = mock(SegmentRepository.class);
+    SummaryRepository summaries = mock(SummaryRepository.class);
+    TaskRepository tasks = mock(TaskRepository.class);
+    JobQueueRepository jobs = mock(JobQueueRepository.class);
+    AudioStorage storage = mock(AudioStorage.class);
+    QueueService queue = mock(QueueService.class);
+    MeetingService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new MeetingService(meetings, speakers, segments, summaries, tasks, jobs, storage, queue);
+    }
+
+    private Meeting meeting(String status) {
+        Meeting m = spy(new Meeting(1L, "Daily", "daily", "upload"));
+        doReturn(10L).when(m).getId();
+        m.setStatus(status);
+        return m;
+    }
+
+    @Test
+    void filtraPorDonoEAgrupaFalantesComCores() {
+        Meeting m = meeting(Meeting.DONE);
+        when(meetings.search(1L, "dai", "DONE")).thenReturn(List.of(m));
+        Speaker a = spy(new Speaker(10L, "SPEAKER_00"));
+        Speaker b = spy(new Speaker(10L, "SPEAKER_01"));
+        b.setDisplayName("Bia");
+        when(speakers.findByMeetingIdInOrderByIdAsc(List.of(10L))).thenReturn(List.of(a, b));
+
+        List<MeetingSummaryResponse> r = service.list(1L, " dai ", "done");
+
+        assertEquals(1, r.size());
+        assertEquals("Falante 1", r.get(0).speakers().get(0).name());
+        assertEquals("#C2410C", r.get(0).speakers().get(0).color());
+        assertEquals("Bia", r.get(0).speakers().get(1).name());
+        assertEquals("#0F766E", r.get(0).speakers().get(1).color());
+    }
+
+    @Test
+    void listaVaziaNaoConsultaFalantes() {
+        when(meetings.search(1L, "", "")).thenReturn(List.of());
+        assertTrue(service.list(1L, null, null).isEmpty());
+        verifyNoInteractions(speakers);
+    }
+
+    @Test
+    void reuniaoDeOutroDonoDa404() {
+        when(meetings.findByIdAndOwnerId(10L, 2L)).thenReturn(Optional.empty());
+        assertThrows(NotFoundException.class, () -> service.get(2L, 10L));
+        assertThrows(NotFoundException.class, () -> service.delete(2L, 10L));
+        assertThrows(NotFoundException.class, () -> service.reprocess(2L, 10L));
+    }
+
+    @Test
+    void patchAlteraTituloENomeDeFalante() {
+        Meeting m = meeting(Meeting.DONE);
+        when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(m));
+        Speaker s = new Speaker(10L, "SPEAKER_00");
+        when(speakers.findByMeetingIdOrderByIdAsc(10L)).thenReturn(List.of(s));
+
+        MeetingDetailResponse r = service.update(1L, 10L, new UpdateMeetingRequest("Novo título", null,
+                List.of(new UpdateMeetingRequest.SpeakerRename("SPEAKER_00", " Ana "))));
+
+        assertEquals("Novo título", m.getTitle());
+        assertEquals("Ana", s.getDisplayName());
+        assertEquals("Novo título", r.title());
+    }
+
+    @Test
+    void deleteApagaAudiosPendentes() {
+        Meeting m = meeting(Meeting.FAILED);
+        when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(m));
+        when(jobs.findByMeetingId(10L)).thenReturn(List.of(new Job(10L, "x.mp3")));
+
+        service.delete(1L, 10L);
+
+        verify(storage).delete("x.mp3");
+        verify(meetings).delete(m);
+    }
+
+    @Test
+    void reprocessSoSeFailed() {
+        Meeting m = meeting(Meeting.DONE);
+        when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(m));
+        assertThrows(ConflictException.class, () -> service.reprocess(1L, 10L));
+    }
+
+    @Test
+    void reprocessExigeOAudio() {
+        Meeting m = meeting(Meeting.FAILED);
+        when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(m));
+        when(jobs.findFirstByMeetingIdOrderByIdDesc(10L)).thenReturn(Optional.of(new Job(10L, null)));
+        assertThrows(ConflictException.class, () -> service.reprocess(1L, 10L));
+    }
+
+    @Test
+    void reprocessReenfileira() {
+        Meeting m = meeting(Meeting.FAILED);
+        Job job = new Job(10L, "x.mp3");
+        job.setStatus(Job.FAILED);
+        job.setAttempts(3);
+        when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(m));
+        when(jobs.findFirstByMeetingIdOrderByIdDesc(10L)).thenReturn(Optional.of(job));
+        when(storage.exists("x.mp3")).thenReturn(true);
+        when(queue.info(any(), any())).thenReturn(new QueueResponse(10L, "QUEUED", 1, "em alguns minutos"));
+
+        QueueResponse r = service.reprocess(1L, 10L);
+
+        assertEquals("QUEUED", r.status());
+        assertEquals(Job.QUEUED, job.getStatus());
+        assertEquals(0, job.getAttempts());
+        assertEquals(Meeting.QUEUED, m.getStatus());
+    }
+}
