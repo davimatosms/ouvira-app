@@ -35,6 +35,14 @@ public class SmtpEmailSender implements EmailSender {
                         + "\nSe você não tentou entrar, ignore este e-mail.\n\nEquipe Ouvira");
     }
 
+    @Override
+    public void sendMeetingReady(String to, String title, String link) {
+        send(to, "Sua reunião está pronta: " + title,
+                "Olá!\n\nA transcrição e o resumo da reunião \"" + title + "\" ficaram prontos.\n\nAbra aqui:\n"
+                        + link + "\n\nPara não receber mais estes avisos, desligue as notificações por e-mail no seu perfil."
+                        + "\n\nEquipe Ouvira");
+    }
+
     private void send(String to, String subject, String text) {
         SimpleMailMessage m = new SimpleMailMessage();
         m.setFrom(from);

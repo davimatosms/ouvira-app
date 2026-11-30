@@ -21,4 +21,9 @@ public class LoggingEmailSender implements EmailSender {
     public void sendLoginCode(String to, String code) {
         log.info("[e-mail simulado] código de login para {}: {}", to, code);
     }
+
+    @Override
+    public void sendMeetingReady(String to, String title, String link) {
+        log.info("[e-mail simulado] reunião pronta para {}: {} ({})", to, title, link);
+    }
 }
