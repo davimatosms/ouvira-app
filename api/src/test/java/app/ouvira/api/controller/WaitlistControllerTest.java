@@ -21,7 +21,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 @WebMvcTest(WaitlistController.class)
-@Import({WebConfig.class, ApiExceptionHandler.class})
+@Import({WebConfig.class, ApiExceptionHandler.class, app.ouvira.api.config.security.SecurityConfig.class})
 class WaitlistControllerTest {
 
     @Autowired MockMvc mvc;
