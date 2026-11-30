@@ -27,4 +27,25 @@ public class UserUsageRepository {
                 .param("id", userId)
                 .update();
     }
+
+    /** Zera o mês se {@code usage_month} for anterior ao mês informado (primeiro dia do mês). */
+    public void resetIfNewMonth(long userId, java.time.LocalDate monthStart) {
+        jdbc.sql("UPDATE app_user SET monthly_seconds_used = 0, usage_month = :m WHERE id = :id AND usage_month < :m")
+                .param("m", monthStart)
+                .param("id", userId)
+                .update();
+    }
+
+    /** Soma a duração dos jobs do usuário criados desde {@code since}. */
+    public long secondsEnqueuedSince(long userId, java.time.OffsetDateTime since) {
+        return jdbc.sql("""
+                        SELECT COALESCE(SUM(j.audio_seconds), 0) FROM job j
+                        JOIN meeting m ON m.id = j.meeting_id
+                        WHERE m.owner_id = :u AND j.created_at >= :since
+                        """)
+                .param("u", userId)
+                .param("since", since)
+                .query(Long.class)
+                .single();
+    }
 }

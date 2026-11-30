@@ -5,10 +5,10 @@ import app.ouvira.api.exception.InvalidUploadException;
 import app.ouvira.api.exception.QuotaExceededException;
 import app.ouvira.api.model.Job;
 import app.ouvira.api.model.Meeting;
+import app.ouvira.api.provider.AudioConverter;
 import app.ouvira.api.provider.AudioStorage;
 import app.ouvira.api.repository.JobQueueRepository;
 import app.ouvira.api.repository.MeetingRepository;
-import app.ouvira.api.repository.UserUsageRepository;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -34,21 +34,27 @@ public class UploadService {
     private final AudioStorage storage;
     private final MeetingRepository meetings;
     private final JobQueueRepository jobs;
-    private final UserUsageRepository usage;
+    private final UsageService usage;
+    private final AudioConverter converter;
     private final QueueService queue;
     private final TransactionTemplate tx;
     private final int monthlyMinutes;
+    private final int dailyMinutes;
 
     public UploadService(AudioStorage storage, MeetingRepository meetings, JobQueueRepository jobs,
-                         UserUsageRepository usage, QueueService queue, PlatformTransactionManager txManager,
-                         @Value("${ouvira.limits.monthly-minutes:600}") int monthlyMinutes) {
+                         UsageService usage, QueueService queue, PlatformTransactionManager txManager,
+                         AudioConverter converter,
+                         @Value("${ouvira.limits.monthly-minutes:600}") int monthlyMinutes,
+                         @Value("${ouvira.limits.daily-minutes-per-user:120}") int dailyMinutes) {
         this.storage = storage;
         this.meetings = meetings;
         this.jobs = jobs;
         this.usage = usage;
         this.queue = queue;
         this.tx = new TransactionTemplate(txManager);
+        this.converter = converter;
         this.monthlyMinutes = monthlyMinutes;
+        this.dailyMinutes = dailyMinutes;
     }
 
     public QueueResponse upload(long userId, MultipartFile file, String title, String type, String source) {
@@ -71,7 +77,7 @@ public class UploadService {
         if (!SOURCES.contains(meetingSource)) {
             throw new InvalidUploadException("Origem inválida. Use \"upload\" ou \"extension\".");
         }
-        if (usage.secondsUsed(userId) >= monthlyMinutes * 60L) {
+        if (usage.secondsUsedThisMonth(userId) >= monthlyMinutes * 60L) {
             throw new QuotaExceededException(monthlyMinutes);
         }
 
@@ -81,15 +87,34 @@ public class UploadService {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+        Integer duration = measure(key);
+        long todaySec = usage.secondsEnqueuedToday(userId);
+        if (todaySec + (duration == null ? 0 : duration) > dailyMinutes * 60L
+                || (duration == null && todaySec >= dailyMinutes * 60L)) {
+            storage.delete(key);
+            throw QuotaExceededException.daily(dailyMinutes);
+        }
         try {
             return tx.execute(status -> {
                 Meeting meeting = meetings.save(new Meeting(userId, titleOf(title, original), meetingType, meetingSource));
-                Job job = jobs.save(new Job(meeting.getId(), key));
+                Job newJob = new Job(meeting.getId(), key);
+                newJob.setAudioSeconds(duration);
+                Job job = jobs.save(newJob);
                 return queue.info(meeting, job);
             });
         } catch (RuntimeException e) {
             storage.delete(key);
             throw e;
+        }
+    }
+
+    /** Duração do áudio guardado; null se não for possível medir (o worker tenta de novo depois). */
+    private Integer measure(String key) {
+        try {
+            int sec = converter.durationSec(storage.resolve(key));
+            return sec > 0 ? sec : null;
+        } catch (RuntimeException e) {
+            return null;
         }
     }
 

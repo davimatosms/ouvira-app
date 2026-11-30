@@ -1,0 +1,49 @@
+package app.ouvira.api.service;
+
+import app.ouvira.api.repository.UserUsageRepository;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+/** Uso por usuário: mês (zerado de forma preguiçosa quando o mês muda) e dia. */
+@Service
+public class UsageService {
+
+    private final UserUsageRepository repo;
+    private final Clock clock;
+    private final ZoneId zone;
+
+    public UsageService(UserUsageRepository repo, Clock clock,
+                        @Value("${ouvira.timezone:America/Sao_Paulo}") String zone) {
+        this.repo = repo;
+        this.clock = clock;
+        this.zone = ZoneId.of(zone);
+    }
+
+    LocalDate monthStart() {
+        return LocalDate.now(clock.withZone(zone)).withDayOfMonth(1);
+    }
+
+    /** Zera o uso do mês se a coluna {@code usage_month} ainda aponta para um mês anterior. */
+    public void resetIfNewMonth(long userId) {
+        repo.resetIfNewMonth(userId, monthStart());
+    }
+
+    public long secondsUsedThisMonth(long userId) {
+        resetIfNewMonth(userId);
+        return repo.secondsUsed(userId);
+    }
+
+    public void addSeconds(long userId, int seconds) {
+        resetIfNewMonth(userId);
+        repo.addSeconds(userId, seconds);
+    }
+
+    /** Áudio enviado hoje (dia local) por este usuário, contando todos os jobs. */
+    public long secondsEnqueuedToday(long userId) {
+        var start = LocalDate.now(clock.withZone(zone)).atStartOfDay(zone).toInstant();
+        return repo.secondsEnqueuedSince(userId, java.time.OffsetDateTime.ofInstant(start, zone));
+    }
+}
