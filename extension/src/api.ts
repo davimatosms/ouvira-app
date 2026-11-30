@@ -116,7 +116,7 @@ export function uploadMeeting(
     xhr.onerror = () => reject(new ApiError("Falha de conexão no envio. Tente de novo."));
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) {
-        try { resolve({ id: JSON.parse(xhr.responseText).id }); } catch { reject(new ApiError("Resposta inesperada da API.")); }
+        try { resolve({ id: String(JSON.parse(xhr.responseText).id) }); } catch { reject(new ApiError("Resposta inesperada da API.")); }
       } else {
         let m = "O envio falhou. Tente de novo.";
         try { m = JSON.parse(xhr.responseText).message ?? m; } catch { /* */ }
