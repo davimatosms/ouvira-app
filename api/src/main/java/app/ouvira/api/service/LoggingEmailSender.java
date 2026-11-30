@@ -2,10 +2,12 @@ package app.ouvira.api.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.stereotype.Component;
 
-/** TODO: trocar por implementação com Oracle Email Delivery (free tier). */
+/** Usado quando não há SMTP configurado (dev): mostra o conteúdo no log. */
 @Component
+@ConditionalOnExpression("'${spring.mail.host:}'.isEmpty()")
 public class LoggingEmailSender implements EmailSender {
 
     private static final Logger log = LoggerFactory.getLogger(LoggingEmailSender.class);
@@ -13,5 +15,10 @@ public class LoggingEmailSender implements EmailSender {
     @Override
     public void sendWaitlistConfirmation(String to, String confirmUrl) {
         log.info("[e-mail simulado] confirmação da lista de espera para {}: {}", to, confirmUrl);
+    }
+
+    @Override
+    public void sendLoginCode(String to, String code) {
+        log.info("[e-mail simulado] código de login para {}: {}", to, code);
     }
 }
