@@ -1,0 +1,116 @@
+package app.ouvira.api.provider;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
+
+import app.ouvira.api.exception.RateLimitedException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
+
+class GroqSpeechToTextTest {
+
+    static final String URL = "https://groq.test/v1/audio/transcriptions";
+
+    MockRestServiceServer server;
+    List<Long> sleeps = new ArrayList<>();
+    GroqSpeechToText stt;
+    List<AudioConverter.Chunk> chunks;
+    @org.junit.jupiter.api.io.TempDir Path dir;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        java.nio.file.Files.write(dir.resolve("p0.mp3"), new byte[]{1});
+        java.nio.file.Files.write(dir.resolve("p1.mp3"), new byte[]{1});
+        chunks = List.of(new AudioConverter.Chunk(dir.resolve("p0.mp3"), 0),
+                new AudioConverter.Chunk(dir.resolve("p1.mp3"), 600_000));
+        RestClient.Builder builder = RestClient.builder();
+        server = MockRestServiceServer.bindTo(builder).build();
+        AudioConverter converter = new AudioConverter() {
+            public int durationSec(Path a) { return 700; }
+            public Path toWav16kMono(Path a, Path d) { return a; }
+            public List<Chunk> splitForTranscription(Path a, Path d) { return chunks; }
+        };
+        stt = new GroqSpeechToText(builder, converter, "chave", "whisper-large-v3", "https://groq.test/v1", sleeps::add);
+    }
+
+    static String json(String... segments) {
+        return "{\"text\":\"x\",\"segments\":[" + String.join(",", segments) + "]}";
+    }
+
+    static String seg(double s, double e, String t) {
+        return "{\"id\":0,\"start\":" + s + ",\"end\":" + e + ",\"text\":\" " + t + "\"}";
+    }
+
+    @Test
+    void juntaPedacosSomandoOffsetERemovendoSobreposicao() {
+        server.expect(requestTo(URL)).andExpect(method(HttpMethod.POST))
+                .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer chave"))
+                .andRespond(withSuccess(json(seg(0, 5, "Oi."), seg(598.5, 601.2, "Fim do pedaço um.")),
+                        MediaType.APPLICATION_JSON));
+        // no pedaço 2, o trecho que começa em 0,3 s (abs. 600,3) já veio do pedaço 1
+        server.expect(requestTo(URL)).andRespond(withSuccess(
+                json(seg(0.3, 1.5, "Fim do pedaço um."), seg(1.5, 4, "Começo do dois.")), MediaType.APPLICATION_JSON));
+
+        Transcript t = stt.transcribe(Path.of("/tmp/a.mp3"), "pt");
+
+        assertEquals(3, t.segments().size());
+        assertEquals(new Transcript.Segment(0, 5000, "Oi."), t.segments().get(0));
+        assertEquals(new Transcript.Segment(598_500, 601_200, "Fim do pedaço um."), t.segments().get(1));
+        assertEquals(new Transcript.Segment(601_500, 604_000, "Começo do dois."), t.segments().get(2));
+        assertEquals("Oi. Fim do pedaço um. Começo do dois.", t.text());
+        server.verify();
+    }
+
+    @Test
+    void mergeUsaOPontoMedioDaSobreposicao() {
+        var parts = List.of(
+                List.of(new Transcript.Segment(599_000, 601_000, "a"), new Transcript.Segment(601_100, 602_000, "dup")),
+                List.of(new Transcript.Segment(500, 1500, "dup2"), new Transcript.Segment(1200, 3000, "b")));
+        var out = GroqSpeechToText.merge(chunks, parts);
+        // pedaço 1 fica com start < 601000; pedaço 2 com start abs >= 601000
+        assertEquals(List.of("a", "b"), out.stream().map(Transcript.Segment::text).toList());
+        assertEquals(601_200, out.get(1).startMs());
+    }
+
+    @Test
+    void em429EsperaORetryAfterETentaDeNovo() {
+        server.expect(requestTo(URL)).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).header("retry-after", "7"));
+        server.expect(requestTo(URL)).andRespond(withSuccess(json(seg(0, 1, "a")), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(URL)).andRespond(withSuccess(json(seg(5, 6, "b")), MediaType.APPLICATION_JSON));
+
+        Transcript t = stt.transcribe(Path.of("/tmp/a.mp3"), "pt");
+
+        assertEquals(List.of(7000L), sleeps);
+        assertEquals(2, t.segments().size());
+        server.verify();
+    }
+
+    @Test
+    void depoisDeTresTentativasLancaExcecaoParaAFilaReagendar() {
+        for (int i = 0; i < 3; i++) {
+            server.expect(requestTo(URL)).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).header("retry-after", "5"));
+        }
+        var ex = assertThrows(RateLimitedException.class, () -> stt.transcribe(Path.of("/tmp/a.mp3"), "pt"));
+        assertEquals(5, ex.getRetryAfterSec());
+        assertEquals(2, sleeps.size());
+        server.verify();
+    }
+
+    @Test
+    void esperaLongaNaoBloqueiaOWorker() {
+        server.expect(requestTo(URL)).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).header("retry-after", "900"));
+        var ex = assertThrows(RateLimitedException.class, () -> stt.transcribe(Path.of("/tmp/a.mp3"), "pt"));
+        assertEquals(900, ex.getRetryAfterSec());
+        assertTrue(sleeps.isEmpty());
+    }
+}

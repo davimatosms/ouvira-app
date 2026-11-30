@@ -46,6 +46,7 @@ class MeetingPipelineTest {
     TaskRepository tasks = mock(TaskRepository.class);
     JobQueueRepository jobs = mock(JobQueueRepository.class);
     UserUsageRepository usage = mock(UserUsageRepository.class);
+    app.ouvira.api.provider.AudioConverter converter = mock(app.ouvira.api.provider.AudioConverter.class);
     MeetingPipeline pipeline;
 
     Job job = spy(new Job(10L, "a.mp3"));
@@ -53,10 +54,12 @@ class MeetingPipelineTest {
 
     @BeforeEach
     void setUp() {
-        pipeline = new MeetingPipeline(stt, diarizer, llm, storage, meetings, speakers, segments, summaries, tasks,
+        pipeline = new MeetingPipeline(stt, diarizer, llm, storage, converter, meetings, speakers, segments, summaries, tasks,
                 jobs, usage, mock(PlatformTransactionManager.class));
         doReturn(5L).when(job).getId();
         doReturn(10L).when(meeting).getId();
+        when(converter.durationSec(any())).thenReturn(62);
+        when(converter.toWav16kMono(any(), any())).thenReturn(Path.of("/tmp/a-16k.wav"));
         when(storage.exists("a.mp3")).thenReturn(true);
         when(storage.resolve("a.mp3")).thenReturn(Path.of("/tmp/a.mp3"));
         when(meetings.findById(10L)).thenReturn(Optional.of(meeting));
@@ -94,6 +97,13 @@ class MeetingPipelineTest {
     }
 
     @Test
+    void diarizacaoRecebeOWavConvertidoEATranscricaoOAudioOriginal() {
+        pipeline.run(job);
+        verify(diarizer).diarize(Path.of("/tmp/a-16k.wav"));
+        verify(stt).transcribe(Path.of("/tmp/a.mp3"), "pt");
+    }
+
+    @Test
     void audioAusenteFalhaSemNovaTentativa() {
         when(storage.exists("a.mp3")).thenReturn(false);
         assertThrows(PermanentJobException.class, () -> pipeline.run(job));
@@ -102,9 +112,9 @@ class MeetingPipelineTest {
 
     @Test
     void reuniaoComMaisDeDuasHorasFalhaSemNovaTentativa() {
-        when(stt.transcribe(any(), eq("pt"))).thenReturn(new Transcript("pt", "x",
-                List.of(new Transcript.Segment(0, 2 * 3600 * 1000L + 1000, "longo"))));
+        when(converter.durationSec(any())).thenReturn(2 * 3600 + 1);
         assertThrows(PermanentJobException.class, () -> pipeline.run(job));
+        verify(stt, never()).transcribe(any(), anyString());
         verify(storage, never()).delete(anyString());
         verify(usage, never()).addSeconds(anyLong(), anyInt());
     }

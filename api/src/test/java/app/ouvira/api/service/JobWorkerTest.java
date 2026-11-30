@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 import app.ouvira.api.exception.PermanentJobException;
+import app.ouvira.api.exception.RateLimitedException;
 import app.ouvira.api.model.Job;
 import app.ouvira.api.model.Meeting;
 import app.ouvira.api.repository.JobQueueRepository;
@@ -104,6 +105,18 @@ class JobWorkerTest {
 
         assertEquals(Job.FAILED, job.getStatus());
         assertEquals("A reunião passa de 2 horas.", meeting.getError());
+    }
+
+    @Test
+    void cotaDoFornecedorReagendaSemGastarTentativa() {
+        job.setAttempts(2);
+        doThrow(new RateLimitedException("cota", 120)).when(pipeline).run(job);
+
+        worker.process(job);
+
+        assertEquals(Job.QUEUED, job.getStatus());
+        assertEquals(1, job.getAttempts());
+        assertTrue(job.getRunAfter().isAfter(OffsetDateTime.now().plusSeconds(100)));
     }
 
     @Test
