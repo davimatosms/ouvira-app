@@ -56,6 +56,9 @@ ouvira:
     turnstile-secret: ${TURNSTILE_SECRET:}
   usage:
     monthly-minutes-limit: ${MONTHLY_MINUTES:600}  # mesmo valor de ouvira.limits.monthly-minutes
+  groq:
+    api-key: ${GROQ_API_KEY:}
+    llm-model: ${GROQ_LLM_MODEL:llama-3.3-70b-versatile}
   mail:
     from: ${MAIL_FROM:Ouvira <nao-responda@ouvira.app>}
 
