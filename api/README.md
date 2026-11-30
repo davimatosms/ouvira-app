@@ -23,7 +23,8 @@ As migrações Flyway (`src/main/resources/db/migration`) rodam na subida. Stack
 | `TURNSTILE_SECRET` | vazio | vazio aceita qualquer captcha (dev) |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` | vazio / `587` | com host: envio real (Oracle Email Delivery); sem host: o código aparece no log |
 | `MAIL_FROM` | `Ouvira <nao-responda@ouvira.app>` | remetente (precisa ser um sender aprovado) |
-| `MONTHLY_MINUTES_LIMIT` | `600` | `usage.minutesLimit` de `/api/me` |
+| `AUDIO_DIR` | `./data/audio` | pasta do áudio enquanto a reunião espera o processamento (apagado no fim) |
+| `MONTHLY_MINUTES` | `600` | limite mensal de áudio por usuário (upload e `usage.minutesLimit` de `/api/me`) |
 | `SPRING_PROFILES_ACTIVE` | `local` | `prod` em produção |
 
 ## Endpoints
@@ -32,6 +33,17 @@ As migrações Flyway (`src/main/resources/db/migration`) rodam na subida. Stack
 - Login (ver `docs/api-contrato.md`): `POST /api/auth/google`, `POST /api/auth/email/start`, `POST /api/auth/email/verify`, `POST /api/auth/logout`; conta: `GET|PATCH|DELETE /api/me`. Demais rotas exigem `Authorization: Bearer <jwt>` (HS256, 30 dias; principal `AuthUser(id, email)`).
 - Códigos por e-mail: 6 dígitos, validade de 10 min, 5 tentativas, uso único, reenvio após 60 s e no máximo 5 por hora por e-mail (429). Só o HMAC é guardado.
 - CORS: `CORS_ORIGINS` aceita várias origens; a extensão do Chrome precisa entrar como `chrome-extension://<id>`.
-- `GET /actuator/health`.
 
 Sem `SMTP_HOST`, os e-mails (confirmação e código de login) são só escritos no log.
+- Reuniões (exigem login; reunião de outra pessoa responde `404`):
+  - `POST /api/meetings` (multipart `file`, `title`, `type`, `source`): `201 {id, status, queuePosition, etaText}`. Aceita mp3, m4a, wav, webm, ogg e mp4 até 500 MB; `403` se passar do limite mensal.
+  - `GET /api/meetings?q=&status=`, `GET|PATCH|DELETE /api/meetings/{id}`.
+  - `POST /api/meetings/{id}/reprocess`: `202`, só se `FAILED` e o áudio ainda existir.
+  - `GET /api/meetings/{id}/events`: SSE `{status, step, progress}` (consulta a cada 2 s, fecha em `DONE` ou `FAILED`).
+- Tarefas: `POST /api/meetings/{id}/tasks`, `GET /api/tasks?done=`, `PATCH /api/tasks/{id}`.
+- `GET /actuator/health`.
+
+## Fila e worker
+O upload grava o áudio (`AudioStorage`, disco local) e cria `meeting` + `job` na mesma transação. O `JobWorker` (`@Scheduled`, um job por vez) pega o próximo com `SELECT ... FOR UPDATE SKIP LOCKED`, roda o `MeetingPipeline` (PREPARE, TRANSCRIBE, DIARIZE, ALIGN, SUMMARIZE, SAVE, FINALIZE) e, no fim, apaga o áudio, marca `DONE` e soma a duração em `app_user.monthly_seconds_used`. Falha: até 3 tentativas com espera crescente, depois `FAILED` (o áudio fica, para reprocessar). Job com lock de mais de 30 min volta para a fila. `ouvira.worker.enabled=false` desliga o worker.
+
+Por enquanto `SpeechToText`, `Diarizer` e `LlmClient` são falsos (`FakeProvidersConfig`, só valem se não houver implementação real); Groq, ffmpeg e sherpa entram na etapa 5.
