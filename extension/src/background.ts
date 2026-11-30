@@ -1,0 +1,104 @@
+// Service worker: guarda o estado da gravação e coordena o documento offscreen (MediaRecorder).
+import { config } from "./config";
+import { elapsedMs, type Msg, type RecState } from "./types";
+
+const getRec = async () => (await chrome.storage.local.get("rec")).rec as RecState | undefined;
+const setRec = async (s: RecState | undefined) => {
+  if (s) await chrome.storage.local.set({ rec: s }); else await chrome.storage.local.remove("rec");
+  const on = s?.status === "recording" || s?.status === "paused";
+  await chrome.action.setBadgeText({ text: on ? "REC" : "" });
+  await chrome.action.setBadgeBackgroundColor({ color: "#DC2626" });
+};
+
+async function hasOffscreen() {
+  const ctx = await chrome.runtime.getContexts({ contextTypes: [chrome.runtime.ContextType.OFFSCREEN_DOCUMENT] });
+  return ctx.length > 0;
+}
+async function ensureOffscreen() {
+  if (await hasOffscreen()) return;
+  await chrome.offscreen.createDocument({
+    url: "offscreen.html",
+    reasons: [chrome.offscreen.Reason.USER_MEDIA],
+    justification: "Gravar o áudio da aba da reunião com MediaRecorder.",
+  });
+}
+const toOffscreen = (m: Msg) => chrome.runtime.sendMessage(m) as Promise<{ ok: boolean; error?: string } | undefined>;
+
+async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unknown> {
+  if (m.to !== "background") return;
+  const rec = await getRec();
+  switch (m.type) {
+    case "whoami": return { tabId: sender.tab?.id ?? null };
+    case "start": {
+      if (rec && (rec.status === "recording" || rec.status === "paused" || rec.status === "uploading")) {
+        return { ok: false, error: "Já existe uma gravação em andamento." };
+      }
+      await ensureOffscreen();
+      const r = await toOffscreen({ to: "offscreen", type: "start", streamId: m.streamId, mic: m.mic });
+      if (!r?.ok) { await closeOffscreen(); return { ok: false, error: r?.error ?? "Não foi possível capturar o áudio." }; }
+      await setRec({
+        status: "recording", tabId: m.tabId, platform: m.platform, title: m.title, type: m.meetingType,
+        startedAt: Date.now(), accumulatedMs: 0, progress: 0, uploadedBytes: 0, totalBytes: 0,
+      });
+      return { ok: true };
+    }
+    case "pause":
+      if (rec?.status === "recording") {
+        await toOffscreen({ to: "offscreen", type: "pause" });
+        await setRec({ ...rec, status: "paused", accumulatedMs: elapsedMs(rec) });
+      }
+      return;
+    case "resume":
+      if (rec?.status === "paused") {
+        await toOffscreen({ to: "offscreen", type: "resume" });
+        await setRec({ ...rec, status: "recording", startedAt: Date.now() });
+      }
+      return;
+    case "stop": {
+      if (!rec || (rec.status !== "recording" && rec.status !== "paused")) return;
+      const token = ((await chrome.storage.local.get("auth")).auth as { token: string } | undefined)?.token ?? null;
+      await setRec({ ...rec, status: "uploading", accumulatedMs: elapsedMs(rec), progress: 0 });
+      await toOffscreen({ to: "offscreen", type: "stop", token, title: rec.title, meetingType: rec.type, apiUrl: config.apiUrl });
+      return;
+    }
+    case "upload-progress":
+      if (rec?.status === "uploading") {
+        await setRec({ ...rec, progress: m.total ? m.loaded / m.total : 0, uploadedBytes: m.loaded, totalBytes: m.total });
+      }
+      return;
+    case "upload-done":
+      if (rec) await setRec({ ...rec, status: "done", progress: 1, meetingId: m.meetingId });
+      await closeOffscreen();
+      return;
+    case "upload-error":
+      if (rec) await setRec({ ...rec, status: "error", error: m.error });
+      await closeOffscreen();
+      return;
+    case "dismiss":
+      await setRec(undefined);
+      return;
+  }
+}
+
+async function closeOffscreen() {
+  if (await hasOffscreen()) await chrome.offscreen.closeDocument();
+}
+
+chrome.runtime.onMessage.addListener((m: Msg, sender, sendResponse) => {
+  if (m?.to !== "background") return false;
+  handle(m, sender).then(sendResponse, (e) => sendResponse({ ok: false, error: String(e) }));
+  return true;
+});
+
+// Se o navegador reiniciar no meio de uma gravação, o estado fica órfão: limpa.
+chrome.runtime.onStartup.addListener(async () => {
+  const rec = await getRec();
+  if (rec && !(await hasOffscreen())) await setRec(undefined);
+});
+// Fechar a aba gravada encerra e envia o que já foi capturado.
+chrome.tabs.onRemoved.addListener(async (tabId) => {
+  const rec = await getRec();
+  if (rec && rec.tabId === tabId && (rec.status === "recording" || rec.status === "paused")) {
+    await handle({ to: "background", type: "stop" }, {} as chrome.runtime.MessageSender);
+  }
+});
