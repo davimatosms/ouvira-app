@@ -20,7 +20,7 @@ export function Faq() {
   const [open, setOpen] = useState<number | null>(0);
   const reduced = usePrefersReducedMotion();
   const breathe = reduced ? undefined : { y: [0, -6, 0] };
-  const Guara = ({ w, h, className }: { w: number; h: number; className: string }) => (
+  const guara = (w: number, h: number, className: string) => (
     <m.div aria-hidden animate={breathe} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }} className={className}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/mascote-guara-sentado.webp" alt="" width={w} height={h} loading="lazy" decoding="async" className="block h-auto w-full" />
@@ -30,7 +30,7 @@ export function Faq() {
   return (
     <section id="duvidas" aria-labelledby="faq-titulo" className="px-5 py-[72px] lg:py-[84px]">
       <Reveal className="text-center">
-        <Guara w={56} h={82} className="mx-auto mb-4 w-14 xl:hidden" />
+        {guara(56, 82, "mx-auto mb-4 w-14 xl:hidden")}
         <Eyebrow>Dúvidas</Eyebrow>
         <SectionTitle className="mt-[22px]">
           <span id="faq-titulo">
@@ -40,7 +40,7 @@ export function Faq() {
         </SectionTitle>
       </Reveal>
       <div className="mx-auto mt-12 relative max-w-[780px] space-y-3.5 lg:mt-[56px]">
-        <Guara w={190} h={278} className="pointer-events-none absolute right-full top-0 mr-8 hidden w-[190px] xl:block" />
+        {guara(190, 278, "pointer-events-none absolute right-full top-0 mr-8 hidden w-[190px] xl:block")}
         {FAQ.map((f, i) => {
           const isOpen = open === i;
           return (
