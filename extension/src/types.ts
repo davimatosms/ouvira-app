@@ -1,0 +1,52 @@
+export type MeetingType = "geral" | "daily" | "1:1" | "entrevista" | "aula" | "cliente";
+export const MEETING_TYPES: { value: MeetingType; label: string }[] = [
+  { value: "geral", label: "Reunião geral" },
+  { value: "daily", label: "Daily" },
+  { value: "1:1", label: "1:1" },
+  { value: "entrevista", label: "Entrevista" },
+  { value: "aula", label: "Aula" },
+  { value: "cliente", label: "Cliente" },
+];
+
+export interface User { id: string; name: string | null; email: string; avatarUrl: string | null }
+export interface Auth { token: string; user: User }
+export interface Usage { minutesUsed: number; minutesLimit: number }
+
+export type RecStatus = "recording" | "paused" | "uploading" | "done" | "error";
+/** Estado da gravação, guardado em chrome.storage.local["rec"] e lido por popup, pílula e service worker. */
+export interface RecState {
+  status: RecStatus;
+  tabId: number;
+  platform: string;
+  title: string;
+  type: MeetingType;
+  startedAt: number;      // ms epoch do início do trecho atual
+  accumulatedMs: number;  // tempo já gravado antes do trecho atual
+  progress: number;       // 0..1 do upload
+  uploadedBytes: number;
+  totalBytes: number;
+  meetingId?: string;
+  error?: string;
+}
+
+export const elapsedMs = (s: RecState, now = Date.now()) =>
+  s.accumulatedMs + (s.status === "recording" ? now - s.startedAt : 0);
+
+// Mensagens
+export type Msg =
+  | { to: "background"; type: "start"; streamId: string; tabId: number; platform: string; title: string; meetingType: MeetingType; mic: boolean }
+  | { to: "background"; type: "pause" | "resume" | "stop" | "dismiss" }
+  | { to: "offscreen"; type: "start"; streamId: string; mic: boolean }
+  | { to: "offscreen"; type: "pause" | "resume" }
+  | { to: "offscreen"; type: "stop"; token: string | null; title: string; meetingType: MeetingType; apiUrl: string }
+  | { to: "background"; type: "whoami" }
+  | { to: "background"; type: "upload-progress"; loaded: number; total: number }
+  | { to: "background"; type: "upload-done"; meetingId: string }
+  | { to: "background"; type: "upload-error"; error: string };
+
+export const fmtTime = (ms: number) => {
+  const s = Math.floor(ms / 1000);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${p(h)}:${p(m)}:${p(x)}`;
+};

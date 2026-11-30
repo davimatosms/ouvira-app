@@ -1,0 +1,128 @@
+// Cliente da API da Ouvira (docs/api-contrato.md). Sem apiUrl, roda em modo demo.
+import { config, isDemo } from "./config";
+import type { Auth, MeetingType, Usage, User } from "./types";
+
+export const DEMO_CODE = "123456";
+
+export class ApiError extends Error {}
+
+const DEMO_USER: User = { id: "demo", name: "Pessoa Demo", email: "demo@ouvira.app", avatarUrl: null };
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export async function getToken(): Promise<string | null> {
+  return ((await chrome.storage.local.get("auth")).auth as Auth | undefined)?.token ?? null;
+}
+export async function getAuth(): Promise<Auth | null> {
+  return ((await chrome.storage.local.get("auth")).auth as Auth | undefined) ?? null;
+}
+export async function saveAuth(a: Auth) { await chrome.storage.local.set({ auth: a }); }
+export async function clearAuth() { await chrome.storage.local.remove("auth"); }
+
+async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const token = await getToken();
+  let res: Response;
+  try {
+    res = await fetch(config.apiUrl + path, {
+      method,
+      headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new ApiError("Não foi possível falar com a Ouvira. Verifique sua internet.");
+  }
+  if (res.status === 401) await clearAuth();
+  if (!res.ok) {
+    let msg = "Algo deu errado. Tente de novo.";
+    try { msg = (await res.json()).message ?? msg; } catch { /* sem corpo */ }
+    throw new ApiError(msg);
+  }
+  return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
+}
+
+export async function startEmailLogin(email: string): Promise<void> {
+  if (isDemo()) { await wait(500); return; }
+  // TODO: o contrato exige turnstileToken (Cloudflare Turnstile). Na extensão ainda não há widget; ver README.
+  await call("POST", "/api/auth/email/start", { email, turnstileToken: "" });
+}
+
+export async function verifyEmailCode(email: string, code: string): Promise<Auth> {
+  if (isDemo()) {
+    await wait(500);
+    if (code !== DEMO_CODE) throw new ApiError("Código inválido ou expirado.");
+    return { token: "demo-token", user: { ...DEMO_USER, email } };
+  }
+  return call<Auth>("POST", "/api/auth/email/verify", { email, code });
+}
+
+/** Login com Google via chrome.identity.launchWebAuthFlow (fluxo implícito com id_token). */
+export async function loginWithGoogle(): Promise<Auth> {
+  if (isDemo()) { await wait(600); return { token: "demo-token", user: DEMO_USER }; }
+  if (config.googleClientId.startsWith("SEU_CLIENT_ID")) {
+    throw new ApiError("Login com Google ainda não configurado. Use o e-mail.");
+  }
+  const redirect = chrome.identity.getRedirectURL();
+  const nonce = crypto.randomUUID();
+  const url = "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({
+    client_id: config.googleClientId, response_type: "id_token", redirect_uri: redirect,
+    scope: "openid email profile", nonce, prompt: "select_account",
+  });
+  let result: string | undefined;
+  try { result = await chrome.identity.launchWebAuthFlow({ url, interactive: true }); }
+  catch { throw new ApiError("Login com Google cancelado."); }
+  const idToken = new URLSearchParams((result ?? "").split("#")[1] ?? "").get("id_token");
+  if (!idToken) throw new ApiError("O Google não devolveu o login. Tente de novo.");
+  return call<Auth>("POST", "/api/auth/google", { idToken });
+}
+
+export async function getUsage(): Promise<Usage> {
+  if (isDemo()) return { minutesUsed: 192, minutesLimit: 600 };
+  return (await call<{ usage: Usage }>("GET", "/api/me")).usage;
+}
+
+export async function logout(): Promise<void> {
+  if (!isDemo()) { try { await call("POST", "/api/auth/logout"); } catch { /* segue */ } }
+  await clearAuth();
+}
+
+/**
+ * Envia o áudio (POST /api/meetings, multipart) com progresso. Usado no documento offscreen,
+ * onde o Blob vive. Em modo demo, simula o progresso.
+ */
+export function uploadMeeting(
+  blob: Blob, opts: { title: string; type: MeetingType; token: string | null; apiUrl: string },
+  onProgress: (loaded: number, total: number) => void,
+): Promise<{ id: string }> {
+  if (!opts.apiUrl) {
+    return new Promise((resolve) => {
+      let loaded = 0;
+      const total = blob.size || 1;
+      const t = setInterval(() => {
+        loaded = Math.min(total, loaded + total / 20);
+        onProgress(loaded, total);
+        if (loaded >= total) { clearInterval(t); resolve({ id: "demo-" + Date.now() }); }
+      }, 150);
+    });
+  }
+  return new Promise((resolve, reject) => {
+    const form = new FormData();
+    form.append("file", blob, "reuniao.webm");
+    form.append("title", opts.title);
+    form.append("type", opts.type);
+    form.append("source", "extension");
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", opts.apiUrl + "/api/meetings");
+    if (opts.token) xhr.setRequestHeader("Authorization", `Bearer ${opts.token}`);
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded, e.total);
+    xhr.onerror = () => reject(new ApiError("Falha de conexão no envio. Tente de novo."));
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try { resolve({ id: JSON.parse(xhr.responseText).id }); } catch { reject(new ApiError("Resposta inesperada da API.")); }
+      } else {
+        let m = "O envio falhou. Tente de novo.";
+        try { m = JSON.parse(xhr.responseText).message ?? m; } catch { /* */ }
+        reject(new ApiError(m));
+      }
+    };
+    xhr.send(form);
+  });
+}

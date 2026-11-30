@@ -1,0 +1,15 @@
+// Configuração da extensão. Nenhum segredo aqui: o client id do Google é público por natureza.
+// Defina em build com variáveis do Vite (ex.: VITE_OUVIRA_API_URL=https://api.ouvira.app npm run build).
+export const config = {
+  /** URL base da API. Vazio = modo demo (sem rede). */
+  apiUrl: (import.meta.env.VITE_OUVIRA_API_URL as string | undefined) ?? "",
+  /** URL do app web, usada no link "Abrir na Ouvira". */
+  appUrl: (import.meta.env.VITE_OUVIRA_APP_URL as string | undefined) ?? "http://localhost:3000",
+  /**
+   * TODO: criar um OAuth Client ID do tipo "Web application" no Google Cloud e cadastrar como
+   * redirect URI o valor de chrome.identity.getRedirectURL(). Enquanto for placeholder,
+   * "Entrar com Google" só funciona em modo demo.
+   */
+  googleClientId: (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) ?? "SEU_CLIENT_ID.apps.googleusercontent.com",
+};
+export const isDemo = () => !config.apiUrl;
