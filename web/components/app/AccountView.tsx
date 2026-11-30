@@ -10,7 +10,7 @@ import { AlertIcon, DownloadIcon, GoogleG, LogoutIcon } from "./icons";
 import { Button, Modal, Notice, PageHeader, ProgressBar, Spinner, Switch, inputClass } from "./ui";
 
 const PREFS = [
-  { id: "email", t: "Avisar por e-mail quando a reunião ficar pronta", d: "Receba um link assim que o resumo estiver disponível.", def: true },
+  { id: "email", t: "Me avisar por e-mail quando a reunião ficar pronta", d: "Receba um link assim que o resumo estiver disponível.", def: true },
   { id: "semanal", t: "Resumo semanal de tarefas", d: "Toda segunda-feira, com o que vence na semana.", def: false },
   { id: "tarefas", t: "Gerar tarefas automaticamente", d: "A Ouvira sugere tarefas e responsáveis; você revisa.", def: true },
 ] as const;
@@ -27,12 +27,25 @@ export function AccountView() {
   const router = useRouter();
   const { me, logout } = useApp();
   const [prefs, setPrefs] = useState<Record<string, boolean>>(() => (typeof window === "undefined" ? {} : readPrefs()));
+  const [notifyOverride, setNotify] = useState<boolean | null>(null);
+  const notify = notifyOverride ?? me?.notifyEmail ?? true;
   const [delOpen, setDelOpen] = useState(false);
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
-  function setPref(id: string, v: boolean) {
+  async function setPref(id: string, v: boolean) {
+    if (id === "email" && !IS_DEMO) {
+      const before = notify;
+      setNotify(v);
+      try {
+        await api.setNotifyEmail(v);
+      } catch {
+        setNotify(before);
+        setError("Não foi possível salvar essa preferência. Tente de novo.");
+      }
+      return;
+    }
     const next = { ...readPrefs(), ...prefs, [id]: v };
     setPrefs(next);
     try {
@@ -100,10 +113,11 @@ export function AccountView() {
                     <p className="text-[15px] font-semibold">{p.t}</p>
                     <p className="text-[13px] text-mute">{p.d}</p>
                   </div>
-                  <Switch checked={prefs[p.id] ?? p.def} onChange={(v) => setPref(p.id, v)} label={p.t} />
+                  <Switch checked={p.id === "email" && !IS_DEMO ? notify : prefs[p.id] ?? p.def} onChange={(v) => void setPref(p.id, v)} label={p.t} />
                 </li>
               ))}
             </ul>
+            {error && !delOpen && !busy && <Notice tone="error" className="mt-3">{error}</Notice>}
           </section>
         </div>
         <div className="flex flex-col gap-6">
