@@ -1,0 +1,97 @@
+package app.ouvira.api.controller;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import app.ouvira.api.config.WebConfig;
+import app.ouvira.api.config.security.SecurityConfig;
+import app.ouvira.api.dto.AuthResponse;
+import app.ouvira.api.dto.UserResponse;
+import app.ouvira.api.exception.ApiExceptionHandler;
+import app.ouvira.api.exception.BadRequestException;
+import app.ouvira.api.exception.TooManyRequestsException;
+import app.ouvira.api.service.AuthService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+@WebMvcTest(AuthController.class)
+@Import({WebConfig.class, ApiExceptionHandler.class, SecurityConfig.class})
+class AuthControllerTest {
+
+    @Autowired MockMvc mvc;
+    @MockitoBean AuthService service;
+
+    private static final AuthResponse OK = new AuthResponse("jwt", new UserResponse(1, null, "ana@exemplo.com", null));
+
+    @Test
+    void googleDevolveTokenEUsuario() throws Exception {
+        when(service.loginWithGoogle("tok")).thenReturn(OK);
+        mvc.perform(post("/api/auth/google").contentType(MediaType.APPLICATION_JSON).content("{\"idToken\":\"tok\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("jwt"))
+                .andExpect(jsonPath("$.user.email").value("ana@exemplo.com"));
+    }
+
+    @Test
+    void googleSemTokenDa400() throws Exception {
+        mvc.perform(post("/api/auth/google").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void startDa204() throws Exception {
+        mvc.perform(post("/api/auth/email/start").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"ana@exemplo.com\",\"turnstileToken\":\"t\"}"))
+                .andExpect(status().isNoContent());
+        verify(service).startEmail("ana@exemplo.com", "t");
+    }
+
+    @Test
+    void startEmailInvalido400() throws Exception {
+        mvc.perform(post("/api/auth/email/start").contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"x\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Esse e-mail não parece válido."));
+    }
+
+    @Test
+    void startReenvioRapidoDa429() throws Exception {
+        doThrow(new TooManyRequestsException("Aguarde 1 minuto para pedir um novo código."))
+                .when(service).startEmail(any(), any());
+        mvc.perform(post("/api/auth/email/start").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"ana@exemplo.com\"}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.message").value("Aguarde 1 minuto para pedir um novo código."));
+    }
+
+    @Test
+    void verifyOk() throws Exception {
+        when(service.verifyEmail("ana@exemplo.com", "123456")).thenReturn(OK);
+        mvc.perform(post("/api/auth/email/verify").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"ana@exemplo.com\",\"code\":\"123456\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("jwt"));
+    }
+
+    @Test
+    void verifyRuimDa400Generico() throws Exception {
+        when(service.verifyEmail(any(), any())).thenThrow(new BadRequestException("Código inválido ou expirado."));
+        mvc.perform(post("/api/auth/email/verify").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"ana@exemplo.com\",\"code\":\"000000\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Código inválido ou expirado."));
+    }
+
+    @Test
+    void logoutDa204SemToken() throws Exception {
+        mvc.perform(post("/api/auth/logout")).andExpect(status().isNoContent());
+    }
+}
