@@ -25,3 +25,4 @@ extension/dist
 
 # worktrees e config local do Claude Code
 .claude/
+.deploy.env

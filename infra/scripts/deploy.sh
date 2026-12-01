@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Deploy na VM: backup -> pull da imagem -> sobe a API (Flyway migra na subida) -> healthcheck.
+# Se a API nova não ficar saudável, volta para a imagem anterior.
+#
+#   ./scripts/deploy.sh <tag>          # ex.: sha-1a2b3c4 (o GitHub Actions chama assim)
+#   ./scripts/deploy.sh rollback       # volta para a tag anterior registrada
+#
+# API_IMAGE (ex.: ghcr.io/dono/ouvira-api) vem do ambiente, do .deploy.env ou do .env.
+# A tag atual e a anterior ficam em .deploy.env (API_TAG / API_TAG_PREVIOUS).
+# shellcheck source=lib.sh
+source "$(dirname "$0")/lib.sh"
+
+[[ -f "$ENV_FILE" ]] || die "falta $ENV_FILE (copie de .env.prod.example; ver docs/deploy.md)"
+
+arg="${1:-}"
+[[ -n "$arg" ]] || die "uso: $0 <tag> | rollback"
+
+image="$(env_get API_IMAGE)"
+[[ -n "$image" ]] || die "defina API_IMAGE (ex.: ghcr.io/dono/ouvira-api)"
+current="$(API_TAG='' env_get API_TAG)"
+previous="$(env_get API_TAG_PREVIOUS)"
+
+if [[ "$arg" == "rollback" ]]; then
+  [[ -n "$previous" ]] || die "não há tag anterior registrada em $DEPLOY_ENV_FILE"
+  target="$previous"
+else
+  target="$arg"
+fi
+[[ "$target" =~ ^[A-Za-z0-9_.-]+$ ]] || die "tag inválida: $target"
+
+write_state() { # $1 = tag ativa, $2 = tag anterior
+  umask 077
+  printf 'API_IMAGE=%s\nAPI_TAG=%s\nAPI_TAG_PREVIOUS=%s\n' "$image" "$1" "$2" > "$DEPLOY_ENV_FILE.tmp"
+  mv "$DEPLOY_ENV_FILE.tmp" "$DEPLOY_ENV_FILE"
+}
+
+log "deploy de $image:$target (atual: ${current:-nenhuma})"
+# DEPLOY_SKIP_PULL=1 usa uma imagem local (teste no GitHub Actions).
+[[ "${DEPLOY_SKIP_PULL:-}" == "1" ]] || docker pull "$image:$target"
+
+log "subindo o banco"
+export API_IMAGE="$image"
+API_TAG="${current:-$target}" dc up -d db
+wait_healthy db 120 || die "o Postgres não ficou saudável"
+
+if [[ -n "$current" ]]; then
+  # Backup antes das migrações: o rollback da imagem não desfaz uma migração do Flyway.
+  "$(dirname "$0")/backup.sh" pre-deploy
+fi
+
+write_state "$target" "$current"
+log "subindo a API $target (o Flyway aplica as migrações)"
+API_TAG="$target" dc up -d --no-deps api
+
+if wait_healthy api 300; then
+  API_TAG="$target" dc up -d --no-deps caddy
+  log "deploy ok: $target"
+  # Guarda só a imagem ativa e a anterior (para rollback); apaga as outras tags.
+  docker images "$image" --format '{{.Tag}}' | grep -vxF -e "$target" -e "${current:-$target}" \
+    | xargs -r -I{} docker rmi "$image:{}" > /dev/null 2>&1 || true
+  docker image prune -f > /dev/null || true
+  exit 0
+fi
+
+log "a API $target não ficou saudável; últimas linhas do log:"
+dc logs --tail 80 api >&2 || true
+if [[ -n "$current" && "$current" != "$target" ]]; then
+  log "rollback para $current"
+  write_state "$current" "$previous"
+  API_TAG="$current" dc up -d --no-deps api
+  if wait_healthy api 300; then
+    log "rollback ok. Se a versão nova aplicou migração incompatível, restaure o backup pre-deploy (scripts/restore.sh)."
+  else
+    log "o rollback também falhou: restaure o último backup pre-deploy com scripts/restore.sh"
+  fi
+fi
+exit 1

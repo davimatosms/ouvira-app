@@ -1,0 +1,39 @@
+# Caddy na frente da API: HTTPS automático (Let's Encrypt) para {$API_DOMAIN}.
+# O DNS do domínio precisa apontar para a VM e as portas 80/443 precisam estar abertas
+# (ver docs/deploy.md). Se o domínio estiver na Cloudflare, use "DNS only" (nuvem cinza):
+# o proxy grátis da Cloudflare corta uploads acima de 100 MB.
+{
+	email {$ACME_EMAIL}
+}
+
+{$API_DOMAIN} {
+	encode zstd gzip
+
+	# Uploads de até 500 MB (o Spring aceita 505 MB por requisição).
+	request_body {
+		max_size 510MB
+	}
+
+	# Só a API e o health público; o resto do Actuator não sai da VM.
+	@actuator {
+		path /actuator/*
+		not path /actuator/health
+	}
+	respond @actuator 404
+
+	reverse_proxy api:8080 {
+		# SSE (/api/meetings/{id}/events): repassa cada evento na hora.
+		flush_interval -1
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
