@@ -1,6 +1,6 @@
 # Landing page da Ouvira: plano
 
-Status: design v1 pronto (28/11/2026). No FigCraft (`design/Ouvira.figcraft`): "01 · Landing page" (desktop, 1440 px) e "02 · Landing mobile" (390 px). Fontes: `design/landing/gerador.py` e `gerador_mobile.py`. Mascote recortado: `icone/exportado/mascote-guara-recortado.png`. Código: ainda não começou.
+Status: design v1 pronto (28/11/2026). No FigCraft (`design/Ouvira.figcraft`): "01 · Landing page" (desktop, 1440 px) e "02 · Landing mobile" (390 px). Fontes: `design/landing/gerador.py` e `gerador_mobile.py`. Código: ainda não começou.
 
 ## Objetivo
 Uma página que explique a Ouvira em 5 segundos e leve a pessoa a **entrar no beta grátis**. A capacidade é limitada (~8 h de áudio por dia somando todos, pela cota da Groq), então o CTA é de **beta com vagas**, não "assine já".
@@ -13,16 +13,16 @@ Uma página que explique a Ouvira em 5 segundos e leve a pessoa a **entrar no be
 - `referencias/landing-referencia-1-quso.png`: hero claro com grade de pontinhos, título grande centralizado com uma parte colorida, cards de interface flutuando em volta, ícones das plataformas e prova social perto do CTA.
 - `referencias/landing-referencia-2-linkedin.png`: menu em pílula flutuante, gradiente suave no fundo, CTA com brilho, seção **antes → depois** com cards e números.
 
-O que pegar: o ar limpo e claro, cards flutuantes mostrando o produto de verdade e o antes/depois. O que trocar: o azul e o roxo pela paleta terracota sobre off-white (seção 7 de `ouvira.md`), e o mascote lobo-guará como personagem.
+O que pegar: o ar limpo e claro, cards flutuantes mostrando o produto de verdade e o antes/depois. O que trocar: o azul e o roxo pela paleta terracota sobre off-white (seção 7 de `ouvira.md`). Sem personagem: a marca é o símbolo abstrato "Fala e escuta".
 
 ## Identidade aplicada
 - **Fundo:** `#FAF7F2` com grade de pontinhos `#E7E1D8`. Cards brancos com borda `#E7E1D8` e sombra macia.
 - **Primária:** `#C2410C` (botões e a palavra de destaque do título). Use `#9A3412` para texto pequeno colorido.
 - **Texto:** `#1C1917` e secundário `#57534E`. Sucesso: `#15803D`.
 - **Cores dos falantes** nas transcrições de exemplo: `#C2410C`, `#0F766E`, `#7C3AED`, `#B45309`, `#2563EB`, `#BE185D`.
-- **Logo:** `icone/exportado/ouvira-icone-1024.png` + o nome "Ouvira".
+- **Logo:** `icone/marca/ouvira-logo-terracota.svg` (símbolo "Fala e escuta" + nome "Ouvira").
 - **Fonte:** Inter, ou outra sans geométrica gratuita (Plus Jakarta Sans, Manrope). Título em peso 700-800 com letter-spacing levemente negativo.
-- **Mascote:** o lobo-guará pode aparecer espiando num canto do hero ou no CTA final. Sem exagero: no máximo duas aparições.
+- **Marca:** sem mascote (descartado em 01/12/2026). O símbolo "Fala e escuta" aparece no cabeçalho, no rodapé e no CTA final.
 
 ## Estrutura (de cima para baixo)
 
@@ -52,7 +52,7 @@ O que pegar: o ar limpo e claro, cards flutuantes mostrando o produto de verdade
 6. **Feita para o português:** sotaques, gírias, termos de trabalho. Bloco curto, com exemplo de transcrição bem-feita.
 7. **Privacidade:** o áudio é apagado depois do processamento · seus dados ficam só no seu perfil · nada é usado para treinar IA · LGPD. Ícone de cadeado e tom tranquilo.
 8. **Dúvidas (FAQ):** É de graça? · Precisa de bot na reunião? · Funciona com Zoom? · Quanto tempo leva? · Meus dados estão seguros? · Preciso avisar os participantes? (sim, e a Ouvira oferece uma mensagem pronta).
-9. **CTA final:** o lobo-guará com as orelhas em pé + "Sua próxima reunião merece um resumo." + campo de e-mail e botão "Entrar na lista".
+9. **CTA final:** o símbolo da marca + "Sua próxima reunião merece um resumo." + campo de e-mail e botão "Entrar na lista".
 10. **Rodapé:** logo, "Feito no Brasil", links (Privacidade, Termos, Contato) e "© 2026 Ouvira".
 
 ## Entregáveis de design

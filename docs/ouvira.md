@@ -222,115 +222,55 @@ Seis cores pra diferenciar quem fala, todas com contraste ≥ 4,5:1 sobre o fund
 
 A partir do 7º falante, repetir a sequência com um marcador extra (ícone ou inicial).
 
-### Ícone do app
+### Marca: "Fala e escuta" (01/12/2026)
 
-**Referência de estilo:** `referencias/icone-referencia.png` ("Check Fresher App", de @ilishandreev, design30club). Serve só como inspiração de estilo; o personagem da Ouvira precisa ser original.
+> O mascote (lobo-guará 3D e os estudos anteriores) foi descartado em 01/12/2026 em favor de uma marca abstrata. O histórico fica na página "09 · Logo" do FigCraft.
 
-![Referência de ícone](referencias/icone-referencia.png)
+**Conceito:** um círculo dividido por uma fresta vertical. A metade esquerda é cheia (quem fala) e a direita é um anel aberto (quem escuta). Lê como "conversa" e como "som" ao mesmo tempo. O espírito de glifo simples vem de marcas como a do Grok/xAI, mas o desenho é próprio.
 
-**O que pegar da referência:**
-- **Mascote fofo e simples** como protagonista do ícone, em vez de letra ou símbolo abstrato.
-- **Visual 3D suave:** corpo com bordas desfocadas e sombreado macio, quase de pelúcia, sem contorno duro.
-- **Um gesto que conta o que o app faz:** na referência, a lupa diante do olho = "checar". Na Ouvira, o gesto é **ouvir**.
-- **Paleta mínima:** personagem quase monocromático (preto/grafite) sobre fundo claro, com **um único toque de cor**. Na referência é um brilho laranja na lupa; na Ouvira, a terracota `#C2410C`.
-- **Expressão com personalidade:** um olho aberto e outro piscando, mais traços de "movimento" ao lado (as três linhas acima da lupa).
-- **Formato de app:** quadrado com cantos bem arredondados (squircle), fundo branco ou off-white `#FAF7F2`, com bastante espaço em volta do personagem.
+**Construção** (círculo base de raio R):
 
-**Ideias de gesto pra Ouvira (escolher uma):**
-1. **Mão em concha atrás da orelha**, inclinado para o lado, como quem diz "hã? fala de novo", com os traços de som saindo em terracota. É a tradução mais direta de "ouvir".
-2. **Orelha grande desproporcional**, com um brilho terracota dentro, como se estivesse captando o som.
-3. **Fone de ouvido terracota** num personagem grafite. O fone é o único elemento colorido.
+| Parte | Medida |
+|---|---|
+| Furo concêntrico (lado direito) | 0,54R, então o anel tem 0,46R |
+| Fresta | 0,16R |
+| Eixo da fresta | 0,04R à esquerda do centro |
+| Pontas | retas |
 
-**Cuidados:**
-- Não copiar o personagem da referência (formato de gato, lupa, pose); criar um mascote próprio.
-- Testar em tamanho pequeno (32 px, favicon e barra de tarefas): o gesto ainda precisa ser reconhecível.
-- Ter também uma versão sem o efeito 3D (plana) pra favicon, extensão do Chrome e materiais impressos.
-- O mascote pode virar personagem da marca: aparecer nas telas vazias, nos estados de carregamento ("ouvindo sua reunião...") e no rodapé do link compartilhado.
+**Cores:** terracota `#C2410C` sobre off-white `#FAF7F2`, preto `#1C1917` ou branco. A paleta da seção acima não muda.
 
-### Mais referências de ícone
+**Logotipo:**
 
-Também são só inspiração de estilo: nada de copiar personagem, silhueta ou pose.
+| Item | Valor |
+|---|---|
+| Texto | "Ouvira" em Inter 600, letter-spacing -2% |
+| Símbolo | 0,9 em de diâmetro, centrado na altura das maiúsculas |
+| Espaço símbolo-texto | 0,28 em |
 
-**Referência 2: mascote "fantasma" em manchas** (`referencias/icone-referencia-2-fantasma.png`, "Logo concept")
+**Ícone de app:** squircle com o símbolo ocupando 56% da largura.
 
-![Referência 2: fantasma em manchas](referencias/icone-referencia-2-fantasma.png)
-
-- **Forma única e simples:** uma bolha com só dois olhinhos ovais, sem boca e sem braços. Lê bem em qualquer tamanho.
-- **Movimento na borda:** a parte de trás se desfaz em respingos e gotinhas, sugerindo velocidade. Na Ouvira, essa borda poderia virar **ondas de som** ou "ecos" saindo do corpo.
-- **Duas versões do mesmo desenho:** sólido preto sobre fundo claro e iridescente (tons pastel) sobre fundo preto. É um bom modelo pra versão clara e escura do ícone.
-- **Sombra deslocada** atrás do corpo, em cinza, dando profundidade sem gradiente pesado.
-
-**Referência 3: família de mascotes em squircle** (`referencias/icone-referencia-3-mascotes.png`)
-
-![Referência 3: família de mascotes](referencias/icone-referencia-3-mascotes.png)
-
-- **O personagem preenche o ícone** e às vezes vaza pela borda (coelho, cozinheiro). Fica mais impactante que um mascote pequeno no meio.
-- **Fundo em gradiente vivo** (lilás, rosa, laranja, vermelho) com brilho interno suave no squircle. Na Ouvira, seria um gradiente terracota (`#C2410C` → `#EA580C`) ou o off-white quente.
-- **Olhos fazem toda a expressão:** ovais brancos, sonolentos, meia-lua ou um olho só. Quase não há outros detalhes.
-- **Silhuetas fortes e reconhecíveis** (orelhas, chapéu, chama) com acabamento 3D macio: brilho no topo e sombra interna.
-- Mostra que dá pra ter uma **família de ícones** com o mesmo estilo: útil se a Ouvira e o Arara forem "apps irmãos".
-
-**Ideias que saem dessas referências:**
-- Simplificar o mascote atual: tirar a boca e deixar a expressão só nos olhos.
-- Testar uma versão em que o personagem ocupa quase todo o squircle, sobre fundo terracota.
-- Trocar os respingos da referência 2 por ondas de som "desfazendo" a borda do corpo.
-
-### Primeira versão do ícone (28/11/2026)
-
-- `icone/ouvira-icone.svg`: mascote em gota, grafite com sombreado de pelúcia, mão em concha atrás da orelha, um olho aberto e outro piscando, brilho e ondas de som em terracota.
-- `icone/ouvira-icone-plano.svg`: versão plana pra favicon, extensão e impressos (testada em 32 px).
-
-### Variações a partir das referências 2 e 3 (28/11/2026)
-
-Quadro com as quatro opções lado a lado: `icone/ouvira-icones-comparacao.svg`.
-
-| # | Arquivo | Ideia |
+| Versão | Fundo | Símbolo |
 |---|---|---|
-| 1 | `icone/ouvira-icone.svg` | Orelha (v1): mão em concha atrás da orelha, olho piscando |
-| 2 | `icone/ouvira-icone-v2-eco-claro.svg` | Eco claro: bolha grafite só com dois olhos; a borda de trás vira ondas de som terracota, com sombra deslocada |
-| 3 | `icone/ouvira-icone-v2-eco-escuro.svg` | Eco escuro: o mesmo desenho sobre fundo grafite, corpo em gradiente quente (branco → pêssego), ondas em `#EA580C` |
-| 4 | `icone/ouvira-icone-v3-cheio.svg` | Cheio terracota: personagem grafite ocupa o squircle e vaza pela borda de baixo, orelha grande com interior pêssego, fundo em gradiente terracota |
+| Terracota (principal) | `#C2410C` | `#FAF7F2` |
+| Clara | `#FAF7F2` | `#C2410C` |
+| Escura | `#1C1917` | `#FAF7F2` |
 
-As opções 2 e 3 formam o par claro/escuro do mesmo ícone.
+**Tamanhos pequenos:** as variantes de 32 px (`favicon.svg`) e 16 px (`favicon-16.svg`) usam fresta de 2 px, pra não fechar na renderização. Extensão do Chrome: 16, 48 e 128 px.
 
-### Refinos da opção 4 "Cheio terracota" (28/11/2026)
+**Arquivos:** `icone/marca/` (símbolo e logotipo em terracota, preto e branco; ícones de app em SVG e PNG de 192 a 1024 px; favicons; ícones da extensão). Os SVGs são só paths, sem dependência de fonte.
 
-A opção 4 foi a escolhida como direção. Os refinos têm a mesma base: fundo em gradiente terracota (`#FB923C` → `#EA580C` → `#C2410C`) com brilho no canto, borda interna clara, personagem grafite em formato de gota que vaza pela borda de baixo, com brilho no topo e sombra suave. "Ouvir" deixou de ser obrigatório: cada versão conta uma parte diferente do produto.
+**Regenerar:** `python3 -I docs/design/logo-abstrato/gerador.py --marca`. O quadro do FigCraft ("00 · Marca") sai de `python3 -I docs/design/marca/gerador.py`. Na página "09 · Logo" ficam o histórico (lobo e 6 conceitos) e o quadro "Marca final".
 
-Quadro: `icone/ouvira-icones-v4-comparacao.svg`.
+**Uso:**
+- Fundo claro (`#FAF7F2`) ou escuro (`#1C1917`), com respiro em volta.
+- Não distorcer, girar, nem mudar a proporção da fresta.
 
-| Versão | Arquivo | Ideia |
-|---|---|---|
-| A · Atento | `icone/ouvira-icone-v4a-atento.svg` | Orelha integrada à cabeça, olhar de canto e duas ondas creme: escutar |
-| B · Fone | `icone/ouvira-icone-v4b-fone.svg` | Fone de ouvido creme e olhos fechados de quem curte o som: escutar com calma |
-| C · Anotador | `icone/ouvira-icone-v4c-anotador.svg` | Olhar tranquilo e um balão creme com linhas terracota: transcrição e resumo |
-| D · Espiando | `icone/ouvira-icone-v4d-espiando.svg` | Só o topo da cabeça aparece, olhos para cima e "..." de quem está processando |
-
-### Mascote: lobo-guará (28/11/2026)
-
-Os refinos da opção 4 ficaram simples demais: um boneco redondo que não representava nada. O mascote passa a ser um **lobo-guará**:
-- **É brasileiro** (está na nota de R$ 200) e forma uma família de bichos brasileiros com o Arara, que usa a arara.
-- **Tem orelhas enormes:** é o bicho que "escuta tudo", e é exatamente o que a Ouvira faz.
-- **Já tem as cores da marca:** pelagem laranja-terracota, crina e focinho pretos, garganta e interior das orelhas brancos.
-
-Primeira versão, em dois fundos: `icone/ouvira-icone-guara-claro.svg` e `icone/ouvira-icone-guara-escuro.svg` (quadro: `icone/ouvira-icones-guara-comparacao.svg`). Gerador: `icone/gerador/guara.py`.
-
-### Ícone escolhido: lobo-guará 3D (28/11/2026)
-
-![Ícone da Ouvira](icone/ouvira-icone-guara-gemini.png)
-
-`icone/ouvira-icone-guara-gemini.png` (1024×1024), gerado com o prompt de `icone/prompt-ia.md`. É um filhote de lobo-guará em 3D macio: orelhonas com interior creme e pontas pretas, olhos grandes e brilhantes, focinho preto e bochechas brancas, sobre off-white quente. Continua legível em 32 px.
-
-O que falta pra usar em produção:
-- ~~Cantos e tamanhos~~: feito em `icone/exportado/` (versão quadrada sem cantos, versão com cantos transparentes, favicon.ico, 16 a 512 px, apple-touch e maskable). Ver `icone/exportado/LEIA-ME.md`.
-- **Versão plana:** vetorizar uma versão simplificada pra favicon de 16 px, extensão do Chrome e impressos.
-- **Maskable:** as pontas das orelhas saem da zona segura de 80%; se o recorte em círculo do Android cortar demais, gerar uma versão com o guará menor.
+**Histórico (descartado):** de 28/11 a 01/12/2026 foram exploradas referências de ícone com mascote (3 imagens em `referencias/icone-referencia*.png`, só inspiração), variações v1 a v4 e um lobo-guará 3D gerado por IA (`icone/ouvira-icone-guara-gemini.png`, `icone/exportado/`). Nada disso é usado no produto.
 
 ### Pendências
 - Definir a versão de modo escuro da paleta.
 - Ver se o Arara tem paleta própria pra aproximar as duas marcas.
-- Tipografia e logotipo (nome escrito).
-- Preparar o ícone escolhido pra produção (versão sem cantos, versão plana e tamanhos).
+- Trocar favicon, ícones da extensão e da landing pelos arquivos de `icone/marca/` (feito nos docs; falta o código em `web/` e `extension/`).
 
 ---
 

@@ -17,7 +17,7 @@ Plataforma web de transcrição e resumo de reuniões em PT-BR, com separação 
 
 ## Visual
 - Paleta terracota sobre off-white quente: primária `#C2410C`, fundo `#FAF7F2`, texto `#1C1917`. Tabela completa e cores dos falantes na seção 7 de `docs/ouvira.md`.
-- Referências de estilo do ícone: `docs/referencias/icone-referencia*.png` (só inspiração; o mascote precisa ser original). Análise na seção 7 de `docs/ouvira.md`; versões atuais em `docs/icone/`.
+- Marca: símbolo abstrato "Fala e escuta" (sem mascote), terracota sobre off-white. Detalhes na seção 7 de `docs/ouvira.md`; arquivos em `docs/icone/marca/`.
 
 ## Design (FigCraft)
 - Um arquivo só pro projeto: `docs/design/Ouvira.figcraft`, com **uma página por design** ("00 · Marca", "01 · Landing page", ...).

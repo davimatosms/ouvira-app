@@ -47,5 +47,5 @@ Design no FigCraft: `design/Ouvira.figcraft`, páginas "04 · App web" (v1) e "0
 - Um botão primário por contexto: "Enviar áudio" na lista, "Compartilhar" na reunião.
 - A cota da Groq sempre aparece de forma clara: posição na fila e previsão ("amanhã cedo").
 - O selo "Áudio apagado após o processamento" aparece na reunião, reforçando a privacidade.
-- Mascote: o sentado nos estados vazios e acolhedores, o busto em processamento e erro. No máximo um por tela.
+- Sem mascote (descartado em 01/12/2026): estados vazios, de processamento e de erro usam o símbolo "Fala e escuta" em terracota, discreto, com texto curto.
 - Mobile: menu inferior com 4 abas (Reuniões, Tarefas, Perguntar, Conta) e "Enviar áudio" como botão flutuante.
