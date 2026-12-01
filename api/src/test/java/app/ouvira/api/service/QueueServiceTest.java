@@ -80,6 +80,8 @@ class QueueServiceTest {
         Job job = spy(new Job(1L, "a.mp3"));
         doReturn(9L).when(job).getId();
         job.setAudioSeconds(600);
+        // run_after padrão é o relógio real; fixa no mesmo "agora" do teste para não depender da data
+        job.setRunAfter(OffsetDateTime.ofInstant(NOW, ZoneId.of("UTC")));
         Meeting m = spy(new Meeting(1L, "T", "geral", "upload"));
         doReturn(1L).when(m).getId();
 

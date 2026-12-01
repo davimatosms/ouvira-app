@@ -2,6 +2,9 @@
 
 -- Uso da conta da Groq (compartilhada por todos os usuários), por janela de hora e de dia (UTC).
 -- kind: STT (Whisper) ou LLM. As colunas remaining_* guardam o último valor dos headers x-ratelimit-*.
+-- Substitui a groq_usage provisória da V2 (nunca usada pelo código). Achado no CI com Postgres real:
+-- sem este DROP a V6 falhava num banco do zero ("relation groq_usage already exists").
+DROP TABLE groq_usage;
 CREATE TABLE groq_usage (
     id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     kind                TEXT        NOT NULL CHECK (kind IN ('STT', 'LLM')),
