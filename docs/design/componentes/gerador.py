@@ -303,7 +303,14 @@ add(ui.retangulo(mx, y, 720, 440, 24, C["texto"], op=0.45, id="modal-scrim"))
 add(ui.modal(mx + 80, y + 90, 560, 250, "Excluir esta reunião?",
              "A transcrição, o resumo, as decisões e as tarefas serão apagados do seu perfil. Essa ação não pode ser desfeita.",
              ("Cancelar", "Excluir reunião"), True, "lixeira", id="modal-excluir"))
-y += 500
+rotulo(L, y + 560, "TOAST DO APP (APPPROVIDER) · TOM SUCESSO, AVISO E ERRO", "toast-app-rotulo")
+for i, (tom, t, sub, ac, nome) in enumerate((
+        ("sucesso", "Sua reunião está pronta", "Daily · Time de Produto · 18 min", "Abrir", "Sucesso · check em verde (ok / ok-soft)"),
+        ("aviso", "Não há o que reprocessar nesta reunião.", None, None, "Aviso · alerta em âmbar (warn / warn-soft), ex.: 409"),
+        ("erro", "Não foi possível processar", "Retro da sprint 12", "Abrir", "Erro · x em vermelho (err / err-soft)"))):
+    add(ui.toast_app(L + i * 420, y + 588, tom, t, sub, ac, id=f"toast-app-{tom}"))
+    add(ui.txt(L + i * 420, y + 588 + 112, nome, 13, 600, C["texto_sec"], id=f"toast-app-{tom}-nome"))
+y += 740
 secao_fim()
 
 # ------------------------------------------------------------ 9. estados vazios e upload

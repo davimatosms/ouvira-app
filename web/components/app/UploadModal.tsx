@@ -7,7 +7,7 @@ import { ApiError, UPLOAD_MIME, api } from "@/lib/api";
 import { duration, hoursText } from "@/lib/format";
 import type { MeetingType } from "@/lib/types";
 import { useApp } from "./AppProvider";
-import { AlertIcon, FileIcon, UploadIcon } from "./icons";
+import { AlertIcon, CheckIcon, CloseIcon, FileIcon, InfoIcon, MicIcon, UploadIcon } from "./icons";
 import { Button, Chips, Modal, Notice, ProgressBar, Spinner, inputClass } from "./ui";
 
 const ACCEPT = Object.keys(UPLOAD_MIME);
@@ -48,7 +48,20 @@ function size(b: number) {
   return b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1).replace(".", ",")} GB` : b >= 1024 ** 2 ? `${Math.round(b / 1024 ** 2)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
 }
 
-type Problem = { kind: "format" | "size" | "month"; title: string; text: string } | null;
+type Problem = { kind: "format" | "size" | "month" | "daily"; title: string; text: string } | null;
+
+const FORMATS = ["MP3", "M4A", "WAV", "WEBM", "OGG", "MP4"];
+const FIXES = ["Exportar em MP3", "Dividir em partes"];
+
+/** Etiqueta estática (chip sem ação) usada nas dicas do erro de envio. */
+function Tag({ children, check }: { children: string; check?: boolean }) {
+  return (
+    <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-white px-3.5 text-[14px] font-semibold text-ink">
+      {check && <CheckIcon className="size-4" />}
+      {children}
+    </span>
+  );
+}
 
 export function UploadModal() {
   const { uploadOpen, closeUpload, me, toast, bump, track } = useApp();
@@ -112,11 +125,11 @@ export function UploadModal() {
       track(r.id, title || file.name, r);
       bump();
       closeUpload();
-      toast({ text: "Enviado! Estamos processando", sub: "Avisamos quando estiver pronta.", tone: "info" });
+      toast({ text: "Enviado! Estamos processando", sub: "Avisamos quando estiver pronta.", tone: "ok" });
       router.push(`/app/reuniao/?id=${encodeURIComponent(r.id)}`);
     } catch (e) {
       if (e instanceof ApiError && e.status === 403 && /diário/i.test(e.message)) {
-        setProblem({ kind: "month", title: "Você chegou ao limite de hoje", text: e.message });
+        setProblem({ kind: "daily", title: "Você chegou ao limite de hoje", text: e.message });
       } else if (e instanceof ApiError && e.status === 403) {
         setProblem({ kind: "month", title: me ? `Você usou as ${hoursText(me.usage.minutesLimit)} grátis do mês` : "Você usou as horas grátis do mês", text: `${e.message} O contador zera no dia 1º do próximo mês.` });
       } else if (e instanceof ApiError && e.status === 413) {
@@ -137,21 +150,56 @@ export function UploadModal() {
       {!file || problem ? (
         <>
           {problem ? (
-            <div className="rounded-[20px] border border-[#F2B8B8] bg-[#FEF2F2] p-5" role="alert">
-              <div className="flex items-start gap-3">
-                <AlertIcon className="mt-0.5 size-5 shrink-0 text-[#B91C1C]" />
-                <div>
-                  <p className="text-[16px] font-bold text-[#991B1B]">{problem.title}</p>
-                  <p className="mt-1 text-[14px] leading-[1.5] text-[#7F1D1D]">{problem.text}</p>
-                  {file && (
-                    <p className="mt-3 flex items-center gap-2 text-[13px] font-semibold text-[#7F1D1D]">
-                      <FileIcon className="size-4" /> {file.name} · {size(file.size)}
-                      {dur ? ` · ${duration(dur)}` : ""}
-                    </p>
+            <div role="alert">
+              {file && (
+                <div className={cx("flex items-center gap-4 rounded-2xl border-[1.5px] p-4", problem.kind === "format" || problem.kind === "size" ? "border-[#F2B8B8] bg-err-soft" : "border-line bg-white")}>
+                  {problem.kind === "format" || problem.kind === "size" ? (
+                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white text-err"><AlertIcon className="size-[22px]" /></span>
+                  ) : (
+                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-terra-soft text-terra"><MicIcon className="size-[22px]" /></span>
                   )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[15px] font-semibold">{file.name}</p>
+                    <p className="text-[13px] text-ink-2">{size(file.size)}{dur ? ` · ${duration(dur)}` : ""}</p>
+                  </div>
+                  <button type="button" aria-label="Remover arquivo" onClick={() => { setFile(null); setDur(0); setProblem(null); }} className="grid size-8 shrink-0 place-items-center rounded-full text-mute hover:bg-white/70">
+                    <CloseIcon className="size-[18px]" />
+                  </button>
+                </div>
+              )}
+              <div className={cx("flex items-start gap-2.5", file && "mt-6")}>
+                <AlertIcon className="mt-px size-5 shrink-0 text-err" />
+                <div>
+                  <p className="text-[16px] font-bold text-err">{problem.title}</p>
+                  <p className="mt-1.5 text-[14px] leading-[1.55] text-ink-2">{problem.text}</p>
                 </div>
               </div>
-              {problem.kind === "format" && <p className="mt-3 text-[13px] font-semibold text-[#7F1D1D]">Formatos aceitos: MP3, M4A, WAV, WEBM, OGG e MP4</p>}
+              {(problem.kind === "format" || problem.kind === "size") && (
+                <>
+                  <p className="mt-5 text-[12px] font-bold uppercase tracking-[0.08em] text-ink-2">{problem.kind === "format" ? "Formatos aceitos" : "Como resolver"}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {(problem.kind === "format" ? FORMATS : FIXES).map((t) => <Tag key={t} check={problem.kind === "format"}>{t}</Tag>)}
+                  </div>
+                </>
+              )}
+              {(problem.kind === "month" || problem.kind === "daily") && me && (
+                <>
+                  <div className="mt-5 flex items-center justify-between text-[13px]">
+                    <span className="font-semibold text-ink-2">Uso em {new Date().toLocaleDateString("pt-BR", { month: "long" })}</span>
+                    <span className="font-bold">{hoursText(me.usage.minutesUsed)} de {hoursText(me.usage.minutesLimit)}</span>
+                  </div>
+                  <ProgressBar value={me.usage.minutesUsed / Math.max(1, me.usage.minutesLimit)} className="mt-2" />
+                  {problem.kind === "daily" && (
+                    <div className="mt-4 flex items-start gap-3 rounded-[14px] border-[1.5px] border-line bg-bg p-4">
+                      <InfoIcon className="mt-px size-5 shrink-0 text-terra" />
+                      <div>
+                        <p className="text-[14px] font-semibold">O teto diário vale para cada pessoa</p>
+                        <p className="text-[12px] text-ink-2">A cota da IA é dividida entre todos. Ainda sobra no mês.</p>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           ) : (
             <div
@@ -168,13 +216,10 @@ export function UploadModal() {
             </div>
           )}
           <div className="mt-5 flex flex-wrap justify-end gap-3">
-            <Button variant="ghost" onClick={closeUpload}>Cancelar</Button>
-            <Button onClick={() => input.current?.click()}>{problem ? "Escolher outro arquivo" : "Escolher arquivo"}</Button>
+            <Button variant={problem ? "secondary" : "ghost"} onClick={closeUpload}>Cancelar</Button>
+            <Button onClick={() => input.current?.click()}>{problem ? <><UploadIcon className="size-[18px]" /> Escolher outro arquivo</> : "Escolher arquivo"}</Button>
           </div>
-          {problem?.kind === "month" && me && (
-            <p className="mt-3 text-right text-[13px] text-mute">Uso do mês: {hoursText(me.usage.minutesUsed)} de {hoursText(me.usage.minutesLimit)}</p>
-          )}
-          <p className="mt-4 text-center text-[13px] text-mute">A Ouvira apaga o arquivo assim que terminar de processar.</p>
+          {!problem && <p className="mt-4 text-center text-[13px] text-mute">A Ouvira apaga o arquivo assim que terminar de processar.</p>}
         </>
       ) : (
         <>

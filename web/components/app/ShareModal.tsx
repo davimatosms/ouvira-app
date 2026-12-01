@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { FEATURES } from "@/lib/features";
 import type { ShareInfo } from "@/lib/types";
 import { CopyIcon, LinkIcon } from "./icons";
 import { Button, Chips, Modal, Notice, Spinner, Switch } from "./ui";
@@ -27,7 +26,7 @@ export function ShareModal({ open, onClose, meetingId, title }: { open: boolean;
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!open || !FEATURES.share) return;
+    if (!open) return;
     let alive = true;
     api.getShare(meetingId).then((s) => alive && setInfo(s));
     return () => {
@@ -69,9 +68,7 @@ export function ShareModal({ open, onClose, meetingId, title }: { open: boolean;
   return (
     <Modal open={open} onClose={onClose} title="Compartilhar reunião" width={520}>
       <p className="-mt-3 mb-5 text-[14px] text-ink-2">{title} · quem tiver o link pode abrir.</p>
-      {!FEATURES.share ? (
-        <Notice tone="info">Compartilhar por link chega em breve. Por enquanto, a reunião fica só no seu perfil.</Notice>
-      ) : !info ? (
+      {!info ? (
         <>
           <div className="flex items-start justify-between gap-4 rounded-2xl border border-line p-4">
             <div>

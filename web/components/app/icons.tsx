@@ -21,6 +21,7 @@ export const ClockIcon = mk("M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z");
 export const ShareIcon = mk("M12 4v11M7 9l5-5 5 5M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4");
 export const EditIcon = mk("M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4");
 export const TrashIcon = mk("M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 11v5M14 11v5");
+export const InfoIcon = mk("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8v.01");
 export const AlertIcon = mk("M12 4l9 16H3L12 4zM12 10v4M12 17.5v.01");
 export const CopyIcon = mk("M9 9h10v11H9zM5 15V4h10");
 export const LogoutIcon = mk("M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h11");

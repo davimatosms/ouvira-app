@@ -99,7 +99,7 @@ export function Shell({ children }: { children: ReactNode }) {
           const on = match(path);
           return (
             <Link key={href} href={href} aria-current={on ? "page" : undefined} className={cx("relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold", on ? "text-terra" : "text-mute")}>
-              {soon && <SoonBadge className="absolute top-1 left-1/2 ml-1 !px-1.5 !text-[9px]" />}
+              {soon && <SoonBadge className="absolute top-1.5 left-[calc(50%+2px)] !px-1 !py-[3px] !text-[9px]" />}
               <Icon className="size-[22px]" /> {label}
             </Link>
           );

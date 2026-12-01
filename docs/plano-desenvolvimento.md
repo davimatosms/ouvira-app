@@ -13,6 +13,8 @@ Tela de falha por `errorCode` (01/12/2026, PR #9) ✅: falha da reunião em dois
 
 FigCraft em dia com os PRs #1, #2, #5 e #6 (01/12/2026, PR #11) ✅: quadros 35 a 44 na página 08. Cobrem Perguntar e Compartilhar "Em breve" (desktop e 390), fila com posição e previsão (desktop e 390), reprocessar recusado (409), teto diário (403) e formatos da API no envio, preferências fora do demo, boas-vindas com o logotipo e vazio de busca e de filtro das Tarefas. A página 00 ganhou o quadro de og.png e dos ícones maskable e apple-touch. Referência capturada do web/ no demo e em modo real com uma API simulada. Divergências entre código e design listadas no PR #11 (toast sempre verde, selo "Em breve" quebrando no menu do celular, entre outras).
 
+Divergências do PR #11 corrigidas (01/12/2026, PR #12) ✅: toast com tons sucesso, aviso e erro (ícone e cor dos tokens; 409 do reprocessar como aviso), selo "Em breve" compacto em uma linha no menu do celular, `ShareModal` sem o aviso inalcançável, modal de erro de envio igual aos quadros 07/40, quadros 02/42 com o campo do nome (o código mantém o pedido, usado nos resumos) e quadro 17 com a marca Fala e escuta. FigCraft: variantes do toast na pág. 03 e quadros 02, 07, 15, 17, 37, 39 e 42 na pág. 08. Testado no demo em 1440 e 390.
+
 ## MVP (v0.1)
 | # | Etapa | Status |
 |---|---|---|

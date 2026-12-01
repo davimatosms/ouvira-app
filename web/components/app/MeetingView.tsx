@@ -88,7 +88,7 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
     const v = title.trim();
     if (!v || v === m.title) return setTitle(m.title);
     onChange((x) => ({ ...x, title: v }));
-    await api.patchMeeting(m.id, { title: v }).catch(() => toast({ text: "Não foi possível renomear." }));
+    await api.patchMeeting(m.id, { title: v }).catch(() => toast({ text: "Não foi possível renomear.", tone: "err" }));
   }
   async function remove() {
     await api.deleteMeeting(m.id);
@@ -139,7 +139,9 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
           track(m.id, m.title, q);
           reload();
         } catch (e) {
-          toast({ text: e instanceof ApiError ? e.message : "Não foi possível reprocessar. Tente de novo." });
+          toast(e instanceof ApiError && e.status === 409
+            ? { text: e.message, tone: "warn" }
+            : { text: e instanceof ApiError ? e.message : "Não foi possível reprocessar. Tente de novo.", tone: "err" });
         }
       }} onUpload={openUpload} onDelete={() => setDelOpen(true)} />}
 
@@ -467,7 +469,7 @@ function SummaryTab({ m, onChange, goTranscript, goTasks }: { m: Meeting; onChan
       onChange((x) => ({ ...x, summary: draft }));
       setEditing(false);
     } catch {
-      toast({ text: "Não foi possível salvar o resumo." });
+      toast({ text: "Não foi possível salvar o resumo.", tone: "err" });
     }
     setSaving(false);
   }
@@ -475,7 +477,7 @@ function SummaryTab({ m, onChange, goTranscript, goTasks }: { m: Meeting; onChan
   async function renameSpeaker(label: string, name: string) {
     const speakers = m.speakers.map((s) => (s.label === label ? { ...s, name: name.trim() || s.label } : s));
     onChange((x) => ({ ...x, speakers }));
-    await api.patchMeeting(m.id, { speakers }).catch(() => toast({ text: "Não foi possível renomear o falante." }));
+    await api.patchMeeting(m.id, { speakers }).catch(() => toast({ text: "Não foi possível renomear o falante.", tone: "err" }));
   }
 
   return (
@@ -561,7 +563,7 @@ function TaskList({ tasks, m, onChange, seek }: { tasks: Task[]; m: Meeting; onC
       bump();
     } catch {
       onChange((x) => ({ ...x, tasks: x.tasks.map((y) => (y.id === t.id ? { ...y, done: t.done } : y)) }));
-      toast({ text: "Não foi possível atualizar a tarefa." });
+      toast({ text: "Não foi possível atualizar a tarefa.", tone: "err" });
     }
   }
   return (
@@ -626,9 +628,9 @@ function TranscriptTab({ m, seekTo, onSeekDone }: { m: Meeting; seekTo: number |
   async function copy() {
     try {
       await navigator.clipboard.writeText(asText());
-      toast({ text: "Transcrição copiada", tone: "info" });
+      toast({ text: "Transcrição copiada", tone: "ok" });
     } catch {
-      toast({ text: "Não foi possível copiar." });
+      toast({ text: "Não foi possível copiar.", tone: "err" });
     }
   }
   function download() {
