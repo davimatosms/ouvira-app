@@ -9,7 +9,8 @@ import { hoursText, initials } from "@/lib/format";
 import { useApp } from "./AppProvider";
 import { Logo } from "@/components/ui/Logo";
 import { AskIcon, BellIcon, LogoutIcon, MeetingsIcon, TasksIcon, UserIcon } from "./icons";
-import { ProgressBar, buttonClass } from "./ui";
+import { FEATURES } from "@/lib/features";
+import { ProgressBar, SoonBadge, buttonClass } from "./ui";
 import { UploadModal } from "./UploadModal";
 
 function PlusIcon({ className }: { className?: string }) {
@@ -23,7 +24,7 @@ function PlusIcon({ className }: { className?: string }) {
 const NAV = [
   { href: "/app/", label: "Reuniões", Icon: MeetingsIcon, match: (p: string) => p === "/app/" || p.startsWith("/app/reuniao") },
   { href: "/app/tarefas/", label: "Tarefas", Icon: TasksIcon, match: (p: string) => p.startsWith("/app/tarefas") },
-  { href: "/app/perguntar/", label: "Perguntar", Icon: AskIcon, match: (p: string) => p.startsWith("/app/perguntar") },
+  { href: "/app/perguntar/", label: "Perguntar", Icon: AskIcon, match: (p: string) => p.startsWith("/app/perguntar"), soon: !FEATURES.ask },
   { href: "/app/conta/", label: "Conta", Icon: UserIcon, match: (p: string) => p.startsWith("/app/conta") },
 ];
 
@@ -52,11 +53,12 @@ export function Shell({ children }: { children: ReactNode }) {
           <PlusIcon className="size-[18px]" /> Enviar áudio
         </button>
         <nav aria-label="Principal" className="mt-6 flex flex-col gap-1">
-          {NAV.map(({ href, label, Icon, match }) => {
+          {NAV.map(({ href, label, Icon, match, soon }) => {
             const on = match(path);
             return (
               <Link key={href} href={href} aria-current={on ? "page" : undefined} className={cx("flex h-11 items-center gap-3 rounded-2xl px-3.5 text-[15px] font-semibold transition-colors", on ? "bg-terra-soft text-terra-dark" : "text-ink-2 hover:bg-sand")}>
                 <Icon className="size-5" /> {label}
+                {soon && <SoonBadge className="ml-auto" />}
               </Link>
             );
           })}
@@ -93,10 +95,11 @@ export function Shell({ children }: { children: ReactNode }) {
       <main className="mx-auto w-full max-w-[1180px] px-4 pb-32 pt-6 sm:px-8 lg:pb-16 lg:pt-10">{children}</main>
 
       <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
-        {NAV.map(({ href, label, Icon, match }) => {
+        {NAV.map(({ href, label, Icon, match, soon }) => {
           const on = match(path);
           return (
-            <Link key={href} href={href} aria-current={on ? "page" : undefined} className={cx("flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold", on ? "text-terra" : "text-mute")}>
+            <Link key={href} href={href} aria-current={on ? "page" : undefined} className={cx("relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold", on ? "text-terra" : "text-mute")}>
+              {soon && <SoonBadge className="absolute top-1 left-1/2 ml-1 !px-1.5 !text-[9px]" />}
               <Icon className="size-[22px]" /> {label}
             </Link>
           );
