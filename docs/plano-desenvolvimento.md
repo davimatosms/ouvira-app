@@ -5,6 +5,8 @@ Atualizado em 01/12/2026: CI no GitHub Actions e backend validado no Postgres re
 
 Landing (01/12/2026): marca "Fala e escuta" em todas as telas; imagem de compartilhamento (`og.png` 1200x630, `summary_large_image`), ícone maskable 512 e apple-touch-icon 180 ✅. Gerador em `docs/design/compartilhamento/gerador.py`.
 
+QA visual da marca no app web (01/12/2026, PR #6) ✅: logotipo com símbolo terracota, tela de entrar e estado "Ouvindo sua reunião" iguais ao FigCraft, ícone de app no login, estados vazios com o símbolo. Ficam para depois (layout): selos de status em todas as linhas da lista, andamento horizontal no processamento, falha em dois cards e linha do tempo do áudio na reunião.
+
 ## MVP (v0.1)
 | # | Etapa | Status |
 |---|---|---|
