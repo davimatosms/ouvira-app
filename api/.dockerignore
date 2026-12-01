@@ -1,3 +1,7 @@
 target
 .git
 HELP.md
+data
+*.log
+.idea
+.vscode
