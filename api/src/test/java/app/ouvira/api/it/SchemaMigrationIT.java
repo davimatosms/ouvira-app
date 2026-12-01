@@ -1,0 +1,60 @@
+package app.ouvira.api.it;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.List;
+import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.MigrationInfo;
+import org.flywaydb.core.api.MigrationState;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+
+/** As migrations sobem num banco vazio (o do CI nasce limpo a cada execução) e o schema fica como o código espera. */
+@EnabledIfEnvironmentVariable(named = "OUVIRA_IT", matches = "true")
+class SchemaMigrationIT extends PostgresIT {
+
+    @Autowired
+    Flyway flyway;
+
+    @Test
+    void todasAsMigrationsForamAplicadasComSucesso() throws IOException {
+        int arquivos = new PathMatchingResourcePatternResolver()
+                .getResources("classpath:db/migration/V*__*.sql").length;
+        MigrationInfo[] aplicadas = flyway.info().applied();
+
+        assertTrue(arquivos > 0);
+        assertEquals(arquivos, aplicadas.length, "cada arquivo de migration vira uma linha no histórico");
+        assertTrue(Arrays.stream(aplicadas).allMatch(m -> m.getState() == MigrationState.SUCCESS),
+                () -> "migration com falha: " + Arrays.toString(aplicadas));
+        assertEquals(0, flyway.info().pending().length);
+    }
+
+    @Test
+    void pgvectorEstaInstalado() {
+        assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM pg_extension WHERE extname = 'vector'", Integer.class));
+        // o tipo funciona de verdade (distância de cosseno do RAG)
+        Double d = jdbc.queryForObject("SELECT '[1,0,0]'::vector <=> '[0,1,0]'::vector", Double.class);
+        assertEquals(1.0, d, 1e-9);
+    }
+
+    @Test
+    void tabelasDoMvpExistem() {
+        List<String> tabelas = jdbc.queryForList(
+                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'", String.class);
+        for (String t : List.of("app_user", "meeting", "speaker", "segment", "summary", "task", "chunk",
+                "share_link", "job", "groq_usage", "waitlist", "login_code")) {
+            assertTrue(tabelas.contains(t), "falta a tabela " + t);
+        }
+    }
+
+    @Test
+    void indiceParcialDaFilaExiste() {
+        String def = jdbc.queryForObject(
+                "SELECT indexdef FROM pg_indexes WHERE indexname = 'idx_job_queue'", String.class);
+        assertTrue(def.contains("WHERE"), def);
+    }
+}
