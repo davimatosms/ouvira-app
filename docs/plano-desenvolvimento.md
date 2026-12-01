@@ -9,6 +9,8 @@ QA visual da marca no app web (01/12/2026, PR #6) ✅: logotipo com símbolo ter
 
 Layout do app alinhado ao app-web-v2 (01/12/2026, PR #8) ✅: selos de status (Pronta, Processando, Na fila, Falhou) em todas as linhas da lista; andamento horizontal em 4 etapas no processamento, guiado pelo SSE (sem polling novo); card de login centralizado em desktop e 390 px; linha do tempo do áudio na reunião, com as falas coloridas por falante e clique que leva ao trecho da transcrição. Testado no demo e contra a API local. FigCraft atualizado (quadros 26 a 30 na página "08 · App web: fluxos e estados"). Ficam para depois: tela de falha em dois cards (espera o `errorCode` no front), bandeiras de decisão na linha do tempo (a API precisa devolver `decisions[].startSec`) e quadro mobile da linha do tempo.
 
+Tela de falha por `errorCode` (01/12/2026, PR #9) ✅: falha da reunião em dois cards. O card principal traz título curto, explicação e ação por código: reprocessar, enviar outro áudio ou reprocessar mais tarde por causa da cota. O card "O que aconteceu" mostra as etapas, o código e o suporte. O `errorCode` é lido do detalhe e do evento SSE `status`; vazio = sem falha, desconhecido = `INTERNAL`. O selo "Falhou" foi para baixo da data. No demo há exemplos de falha e a rota `?id=falha-<CODIGO>`. FigCraft atualizado (quadros 31 a 34 na página 08, incluindo a linha do tempo no celular, e o quadro 12 corrigido). Testado no demo, sem a API local. Ficam para depois: bandeiras de decisão na linha do tempo (a API precisa devolver `decisions[].startSec`).
+
 ## MVP (v0.1)
 | # | Etapa | Status |
 |---|---|---|
