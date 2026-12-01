@@ -11,6 +11,8 @@ Layout do app alinhado ao app-web-v2 (01/12/2026, PR #8) ✅: selos de status (P
 
 Tela de falha por `errorCode` (01/12/2026, PR #9) ✅: falha da reunião em dois cards. O card principal traz título curto, explicação e ação por código: reprocessar, enviar outro áudio ou reprocessar mais tarde por causa da cota. O card "O que aconteceu" mostra as etapas, o código e o suporte. O `errorCode` é lido do detalhe e do evento SSE `status`; vazio = sem falha, desconhecido = `INTERNAL`. O selo "Falhou" foi para baixo da data. No demo há exemplos de falha e a rota `?id=falha-<CODIGO>`. FigCraft atualizado (quadros 31 a 34 na página 08, incluindo a linha do tempo no celular, e o quadro 12 corrigido). Testado no demo, sem a API local. Ficam para depois: bandeiras de decisão na linha do tempo (a API precisa devolver `decisions[].startSec`).
 
+FigCraft em dia com os PRs #1, #2, #5 e #6 (01/12/2026, PR #11) ✅: quadros 35 a 44 na página 08. Cobrem Perguntar e Compartilhar "Em breve" (desktop e 390), fila com posição e previsão (desktop e 390), reprocessar recusado (409), teto diário (403) e formatos da API no envio, preferências fora do demo, boas-vindas com o logotipo e vazio de busca e de filtro das Tarefas. A página 00 ganhou o quadro de og.png e dos ícones maskable e apple-touch. Referência capturada do web/ no demo e em modo real com uma API simulada. Divergências entre código e design listadas no PR #11 (toast sempre verde, selo "Em breve" quebrando no menu do celular, entre outras).
+
 ## MVP (v0.1)
 | # | Etapa | Status |
 |---|---|---|
