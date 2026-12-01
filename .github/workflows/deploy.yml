@@ -167,6 +167,7 @@ jobs:
 
       - name: Copiar compose, Caddyfile e scripts
         run: |
+          # shellcheck disable=SC2029
           tar czf - -C infra docker-compose.prod.yml Caddyfile .env.prod.example scripts \
             | ssh vm "mkdir -p '$DEPLOY_PATH' && tar xzf - -C '$DEPLOY_PATH'"
 
@@ -174,6 +175,7 @@ jobs:
         env:
           PROD_ENV: ${{ secrets.PROD_ENV }}
         run: |
+          # shellcheck disable=SC2029
           if [[ -n "$PROD_ENV" ]]; then
             printf '%s\n' "$PROD_ENV" | ssh vm "umask 077 && cat > '$DEPLOY_PATH/.env'"
             echo ".env atualizado a partir do secret PROD_ENV"
@@ -188,8 +190,10 @@ jobs:
           GHCR_USER: ${{ github.actor }}
         run: |
           # Login temporário no GHCR para o pull (o token expira no fim do job).
+          # shellcheck disable=SC2029
           printf '%s' "$GHCR_TOKEN" | ssh vm "docker login ghcr.io -u '$GHCR_USER' --password-stdin" > /dev/null
           status=0
+          # shellcheck disable=SC2029
           ssh vm "cd '$DEPLOY_PATH' && API_IMAGE='$API_IMAGE' ./scripts/deploy.sh '$TAG'" || status=$?
           ssh vm "docker logout ghcr.io" > /dev/null || true
           exit "$status"
