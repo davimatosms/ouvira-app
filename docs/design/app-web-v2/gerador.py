@@ -119,9 +119,10 @@ def estado_vazio_btn(x, y, w, h, titulo, texto, rotulo, pose="sentado", id="vazi
 
 
 # ============================================================ 02 onboarding
-def onb_secao(passo, y0, H=840):
+ONB_H = 930  # o passo 1 tem o campo do nome (usado nos resumos), o card fica mais alto
+def onb_secao(passo, y0, H=ONB_H):
     ui.reiniciar_ids()
-    cw, ch = 720, 700
+    cw, ch = 720, (790 if passo == 1 else 700)
     cx0, cy0 = (W - cw) // 2, 90
     mx = W / 2
     p = [ui.imagem(48, 28, 36, 36, "icon-48.png", "onb-logo"),
@@ -139,16 +140,17 @@ def onb_secao(passo, y0, H=840):
         p.append(ui.mascote(mx - 60, cy0 + 100, 120, "onb-guara", "sentado"))
         p.append(ui.txt(mx, cy0 + 328, "Bem-vindo à Ouvira, Davi", 30, 800, C["texto"], "middle", ls=-0.8, id="onb-titulo"))
         p.append(ui.txt(mx, cy0 + 360, "Você grava a reunião. A gente transcreve, resume e organiza.", 16, 400, C["texto_sec"], "middle", id="onb-sub"))
+        p.append(ui.campo(cx0 + 48, cy0 + 392, cw - 96, "Como podemos te chamar?", "Seu nome", "normal", "Davi", id="onb-nome-campo"))
         itens = [("microfone", "Transcreve e separa quem falou", "Em português, com um nome para cada voz."),
                  ("lista", "Resume, lista decisões e tarefas", "Em segundos, sem ninguém tomando nota."),
                  ("balao", "Responde sobre o histórico", "Pergunte e veja de qual reunião veio a resposta.")]
         for i, (ic, t, d) in enumerate(itens):
-            y = cy0 + 400 + i * 62
+            y = cy0 + 490 + i * 62
             p.append(ui.retangulo(cx0 + 48, y, 40, 40, 12, C["primaria_suave"], id=f"onb-beneficio-{i + 1}-fundo"))
             p.append(ui.icone(ic, cx0 + 58, y + 10, 20, C["primaria"], 1.9, f"onb-beneficio-{i + 1}-icone"))
             p.append(ui.txt(cx0 + 104, y + 17, t, 15, 700, C["texto"], id=f"onb-beneficio-{i + 1}-titulo"))
             p.append(ui.txt(cx0 + 104, y + 36, d, 13, 400, C["texto_sec"], id=f"onb-beneficio-{i + 1}-desc"))
-        p.append(ui.botao(cx0 + 48, by, "Começar", "primario", "lg", w=cw - 96, id="onb-continuar"))
+        p.append(ui.botao(cx0 + cw - 48 - ui.botao_larg("Continuar", "lg"), by, "Continuar", "primario", "lg", id="onb-continuar"))
     elif passo == 2:
         p.append(ui.circulo(mx, cy0 + 130, 36, C["primaria_suave"], C["primaria_borda"], 1.5, id="onb-icone-fundo"))
         p.append(ui.icone("usuario", mx - 18, cy0 + 112, 36, C["primaria"], 1.8, "onb-icone"))
@@ -194,7 +196,7 @@ def onb_secao(passo, y0, H=840):
 
 
 def tela_onboarding():
-    H = 840
+    H = ONB_H
     partes = [onb_secao(i, (i - 1) * H, H) for i in (1, 2, 3)]
     # divisores entre os passos
     partes = [unico(s, f"-p{i + 1}") for i, s in enumerate(partes)]
@@ -261,13 +263,13 @@ def modal_envio(x, y, w, h, tipo, id):
     p.append(ui.icone("x", x + w - 28 - 34, fy + 28, 18, C["texto_mudo"], 2, id + "-arquivo-remover"))
     ey = fy + 100
     if tipo == "formato":
-        tit, msg = "Esse formato não é aceito", "Aceitamos MP3, WAV, M4A e MP4. Se for um vídeo ou outro tipo de áudio, converta antes de enviar."
-        dica = ("Formatos aceitos", ["MP3", "WAV", "M4A", "MP4"])
+        tit, msg = "Esse formato não é aceito", "Aceitamos MP3, M4A, WAV, WEBM, OGG e MP4. Se for outro tipo de áudio ou vídeo, converta antes de enviar."
+        dica = ("Formatos aceitos", ["MP3", "M4A", "WAV", "WEBM", "OGG", "MP4"])
     elif tipo == "tamanho":
-        tit, msg = "O arquivo é grande demais", "O limite é de 500 MB e 2 horas por reunião. Este tem 1,2 GB e 3 h 05 min."
-        dica = ("Como resolver", ["Exportar em MP3", "Dividir em 2 partes"])
+        tit, msg = "O arquivo é grande demais", "O limite é de 500 MB e 2 horas por reunião. Este tem 1,2 GB e 3 h 05 min. Divida em partes ou exporte em MP3."
+        dica = ("Como resolver", ["Exportar em MP3", "Dividir em partes"])
     else:
-        tit, msg = "Você usou as 10 h grátis do mês", "O contador zera em 1º de dezembro. Esta reunião tem 1 h 12 min e passaria do limite."
+        tit, msg = "Você usou as 5 h grátis do mês", "O contador zera no dia 1º do próximo mês. Esta reunião tem 1 h 12 min e passaria do limite."
         dica = None
     p.append(ui.icone("alerta", x + 28, ey, 20, C["erro"], 2, id + "-erro-icone"))
     p.append(ui.txt(x + 58, ey + 16, tit, 16, 700, C["erro"], id=id + "-erro-titulo"))
@@ -276,25 +278,19 @@ def modal_envio(x, y, w, h, tipo, id):
     yy = ey + 42 + 22 * len(ls_) + 14
     if dica:
         p.append(ui.txt(x + 28, yy + 16, dica[0].upper(), 12, 700, C["texto_sec"], ls=1.0, id=id + "-dica-rotulo"))
-        cx = x + 28
+        cx, cy = x + 28, yy + 28
+        ic = "check" if tipo == "formato" else None
         for i, t in enumerate(dica[1]):
-            p.append(ui.chip(cx, yy + 28, t, False, "check" if tipo == "formato" else None, id=f"{id}-dica-{i + 1}"))
-            cx += ui.chip_larg(t, "check" if tipo == "formato" else None) + 8
+            if cx + ui.chip_larg(t, ic) > x + w - 28:
+                cx, cy = x + 28, cy + 44
+            p.append(ui.chip(cx, cy, t, False, ic, id=f"{id}-dica-{i + 1}"))
+            cx += ui.chip_larg(t, ic) + 8
     else:
         p.append(ui.txt(x + 28, yy + 14, "Uso em novembro", 13, 600, C["texto_sec"], id=id + "-uso-rotulo"))
-        p.append(ui.txt(x + w - 28, yy + 14, "10 h de 10 h", 13, 700, C["texto"], "end", id=id + "-uso-valor"))
-        p.append(ui.barra_progresso(x + 28, yy + 26, w - 56, 100, None, id=id + "-uso-barra"))
-        p.append(ui.retangulo(x + 28, yy + 54, w - 56, 62, 14, C["fundo"], C["borda"], 1.5, id=id + "-opcao-fundo"))
-        p.append(ui.icone("relogio", x + 44, yy + 74, 20, C["primaria"], 2, id + "-opcao-icone"))
-        p.append(ui.txt(x + 76, yy + 82, "Guardar e processar em 1º de dezembro", 14, 600, C["texto"], id=id + "-opcao-texto"))
-        p.append(ui.txt(x + 76, yy + 100, "Avisamos por e-mail quando estiver pronta.", 12, 400, C["texto_sec"], id=id + "-opcao-sub"))
+        p.append(ui.txt(x + w - 28, yy + 14, "4 h 20 de 5 h", 13, 700, C["texto"], "end", id=id + "-uso-valor"))
+        p.append(ui.barra_progresso(x + 28, yy + 26, w - 56, 87, None, id=id + "-uso-barra"))
     by = y + h - 28 - 40
-    if tipo == "limite":
-        b1, b2 = "Agendar para dezembro", "Fechar"
-        bw1 = ui.botao_larg(b1, "md")
-        p.append(ui.botao(x + w - 28 - bw1, by, b1, "primario", "md", id=id + "-botao-1"))
-        p.append(ui.botao(x + w - 28 - bw1 - 12 - ui.botao_larg(b2, "md"), by, b2, "secundario", "md", id=id + "-botao-2"))
-    else:
+    if True:
         b1 = "Escolher outro arquivo"
         p.append(ui.botao(x + w - 28 - ui.botao_larg(b1, "md", "upload"), by, b1, "primario", "md", "upload", id=id + "-botao-1"))
         p.append(ui.botao(x + w - 28 - ui.botao_larg(b1, "md", "upload") - 12 - ui.botao_larg("Cancelar", "md"), by, "Cancelar", "secundario", "md", id=id + "-botao-2"))
@@ -303,8 +299,8 @@ def modal_envio(x, y, w, h, tipo, id):
 
 def tela_envio_erros():
     ui.reiniciar_ids()
-    H = 700
-    mw, mh, gap = 420, 470, 48
+    H = 750
+    mw, mh, gap = 420, 520, 48
     x0 = (W - (3 * mw + 2 * gap)) // 2
     p = [ui.txt(W / 2, 64, "Erros ao enviar áudio", 26, 800, C["texto"], "middle", ls=-0.6, id="titulo-tela"),
          ui.txt(W / 2, 92, "Os três bloqueios do envio. Cada um diz o que houve e o que fazer em seguida.", 15, 400, C["texto_sec"], "middle", id="subtitulo-tela")]
@@ -565,9 +561,7 @@ def tela_toast():
     nx = CX + 74 + ui.larg_texto("Daily · Time de Produto", 16, 600) + 12
     p.append(ui.retangulo(nx, ly + 19, 46, 22, 11, C["primaria"], id="item-nova-fundo"))
     p.append(ui.txt(nx + 23, ly + 34.5, "Nova", 12, 700, "#FFFFFF", "middle", id="item-nova"))
-    tw = ui.toast(0, 0, "sucesso", "Sua reunião está pronta", "Daily · Time de Produto · 18 min", "Abrir")
-    wt = re.search(r'width="([\d.]+)"', tw).group(1)
-    p.append(ui.toast(W - 32 - int(float(wt)), 80, "sucesso", "Sua reunião está pronta", "Daily · Time de Produto · 18 min", "Abrir", id="toast-pronta"))
+    p.append(toast_app(W - 24 - 380, 80, "Sua reunião está pronta", "Daily · Time de Produto · 18 min", id="toast-pronta", tom="sucesso", acao="Abrir"))
     salvar("15-toast-pronta.svg", H, p)
 
 
@@ -582,11 +576,12 @@ def tela_tarefas_vazio():
     for i, t in enumerate(("Abertas · 0", "Concluídas · 0", "Só as minhas · 0")):
         p.append(ui.chip(x, 168, t, i == 0, id=f"filtro-{i + 1}"))
         x += ui.chip_larg(t) + 8
-    p.append(estado_vazio_btn(CX, 228, CW, 460, "Nenhuma tarefa por aqui",
-                              "As tarefas aparecem sozinhas quando a Ouvira encontra combinados na conversa, como “eu envio a ata até amanhã”.",
-                              "Ver minhas reuniões", id="estado-vazio"))
-    p.append(ui.txt(CX + CW / 2, 730, "Você também pode adicionar tarefas à mão, dentro de cada reunião.", 14, 400, C["texto_sec"], "middle", id="nota"))
-    salvar("17-tarefas-vazio.svg", H, p)
+    g, fim = vazio_simbolo(CX + CW / 2, 260, "Nenhuma tarefa por aqui",
+                           "As tarefas aparecem sozinhas quando a Ouvira encontra combinados na conversa, como “eu envio a ata até amanhã”.",
+                           "Ver minhas reuniões")
+    p.append(g)
+    p.append(ui.txt(CX + CW / 2, fim + 28, "Você também pode adicionar tarefas à mão, dentro de cada reunião.", 13, 400, C["texto_mudo"], "middle", id="nota"))
+    salvar("17-tarefas-vazio.svg", H, [marca_menu(p[0])] + p[1:])
 
 
 # ============================================================ 19 perguntar vazio e pensando
@@ -1179,9 +1174,9 @@ def tela_mobile_linha_do_tempo():
 # ============================================================ 35-44: PRs #2, #5 e #6 (Em breve, fila/403/409/preferências, QA da marca)
 # Espelham web/: SoonBadge e flags (lib/features.ts), queueText e toast do reprocessar (MeetingView),
 # teto diário (UploadModal), PREFS só com e-mail fora do demo (AccountView), Welcome com logotipo, vazio de Tarefas.
-def selo_em_breve(x, y, id, tam=11):
-    """SoonBadge: pílula terra-soft com borda terra-line e "Em breve" em terra-dark."""
-    w = round(16 + ui.larg_texto("Em breve", tam, 700))
+def selo_em_breve(x, y, id, tam=11, pad=8):
+    """SoonBadge: pílula terra-soft com borda terra-line e "Em breve" em terra-dark, sempre em uma linha."""
+    w = round(2 * pad + ui.larg_texto("Em breve", tam, 700))
     h = tam + 9
     return ui.grupo(id, ui.retangulo(x, y, w, h, h / 2, C["primaria_suave"], C["primaria_borda"], 1, id=id + "-fundo"),
                     ui.txt(x + w / 2, y + h / 2 + tam * 0.36, "Em breve", tam, 700, C["primaria_escura"], "middle", id=id + "-texto"))
@@ -1268,7 +1263,7 @@ def tela_compartilhar_em_breve():
 def mobile_nav_em_breve(ativo):
     s = mobile_nav(ativo, 0)
     cx = 49 + 2 * 97.3
-    sel = selo_em_breve(round(cx + 2, 1), MH - 82, "nav-3-em-breve", 9)
+    sel = selo_em_breve(round(cx + 2, 1), MH - 84 + 6, "nav-3-em-breve", 9, 4)
     return s[:s.rindex("</g>")] + sel + "</g>"
 
 
@@ -1357,18 +1352,9 @@ def tela_mobile_fila():
 
 
 # ---------------------------------------------------------------- 39 Reprocessar recusado (409) (PR #5)
-def toast_app(x, y, texto, sub=None, w=380, id="toast"):
-    """Toast do app (AppProvider): card branco, sino em círculo verde, texto 15/700 e fechar."""
-    ls_ = ui.quebrar(texto, 15, w - 16 - 40 - 12 - 40, 700)
-    h = max(72, 32 + 20 * len(ls_) + (18 if sub else 0))
-    p = [ui.card(x, y, w, h, 16, "m", id=id + "-fundo"),
-         ui.circulo(x + 36, y + h / 2, 20, C["sucesso_bg"], id=id + "-icone-fundo"),
-         f'<path id="{id}-icone" transform="translate({x + 26} {y + h / 2 - 10}) scale({20 / 24:.4f})" d="M6 17V11a6 6 0 1 1 12 0v6l1.5 2h-15zM10 21h4" fill="none" stroke="{C["sucesso"]}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
-         ui.txt(x + 68, y + h / 2 - 10 * (len(ls_) - 1) + 5 - (9 if sub else 0), "\n".join(ls_), 15, 700, C["texto"], lh=1.35, id=id + "-texto"),
-         ui.icone("x", x + w - 34, y + h / 2 - 9, 18, C["texto_mudo"], 2, id + "-fechar")]
-    if sub:
-        p.append(ui.txt(x + 68, y + h / 2 + 16, sub, 13, 400, C["texto_mudo"], id=id + "-sub"))
-    return ui.grupo(id, *p)
+def toast_app(x, y, texto, sub=None, w=380, id="toast", tom="sucesso", acao=None):
+    """Toast do app (AppProvider): ver ui.toast_app (tons sucesso, aviso e erro)."""
+    return ui.toast_app(x, y, tom, texto, sub, acao, w, id=id)
 
 
 def tela_reprocessar_409():
@@ -1384,10 +1370,10 @@ def tela_reprocessar_409():
     h = max(h, 72 + 4 * 56 + 4 + 56 + 24 + 32 + 24)
     cl, _ = card_falha(CX, gy, wl, f, "falha-card", h, centro=True)
     p += [cl, card_aconteceu(CX + wl + 24, gy, wr, h, f, "falha-detalhes")]
-    p.append(toast_app(W - 24 - 380, 80, "Não há o que reprocessar nesta reunião.", id="toast-409"))
+    p.append(toast_app(W - 24 - 380, 80, "Não há o que reprocessar nesta reunião.", id="toast-409", tom="aviso"))
     n, hn = nota(CX, H + 24, CW, "REPROCESSAR RECUSADO (POST /reprocess → 409)",
-                 ["A mensagem da API vira o texto do toast. Ex.: “Só dá para reprocessar reuniões que falharam.” ou “Não há o que reprocessar nesta reunião.”",
-                  "Sem conexão ou outro erro: “Não foi possível reprocessar. Tente de novo.” Com 202, a reunião volta para a fila (quadro 38)."], "nota-409")
+                 ["Toast no tom aviso (alerta âmbar). A mensagem da API vira o texto. Ex.: “Só dá para reprocessar reuniões que falharam.” ou “Não há o que reprocessar nesta reunião.”",
+                  "Sem conexão ou outro erro: toast no tom erro, “Não foi possível reprocessar. Tente de novo.” Com 202, a reunião volta para a fila (quadro 38)."], "nota-409")
     salvar("39-reprocessar-409.svg", H + 24 + hn + 32, [menu_v2(H, 0), v1.topo("", False, None, None, migalha="Minhas reuniões")] + p + [n])
 
 
@@ -1491,7 +1477,7 @@ def tela_boas_vindas_logo():
     s = trocar_imagem(s, "onb-logo", lambda x, y, w, h: simbolo(x, y + 2, 32, C["primaria"], "onb-logo-simbolo"))
     s = re.sub(r'<circle id="onb-halo"[^>]*/>', "", s)
     s = trocar_imagem(s, "onb-guara", lambda x, y, w, h: ui.circulo(W / 2, 90 + 172, 110, "url(#gHalo)", id="onb-halo") + simbolo(W / 2 - 48, 90 + 124, 96, C["primaria"], "onb-simbolo"))
-    salvar("42-boas-vindas-logotipo.svg", 840, [s])
+    salvar("42-boas-vindas-logotipo.svg", ONB_H, [s])
 
 
 # ---------------------------------------------------------------- 43 Tarefas: vazio de busca e de filtro (PR #6)

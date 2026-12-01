@@ -825,6 +825,35 @@ def modal(x, y, w, h, titulo, texto, botoes=("Cancelar", "Confirmar"), perigo=Fa
     return grupo(id, *p)
 
 
+_TOAST_APP = {"sucesso": ("sucesso", "check", "Sucesso"), "aviso": ("aviso", "alerta", "Aviso"), "erro": ("erro", "x", "Erro")}
+
+
+def toast_app_h(texto, sub=None, w=380, acao=None):
+    ls_ = quebrar(texto, 15, w - 16 - 40 - 12 - 40 - (larg_texto(acao, 13, 700) + 44 if acao else 0), 700)
+    return max(72, 32 + 20 * len(ls_) + (18 if sub else 0)), ls_
+
+
+def toast_app(x, y, tom, texto, sub=None, acao=None, w=380, id=None):
+    """Toast do app (AppProvider): card branco 380 px, ícone em círculo no tom (sucesso|aviso|erro), texto 15/700,
+    detalhe 13 opcional, botão "Abrir" opcional e fechar. Cores: sucesso/aviso/erro e *_bg dos tokens."""
+    id = _id("toast-app", id)
+    h, ls_ = toast_app_h(texto, sub, w, acao)
+    cor, ic, _ = _TOAST_APP[tom]
+    p = [card(x, y, w, h, 16, "m", id=id + "-fundo"),
+         circulo(x + 36, y + h / 2, 20, COR[cor + "_bg"], id=id + "-icone-fundo"),
+         icone_(ic, x + 26, y + h / 2 - 10, 20, COR[cor], 2.2, id + "-icone"),
+         txt(x + 68, y + (h - 20 * len(ls_) - (18 if sub else 0)) / 2 + 15, "\n".join(ls_), 15, 700, COR["texto"], lh=1.35, id=id + "-texto"),
+         icone_("x", x + w - 34, y + h / 2 - 9, 18, COR["texto_mudo"], 2, id + "-fechar")]
+    if sub:
+        p.append(txt(x + 68, y + (h + 20 * len(ls_) - 18) / 2 + 14, sub, 13, 400, COR["texto_mudo"], id=id + "-sub"))
+    if acao:
+        bw = round(larg_texto(acao, 13, 700) + 32)
+        bx = x + w - 48 - bw
+        p.append(retangulo(bx, y + h / 2 - 16, bw, 32, 16, COR["primaria"], id=id + "-acao-fundo"))
+        p.append(txt(bx + bw / 2, y + h / 2 + 4.5, acao, 13, 700, "#FFFFFF", "middle", id=id + "-acao"))
+    return grupo(id, *p)
+
+
 def tooltip(x, y, texto, seta="baixo", id=None):
     """Tooltip escuro (32 px) com seta central 'baixo' ou 'cima'; x,y = canto do balão."""
     id = _id("tooltip", id)

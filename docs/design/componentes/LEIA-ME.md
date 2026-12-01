@@ -26,7 +26,7 @@ Importar não escreve nada em disco. Rode os geradores com `python3 -I`.
 - Botões: `botao(x,y,texto,variante,tamanho,icone,estado,w)`, `botao_icone`
 - Campos: `campo(x,y,w,rotulo,placeholder,estado,valor,icone,mensagem)`, `busca`
 - Seleção: `checkbox`, `radio`, `toggle`, `dropdown`, `tabs`
-- Containers: `card`, `modal`, `toast`, `tooltip`
+- Containers: `card`, `modal`, `toast`, `toast_app(x,y,tom,texto,sub,acao)` (toast branco do app: tom `sucesso`, `aviso` ou `erro`), `tooltip`
 - Dados: `avatar`, `falante`, `chip`, `status`
 - Listas: `item_reuniao`, `item_tarefa`, `item_decisao`, `turno_transcricao`, `bolha_chat`
 - Navegação: `menu_lateral`, `barra_topo`
