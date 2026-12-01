@@ -31,6 +31,7 @@ export const SparkIcon = mk("M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z");
 export const ExtensionIcon = mk("M10 4h4v3h3v4h-3v1a2 2 0 1 0 4 0v-1h0M4 10h3V7h3M4 10v10h10v-3");
 export const BellIcon = mk("M6 17V11a6 6 0 1 1 12 0v6l1.5 2h-15zM10 21h4");
 export const CloseIcon = mk("M6 6l12 12M18 6L6 18");
+export const FlagIcon = mk("M6 21V4M6 4h11l-2.5 4.5L17 13H6");
 export const PlayIcon = mk("M8 5l11 7-11 7z");
 
 export function GoogleG({ size = 20 }: { size?: number }) {

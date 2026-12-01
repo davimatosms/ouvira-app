@@ -3,6 +3,8 @@ import type { CSSProperties } from "react";
 /**
  * Marca Ouvira: símbolo "Fala e escuta" (metade cheia + anel aberto) e logotipo horizontal.
  * Usa currentColor: a cor vem da classe Tailwind (text-terra, text-ink, text-white...).
+ * No logotipo completo o símbolo fica em terracota e o nome na cor atual (docs/ouvira.md, seção 7);
+ * `mono` deixa tudo numa cor só (fundos escuros ou coloridos).
  */
 const SIMBOLO = "M225.28 1.85A256 256 0 0 0 225.28 510.15ZM266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z";
 const LOGO_SIMBOLO = "M39.6 0.33A45 45 0 0 0 39.6 89.67ZM46.8 0.04A45 45 0 0 1 46.8 89.96L46.8 69.23A24.3 24.3 0 0 0 46.8 20.77Z";
@@ -14,14 +16,16 @@ type Props = {
   style?: CSSProperties;
   /** Texto acessível; sem ele o logo é decorativo (aria-hidden). */
   title?: string;
+  /** Logotipo completo numa cor só (símbolo e nome em currentColor). */
+  mono?: boolean;
 };
 
-export function Logo({ variant = "simbolo", className, style, title }: Props) {
+export function Logo({ variant = "simbolo", className, style, title, mono }: Props) {
   const a11y = title ? { role: "img" as const, "aria-label": title } : { "aria-hidden": true as const };
   if (variant === "completo") {
     return (
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 415.37 90" fill="currentColor" className={className} style={style} {...a11y}>
-        <path d={LOGO_SIMBOLO} fillRule="evenodd" />
+        <path d={LOGO_SIMBOLO} fillRule="evenodd" className={mono ? undefined : "text-terra"} />
         <path d={LOGO_NOME} />
       </svg>
     );
@@ -36,4 +40,13 @@ export function Logo({ variant = "simbolo", className, style, title }: Props) {
 /** Símbolo com pulso sutil de opacidade, para estados de carregamento. Respeita prefers-reduced-motion. */
 export function LogoLoading({ className }: { className?: string }) {
   return <Logo className={`logo-pulse ${className ?? "size-10 text-terra"}`} />;
+}
+
+/** Ícone de app: squircle terracota com o símbolo em off-white ocupando 56% da largura. */
+export function AppIcon({ className }: { className?: string }) {
+  return (
+    <span aria-hidden className={`grid place-items-center rounded-[28%] bg-terra text-bg ${className ?? "size-14"}`}>
+      <Logo className="size-[56%]" />
+    </span>
+  );
 }

@@ -9,7 +9,7 @@ import { useLoad } from "@/lib/useLoad";
 import type { Task } from "@/lib/types";
 import { useApp } from "./AppProvider";
 import { ClockIcon, SearchIcon } from "./icons";
-import { Chips, EmptyState, Notice, PageHeader, Skeleton } from "./ui";
+import { BrandMark, Chips, EmptyState, Notice, PageHeader, Skeleton } from "./ui";
 
 type F = "abertas" | "concluidas" | "minhas";
 
@@ -65,7 +65,13 @@ export function TasksView() {
             <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Buscar tarefas" aria-label="Buscar tarefas" className="h-12 w-full rounded-full border border-line bg-white pl-12 pr-5 text-[16px] placeholder:text-dot focus:border-terra focus:outline-none focus:ring-4 focus:ring-terra-soft" />
           </div>
           <Chips label="Filtrar tarefas" items={items} value={f} onChange={setF} />
-          {groups.length === 0 && <p className="py-12 text-center text-[15px] text-mute">Nenhuma tarefa neste filtro.</p>}
+          {groups.length === 0 && (
+            <div className="mt-6 rounded-[24px] border border-dashed border-line bg-white/60 px-6 py-12 text-center">
+              <BrandMark size={96} className="opacity-90" />
+              <p className="mt-4 text-[17px] font-bold">{term ? `Nenhuma tarefa com “${q.trim()}”` : "Nenhuma tarefa neste filtro"}</p>
+              <p className="mt-1 text-[14px] text-ink-2">{term ? "Tente outra palavra ou limpe a busca." : "Troque o filtro acima para ver as outras."}</p>
+            </div>
+          )}
           {groups.map(([g, list]) => (
             <section key={g} className="mt-7" aria-label={g}>
               <h2 className="mb-3 text-[12px] font-bold uppercase tracking-[0.1em] text-mute">{g} · {list.length}</h2>

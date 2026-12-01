@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Logo } from "@/components/ui/Logo";
+import { AppIcon, Logo } from "@/components/ui/Logo";
 import { MailIcon } from "@/components/ui/icons";
 import { ApiError, IS_DEMO, api, getToken } from "@/lib/api";
 import { isValidEmail } from "@/lib/waitlist";
 import { CodeInput } from "./CodeInput";
 import { GoogleG } from "./icons";
-import { Button, BrandMark, Notice, Spinner, inputClass } from "./ui";
+import { Button, Notice, Spinner, inputClass } from "./ui";
 import { DEMO_CODE } from "@/lib/demo";
 import type { User } from "@/lib/types";
 
@@ -178,16 +178,20 @@ export function LoginView() {
 
   return (
     <main className="grid min-h-dvh bg-bg lg:grid-cols-[1fr_1fr]">
-      <section className="relative hidden flex-col justify-between overflow-hidden bg-[linear-gradient(135deg,#CC4A14,#8F300A)] p-12 text-white lg:flex" aria-hidden>
-        <div className="flex items-center gap-2.5">
-          <Logo variant="completo" className="h-9 w-auto text-white" />
+      <section className="relative hidden flex-col items-center justify-center overflow-hidden bg-terra-soft/50 p-12 text-center lg:flex" aria-hidden>
+        <div className="pointer-events-none absolute left-1/2 top-[42%] size-[560px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(253,186,116,0.55),rgba(254,215,170,0.25)_45%,transparent_70%)]" />
+        <div className="relative flex flex-col items-center">
+          <Logo className="size-24 text-terra" />
+          <h2 className="mt-24 max-w-[360px] text-[44px] font-extrabold leading-[1.1] tracking-[-0.03em] text-ink">Suas reuniões, resumidas.</h2>
+          <p className="mt-5 max-w-[400px] text-[17px] leading-[1.55] text-ink-2">Transcrição em português, quem falou o quê, decisões e tarefas. Sem ninguém tomando nota.</p>
+          <ul className="mt-16 flex flex-wrap justify-center gap-2">
+            {["Separa cada falante", "Resume e lista tarefas", "Responde sobre o histórico"].map((t) => (
+              <li key={t} className="flex items-center gap-1.5 rounded-full border border-terra-line bg-white px-3.5 py-1.5 text-[13px] font-bold text-terra-dark">
+                <span className="text-terra">✓</span> {t}
+              </li>
+            ))}
+          </ul>
         </div>
-        <div>
-          <BrandMark size={230} className="mx-0" />
-          <h2 className="mt-6 text-[44px] font-extrabold leading-[1.1] tracking-[-0.03em]">Suas reuniões, resumidas.</h2>
-          <p className="mt-4 max-w-[420px] text-[17px] leading-[1.5] text-terra-soft">Transcrição em português, quem falou o quê, decisões e tarefas. Sem ninguém tomando nota.</p>
-        </div>
-        <p className="text-[14px] text-terra-line">Separa cada falante · Resume e lista tarefas · Responde sobre o histórico</p>
       </section>
 
       <section className="flex flex-col items-center justify-center px-5 py-10">
@@ -195,6 +199,7 @@ export function LoginView() {
           <Logo variant="completo" className="h-9 w-auto text-ink" />
         </Link>
         <div className="w-full max-w-[440px] rounded-[28px] border border-line bg-white p-7 shadow-card sm:p-10">
+          <AppIcon className="mb-5 hidden size-14 lg:grid" />
           {step === "start" ? (
             <>
               <h1 className="text-[28px] font-extrabold tracking-[-0.03em]">Entrar na Ouvira</h1>
