@@ -3,16 +3,25 @@
 Uso: python3 -I docs/design/marca/gerador.py
 Saída: docs/design/marca/marca.svg
 """
-import base64
 import os
+import re
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-EXP = os.path.join(RAIZ, "icone", "exportado")
+MARCA = os.path.join(RAIZ, "icone", "marca")
 
 
-def b64(nome):
-    with open(os.path.join(EXP, nome), "rb") as f:
-        return "data:image/png;base64," + base64.b64encode(f.read()).decode()
+def svg_inline(nome, id_, x, y, w, h):
+    """Insere um SVG de icone/marca/ inline (so paths), com ids unicos."""
+    with open(os.path.join(MARCA, nome)) as f:
+        s = f.read()
+    vb = [float(v) for v in re.search(r'viewBox="([^"]+)"', s).group(1).split()]
+    corpo = re.search(r"<svg[^>]*>(.*)</svg>", s, re.S).group(1)
+    corpo = re.sub(r' id="[^"]*"', "", corpo)
+    corpo = corpo.replace("<g>", "").replace("</g>", "")
+    k = min(w / vb[2], h / vb[3])
+    dx = x + (w - vb[2] * k) / 2
+    dy = y + (h - vb[3] * k) / 2
+    return f'<g id="{id_}" transform="translate({dx:.2f} {dy:.2f}) scale({k:.5f})">{corpo}</g>'
 
 
 W, H = 1440, 1500
@@ -27,34 +36,41 @@ def texto(id_, x, y, s, tam=16, peso=400, cor="#1C1917", extra=""):
 
 add(f'<rect id="fundo" width="{W}" height="{H}" fill="#FAF7F2"/>')
 texto("titulo", 96, 130, "Ouvira · Marca", 56, 800, extra='letter-spacing="-1.5"')
-texto("subtitulo", 96, 172, "Mascote, logo, cores e uso. Fonte da verdade: docs/ouvira.md, seção 7.", 20, 400, "#57534E")
+texto("subtitulo", 96, 172, "Símbolo \"Fala e escuta\", logo, ícone de app, cores e uso. Fonte da verdade: docs/ouvira.md, seção 7.", 20, 400, "#57534E")
 
-# Logo principal
-add('<g id="logo-principal">')
-add('<rect id="logo-card" x="96" y="230" width="560" height="560" rx="40" fill="#FFFFFF" stroke="#E7E1D8" stroke-width="2"/>')
-add(f'<image id="logo" x="156" y="290" width="440" height="440" href="{b64("icon-512.png")}"/>')
+# Simbolo
+add('<g id="simbolo-principal">')
+add('<rect id="simbolo-card" x="96" y="230" width="560" height="560" rx="40" fill="#FFFFFF" stroke="#E7E1D8" stroke-width="2"/>')
+add(svg_inline("ouvira-simbolo-terracota.svg", "simbolo", 186, 320, 380, 380))
 add("</g>")
-texto("logo-legenda", 96, 830, "Lobo-guará: brasileiro, orelhas enormes (escuta tudo), já nas cores da marca.", 18, 400, "#57534E")
+texto("simbolo-legenda", 96, 830, "Fala e escuta: metade cheia (quem fala)", 18, 400, "#57534E")
+texto("simbolo-legenda-2", 96, 858, "e metade em anel aberto (quem escuta).", 18, 400, "#57534E")
 
-# Logo com nome
+# Logotipo
 add('<g id="logo-com-nome">')
 add('<rect id="assinatura-card" x="720" y="230" width="624" height="200" rx="32" fill="#FFFFFF" stroke="#E7E1D8" stroke-width="2"/>')
-add(f'<image id="assinatura-icone" x="768" y="270" width="120" height="120" href="{b64("icon-128.png")}"/>')
-texto("assinatura-nome", 912, 352, "Ouvira", 72, 800, extra='letter-spacing="-2"')
+add(svg_inline("ouvira-logo-terracota.svg", "logo-terracota", 768, 280, 528, 100))
 add("</g>")
 add('<g id="logo-fundo-escuro">')
 add('<rect id="assinatura-escura" x="720" y="456" width="624" height="200" rx="32" fill="#1C1917"/>')
-add(f'<image id="assinatura-icone-escuro" x="768" y="496" width="120" height="120" href="{b64("icon-128.png")}"/>')
-texto("assinatura-nome-escuro", 912, 578, "Ouvira", 72, 800, "#FAF7F2", 'letter-spacing="-2"')
+add(svg_inline("ouvira-logo-branco.svg", "logo-branco", 768, 506, 528, 100))
 add("</g>")
 
-# Tamanhos
-texto("tamanhos-titulo", 720, 712, "Tamanhos", 22, 700)
-x = 720
-for tam, arq in [(128, "icon-128.png"), (64, "icon-128.png"), (48, "icon-48.png"), (32, "icon-32.png"), (16, "icon-16.png")]:
-    add(f'<image id="tamanho-{tam}" x="{x}" y="{740 + (128 - tam)}" width="{tam}" height="{tam}" href="{b64(arq)}"/>')
-    texto(f"tamanho-{tam}-rotulo", x, 900, f"{tam} px", 14, 400, "#57534E")
-    x += tam + 48
+# Icones de app
+texto("icones-titulo", 720, 712, "Ícone de app", 22, 700)
+for i, (arq, rot) in enumerate([("terracota", "Terracota"), ("claro", "Clara"), ("escuro", "Escura")]):
+    ix = 720 + i * 152
+    if arq == "claro":
+        add(f'<rect id="app-icone-claro-borda" x="{ix + 1}" y="729" width="118" height="118" rx="27" fill="none" stroke="#E7E1D8" stroke-width="2"/>')
+    add(svg_inline(f"ouvira-app-icone-{arq}.svg", f"app-icone-{arq}", ix, 728, 120, 120))
+    texto(f"app-icone-{arq}-rotulo", ix, 872, rot, 14, 400, "#57534E")
+
+# Tamanhos pequenos
+texto("tamanhos-titulo", 1176, 712, "Favicon", 22, 700)
+add(svg_inline("favicon.svg", "favicon-32", 1176, 760, 32, 32))
+texto("favicon-32-rotulo", 1176, 872, "32 px", 14, 400, "#57534E")
+add(svg_inline("favicon-16.svg", "favicon-16", 1240, 768, 16, 16))
+texto("favicon-16-rotulo", 1240, 872, "16 px", 14, 400, "#57534E")
 
 # Paleta
 texto("paleta-titulo", 96, 930, "Cores", 22, 700)
@@ -76,9 +92,9 @@ for i, hexa in enumerate(["#C2410C", "#0F766E", "#7C3AED", "#B45309", "#2563EB",
 texto("regras-titulo", 96, 1290, "Uso", 22, 700)
 regras = [
     "✓ Fundo claro (#FAF7F2) ou escuro (#1C1917); deixe respiro em volta do ícone.",
-    "✓ Favicon e extensão: arquivos em docs/icone/exportado/ (16 a 512 px, maskable e apple-touch).",
-    "✕ Não distorcer, girar, recolorir o guará nem colocar sobre fundos com muita textura.",
-    "✕ O mascote aparece no máximo 2 vezes por tela (ex.: hero e CTA final, ou estados vazios).",
+    "✓ Arquivos em docs/icone/marca/ (regerar: docs/design/logo-abstrato/gerador.py --marca).",
+    "✓ Em 32 e 16 px use as variantes de favicon (fresta de 2 px).",
+    "✕ Não distorcer, girar, mudar a fresta nem usar sobre fundos com muita textura.",
 ]
 for i, r in enumerate(regras):
     texto(f"regra-{i + 1}", 96, 1330 + i * 34, r, 18, 400, "#1C1917" if r.startswith("✓") else "#9A3412")
