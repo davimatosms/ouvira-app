@@ -416,8 +416,12 @@ def tela_tarefas_reuniao():
 def tela_falha():
     ui.reiniciar_ids()
     H = 900
-    p = [cab_reuniao("erro", "Enviado hoje às 14:41 · 1 h 12 min de áudio · idioma Português (Brasil)")]
-    gy = 176
+    # Selo abaixo da linha de data (ao lado do título ele dependia da largura medida do texto e caía em cima do título).
+    cab = v1.cabecalho_reuniao("erro")
+    cab[1] = ui.txt(CX, 140, "Enviado hoje às 14:41 · 1 h 12 min de áudio · idioma Português (Brasil)", 15, 400, C["texto_sec"], id="reuniao-data")
+    cab[-1] = selo_falha(CX, 158)
+    p = ["".join(cab)]
+    gy = 214
     g = ui.estado_vazio(CX, gy, 560, 470, "Não conseguimos processar esta reunião",
                         "A transcrição ficou pronta, mas a separação dos falantes falhou. Seu áudio continua guardado. É só tentar de novo.",
                         "Reprocessar", "erro", id="estado-falha")
@@ -991,6 +995,187 @@ def tela_linha_do_tempo():
     salvar("30-linha-do-tempo.svg", H, [s])
 
 
+# ============================================================ 31-34: falha por errorCode (dois cards) e linha do tempo no celular
+# Mensagens iguais às de web/lib/failures.ts (contrato: docs/api-contrato.md, "Códigos de falha").
+ETAPAS = ("Áudio recebido", "Transcrição", "Separação por falante", "Resumo")
+FALHAS = [
+    ("AUDIO_NOT_FOUND", "Não encontramos o áudio", "O arquivo desta reunião não estava mais no servidor quando fomos processar. Envie o áudio de novo.", "Enviar o áudio de novo", "enviar", 0),
+    ("AUDIO_INVALID", "Não conseguimos ler o arquivo", "O áudio parece vazio ou corrompido. Confira se ele toca no seu computador e envie de novo, ou envie outro arquivo.", "Enviar outro áudio", "enviar", 0),
+    ("AUDIO_TOO_LONG", "A reunião passa de 2 horas", "O limite é de 2 horas por arquivo. Corte o áudio em partes menores e envie cada parte separada.", "Enviar em partes", "enviar", 0),
+    ("TRANSCRIPTION_FAILED", "A transcrição falhou", "Tentamos transcrever o áudio 3 vezes e não deu certo. Seu áudio continua guardado: é só reprocessar.", "Reprocessar", "reprocessar", 1),
+    ("DIARIZATION_FAILED", "A separação por falante falhou", "A transcrição ficou pronta, mas não conseguimos separar quem falou o quê. Seu áudio continua guardado: é só reprocessar.", "Reprocessar", "reprocessar", 2),
+    ("SUMMARY_FAILED", "O resumo falhou", "A transcrição e os falantes ficaram prontos, mas o resumo, as decisões e as tarefas não. Reprocesse para tentar de novo.", "Reprocessar", "reprocessar", 3),
+    ("QUOTA_EXCEEDED", "A IA está no limite de uso", "O limite gratuito da IA que usamos acabou por agora. Ele é compartilhado e volta sozinho: aguarde alguns minutos e reprocesse.", "Reprocessar mais tarde", "aguardar", None),
+    ("INTERNAL", "Algo deu errado", "Tivemos um problema do nosso lado ao processar esta reunião. Seu áudio continua guardado: tente reprocessar.", "Reprocessar", "reprocessar", None),
+]
+DICA = {"enviar": "O arquivo antigo não pode ser reprocessado.", "reprocessar": "Reprocessar não gasta sua cota do mês.", "aguardar": "A cota da IA volta em alguns minutos."}
+
+
+def card_falha(x, y, w, f, id, h=None, centro=False):
+    """Card principal: ícone, título curto, explicação e ação (botão primário + excluir)."""
+    cod, tit, txt_, acao, tipo, _ = f
+    ls_ = ui.quebrar(txt_, 15, w - 56)
+    tl = ui.quebrar(tit, 22, w - 56)
+    nat = 28 + 52 + 34 + 30 * (len(tl) - 1) + 18 + 23 * len(ls_) + 12 + 44 + 28 + 30
+    y0 = y
+    if h and h > nat and centro:
+        y += (h - nat) / 2
+    h = h or nat
+    ty = y + 28 + 52 + 34
+    by = ty + 30 * (len(tl) - 1) + 18 + 23 * len(ls_) + 12
+    ic = "upload" if tipo == "enviar" else ("relogio" if tipo == "aguardar" else "alerta")
+    p = [ui.card(x, y0, w, h, 24, "p", borda="#F2B8B8", id=id + "-fundo"),
+         ui.retangulo(x + 28, y + 28, 52, 52, 16, C["erro_bg"], id=id + "-icone-fundo"),
+         ui.icone(ic, x + 41, y + 41, 26, C["erro"], 2, id + "-icone"),
+         ui.txt(x + 28, ty, "\n".join(tl), 22, 800, C["texto"], lh=1.3, ls=-0.4, id=id + "-titulo"),
+         ui.txt(x + 28, ty + 30 * (len(tl) - 1) + 30, "\n".join(ls_), 15, 400, C["texto_sec"], lh=1.5, id=id + "-texto")]
+    var = "secundario" if tipo == "aguardar" else "primario"
+    bw = ui.botao_larg(acao, "md", "upload" if tipo == "enviar" else None)
+    p.append(ui.botao(x + 28, by, acao, var, "md", "upload" if tipo == "enviar" else None, id=id + "-acao"))
+    ew = ui.botao_larg("Excluir reunião", "md")
+    if 28 + bw + 12 + ew + 28 <= w:
+        p.append(ui.botao(x + 28 + bw + 12, by, "Excluir reunião", "secundario", "md", id=id + "-excluir"))
+    p.append(ui.txt(x + 28, by + 44 + 26, DICA[tipo], 13, 400, C["texto_mudo"], id=id + "-dica"))
+    return ui.grupo(id, *p), h
+
+
+def card_aconteceu(x, y, w, h, f, id):
+    """Card ao lado: etapas (qual falhou), código do erro e suporte."""
+    cod, falhou = f[0], f[5]
+    p = [ui.card(x, y, w, h, 24, "p", id=id + "-fundo"),
+         ui.txt(x + 28, y + 44, "O que aconteceu", 18, 700, C["texto"], ls=-0.2, id=id + "-titulo")]
+    for i, t in enumerate(ETAPAS):
+        yy = y + 72 + i * 56
+        if falhou is None:
+            st = "ok" if i == 0 else "esp"
+        else:
+            st = "ok" if i < falhou else ("erro" if i == falhou else "esp")
+        d = {"ok": "Concluída", "erro": "Falhou aqui", "esp": "Não chegou a rodar" if falhou is not None else "Interrompida"}[st]
+        if i == 0 and st == "ok":
+            d = "Arquivo enviado"
+        cor = {"ok": C["sucesso"], "erro": C["erro"], "esp": C["borda_forte"]}[st]
+        p.append(ui.circulo(x + 42, yy + 18, 13, cor if st != "esp" else "#FFFFFF", cor if st == "esp" else None, 2, id=f"{id}-etapa-{i + 1}-bolinha"))
+        if st != "esp":
+            p.append(ui.icone("check" if st == "ok" else "x", x + 35, yy + 11, 14, "#FFFFFF", 2.6, f"{id}-etapa-{i + 1}-icone"))
+        if i < 3:
+            p.append(ui.retangulo(x + 41, yy + 33, 2, 26, 1, C["borda"], id=f"{id}-etapa-{i + 1}-linha"))
+        p.append(ui.txt(x + 70, yy + 15, t, 15, 700, C["erro"] if st == "erro" else (C["texto_mudo"] if st == "esp" else C["texto"]), id=f"{id}-etapa-{i + 1}-nome"))
+        p.append(ui.txt(x + 70, yy + 34, d, 13, 400, C["texto_sec"], id=f"{id}-etapa-{i + 1}-desc"))
+    ny = y + 72 + 4 * 56 + 4
+    p.append(ui.retangulo(x + 24, ny, w - 48, 56, 14, C["fundo"], C["borda"], 1.5, id=id + "-codigo-fundo"))
+    p.append(ui.txt(x + 40, ny + 23, "Código do erro", 12, 600, C["texto_sec"], id=id + "-codigo-rotulo"))
+    p.append(ui.txt(x + 40, ny + 42, cod, 13, 700, C["texto"], id=id + "-codigo"))
+    p.append(ui.botao(x + 24, y + h - 24 - 32, "Falar com o suporte", "fantasma", "sm", id=id + "-suporte"))
+    return ui.grupo(id, *p)
+
+
+def selo_falha(x, y, id="reuniao-status"):
+    with selo_falhou():
+        return ui.status(x, y, "erro", id=id)
+
+
+def tela_falha_cards():
+    ui.reiniciar_ids()
+    H = 900
+    f = FALHAS[4]
+    p = [ui.txt(CX, 112, "Planejamento do Projeto X", 30, 800, C["texto"], ls=-0.8, id="reuniao-titulo"),
+         ui.txt(CX, 140, "Terça, 24 de novembro de 2026 · 14:30 · 1 h 12 min", 15, 400, C["texto_sec"], id="reuniao-data"),
+         selo_falha(CX, 158)]
+    gy, wl = 214, 620
+    wr = CW - wl - 24
+    cl, h = card_falha(CX, gy, wl, f, "falha-card")
+    h = max(h, 72 + 4 * 56 + 4 + 56 + 24 + 32 + 24)
+    cl, _ = card_falha(CX, gy, wl, f, "falha-card", h, centro=True)
+    p += [cl, card_aconteceu(CX + wl + 24, gy, wr, h, f, "falha-detalhes")]
+    salvar("31-falha-dois-cards.svg", H, [marca_menu(v1.menu(H, 0)), v1.topo("", False, None, None, migalha="Minhas reuniões")] + p)
+
+
+def tela_falha_mensagens():
+    ui.reiniciar_ids()
+    m, gap = 64, 24
+    w = (W - 2 * m - gap) // 2
+    p = [ui.txt(m, 84, "Mensagens de falha por errorCode", 30, 800, C["texto"], ls=-0.8, id="titulo-tela"),
+         ui.txt(m, 116, "Card principal da tela de falha. Código vazio = sem falha; código desconhecido = INTERNAL.", 15, 400, C["texto_sec"], id="subtitulo-tela")]
+    hs = [card_falha(0, 0, w, f, "medir")[1] for f in FALHAS]
+    y = 156
+    for r in range(4):
+        hh = max(hs[2 * r], hs[2 * r + 1])
+        for c in range(2):
+            f = FALHAS[2 * r + c]
+            x = m + c * (w + gap)
+            p.append(ui.txt(x, y + 14, f[0], 13, 700, C["primaria_escura"], ls=0.6, id=f"codigo-{2 * r + c + 1}"))
+            p.append(card_falha(x, y + 28, w, f, f"falha-{f[0].lower().replace('_', '-')}", hh)[0])
+        y += 28 + hh + 32
+    salvar("32-falha-mensagens.svg", y + 32, p)
+
+
+def cab_mobile(titulo_linhas, meta):
+    p = [mobile_status(),
+         ui.grupo("voltar-seta", ui.icone("chevron", 12, 50, 22, C["texto_sec"], 2, "voltar-seta-icone"), transform="translate(46 0) scale(-1 1)"),
+         ui.txt(40, 67, "Reuniões", 15, 600, C["texto_sec"], id="voltar"),
+         ui.txt(16, 118, titulo_linhas, 24, 800, C["texto"], lh=1.2, ls=-0.6, id="titulo")]
+    return p, 118 + 29 * titulo_linhas.count("\n")
+
+
+def tela_mobile_falha():
+    ui.reiniciar_ids()
+    w = MW - 32
+    f = FALHAS[4]
+    p, ty = cab_mobile("Planejamento do\nProjeto X", None)
+    p.append(ui.txt(16, ty + 26, "Ter, 24 nov · 14:30 · 1 h 12 min", 13, 400, C["texto_sec"], id="data"))
+    p.append(selo_falha(16, ty + 40))
+    cy = ty + 88
+    cl, h = card_falha(16, cy, w, f, "falha-card")
+    p.append(cl)
+    hr = 72 + 4 * 56 + 4 + 56 + 24 + 32 + 24
+    p.append(card_aconteceu(16, cy + h + 16, w, hr, f, "falha-detalhes"))
+    H = cy + h + 16 + hr + 24 + 84
+    p.append(ui.retangulo(MW / 2 - 67, H - 14, 134, 5, 3, C["texto"], id="indicador-inicio"))
+    salvar("33-mobile-falha.svg", H, p, MW)
+
+
+def player_mobile(y, w):
+    """Linha do tempo no celular (web: AudioTimeline empilhado): tempo + falante, trilho, duração e selo embaixo."""
+    x = 16
+    h = 112
+    pl = [ui.card(x, y, w, h, 20, "p", id="player-card"),
+          ui.txt(x + 16, y + 34, "43:00", 20, 800, C["texto"], ls=-0.3, id="player-tempo"),
+          ui.txt(x + 16, y + 52, "Davi Matos", 12, 500, ui.FALANTES[0], id="player-falante")]
+    tx0, tx1 = x + 16 + 76 + 16, x + w - 16 - 50
+    tw, ty = tx1 - tx0, y + 30
+    pl.append(f'<clipPath id="cLinhaTempoMobile"><rect x="{tx0}" y="{ty}" width="{tw}" height="12" rx="6"/></clipPath>')
+    pl.append(ui.retangulo(tx0, ty, tw, 12, 6, C["neutro_bg"], id="linha-tempo-trilho"))
+    segs = [(0, .09, 0), (.09, .21, 1), (.21, .33, 2), (.36, .47, 0), (.47, .58, 1), (.61, .74, 2), (.74, .86, 0), (.88, .99, 1)]
+    sg = "".join(f'<rect id="linha-tempo-fala-{i + 1}" x="{round(tx0 + a * tw, 1)}" y="{ty}" width="{round((b - a) * tw - 1, 1)}" height="12" fill="{ui.FALANTES[c]}" opacity="0.85"/>' for i, (a, b, c) in enumerate(segs))
+    pl.append(f'<g id="linha-tempo-falas" clip-path="url(#cLinhaTempoMobile)">{sg}</g>')
+    pl.append(ui.circulo(round(tx0 + 0.597 * tw, 1), ty + 6, 9, "#FFFFFF", C["texto"], 3, id="linha-tempo-cabeca"))
+    pl.append(ui.txt(tx1 + 10, ty + 10, "1:12:00", 12, 700, C["texto_sec"], id="player-duracao"))
+    bw = round(40 + ui.larg_texto("Áudio apagado após o processamento", 12, 600))
+    pl.append(ui.retangulo(x + 16, y + 68, bw, 30, 15, C["neutro_bg"], C["borda"], 1.5, id="selo-audio-apagado-fundo"))
+    pl.append(ui.icone("lixeira", x + 28, y + 76, 14, C["texto_sec"], 2, "selo-audio-apagado-icone"))
+    pl.append(ui.txt(x + 48, y + 87, "Áudio apagado após o processamento", 12, 600, C["texto_sec"], id="selo-audio-apagado-texto"))
+    return ui.grupo("player-linha-do-tempo", *pl), h
+
+
+def tela_mobile_linha_do_tempo():
+    """24-mobile-reuniao com a linha do tempo do app entre o cabeçalho e as abas (o selo "Áudio apagado" vai para o card)."""
+    ui.reiniciar_ids()
+    got = {}
+    global salvar
+    orig = salvar
+    salvar = lambda nome, H, partes, w=W: got.update(p=partes)
+    try:
+        tela_mobile_reuniao()
+    finally:
+        salvar = orig
+    partes = [s for s in got["p"] if not re.search(r'id="selo-(fundo|icone|texto)"', s)]
+    i = next(k for k, s in enumerate(partes) if 'id="abas' in s)
+    pl, h = player_mobile(233 - 8, MW - 32)
+    corpo = partes[i:-2]
+    out = partes[:i] + [pl, ui.grupo("conteudo", *corpo, transform=f"translate(0 {h + 16 - 8})")] + partes[-2:]
+    salvar("34-mobile-linha-do-tempo.svg", MH, out, MW)
+
+
 if __name__ == "__main__":
     tela_onboarding()
     tela_busca()
@@ -1013,3 +1198,7 @@ if __name__ == "__main__":
     tela_entrar_centralizado()
     tela_mobile_entrar()
     tela_linha_do_tempo()
+    tela_falha_cards()
+    tela_falha_mensagens()
+    tela_mobile_falha()
+    tela_mobile_linha_do_tempo()
