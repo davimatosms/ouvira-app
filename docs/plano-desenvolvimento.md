@@ -2,6 +2,8 @@
 
 Status em 29/11/2026: design completo (FigCraft) e landing em código (`web/`). Começando o MVP.
 
+Landing (01/12/2026): marca "Fala e escuta" em todas as telas; imagem de compartilhamento (`og.png` 1200x630, `summary_large_image`), ícone maskable 512 e apple-touch-icon 180 ✅. Gerador em `docs/design/compartilhamento/gerador.py`.
+
 ## MVP (v0.1)
 | # | Etapa | Status |
 |---|---|---|
