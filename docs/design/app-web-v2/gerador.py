@@ -1176,6 +1176,354 @@ def tela_mobile_linha_do_tempo():
     salvar("34-mobile-linha-do-tempo.svg", MH, out, MW)
 
 
+# ============================================================ 35-44: PRs #2, #5 e #6 (Em breve, fila/403/409/preferências, QA da marca)
+# Espelham web/: SoonBadge e flags (lib/features.ts), queueText e toast do reprocessar (MeetingView),
+# teto diário (UploadModal), PREFS só com e-mail fora do demo (AccountView), Welcome com logotipo, vazio de Tarefas.
+def selo_em_breve(x, y, id, tam=11):
+    """SoonBadge: pílula terra-soft com borda terra-line e "Em breve" em terra-dark."""
+    w = round(16 + ui.larg_texto("Em breve", tam, 700))
+    h = tam + 9
+    return ui.grupo(id, ui.retangulo(x, y, w, h, h / 2, C["primaria_suave"], C["primaria_borda"], 1, id=id + "-fundo"),
+                    ui.txt(x + w / 2, y + h / 2 + tam * 0.36, "Em breve", tam, 700, C["primaria_escura"], "middle", id=id + "-texto"))
+
+
+def menu_v2(H, ativo, em_breve=True, uso=(1.58, 5, "1 h 35 de 5 h", 32), tarefas=0):
+    """Menu lateral do app (símbolo terracota) com o selo Em breve no Perguntar (modo real, flag desligada)."""
+    s = marca_menu(v1.menu(H, ativo, uso, tarefas))
+    if em_breve:
+        sel = selo_em_breve(SB - 16 - 14 - round(16 + ui.larg_texto("Em breve", 11, 700)), 88 + 2 * 50 + 12, "menu-item-3-em-breve")
+        s = s[:s.rindex("</g>")] + sel + "</g>"
+    return s
+
+
+def nota(x, y, w, titulo, linhas, id):
+    """Caixa de anotação (fora da tela): título e linhas com o comportamento do código."""
+    h = 52 + 22 * len(linhas)
+    p = [ui.retangulo(x, y, w, h, 16, "#FFFFFF", C["primaria_borda"], 1.5, dash="6 5", id=id + "-fundo"),
+         ui.txt(x + 20, y + 30, titulo, 13, 700, C["primaria_escura"], ls=0.8, id=id + "-titulo")]
+    for i, l in enumerate(linhas):
+        p.append(ui.txt(x + 20, y + 56 + i * 22, l, 14, 400, C["texto_sec"], id=f"{id}-linha-{i + 1}"))
+    return ui.grupo(id, *p), h
+
+
+def cab_pagina(titulo, sub, acao=None):
+    p = [ui.txt(CX, 76, titulo, 32, 800, C["texto"], ls=-1, id="titulo-pagina"),
+         ui.txt(CX, 106, sub, 15, 400, C["texto_sec"], id="subtitulo-pagina")]
+    if acao:
+        p.append(acao)
+    return p
+
+
+def vazio_simbolo(cx, y, titulo, texto, botao=None, tam=96, id="estado-vazio", larg=420):
+    """EmptyState do app: BrandMark (símbolo, até 96 px), título 24/800, texto 15 e ação opcional."""
+    p = [simbolo(cx - tam / 2, y, tam, C["primaria"], id + "-simbolo"),
+         ui.txt(cx, y + tam + 44, titulo, 24, 800, C["texto"], "middle", ls=-0.5, id=id + "-titulo")]
+    ls_ = ui.quebrar(texto, 15, larg)
+    p.append(ui.txt(cx, y + tam + 76, "\n".join(ls_), 15, 400, C["texto_sec"], "middle", lh=1.55, id=id + "-texto"))
+    fim = y + tam + 76 + 23 * len(ls_)
+    if botao:
+        bw = ui.botao_larg(botao, "md")
+        p.append(ui.botao(cx - bw / 2, fim + 12, botao, "primario", "md", id=id + "-acao"))
+        fim += 64
+    return ui.grupo(id, *p), fim
+
+
+# ---------------------------------------------------------------- 35 Perguntar "Em breve" (PR #2)
+def tela_perguntar_em_breve():
+    ui.reiniciar_ids()
+    H = 900
+    sw = round(16 + ui.larg_texto("Em breve", 13, 700))
+    p = cab_pagina("Perguntar", "Respostas só com base nas suas reuniões, sempre com o trecho de origem.",
+                   selo_em_breve(CX + CW - sw - 8, 66, "titulo-em-breve", 13))
+    g, _ = vazio_simbolo(CX + CW / 2, 220, "Perguntar chega em breve",
+                         "Logo você vai poder perguntar sobre qualquer reunião e receber a resposta com o trecho de origem. "
+                         "Enquanto isso, o resumo, as decisões e as tarefas de cada reunião já estão prontos.", "Ver minhas reuniões")
+    p.append(g)
+    salvar("35-perguntar-em-breve.svg", H, [menu_v2(H, 2)] + p)
+
+
+# ---------------------------------------------------------------- 36 Compartilhar desabilitado (PR #2)
+def tela_compartilhar_em_breve():
+    ui.reiniciar_ids()
+    H, s = reuniao_base()
+    s = tirar_grupo(s, "menu-lateral", menu_v2(H, 0))
+    s = tirar_grupo(s, "player-linha-do-tempo", player_v2())
+    sw = round(16 + ui.larg_texto("Em breve", 11, 700))
+    tw = ui.larg_texto("Compartilhar", 15, 600)
+    bw = round(18 + 18 + 8 + tw + 8 + sw + 14)
+    x = W - 68 - 16 - bw
+    id = "barra-topo-acao"
+    b = ui.grupo(id, ui.retangulo(x, 12, bw, 40, 20, C["desabilitado_bg"], id=id + "-fundo"),
+                 ui.icone("compartilhar", x + 18, 23, 18, C["desabilitado_txt"], 2, id + "-icone"),
+                 ui.txt(x + 44, 37, "Compartilhar", 15, 600, C["desabilitado_txt"], id=id + "-texto"),
+                 selo_em_breve(round(x + 44 + tw + 8), 22, id + "-em-breve"))
+    s = tirar_grupo(s, "barra-topo-acao", b)
+    n, h = nota(CX, H + 24, CW, "COMPARTILHAR FORA DO DEMO (FLAG NEXT_PUBLIC_FEATURE_SHARE DESLIGADA)",
+                ["Botão secundário desabilitado, com o selo Em breve e a dica “Compartilhar por link chega em breve”.",
+                 "Não abre o modal nem chama a API. No demo (ou com a flag ligada), segue o quadro 14."], "nota-compartilhar")
+    salvar("36-reuniao-compartilhar-em-breve.svg", H + 24 + h + 32, [s, n])
+
+
+# ---------------------------------------------------------------- 37 Perguntar "Em breve" no celular (PR #2)
+def mobile_nav_em_breve(ativo):
+    s = mobile_nav(ativo, 0)
+    cx = 49 + 2 * 97.3
+    sel = selo_em_breve(round(cx + 2, 1), MH - 82, "nav-3-em-breve", 9)
+    return s[:s.rindex("</g>")] + sel + "</g>"
+
+
+def tela_mobile_perguntar_em_breve():
+    ui.reiniciar_ids()
+    p = [mobile_status(),
+         ui.txt(16, 84, "Perguntar", 28, 800, C["texto"], ls=-0.8, id="titulo"),
+         ui.avatar(MW - 16 - 36, 54, 36, "DM", 0, "avatar"),
+         ui.txt(16, 112, "Respostas só com base nas suas reuniões,\nsempre com o trecho de origem.", 14, 400, C["texto_sec"], lh=1.45, id="subtitulo"),
+         selo_em_breve(16, 144, "titulo-em-breve", 12)]
+    g, _ = vazio_simbolo(MW / 2, 236, "Perguntar chega em breve",
+                         "Logo você vai poder perguntar sobre qualquer reunião e receber a resposta com o trecho de origem. "
+                         "Enquanto isso, o resumo, as decisões e as tarefas de cada reunião já estão prontos.", "Ver minhas reuniões", 80, larg=MW - 64)
+    p.append(g)
+    p.append(mobile_nav_em_breve(2))
+    salvar("37-mobile-perguntar-em-breve.svg", MH, p, MW)
+
+
+# ---------------------------------------------------------------- 38 Na fila com posição e previsão (PR #5)
+def etapas_fila(x, y, w):
+    """Na fila: "Enviado" concluído e as demais em espera (o app não destaca a etapa 2 enquanto está na fila)."""
+    s = ui.etapas(x, y, w, ["Enviado", "Transcrevendo", "Separando falantes", "Resumindo"], 1, id="etapas")
+    s = re.sub(r'<circle id="etapas-etapa-2-(halo|ponto)"[^>]*/>', "", s)
+    s = re.sub(r'(<circle id="etapas-etapa-2" [^>]*?)fill="[^"]*"', rf'\1fill="#FFFFFF" stroke="{C["borda_forte"]}" stroke-width="2"', s)
+    s = re.sub(r'(<text id="etapas-etapa-2-nome"[^>]*?)font-weight="600"([^>]*?)fill="[^"]*"', rf'\1font-weight="500"\2fill="{C["texto_mudo"]}"', s)
+    return s
+
+
+def fila_conteudo(pos_txt):
+    p = [ui.txt(CX, 112, "Revisão do orçamento 2027", 30, 800, C["texto"], ls=-0.8, id="reuniao-titulo"),
+         ui.status(CX + ui.larg_texto("Revisão do orçamento 2027", 30, 800) + 16, 90, "fila", id="reuniao-status"),
+         ui.txt(CX, 140, "Enviado hoje às 10:40 · 1 h 03 min de áudio · idioma Português (Brasil)", 15, 400, C["texto_sec"], id="reuniao-data")]
+    ey = 176
+    p.append(ui.grupo("etapas-processamento", ui.card(CX, ey, CW, 148, 24, "p", id="andamento-card"),
+                      ui.txt(CX + 32, ey + 42, "Andamento", 18, 700, C["texto"], ls=-0.2, id="andamento-titulo"),
+                      ui.txt(CX + CW - 32, ey + 42, pos_txt, 14, 600, C["primaria_escura"], "end", id="andamento-previsao"),
+                      etapas_fila(CX + 100, ey + 68, CW - 200)))
+    gy = ey + 148 + 28
+    cw_ = 560
+    cx = CX + cw_ / 2
+    e = [ui.card(CX, gy, cw_, 430, 28, "p", id="estado-fila-card"),
+         ui.circulo(cx, gy + 140, 96, "url(#gHalo)", id="estado-fila-halo"),
+         simbolo(cx - 44, gy + 96, 88, C["primaria"], "estado-fila-simbolo"),
+         ui.txt(cx, gy + 252, "Na fila para processar", 22, 800, C["texto"], "middle", ls=-0.4, id="estado-fila-titulo")]
+    ls_ = ui.quebrar(pos_txt + " Pode fechar a página: avisamos por e-mail quando estiver pronta.", 14, 440)
+    e.append(ui.txt(cx, gy + 282, "\n".join(ls_), 14, 400, C["texto_sec"], "middle", lh=1.5, id="estado-fila-texto"))
+    p.append(ui.grupo("estado-fila", *e))
+    return p, gy
+
+
+def tela_fila_posicao():
+    ui.reiniciar_ids()
+    H = 900
+    H0, s = capturar(v1.tela_processando)
+    prev = achar_grupo(s, "painel-previa")
+    p, gy = fila_conteudo("Posição 2 na fila. Previsão: amanhã cedo.")
+    n, h = nota(CX, H + 24, CW, "TEXTO DA FILA (queuePosition e etaText da API; ao vivo pelo SSE /events)",
+                ["queuePosition > 0: “Posição 2 na fila. Previsão: amanhã cedo.”",
+                 "queuePosition 0 ou ausente: “Sua reunião é a próxima. Previsão: em alguns minutos.”",
+                 "Sem etaText: só a frase da posição. etaText vem pronto da API (em alguns minutos, em cerca de 1 hora, hoje à tarde, amanhã cedo…).",
+                 "O mesmo texto aparece no Andamento e no card. Etapa e progresso chegam pelo SSE, sem recarregar; no fim, a página recarrega."], "nota-fila")
+    salvar("38-fila-posicao.svg", H + 24 + h + 32, [menu_v2(H, 0), v1.topo("", False, None, None, migalha="Minhas reuniões")] + p + [prev, n])
+
+
+def tela_mobile_fila():
+    ui.reiniciar_ids()
+    w = MW - 32
+    p, ty = cab_mobile("Revisão do\norçamento 2027", None)
+    p.append(ui.txt(16, ty + 26, "Hoje, 10:40 · 1 h 03 min", 13, 400, C["texto_sec"], id="data"))
+    p.append(ui.status(16, ty + 40, "fila", id="reuniao-status"))
+    cy = ty + 88
+    p.append(ui.card(16, cy, w, 132, 20, "p", id="andamento-card"))
+    p.append(ui.txt(32, cy + 34, "Andamento", 16, 700, C["texto"], id="andamento-titulo"))
+    p.append(ui.txt(32, cy + 56, "Posição 2 na fila. Previsão: amanhã cedo.", 13, 600, C["primaria_escura"], id="andamento-previsao"))
+    p.append(etapas_fila(52, cy + 72, w - 72).replace('font-size="13"', 'font-size="10"'))
+    ey = cy + 132 + 16
+    cx = MW / 2
+    e = [ui.card(16, ey, w, 300, 24, "p", id="estado-fila-card"),
+         ui.circulo(cx, ey + 92, 80, "url(#gHalo)", id="estado-fila-halo"),
+         simbolo(cx - 36, ey + 56, 72, C["primaria"], "estado-fila-simbolo"),
+         ui.txt(cx, ey + 176, "Na fila para processar", 20, 800, C["texto"], "middle", ls=-0.4, id="estado-fila-titulo"),
+         ui.txt(cx, ey + 204, "\n".join(ui.quebrar("Posição 2 na fila. Previsão: amanhã cedo. Pode fechar a página: avisamos por e-mail quando estiver pronta.", 14, w - 48)), 14, 400, C["texto_sec"], "middle", lh=1.5, id="estado-fila-texto")]
+    p.append(ui.grupo("estado-fila", *e))
+    p.append(mobile_nav_em_breve(0))
+    salvar("44-mobile-fila.svg", MH, p, MW)
+
+
+# ---------------------------------------------------------------- 39 Reprocessar recusado (409) (PR #5)
+def toast_app(x, y, texto, sub=None, w=380, id="toast"):
+    """Toast do app (AppProvider): card branco, sino em círculo verde, texto 15/700 e fechar."""
+    ls_ = ui.quebrar(texto, 15, w - 16 - 40 - 12 - 40, 700)
+    h = max(72, 32 + 20 * len(ls_) + (18 if sub else 0))
+    p = [ui.card(x, y, w, h, 16, "m", id=id + "-fundo"),
+         ui.circulo(x + 36, y + h / 2, 20, C["sucesso_bg"], id=id + "-icone-fundo"),
+         f'<path id="{id}-icone" transform="translate({x + 26} {y + h / 2 - 10}) scale({20 / 24:.4f})" d="M6 17V11a6 6 0 1 1 12 0v6l1.5 2h-15zM10 21h4" fill="none" stroke="{C["sucesso"]}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+         ui.txt(x + 68, y + h / 2 - 10 * (len(ls_) - 1) + 5 - (9 if sub else 0), "\n".join(ls_), 15, 700, C["texto"], lh=1.35, id=id + "-texto"),
+         ui.icone("x", x + w - 34, y + h / 2 - 9, 18, C["texto_mudo"], 2, id + "-fechar")]
+    if sub:
+        p.append(ui.txt(x + 68, y + h / 2 + 16, sub, 13, 400, C["texto_mudo"], id=id + "-sub"))
+    return ui.grupo(id, *p)
+
+
+def tela_reprocessar_409():
+    ui.reiniciar_ids()
+    H = 900
+    f = FALHAS[3]
+    p = [ui.txt(CX, 112, "Retro da sprint 12", 30, 800, C["texto"], ls=-0.8, id="reuniao-titulo"),
+         ui.txt(CX, 140, "Sexta, 20 de novembro de 2026 · 16:00 · 1 h 05 min", 15, 400, C["texto_sec"], id="reuniao-data"),
+         selo_falha(CX, 158)]
+    gy, wl = 214, 620
+    wr = CW - wl - 24
+    _, h = card_falha(CX, gy, wl, f, "falha-card")
+    h = max(h, 72 + 4 * 56 + 4 + 56 + 24 + 32 + 24)
+    cl, _ = card_falha(CX, gy, wl, f, "falha-card", h, centro=True)
+    p += [cl, card_aconteceu(CX + wl + 24, gy, wr, h, f, "falha-detalhes")]
+    p.append(toast_app(W - 24 - 380, 80, "Não há o que reprocessar nesta reunião.", id="toast-409"))
+    n, hn = nota(CX, H + 24, CW, "REPROCESSAR RECUSADO (POST /reprocess → 409)",
+                 ["A mensagem da API vira o texto do toast. Ex.: “Só dá para reprocessar reuniões que falharam.” ou “Não há o que reprocessar nesta reunião.”",
+                  "Sem conexão ou outro erro: “Não foi possível reprocessar. Tente de novo.” Com 202, a reunião volta para a fila (quadro 38)."], "nota-409")
+    salvar("39-reprocessar-409.svg", H + 24 + hn + 32, [menu_v2(H, 0), v1.topo("", False, None, None, migalha="Minhas reuniões")] + p + [n])
+
+
+# ---------------------------------------------------------------- 40 Envio: formatos novos e teto diário (403) (PR #5)
+FORMATOS = ["MP3", "M4A", "WAV", "WEBM", "OGG", "MP4"]
+
+
+def modal_envio_v2(x, y, w, h, tipo, id):
+    p = [ui.sombra(x, y, w, h, 28, "g", id + "-sombra"),
+         ui.retangulo(x, y, w, h, 28, "#FFFFFF", C["borda"], 1.5, id=id + "-fundo"),
+         ui.txt(x + 28, y + 52, "Enviar áudio", 22, 800, C["texto"], ls=-0.5, id=id + "-titulo"),
+         ui.icone("x", x + w - 48, y + 28, 20, C["texto_mudo"], 2, id + "-fechar")]
+    by = y + h - 28 - 40
+    if tipo == "normal":
+        p.append(ui.upload_area(x + 28, y + 84, w - 56, 250, "normal", "Arraste o áudio para cá", "MP3, M4A, WAV, WEBM, OGG ou MP4 · até 500 MB e 2 horas", id=id + "-area"))
+        p.append(ui.txt(x + w / 2, y + 362, "A Ouvira apaga o arquivo assim que terminar de processar.", 13, 400, C["texto_sec"], "middle", id=id + "-nota"))
+        p.append(ui.botao(x + w - 28 - ui.botao_larg("Cancelar", "md"), by, "Cancelar", "secundario", "md", id=id + "-botao-2"))
+        return ui.grupo(id, *p)
+    arq = {"formato": ("ata-reuniao.docx", "184 KB · Documento do Word", True),
+           "diario": ("reuniao-diretoria.m4a", "48 MB · 52 min", False)}[tipo]
+    fy = y + 80
+    erro_arq = arq[2]
+    p.append(ui.retangulo(x + 28, fy, w - 56, 76, 16, C["erro_bg"] if erro_arq else "#FFFFFF", "#F2B8B8" if erro_arq else C["borda"], 1.5, id=id + "-arquivo-fundo"))
+    p.append(ui.retangulo(x + 44, fy + 16, 44, 44, 12, "#FFFFFF" if erro_arq else C["primaria_suave"], id=id + "-arquivo-icone-fundo"))
+    p.append(ui.icone("alerta" if erro_arq else "microfone", x + 55, fy + 27, 22, C["erro"] if erro_arq else C["primaria"], 1.9, id + "-arquivo-icone"))
+    p.append(ui.txt(x + 104, fy + 33, arq[0], 15, 600, C["texto"], id=id + "-arquivo-nome"))
+    p.append(ui.txt(x + 104, fy + 54, arq[1], 13, 400, C["texto_sec"], id=id + "-arquivo-detalhe"))
+    p.append(ui.icone("x", x + w - 28 - 34, fy + 28, 18, C["texto_mudo"], 2, id + "-arquivo-remover"))
+    ey = fy + 100
+    if tipo == "formato":
+        tit, msg = "Esse formato não é aceito", "Aceitamos MP3, M4A, WAV, WEBM, OGG e MP4. Se for outro tipo de áudio ou vídeo, converta antes de enviar."
+    else:
+        tit, msg = "Você chegou ao limite de hoje", "Você atingiu o limite diário de 120 minutos de áudio. Tente de novo amanhã."
+    p.append(ui.icone("alerta", x + 28, ey, 20, C["erro"], 2, id + "-erro-icone"))
+    p.append(ui.txt(x + 58, ey + 16, tit, 16, 700, C["erro"], id=id + "-erro-titulo"))
+    ls_ = ui.quebrar(msg, 14, w - 56 - 30)
+    p.append(ui.txt(x + 58, ey + 42, "\n".join(ls_), 14, 400, C["texto_sec"], lh=1.55, id=id + "-erro-texto"))
+    yy = ey + 42 + 22 * len(ls_) + 14
+    if tipo == "formato":
+        p.append(ui.txt(x + 28, yy + 16, "FORMATOS ACEITOS", 12, 700, C["texto_sec"], ls=1.0, id=id + "-dica-rotulo"))
+        cx, cy = x + 28, yy + 28
+        for i, t in enumerate(FORMATOS):
+            if cx + ui.chip_larg(t, "check") > x + w - 28:
+                cx, cy = x + 28, cy + 44
+            p.append(ui.chip(cx, cy, t, False, "check", id=f"{id}-dica-{i + 1}"))
+            cx += ui.chip_larg(t, "check") + 8
+    else:
+        p.append(ui.txt(x + 28, yy + 14, "Uso em dezembro", 13, 600, C["texto_sec"], id=id + "-uso-rotulo"))
+        p.append(ui.txt(x + w - 28, yy + 14, "1 h 35 de 5 h", 13, 700, C["texto"], "end", id=id + "-uso-valor"))
+        p.append(ui.barra_progresso(x + 28, yy + 26, w - 56, 32, None, id=id + "-uso-barra"))
+        p.append(ui.retangulo(x + 28, yy + 54, w - 56, 62, 14, C["fundo"], C["borda"], 1.5, id=id + "-info-fundo"))
+        p.append(ui.icone("info", x + 44, yy + 74, 20, C["primaria"], 2, id + "-info-icone"))
+        p.append(ui.txt(x + 76, yy + 82, "O teto diário vale para cada pessoa", 14, 600, C["texto"], id=id + "-info-texto"))
+        p.append(ui.txt(x + 76, yy + 100, "A cota da IA é dividida entre todos. Ainda sobra no mês.", 12, 400, C["texto_sec"], id=id + "-info-sub"))
+    b1 = "Escolher outro arquivo"
+    p.append(ui.botao(x + w - 28 - ui.botao_larg(b1, "md"), by, b1, "primario", "md", id=id + "-botao-1"))
+    p.append(ui.botao(x + w - 28 - ui.botao_larg(b1, "md") - 12 - ui.botao_larg("Cancelar", "md"), by, "Cancelar", "secundario", "md", id=id + "-botao-2"))
+    return ui.grupo(id, *p)
+
+
+def tela_envio_limite_diario():
+    ui.reiniciar_ids()
+    H = 720
+    mw, mh, gap = 440, 480, 36
+    x0 = (W - (3 * mw + 2 * gap)) // 2
+    p = [ui.txt(W / 2, 64, "Enviar áudio: formatos da API e teto diário", 26, 800, C["texto"], "middle", ls=-0.6, id="titulo-tela"),
+         ui.txt(W / 2, 92, "Formatos iguais aos da API (mp3, m4a, wav, webm, ogg, mp4). O 403 diz qual limite: o do mês (quadro 07) ou o teto diário.", 15, 400, C["texto_sec"], "middle", id="subtitulo-tela")]
+    for i, (t, r) in enumerate((("normal", "1 · Escolher arquivo"), ("formato", "2 · Formato inválido"), ("diario", "3 · Teto diário (403)"))):
+        x = x0 + i * (mw + gap)
+        rw = round(32 + ui.larg_texto(r, 13, 700))
+        p.append(ui.retangulo(x, 128, rw, 28, 14, C["primaria_suave"], C["primaria_borda"], 1.5, id=f"rotulo-{i + 1}-fundo"))
+        p.append(ui.txt(x + 16, 147, r, 13, 700, C["primaria_escura"], id=f"rotulo-{i + 1}"))
+        p.append(modal_envio_v2(x, 176, mw, mh, t, f"modal-{t}"))
+    salvar("40-envio-limite-diario.svg", H, p)
+
+
+# ---------------------------------------------------------------- 41 Conta fora do demo: só a preferência de e-mail (PR #5)
+def tela_conta_modo_real():
+    ui.reiniciar_ids()
+    H, s = capturar(v1.tela_conta)
+    s = tirar_grupo(s, "menu-lateral", menu_v2(H, 3))
+    for k in (2, 3):
+        s = tirar_grupo(s, f"preferencia-{k}-toggle")
+        s = re.sub(r'<text id="preferencia-%d-(titulo|descricao)".*?</text>' % k, "", s, flags=re.S)
+        s = re.sub(r'<rect id="preferencia-%d-divisor"[^>]*/>' % k, "", s)
+    s = re.sub(r'<rect id="preferencia-1-divisor"[^>]*/>', "", s)
+    s = s.replace(">Avisar por e-mail quando a reunião ficar pronta<", ">Me avisar por e-mail quando a reunião ficar pronta<")
+    s = re.sub(r'(id="preferencias-card[^"]*"[^>]*?height=")300', r"\g<1>150", s)
+    s = re.sub(r'(<rect id="preferencias-card[^"]*"[^>]*?height=")300', r"\g<1>150", s)
+    s = re.sub(r'(<rect[^>]*id="preferencias-card[^"]*"[^>]*?)height="300"', r'\1height="150"', s)
+    n, h = nota(CX, H + 24, CW, "PREFERÊNCIAS FORA DO DEMO",
+                ["Só “Me avisar por e-mail” existe na API (PATCH /api/me { notifyEmail }).",
+                 "“Resumo semanal” e “Gerar tarefas automaticamente” aparecem só no modo demo (quadro 07 da v1) até o backend ter."], "nota-preferencias")
+    salvar("41-conta-modo-real.svg", H + 24 + h + 32, [s, n])
+
+
+# ---------------------------------------------------------------- 42 Boas-vindas com o logotipo (PR #6)
+def tela_boas_vindas_logo():
+    ui.reiniciar_ids()
+    s = onb_secao(1, 0)
+    s = trocar_imagem(s, "onb-logo", lambda x, y, w, h: simbolo(x, y + 2, 32, C["primaria"], "onb-logo-simbolo"))
+    s = re.sub(r'<circle id="onb-halo"[^>]*/>', "", s)
+    s = trocar_imagem(s, "onb-guara", lambda x, y, w, h: ui.circulo(W / 2, 90 + 172, 110, "url(#gHalo)", id="onb-halo") + simbolo(W / 2 - 48, 90 + 124, 96, C["primaria"], "onb-simbolo"))
+    salvar("42-boas-vindas-logotipo.svg", 840, [s])
+
+
+# ---------------------------------------------------------------- 43 Tarefas: vazio de busca e de filtro (PR #6)
+def tarefas_vazio_secao(termo, ativo, contagens):
+    p = [menu_v2(900, 1, tarefas=4),
+         ui.txt(CX, 76, "Todas as tarefas", 32, 800, C["texto"], ls=-1, id="titulo-pagina"),
+         ui.txt(CX, 106, "Reunidas de todas as suas reuniões. Marque como feita e a reunião de origem é atualizada.", 15, 400, C["texto_sec"], id="subtitulo-pagina"),
+         ui.busca(CX, 136, CW, "Buscar tarefas", termo or None, "foco" if termo else "normal", id="busca-tarefas")]
+    x = CX
+    for i, t in enumerate(contagens):
+        p.append(ui.chip(x, 200, t, i == ativo, id=f"filtro-{i + 1}"))
+        x += ui.chip_larg(t) + 8
+    vy = 264
+    p.append(ui.retangulo(CX, vy, CW, 300, 24, "#FFFFFF", C["borda"], 1.5, op=None, dash="7 6", id="vazio-fundo"))
+    cx = CX + CW / 2
+    p.append(simbolo(cx - 48, vy + 48, 96, C["primaria"], "vazio-simbolo"))
+    tit = f"Nenhuma tarefa com “{termo}”" if termo else "Nenhuma tarefa neste filtro"
+    sub = "Tente outra palavra ou limpe a busca." if termo else "Troque o filtro acima para ver as outras."
+    p.append(ui.txt(cx, vy + 186, tit, 17, 700, C["texto"], "middle", id="vazio-titulo"))
+    p.append(ui.txt(cx, vy + 212, sub, 14, 400, C["texto_sec"], "middle", id="vazio-texto"))
+    return "".join(p)
+
+
+def tela_tarefas_vazio_busca():
+    ui.reiniciar_ids()
+    H = 640
+    a = secao("tarefas-busca", 0, H, tarefas_vazio_secao("reembolso", 0, ("Abertas · 0", "Concluídas · 0", "Só as minhas · 0")))
+    ui.reiniciar_ids(500)
+    b = secao("tarefas-filtro", H + 48, H, unico(tarefas_vazio_secao(None, 1, ("Abertas · 4", "Concluídas · 0", "Só as minhas · 2")), "-b"))
+    salvar("43-tarefas-vazio-busca.svg", H * 2 + 48, [a, faixa("faixa-filtro", H, "FILTRO SEM TAREFAS"), b])
+
+
 if __name__ == "__main__":
     tela_onboarding()
     tela_busca()
@@ -1202,3 +1550,13 @@ if __name__ == "__main__":
     tela_falha_mensagens()
     tela_mobile_falha()
     tela_mobile_linha_do_tempo()
+    tela_perguntar_em_breve()
+    tela_compartilhar_em_breve()
+    tela_mobile_perguntar_em_breve()
+    tela_fila_posicao()
+    tela_reprocessar_409()
+    tela_envio_limite_diario()
+    tela_conta_modo_real()
+    tela_boas_vindas_logo()
+    tela_tarefas_vazio_busca()
+    tela_mobile_fila()
