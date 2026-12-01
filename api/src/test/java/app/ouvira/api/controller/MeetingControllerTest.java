@@ -21,6 +21,7 @@ import app.ouvira.api.exception.InvalidUploadException;
 import app.ouvira.api.exception.MeetingExceptionHandler;
 import app.ouvira.api.exception.NotFoundException;
 import app.ouvira.api.exception.QuotaExceededException;
+import app.ouvira.api.model.MeetingErrorCode;
 import app.ouvira.api.service.MeetingEventsService;
 import app.ouvira.api.service.MeetingService;
 import app.ouvira.api.service.TaskService;
@@ -121,6 +122,54 @@ class MeetingControllerTest {
                 .andExpect(jsonPath("$.decisions[0]").value("Decisão"))
                 .andExpect(jsonPath("$.tasks[0].startSec").value(12))
                 .andExpect(jsonPath("$.tasks[0].text").value("Fazer X"));
+    }
+
+    @Test
+    void detalheDeReuniaoQueFalhouTrazErrorCode() throws Exception {
+        when(meetings.get(1L, 4L)).thenReturn(new MeetingDetailResponse(4L, "Daily", "daily", "FAILED", null,
+                OffsetDateTime.parse("2026-01-01T10:00:00Z"), List.of(), List.of(), null, List.of(), List.of(),
+                null, null, MeetingErrorCode.TRANSCRIPTION_FAILED));
+        mvc.perform(get("/api/meetings/4").with(ana()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FAILED"))
+                .andExpect(jsonPath("$.errorCode").value("TRANSCRIPTION_FAILED"));
+    }
+
+    @Test
+    void detalheSemFalhaTemErrorCodeNulo() throws Exception {
+        when(meetings.get(1L, 3L)).thenReturn(new MeetingDetailResponse(3L, "Daily", "daily", "DONE", 90,
+                OffsetDateTime.parse("2026-01-01T10:00:00Z"), List.of(), List.of(), "Resumo", List.of(), List.of()));
+        mvc.perform(get("/api/meetings/3").with(ana()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.errorCode").isEmpty());
+    }
+
+    @Test
+    void idQueNaoENumeroRetorna400NoFormatoPadrao() throws Exception {
+        mvc.perform(get("/api/meetings/abc").with(ana()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value("erro"))
+                .andExpect(jsonPath("$.message").value("Id inválido."));
+        mvc.perform(patch("/api/meetings/abc").with(ana()).contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"x\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value("erro"));
+        mvc.perform(delete("/api/meetings/abc").with(ana())).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/meetings/abc/reprocess").with(ana())).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/meetings/abc/tasks").with(ana()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"x\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/meetings/abc/events").with(ana())).andExpect(status().isBadRequest());
+        // UUID ou número grande demais para Long também não é id válido
+        mvc.perform(get("/api/meetings/3f2b8c1e-0000-4000-8000-000000000000").with(ana()))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/meetings/99999999999999999999").with(ana())).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void metodoNaoSuportadoNaoViraErro500() throws Exception {
+        mvc.perform(put("/api/meetings/3").with(ana()))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.status").value("erro"));
     }
 
     @Test

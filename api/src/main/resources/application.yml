@@ -1,6 +1,8 @@
 spring:
   application:
     name: ouvira-api
+  config:
+    import: classpath:actuator.yml   # health/probes; arquivo à parte para os testes usarem o mesmo
   profiles:
     default: local
   datasource:
@@ -78,9 +80,3 @@ ouvira:
     monthly-minutes-limit: ${MONTHLY_MINUTES:600}  # mesmo valor de ouvira.limits.monthly-minutes
   mail:
     from: ${MAIL_FROM:Ouvira <nao-responda@ouvira.app>}
-
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health

@@ -12,6 +12,8 @@ import app.ouvira.api.exception.ConflictException;
 import app.ouvira.api.exception.NotFoundException;
 import app.ouvira.api.model.Job;
 import app.ouvira.api.model.Meeting;
+import app.ouvira.api.model.MeetingErrorCode;
+import app.ouvira.api.dto.MeetingStatusEvent;
 import app.ouvira.api.model.Speaker;
 import app.ouvira.api.provider.AudioStorage;
 import app.ouvira.api.repository.JobQueueRepository;
@@ -130,6 +132,7 @@ class MeetingServiceTest {
         Job job = new Job(10L, "x.mp3");
         job.setStatus(Job.FAILED);
         job.setAttempts(3);
+        m.setErrorCode(MeetingErrorCode.TRANSCRIPTION_FAILED);
         when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(m));
         when(jobs.findFirstByMeetingIdOrderByIdDesc(10L)).thenReturn(Optional.of(job));
         when(storage.exists("x.mp3")).thenReturn(true);
@@ -141,5 +144,35 @@ class MeetingServiceTest {
         assertEquals(Job.QUEUED, job.getStatus());
         assertEquals(0, job.getAttempts());
         assertEquals(Meeting.QUEUED, m.getStatus());
+        assertNull(m.getErrorCode());
+    }
+
+    @Test
+    void falhaExpoeErrorCodeNoDetalheENoStatus() {
+        Meeting m = meeting(Meeting.FAILED);
+        m.setErrorCode(MeetingErrorCode.SUMMARY_FAILED);
+        when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(m));
+
+        assertEquals(MeetingErrorCode.SUMMARY_FAILED, service.get(1L, 10L).errorCode());
+        assertEquals(MeetingErrorCode.SUMMARY_FAILED, service.status(1L, 10L).errorCode());
+    }
+
+    @Test
+    void falhaAntigaSemCodigoViraInternal() {
+        Meeting m = meeting(Meeting.FAILED);
+        when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(m));
+
+        assertEquals(MeetingErrorCode.INTERNAL, service.status(1L, 10L).errorCode());
+    }
+
+    @Test
+    void semFalhaErrorCodeENulo() {
+        Meeting m = meeting(Meeting.DONE);
+        m.setErrorCode(MeetingErrorCode.INTERNAL); // resto antigo não vaza
+        when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(m));
+
+        assertNull(service.get(1L, 10L).errorCode());
+        MeetingStatusEvent e = service.status(1L, 10L);
+        assertNull(e.errorCode());
     }
 }

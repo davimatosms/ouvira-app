@@ -4,6 +4,7 @@ import app.ouvira.api.dto.MeetingSummary;
 import app.ouvira.api.exception.PermanentJobException;
 import app.ouvira.api.model.Job;
 import app.ouvira.api.model.Meeting;
+import app.ouvira.api.model.MeetingErrorCode;
 import app.ouvira.api.model.Segment;
 import app.ouvira.api.model.Speaker;
 import app.ouvira.api.model.Summary;
@@ -90,7 +91,7 @@ public class MeetingPipeline {
             Path audio = prepare(job);
             int durationSec = converter.durationSec(audio);
             if (durationSec > MAX_DURATION_SEC) {
-                throw new PermanentJobException("A reunião passa de 2 horas, que é o limite por arquivo.");
+                throw new PermanentJobException(MeetingErrorCode.AUDIO_TOO_LONG, "A reunião passa de 2 horas, que é o limite por arquivo.");
             }
             Path wav = converter.toWav16kMono(audio, tmp);
 
@@ -122,7 +123,7 @@ public class MeetingPipeline {
 
     Path prepare(Job job) {
         if (!storage.exists(job.getAudioPath())) {
-            throw new PermanentJobException("O áudio desta reunião não foi encontrado.");
+            throw new PermanentJobException(MeetingErrorCode.AUDIO_NOT_FOUND, "O áudio desta reunião não foi encontrado.");
         }
         return storage.resolve(job.getAudioPath());
     }
@@ -191,6 +192,7 @@ public class MeetingPipeline {
             meeting.setStep("DONE");
             meeting.setProgress(100);
             meeting.setError(null);
+            meeting.setErrorCode(null);
             usage.addSeconds(meeting.getOwnerId(), durationSec);
 
             Job fresh = jobs.findById(job.getId()).orElseThrow();

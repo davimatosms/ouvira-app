@@ -1,9 +1,11 @@
 package app.ouvira.api.service;
 
+import app.ouvira.api.exception.LlmRateLimitException;
 import app.ouvira.api.exception.PermanentJobException;
 import app.ouvira.api.exception.RateLimitedException;
 import app.ouvira.api.model.Job;
 import app.ouvira.api.model.Meeting;
+import app.ouvira.api.model.MeetingErrorCode;
 import app.ouvira.api.repository.JobQueueRepository;
 import app.ouvira.api.repository.MeetingRepository;
 import java.time.Duration;
@@ -66,7 +68,7 @@ public class JobWorker {
         tx.executeWithoutResult(status -> {
             for (Job job : jobs.lockStuck(OffsetDateTime.now().minus(stuckAfter))) {
                 log.warn("Job {} travado; recuperando", job.getId());
-                retryOrFail(job, "Processamento travado (lock expirou).", false);
+                retryOrFail(job, "Processamento travado (lock expirou).", MeetingErrorCode.INTERNAL, false);
             }
         });
     }
@@ -83,6 +85,7 @@ public class JobWorker {
                 m.setStep("PREPARE");
                 m.setProgress(0);
                 m.setError(null);
+                m.setErrorCode(null);
             });
             return jobs.save(job);
         }));
@@ -111,13 +114,16 @@ public class JobWorker {
             log.info("Job {} concluído", id);
         } catch (PermanentJobException e) {
             log.warn("Job {} falhou sem nova tentativa: {}", id, e.getMessage());
-            failure(id, e.getMessage(), true);
+            failure(id, e.getMessage(), e.getCode(), true);
         } catch (RateLimitedException e) {
             log.warn("Job {} reagendado: cota do fornecedor esgotada ({} s)", id, e.getRetryAfterSec());
             reschedule(id, e.getRetryAfterSec());
+        } catch (LlmRateLimitException e) {
+            log.warn("Job {} falhou: limite da Groq no resumo", id);
+            failure(id, e.getMessage(), MeetingErrorCode.QUOTA_EXCEEDED, false);
         } catch (Exception e) {
-            log.error("Job {} falhou", id, e);
-            failure(id, String.valueOf(e.getMessage()), false);
+            log.error("Job {} falhou na etapa {}", id, job.getStep(), e);
+            failure(id, String.valueOf(e.getMessage()), MeetingErrorCode.forStep(job.getStep()), false);
         }
     }
 
@@ -134,17 +140,18 @@ public class JobWorker {
                 m.setStep(null);
                 m.setProgress(0);
                 m.setError(null);
+                m.setErrorCode(null);
             });
         }));
     }
 
-    private void failure(long jobId, String message, boolean permanent) {
+    private void failure(long jobId, String message, MeetingErrorCode code, boolean permanent) {
         tx.executeWithoutResult(status -> jobs.findById(jobId)
-                .ifPresent(job -> retryOrFail(job, message, permanent)));
+                .ifPresent(job -> retryOrFail(job, message, code, permanent)));
     }
 
     /** Até 3 tentativas, com espera crescente (1 min, 2 min); depois FAILED, mantendo o áudio para reprocessar. */
-    private void retryOrFail(Job job, String message, boolean permanent) {
+    private void retryOrFail(Job job, String message, MeetingErrorCode code, boolean permanent) {
         String technical = message != null && message.length() > 1000 ? message.substring(0, 1000) : message;
         job.setError(technical);
         job.setLockedAt(null);
@@ -161,6 +168,7 @@ public class JobWorker {
             m.setStep(null);
             m.setProgress(0);
             m.setError(giveUp ? (permanent ? message : GENERIC_ERROR) : null);
+            m.setErrorCode(giveUp ? code : null);
         });
     }
 }

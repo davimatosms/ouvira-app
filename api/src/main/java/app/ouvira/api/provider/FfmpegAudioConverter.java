@@ -1,6 +1,7 @@
 package app.ouvira.api.provider;
 
 import app.ouvira.api.exception.PermanentJobException;
+import app.ouvira.api.model.MeetingErrorCode;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -46,7 +47,7 @@ public class FfmpegAudioConverter implements AudioConverter {
         try {
             return (int) Math.ceil(Double.parseDouble(r.output().trim()));
         } catch (NumberFormatException e) {
-            throw new PermanentJobException("Não foi possível ler a duração do áudio. O arquivo pode estar corrompido.");
+            throw new PermanentJobException(MeetingErrorCode.AUDIO_INVALID, "Não foi possível ler a duração do áudio. O arquivo pode estar corrompido.");
         }
     }
 

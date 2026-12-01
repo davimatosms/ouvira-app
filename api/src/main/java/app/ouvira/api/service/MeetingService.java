@@ -11,6 +11,7 @@ import app.ouvira.api.exception.ConflictException;
 import app.ouvira.api.exception.NotFoundException;
 import app.ouvira.api.model.Job;
 import app.ouvira.api.model.Meeting;
+import app.ouvira.api.model.MeetingErrorCode;
 import app.ouvira.api.model.Segment;
 import app.ouvira.api.model.Speaker;
 import app.ouvira.api.model.Summary;
@@ -131,6 +132,7 @@ public class MeetingService {
         meeting.setStep(null);
         meeting.setProgress(0);
         meeting.setError(null);
+        meeting.setErrorCode(null);
         jobs.save(job);
         return queue.info(meeting, job);
     }
@@ -140,7 +142,7 @@ public class MeetingService {
         Meeting m = find(userId, id);
         QueueResponse q = queueOf(m);
         return new MeetingStatusEvent(m.getStatus(), m.getStep(), m.getProgress(),
-                q == null ? null : q.queuePosition(), q == null ? null : q.etaText());
+                q == null ? null : q.queuePosition(), q == null ? null : q.etaText(), failureCode(m));
     }
 
     private Meeting find(long userId, long id) {
@@ -172,6 +174,12 @@ public class MeetingService {
                 summary == null ? List.of() : List.copyOf(summary.getDecisions()),
                 tasks.findByMeetingIdOrderByIdAsc(m.getId()).stream()
                         .map(t -> TaskService.toResponse(t, m.getTitle())).toList(),
-                q == null ? null : q.queuePosition(), q == null ? null : q.etaText());
+                q == null ? null : q.queuePosition(), q == null ? null : q.etaText(), failureCode(m));
+    }
+
+    /** {@code errorCode} só quando a reunião falhou; falha antiga sem código vira {@code INTERNAL}. */
+    static MeetingErrorCode failureCode(Meeting m) {
+        if (!Meeting.FAILED.equals(m.getStatus())) return null;
+        return m.getErrorCode() == null ? MeetingErrorCode.INTERNAL : m.getErrorCode();
     }
 }
