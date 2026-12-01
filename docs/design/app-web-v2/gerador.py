@@ -848,6 +848,148 @@ def tela_mobile_enviar():
     p.append(ui.retangulo(MW / 2 - 67, MH - 14, 134, 5, 3, C["texto"], id="indicador-inicio"))
     salvar("25-mobile-enviar.svg", MH, p, MW)
 
+# ============================================================ 26-30: layout do app alinhado (PR "layout v2")
+# Telas que espelham o que está em web/: selos na lista, andamento horizontal, login centralizado e linha do tempo.
+SIMBOLO = "M225.28 1.85A256 256 0 0 0 225.28 510.15ZM266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z"
+
+
+def simbolo(x, y, tam, cor, id):
+    """Símbolo da marca "Fala e escuta" (web/components/ui/Logo.tsx)."""
+    return f'<path id="{id}" transform="translate({round(x, 1)} {round(y, 1)}) scale({round(tam / 512, 5)})" d="{SIMBOLO}" fill="{cor}" fill-rule="evenodd"/>'
+
+
+def icone_app(x, y, tam, id):
+    return ui.grupo(id, ui.retangulo(x, y, tam, tam, round(tam * 0.28), C["primaria"], id=id + "-fundo"),
+                    simbolo(x + tam * 0.22, y + tam * 0.22, tam * 0.56, C["fundo"], id + "-simbolo"))
+
+
+def trocar_imagem(s, iid, fn):
+    """Troca a <image id=iid> (mascote/ícone antigo) pelo que fn(x, y, w, h) devolver."""
+    m = re.search(r'<image id="%s" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*/>' % re.escape(iid), s)
+    return s[:m.start()] + fn(*(float(v) for v in m.groups())) + s[m.end():] if m else s
+
+
+def marca_menu(s):
+    return trocar_imagem(s, "menu-logo", lambda x, y, w, h: simbolo(x, y, w, C["primaria"], "menu-logo"))
+
+
+class selo_falhou:
+    """O app chama o status de erro de "Falhou" (o componente da v1 diz "Erro")."""
+    def __enter__(self):
+        self.velho = ui._STATUS["erro"]
+        ui._STATUS["erro"] = ("Falhou",) + self.velho[1:]
+
+    def __exit__(self, *a):
+        ui._STATUS["erro"] = self.velho
+
+
+def tela_lista_selos():
+    ui.reiniciar_ids()
+    H = 900
+    p = [ui.txt(CX, 76, "Minhas reuniões", 32, 800, C["texto"], ls=-1, id="titulo-pagina"),
+         ui.txt(CX, 106, "Olá, Davi. Aqui está tudo o que a Ouvira ouviu por você.", 15, 400, C["texto_sec"], id="subtitulo-pagina")]
+    bw = ui.botao_larg("Enviar áudio", "md")
+    p.append(ui.botao(CX + CW - bw, 72, "Enviar áudio", "primario", "md", id="botao-enviar"))
+    p.append(ui.busca(CX, 140, CW, "Buscar nas reuniões", id="busca"))
+    x = CX
+    for i, t in enumerate(("Todas", "Prontas", "Processando", "Na fila", "Com falha")):
+        p.append(ui.chip(x, 204, t, i == 0, id=f"filtro-{i + 1}"))
+        x += ui.chip_larg(t) + 8
+    p.append(ui.retangulo(CX, 260, CW, 48, 14, C["aviso_bg"], "#F3D9A4", 1.5, id="aviso-fila-fundo"))
+    p.append(ui.txt(CX + 18, 289, "1 reunião na fila: a cota gratuita de transcrição de hoje acabou. Ela será processada amanhã cedo.", 14, 400, "#78350F", id="aviso-fila-texto"))
+    p.append(v1.rotulo_grupo(CX, 348, "RECENTES", "lista-rotulo"))
+    dados = [("Alinhamento semanal · Operações", "Hoje, 11:15 · 41 min", "processando", ()),
+             ("Revisão do orçamento 2027", "Hoje, 10:40 · 1 h 03 min", "fila", ()),
+             ("Daily · Time de Produto", "Hoje, 09:30 · 18 min · 4 falantes", "pronta", (0, 1, 2, 3)),
+             ("Reunião com cliente · Marlin", "Ontem, 16:00 · 52 min · 3 falantes", "pronta", (0, 1, 2)),
+             ("Planejamento do Projeto X", "Qui, 26 nov · 1 h 12 min · 3 falantes", "pronta", (0, 1, 2)),
+             ("Retro da sprint 12", "Sex, 20 nov · 1 h 05 min", "erro", ())]
+    with selo_falhou():
+        itens = [ui.item_reuniao(CX, 364 + i * 88, CW, t, m, e, f, False, id=f"item-reuniao-{i + 1}") for i, (t, m, e, f) in enumerate(dados)]
+    p.append(ui.grupo("lista-reunioes", *itens))
+    salvar("26-reunioes-selos.svg", H, [marca_menu(v1.menu(H, 0))] + p)
+
+
+def tela_processando_horizontal():
+    ui.reiniciar_ids()
+    H, s = capturar(v1.tela_processando)
+    s = marca_menu(s)
+    s = trocar_imagem(s, "estado-ouvindo-guara", lambda x, y, w, h: simbolo(x + w / 2 - 44, y + h / 2 - 44, 88, C["primaria"], "estado-ouvindo-simbolo"))
+    salvar("27-processando-andamento.svg", H, [s])
+
+
+def tela_entrar_centralizado():
+    ui.reiniciar_ids()
+    H, s = capturar(v1.tela_entrar)
+    s = trocar_imagem(s, "guara", lambda x, y, w, h: simbolo(312, 220, 96, C["primaria"], "painel-marca-simbolo"))
+    s = trocar_imagem(s, "logo", lambda x, y, w, h: icone_app(x, y, w, "icone-app"))
+    s = s.replace(">Receber código<", ">Enviar código<")
+    salvar("28-entrar-centralizado.svg", H, [s])
+
+
+def tela_mobile_entrar():
+    ui.reiniciar_ids()
+    w = MW - 32
+    mx = MW / 2
+    p = [mobile_status(),
+         simbolo(mx - 72, 64, 36, C["primaria"], "logo-simbolo"),
+         ui.txt(mx - 28, 92, "Ouvira", 30, 800, C["texto"], ls=-0.8, id="logo-nome")]
+    cy = 128
+    ch = 600
+    p.append(ui.card(16, cy, w, ch, 28, "m", id="cartao-entrar"))
+    p.append(ui.txt(mx, cy + 56, "Entrar na Ouvira", 26, 800, C["texto"], "middle", ls=-0.6, id="titulo-entrar"))
+    p.append(ui.txt(mx, cy + 88, "Sem senha: entre com Google ou com\num código no seu e-mail.", 15, 400, C["texto_sec"], "middle", lh=1.5, id="subtitulo-entrar"))
+    bx, bw = 40, w - 48
+    p.append(ui.botao(bx, cy + 136, "Entrar com Google", "secundario", "lg", None, w=bw, id="botao-google"))
+    tw = ui.larg_texto("Entrar com Google", 16, 600)
+    p.append(v1.google_g(round(mx - tw / 2 - 32, 1), cy + 150, 20))
+    p.append(ui.divisor(bx, cy + 222, bw / 2 - 24, "divisor-ou-esq"))
+    p.append(ui.txt(mx, cy + 227, "ou", 13, 500, C["texto_mudo"], "middle", id="divisor-ou"))
+    p.append(ui.divisor(mx + 24, cy + 222, bw / 2 - 24, "divisor-ou-dir"))
+    p.append(ui.campo(bx, cy + 246, bw, "E-mail", "voce@empresa.com", id="campo-email"))
+    p.append(ui.botao(bx, cy + 326, "Enviar código", "primario", "lg", None, w=bw, id="botao-codigo"))
+    ny = cy + 410
+    p.append(ui.retangulo(bx, ny, bw, 156, 16, C["fundo"], C["borda"], 1.5, id="nota-lgpd-fundo"))
+    p.append(ui.icone("cadeado", bx + 16, ny + 18, 18, C["primaria"], 1.9, "nota-lgpd-icone"))
+    p.append(ui.txt(bx + 42, ny + 32, "Seus dados, sob seu controle (LGPD)", 14, 700, C["texto"], id="nota-lgpd-titulo"))
+    p.append(ui.txt(bx + 16, ny + 58, "\n".join(ui.quebrar("O áudio é apagado assim que o processamento termina. Transcrições e resumos ficam só no seu perfil, e você pode exportar ou excluir tudo quando quiser.", 13, bw - 32)), 13, 400, C["texto_sec"], lh=1.5, id="nota-lgpd-texto"))
+    p.append(ui.txt(mx, cy + ch + 36, "Ao entrar, você concorda com os Termos de Uso\ne a Política de Privacidade.", 13, 400, C["texto_mudo"], "middle", lh=1.5, id="termos"))
+    salvar("29-mobile-entrar.svg", MH, p, MW)
+
+
+def player_v2():
+    """Linha do tempo do app: tempo e falante do ponto escolhido, falas coloridas por falante (spk-1..6), cabeça, duração e selo."""
+    py = 164
+    pl = [ui.card(CX, py, CW, 92, 20, "p", id="player-card"),
+          ui.txt(CX + 24, py + 44, "43:00", 20, 800, C["texto"], ls=-0.3, id="player-tempo"),
+          ui.txt(CX + 24, py + 64, "Davi Matos", 12, 500, ui.FALANTES[0], id="player-falante")]
+    bw = round(40 + ui.larg_texto("Áudio apagado após o processamento", 12, 600))
+    bx = CX + CW - 24 - bw
+    tx0, tx1 = CX + 124, bx - 24 - 70
+    tw, ty = tx1 - tx0, py + 40
+    pl.append(f'<clipPath id="cLinhaTempoV2"><rect x="{tx0}" y="{ty}" width="{tw}" height="12" rx="6"/></clipPath>')
+    pl.append(ui.retangulo(tx0, ty, tw, 12, 6, C["neutro_bg"], id="linha-tempo-trilho"))
+    segs = [(0, .09, 0), (.09, .21, 1), (.21, .33, 2), (.36, .47, 0), (.47, .58, 1), (.61, .74, 2), (.74, .86, 0), (.88, .99, 1)]
+    sg = "".join(f'<rect id="linha-tempo-fala-{i + 1}" x="{round(tx0 + a * tw, 1)}" y="{ty}" width="{round((b - a) * tw - 1, 1)}" height="12" fill="{ui.FALANTES[c]}" opacity="0.85"/>' for i, (a, b, c) in enumerate(segs))
+    pl.append(f'<g id="linha-tempo-falas" clip-path="url(#cLinhaTempoV2)">{sg}</g>')
+    hx = tx0 + 0.66 * tw
+    pl.append(ui.retangulo(round(hx - 1, 1), ty - 6, 2, 24, 1, C["texto"], op=0.4, id="linha-tempo-hover"))
+    kx = tx0 + 0.597 * tw
+    pl.append(ui.circulo(round(kx, 1), ty + 6, 9, "#FFFFFF", C["texto"], 3, id="linha-tempo-cabeca"))
+    pl.append(ui.txt(tx1 + 16, ty + 10, "1:12:00", 12, 700, C["texto_sec"], id="player-duracao"))
+    pl.append(ui.retangulo(bx, py + 30, bw, 32, 16, C["neutro_bg"], C["borda"], 1.5, id="selo-audio-apagado-fundo"))
+    pl.append(ui.icone("lixeira", bx + 12, py + 39, 14, C["texto_sec"], 2, "selo-audio-apagado-icone"))
+    pl.append(ui.txt(bx + 32, py + 50, "Áudio apagado após o processamento", 12, 600, C["texto_sec"], id="selo-audio-apagado-texto"))
+    return ui.grupo("player-linha-do-tempo", *pl)
+
+
+def tela_linha_do_tempo():
+    ui.reiniciar_ids()
+    H, s = capturar(v1.tela_reuniao)
+    s = marca_menu(s)
+    s = tirar_grupo(s, "player-linha-do-tempo", player_v2())
+    salvar("30-linha-do-tempo.svg", H, [s])
+
 
 if __name__ == "__main__":
     tela_onboarding()
@@ -866,3 +1008,8 @@ if __name__ == "__main__":
     tela_mobile_reunioes()
     tela_mobile_reuniao()
     tela_mobile_enviar()
+    tela_lista_selos()
+    tela_processando_horizontal()
+    tela_entrar_centralizado()
+    tela_mobile_entrar()
+    tela_linha_do_tempo()
