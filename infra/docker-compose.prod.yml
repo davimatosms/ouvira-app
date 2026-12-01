@@ -83,7 +83,7 @@ services:
     mem_limit: ${API_MEM_LIMIT:-6g}
     cpus: ${API_CPUS:-1.5}
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health/readiness"]
       interval: 15s
       timeout: 5s
       retries: 5

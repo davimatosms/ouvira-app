@@ -56,8 +56,11 @@ if wait_healthy api 300; then
   API_TAG="$target" dc up -d --no-deps caddy
   log "deploy ok: $target"
   # Guarda só a imagem ativa e a anterior (para rollback); apaga as outras tags.
-  docker images "$image" --format '{{.Tag}}' | grep -vxF -e "$target" -e "${current:-$target}" \
-    | xargs -r -I{} docker rmi "$image:{}" > /dev/null 2>&1 || true
+  # Com imagens locais (DEPLOY_SKIP_PULL=1, teste no CI) não apaga nada.
+  if [[ "${DEPLOY_SKIP_PULL:-}" != "1" ]]; then
+    docker images "$image" --format '{{.Tag}}' | grep -vxF -e "$target" -e "${current:-$target}" \
+      | xargs -r -I{} docker rmi "$image:{}" > /dev/null 2>&1 || true
+  fi
   docker image prune -f > /dev/null || true
   exit 0
 fi

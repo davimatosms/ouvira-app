@@ -57,5 +57,5 @@ ENV JAVA_OPTS="-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError" \
     OUVIRA_DIARIZATION_MODELS_DIR=/opt/sherpa/models \
     OUVIRA_DIARIZATION_LIBS_DIR=/opt/sherpa/libs
 HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
-  CMD curl -fsS http://localhost:8080/actuator/health || exit 1
+  CMD curl -fsS http://localhost:8080/actuator/health/readiness || exit 1
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]

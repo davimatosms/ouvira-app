@@ -21,7 +21,7 @@ VM Oracle (Ubuntu, ARM)                    Cloudflare Pages
 |---|---|
 | `api/Dockerfile` | Imagem multi-arch (arm64/amd64): JRE 21, ffmpeg, jars e modelos do sherpa-onnx |
 | `infra/docker-compose.prod.yml` | `db` + `api` + `caddy`, volumes, healthchecks, limites de memória |
-| `infra/Caddyfile` | HTTPS automático, uploads de 500 MB, SSE, Actuator fechado (só `/actuator/health`) |
+| `infra/Caddyfile` | HTTPS automático, uploads de 500 MB, SSE, Actuator fechado para fora (só `/actuator/health`) |
 | `infra/.env.prod.example` | Modelo do `.env` de produção (sem valores reais) |
 | `infra/scripts/deploy.sh` | Deploy com backup antes, healthcheck e rollback automático |
 | `infra/scripts/backup.sh` / `restore.sh` | `pg_dump` com rotação e envio opcional ao Object Storage / restauração |
@@ -163,7 +163,8 @@ O que o `deploy.sh` faz:
 3. Se já existe uma versão rodando, faz um **backup `pre-deploy`** (as migrações do Flyway não têm
    volta automática).
 4. Troca a API para a tag nova; o **Flyway aplica as migrações na subida**. Espera o healthcheck
-   (até 5 min; falha antes se o container reiniciar).
+   (`/actuator/health/readiness`: app + Postgres, sem depender do SMTP; até 5 min, falha antes se
+   o container reiniciar).
 5. Se não ficar saudável, **volta sozinho para a tag anterior** e o workflow falha. Se a versão nova
    já tinha aplicado uma migração incompatível com a anterior, restaure o backup `pre-deploy`.
 6. Registra a tag ativa e a anterior em `/opt/ouvira/.deploy.env` e apaga imagens velhas.
