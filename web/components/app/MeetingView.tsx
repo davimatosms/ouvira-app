@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Avatar, cx } from "@/components/ui/primitives";
 import { ApiError, IS_DEMO, api } from "@/lib/api";
+import { FEATURES } from "@/lib/features";
 import { clock, duration, fullDate, initials, plural } from "@/lib/format";
 import { SPEAKERS } from "@/lib/tokens";
 import { useLoad } from "@/lib/useLoad";
@@ -12,7 +13,7 @@ import type { Meeting, Segment, Speaker, Task } from "@/lib/types";
 import { useApp } from "./AppProvider";
 import { AlertIcon, ChevronIcon, ClockIcon, CopyIcon, DownloadIcon, EditIcon, ShareIcon, TrashIcon } from "./icons";
 import { ShareModal } from "./ShareModal";
-import { Button, EmptyState, BrandMark, Modal, Notice, ProgressBar, Skeleton, Spinner, inputClass } from "./ui";
+import { Button, EmptyState, BrandMark, Modal, Notice, ProgressBar, Skeleton, SoonBadge, Spinner, inputClass } from "./ui";
 import { STEPS } from "@/lib/demo";
 
 type Tab = "resumo" | "transcricao" | "tarefas";
@@ -96,7 +97,7 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
         <ChevronIcon className="size-4 rotate-180" /> Minhas reuniões
       </Link>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-[16rem]">
           {editTitle ? (
             <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => void saveTitle()} onKeyDown={(e) => { if (e.key === "Enter") void saveTitle(); if (e.key === "Escape") { setTitle(m.title); setEditTitle(false); } }} aria-label="Título da reunião" className={cx(inputClass, "text-[24px] font-extrabold")} />
           ) : (
@@ -113,7 +114,11 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
         </div>
         {done && (
           <div className="flex gap-2">
-            <Button onClick={() => setShareOpen(true)}><ShareIcon className="size-[18px]" /> Compartilhar</Button>
+            {FEATURES.share ? (
+              <Button onClick={() => setShareOpen(true)}><ShareIcon className="size-[18px]" /> Compartilhar</Button>
+            ) : (
+              <Button variant="secondary" disabled title="Compartilhar por link chega em breve" aria-label="Compartilhar (em breve)"><ShareIcon className="size-[18px]" /> Compartilhar <SoonBadge /></Button>
+            )}
             <Button variant="secondary" aria-label="Excluir reunião" onClick={() => setDelOpen(true)} className="!px-3.5"><TrashIcon className="size-[18px]" /></Button>
           </div>
         )}

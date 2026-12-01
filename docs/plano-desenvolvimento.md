@@ -1,6 +1,9 @@
 # Plano de desenvolvimento
 
 Status em 29/11/2026: design completo (FigCraft) e landing em código (`web/`). Começando o MVP.
+Atualizado em 01/12/2026: CI no GitHub Actions e backend validado no Postgres real (etapas 4 e 9).
+
+Landing (01/12/2026): marca "Fala e escuta" em todas as telas; imagem de compartilhamento (`og.png` 1200x630, `summary_large_image`), ícone maskable 512 e apple-touch-icon 180 ✅. Gerador em `docs/design/compartilhamento/gerador.py`.
 
 ## MVP (v0.1)
 | # | Etapa | Status |
@@ -8,20 +11,30 @@ Status em 29/11/2026: design completo (FigCraft) e landing em código (`web/`). 
 | 1 | Base do backend (`api/`): Spring Boot 3 + Java 21, Postgres + pgvector no docker-compose, schema da seção 5, endpoint da lista de espera ligado à landing | ✅ |
 | 2 | Spike de diarização: sherpa-onnx na JVM com áudio PT-BR (risco técnico) | ✅ viável (ver `spikes/diarizacao/RESULTADO.md`). Falta medir na VM ARM e com áudio real |
 | 3 | Login: Google (OAuth2) ou código de 6 dígitos por e-mail, sem senha (decisão de 29/11/2026), + JWT e Turnstile | ✅ código e testes. Falta configurar o Google Cloud, o Turnstile e o SMTP |
-| 4 | Upload + fila no Postgres (`FOR UPDATE SKIP LOCKED`) + worker (um job por vez) | ✅ código e testes, com providers falsos. Falta validar no Postgres real |
+| 4 | Upload + fila no Postgres (`FOR UPDATE SKIP LOCKED`) + worker (um job por vez) | ✅ código e testes, com providers falsos. **Validado no Postgres real (CI, 01/12/2026):** migrations do zero, `SKIP LOCKED` com 8 consumidores concorrentes (cada job entregue uma vez), job travado recuperado, e upload → job → worker → pipeline → DONE com áudio apagado |
 | 5 | Pipeline: ffmpeg → Groq Whisper → diarização → alinhamento → apagar áudio | ✅ código e testes; sherpa rodou de verdade. Falta testar ffmpeg real, Groq com chave e a imagem ARM |
 | 6 | Resumo, decisões e tarefas (Groq LLM, map-reduce, JSON validado) | ✅ código e testes (sem chamada real à Groq) |
 | 7 | Controle de cota da Groq (hora/dia, previsão na fila, limite por usuário) | ✅ código e testes (livro `groq_usage`, adiamento no worker, previsão, teto diário, reset mensal, e-mail "reunião pronta"); sem chamada real à Groq |
-| 8 | App web: telas do MVP em código (front começou em 29/11/2026 com API simulada) + SSE + e-mail "reunião pronta" | ✅ telas ligadas à API real (01/12/2026): login por e-mail, upload, fila e SSE até o resumo, tarefas e conta testados com API + Postgres locais (PR #5). Perguntar e Compartilhar ficam "em breve". Falta testar o login Google e o Turnstile com chaves reais, e corrigir a migração V6 (recria `groq_usage`) |
-| 9 | Infra: VM Oracle Always Free, Caddy, GitHub Actions, backup, Cloudflare Pages | ⏳ |
+| 8 | App web: telas do MVP em código (front começou em 29/11/2026 com API simulada) + SSE + e-mail "reunião pronta" | ✅ telas ligadas à API real (01/12/2026): login por e-mail, upload, fila e SSE até o resumo, tarefas e conta testados com API + Postgres locais (PR #5). Perguntar e Compartilhar ficam "em breve". Falta testar o login Google e o Turnstile com chaves reais |
+| 9 | Infra: VM Oracle Always Free, Caddy, GitHub Actions, backup, Cloudflare Pages | 🟡 GitHub Actions pronto (`.github/workflows/ci.yml`: api com `./mvnw verify` + Postgres `pgvector/pgvector:0.8.0-pg16`; web com lint e build). Falta VM, Caddy, backup, deploy e Cloudflare Pages |
 | 10 | Beta fechado: convites da lista de espera e áudios de teste PT-BR | ⏳ |
 
 ## v0.2
 Link compartilhável · extensão do Chrome (código começou em 29/11/2026, em `extension/`) · Perguntar (RAG com citações) · tela de tarefas · modelos de reunião.
+
+**Status em 01/12/2026:** no app web, Perguntar e Compartilhar aparecem com o selo "Em breve" no modo real até a v0.2 (flags em `web/lib/features.ts`, ligadas por `NEXT_PUBLIC_FEATURE_ASK` e `NEXT_PUBLIC_FEATURE_SHARE`). No modo demo continuam funcionando. O front já segue `docs/api-contrato.md` (`expiresInDays` no POST de compartilhamento).
 
 ## v0.3+
 Gravador desktop · opção de manter áudio · integração com o Arara.
 
 ## Ambiente local (29/11/2026)
 - Java 21 (Temurin, arm64) instalado. Build com **Maven Wrapper** (`./mvnw`), sem Maven global.
+- **Validação com Postgres real acontece no CI** (service container do GitHub Actions). Os testes `*IT` ficam pulados no `./mvnw verify` local sem `OUVIRA_IT=true`.
+- O CI achou um bug que os testes com mocks não pegavam: a V6 recriava `groq_usage` (já criada na V2) e as migrations não subiam num banco do zero. Corrigido na própria V6.
 - **Docker não instalado.** O `docker-compose` fica pronto, mas para rodar o Postgres localmente é preciso instalar Docker Desktop ou OrbStack (gratuitos para uso pessoal).
+
+## Falta validar fora do CI
+- ffmpeg real (o CI usa o conversor falso; `FfmpegAudioConverter` só tem teste com comando simulado).
+- Groq com chave de verdade (Whisper e LLM; o CI nunca usa chave).
+- Diarização sherpa-onnx e imagem Docker ARM (linux-aarch64) na VM Oracle.
+- A imagem `pgvector/pgvector:0.8.0-pg16` do CI é a versão fixa da `pg16` do `docker-compose`; fixar a mesma tag lá quando for para a VM.

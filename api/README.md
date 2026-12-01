@@ -7,6 +7,7 @@ Spring Boot 3.5 (Java 21), em camadas MVC: `controller` (HTTP), `service` (regra
 docker compose -f infra/docker-compose.yml up db      # Postgres 16 + pgvector
 cd api && ./mvnw spring-boot:run                      # perfil local (padrão)
 ./mvnw verify                                         # testes (não precisam de banco)
+OUVIRA_IT=true ./mvnw verify                          # + integração no Postgres (DB_URL, DB_USER, DB_PASSWORD)
 ```
 As migrações Flyway (`src/main/resources/db/migration`) rodam na subida. Stack completa: `docker compose -f infra/docker-compose.yml --env-file infra/.env up --build`.
 
@@ -66,6 +67,8 @@ Para ativar cada provider real (sem eles valem os falsos de `FakeProvidersConfig
 1. ffmpeg: instale `ffmpeg` e defina `OUVIRA_AUDIO_FFMPEG_ENABLED=true`.
 2. Groq: defina `GROQ_API_KEY`.
 3. Sherpa: os jars do sherpa-onnx não estão no Maven Central, então o `SherpaDiarizer` os carrega por reflexão de uma pasta (o `./mvnw test` não precisa deles). Baixe os jars (`sherpa-onnx-jvm-2.0.3.jar` e o `sherpa-onnx-native-lib-<so>-2.0.3.jar`) e os modelos (`sherpa-onnx-pyannote-segmentation-3-0/model.onnx` e `3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx`) com `spikes/diarizacao/baixar-modelos.sh`, aponte `OUVIRA_DIARIZATION_LIBS_DIR` e `OUVIRA_DIARIZATION_MODELS_DIR` para as pastas e defina `OUVIRA_DIARIZATION_ENABLED=true`. O `Dockerfile` faz tudo isso (ffmpeg via apt, jars e modelos linux-aarch64 num estágio de build, imagem Ubuntu/glibc).
+
+Testes de integração no Postgres (`*IT`, rodam no `verify` pelo failsafe): só com `OUVIRA_IT=true` e um Postgres com pgvector em `DB_URL`/`DB_USER`/`DB_PASSWORD`; sem isso são pulados. O CI (`.github/workflows/ci.yml`) roda todos contra `pgvector/pgvector:0.8.0-pg16`. Cobrem: migrations do zero + `ddl-auto=validate`, fila com `FOR UPDATE SKIP LOCKED` sob concorrência e o fluxo upload → job → pipeline (fornecedores falsos) → DONE. Usam `TRUNCATE`, então não aponte para um banco com dados.
 
 Teste de integração do sherpa (opcional): `SHERPA_LIBS_DIR`, `SHERPA_MODELS_DIR` e `SHERPA_TEST_WAV` definidos rodam `SherpaDiarizerIntegrationTest`.
 

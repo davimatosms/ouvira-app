@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { FEATURES } from "@/lib/features";
 import type { ShareInfo } from "@/lib/types";
 import { CopyIcon, LinkIcon } from "./icons";
 import { Button, Chips, Modal, Notice, Spinner, Switch } from "./ui";
@@ -20,13 +21,13 @@ function expiry(iso: string | null) {
 export function ShareModal({ open, onClose, meetingId, title }: { open: boolean; onClose: () => void; meetingId: string; title: string }) {
   const [info, setInfo] = useState<ShareInfo | null>(null);
   const [include, setInclude] = useState(true);
-  const [days, setDays] = useState("30");
+  const [expiresInDays, setExpiresInDays] = useState("30");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !FEATURES.share) return;
     let alive = true;
     api.getShare(meetingId).then((s) => alive && setInfo(s));
     return () => {
@@ -38,7 +39,7 @@ export function ShareModal({ open, onClose, meetingId, title }: { open: boolean;
     setBusy(true);
     setError("");
     try {
-      setInfo(await api.createShare(meetingId, include, days === "0" ? null : Number(days)));
+      setInfo(await api.createShare(meetingId, include, expiresInDays === "0" ? null : Number(expiresInDays)));
     } catch {
       setError("Não foi possível criar o link. Tente de novo.");
     }
@@ -68,7 +69,9 @@ export function ShareModal({ open, onClose, meetingId, title }: { open: boolean;
   return (
     <Modal open={open} onClose={onClose} title="Compartilhar reunião" width={520}>
       <p className="-mt-3 mb-5 text-[14px] text-ink-2">{title} · quem tiver o link pode abrir.</p>
-      {!info ? (
+      {!FEATURES.share ? (
+        <Notice tone="info">Compartilhar por link chega em breve. Por enquanto, a reunião fica só no seu perfil.</Notice>
+      ) : !info ? (
         <>
           <div className="flex items-start justify-between gap-4 rounded-2xl border border-line p-4">
             <div>
@@ -78,7 +81,7 @@ export function ShareModal({ open, onClose, meetingId, title }: { open: boolean;
             <Switch checked={include} onChange={setInclude} label="Incluir transcrição" />
           </div>
           <p className="mb-2 mt-5 text-[14px] font-bold">O link vale por</p>
-          <Chips label="Validade do link" items={VALID} value={days} onChange={setDays} />
+          <Chips label="Validade do link" items={VALID} value={expiresInDays} onChange={setExpiresInDays} />
           {error && <Notice tone="error" className="mt-4">{error}</Notice>}
           <Button className="mt-6 w-full" size="lg" onClick={() => void create()} disabled={busy}>
             {busy ? <Spinner /> : <LinkIcon className="size-5" />} Criar link
