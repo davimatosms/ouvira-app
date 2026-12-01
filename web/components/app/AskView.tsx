@@ -3,15 +3,31 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import { FEATURES } from "@/lib/features";
 import { clock } from "@/lib/format";
 import type { Answer } from "@/lib/types";
 import { AskIcon, SendIcon, SparkIcon } from "./icons";
-import { BrandMark, Notice, PageHeader } from "./ui";
+import { BrandMark, EmptyState, Notice, PageHeader, SoonBadge, buttonClass } from "./ui";
 
 const SUGGESTIONS = ["O que ficou decidido sobre o prazo do Projeto X?", "Quais tarefas estão com o Carlos?", "Resuma a última reunião com o cliente", "Quem falou sobre orçamento?"];
 type Msg = { q: string; a?: Answer; error?: string };
 
 export function AskView() {
+  return FEATURES.ask ? <AskChat /> : <AskSoon />;
+}
+
+function AskSoon() {
+  return (
+    <div>
+      <PageHeader title="Perguntar" sub="Respostas só com base nas suas reuniões, sempre com o trecho de origem." action={<SoonBadge className="!px-3 !py-1.5 !text-[13px]" />} />
+      <EmptyState title="Perguntar chega em breve" text="Logo você vai poder perguntar sobre qualquer reunião e receber a resposta com o trecho de origem. Enquanto isso, o resumo, as decisões e as tarefas de cada reunião já estão prontos.">
+        <Link href="/app/" className={buttonClass("primary", "md")}>Ver minhas reuniões</Link>
+      </EmptyState>
+    </div>
+  );
+}
+
+function AskChat() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);

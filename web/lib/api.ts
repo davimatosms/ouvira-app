@@ -234,9 +234,9 @@ export const api = {
       return null;
     }
   },
-  async createShare(id: string, includeTranscript: boolean, days: number | null): Promise<ShareInfo> {
-    if (IS_DEMO) return demo.share(id, includeTranscript, days);
-    return req<ShareInfo>(`/api/meetings/${encodeURIComponent(id)}/share`, { method: "POST", json: { includeTranscript, days } });
+  async createShare(id: string, includeTranscript: boolean, expiresInDays: number | null): Promise<ShareInfo> {
+    if (IS_DEMO) return demo.share(id, includeTranscript, expiresInDays);
+    return req<ShareInfo>(`/api/meetings/${encodeURIComponent(id)}/share`, { method: "POST", json: { includeTranscript, expiresInDays } });
   },
   async revokeShare(id: string): Promise<void> {
     if (IS_DEMO) return demo.unshare(id);

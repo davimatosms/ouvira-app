@@ -21,6 +21,8 @@ Landing (01/12/2026): marca "Fala e escuta" em todas as telas; imagem de compart
 ## v0.2
 Link compartilhável · extensão do Chrome (código começou em 29/11/2026, em `extension/`) · Perguntar (RAG com citações) · tela de tarefas · modelos de reunião.
 
+**Status em 01/12/2026:** no app web, Perguntar e Compartilhar aparecem com o selo "Em breve" no modo real até a v0.2 (flags em `web/lib/features.ts`, ligadas por `NEXT_PUBLIC_FEATURE_ASK` e `NEXT_PUBLIC_FEATURE_SHARE`). No modo demo continuam funcionando. O front já segue `docs/api-contrato.md` (`expiresInDays` no POST de compartilhamento).
+
 ## v0.3+
 Gravador desktop · opção de manter áudio · integração com o Arara.
 

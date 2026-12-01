@@ -143,6 +143,11 @@ export function Notice({ tone = "warn", children, className }: { tone?: "warn" |
   );
 }
 
+/** Selo de função que ainda não chegou à API. */
+export function SoonBadge({ className }: { className?: string }) {
+  return <span className={cx("inline-flex items-center rounded-full border border-terra-line bg-terra-soft px-2 py-0.5 text-[11px] font-bold leading-none text-terra-dark", className)}>Em breve</span>;
+}
+
 export function EmptyState({ marca = true, title, text, children }: { marca?: boolean; title: string; text: string; children?: ReactNode }) {
   return (
     <div className="mx-auto flex max-w-[460px] flex-col items-center px-4 py-12 text-center">
