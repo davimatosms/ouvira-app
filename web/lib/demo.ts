@@ -15,7 +15,7 @@ const iso = (daysAgo: number, h: number, m: number) => {
 const sp = (...names: string[]): Speaker[] => names.map((name, i) => ({ label: `SPEAKER_0${i + 1}`, name, color: i }));
 const seg = (speaker: string, startSec: number, text: string): Segment => ({ speaker, startSec, endSec: startSec + 20, text });
 
-type Row = Meeting & { startedAt?: number; failed?: boolean; share?: ShareInfo | null };
+type Row = Meeting & { startedAt?: number; processMs?: number; failed?: boolean; share?: ShareInfo | null };
 
 const planejamentoSegs: Segment[] = [
   seg("SPEAKER_01", 12, "Bom dia, pessoal. Vamos revisar o prazo do Projeto X. Hoje a entrega está marcada para 12 de dezembro."),
@@ -38,6 +38,10 @@ const mk = (
 });
 
 const rows: Row[] = [
+  mk("alinhamento-semanal", "Alinhamento semanal · Operações", "geral", 41 * 60, iso(0, 11, 15), [], [], "", [], [],
+    { status: "PROCESSING", startedAt: Date.now(), processMs: 12 * 60 * 1000, step: 1, progress: 0 }),
+  mk("revisao-orcamento", "Revisão do orçamento 2027", "geral", 63 * 60, iso(0, 10, 40), [], [], "", [], [],
+    { status: "QUEUED", queuePosition: 1, etaText: "amanhã cedo, quando a cota da Groq renovar" }),
   mk("daily-produto", "Daily · Time de Produto", "daily", 18 * 60, iso(0, 9, 30), sp("Davi Matos", "Ana Souza", "Carlos Lima", "Bruna Reis"),
     [seg("SPEAKER_01", 5, "Bom dia, vamos de rodada rápida. Ana, como está o checkout novo?"), seg("SPEAKER_02", 22, "Terminei o fluxo do Pix ontem. Falta só o teste com o banco sandbox."), seg("SPEAKER_03", 61, "Eu estou travado na migração do banco, preciso de uma revisão até amanhã."), seg("SPEAKER_04", 98, "Posso revisar hoje à tarde. Depois pego os ajustes de acessibilidade.")],
     "A equipe fez a rodada diária. O checkout com Pix está quase pronto, a migração do banco precisa de revisão e os ajustes de acessibilidade entram na sequência.\n- Checkout com Pix falta só o teste no sandbox\n- Migração do banco aguarda revisão da Bruna",
@@ -78,7 +82,7 @@ export function demoUserFor(email: string | null): User {
 
 function view(r: Row, now = Date.now()): Row {
   if (r.status === "PROCESSING" && r.startedAt) {
-    const p = Math.min(1, (now - r.startedAt) / PROCESS_MS);
+    const p = Math.min(1, (now - r.startedAt) / (r.processMs ?? PROCESS_MS));
     if (p >= 1) {
       r.status = "DONE";
       r.speakers = sp("Você", "SPEAKER_02");
@@ -87,6 +91,7 @@ function view(r: Row, now = Date.now()): Row {
       r.decisions = ["Fechar o orçamento até sexta-feira."];
       r.tasks = [{ id: `${r.id}-t1`, meetingId: r.id, meetingTitle: r.title, text: "Confirmar prazo com o fornecedor", owner: "Você", due: "Sexta", done: false, startSec: 40 }];
       delete r.startedAt;
+      delete r.processMs;
     } else {
       r.progress = p;
       r.step = Math.min(3, Math.floor(p * 4) + 1);
@@ -151,6 +156,7 @@ export const demo = {
     if (r) {
       r.status = "PROCESSING";
       r.startedAt = Date.now();
+      delete r.processMs;
       r.failed = false;
       r.progress = 0;
       r.step = 1;

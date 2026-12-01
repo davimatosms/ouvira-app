@@ -2,15 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { cx } from "@/components/ui/primitives";
+import { Avatar, cx } from "@/components/ui/primitives";
 import { IS_DEMO, api } from "@/lib/api";
 import { duration, plural, when } from "@/lib/format";
 import { useLoad } from "@/lib/useLoad";
 import type { MeetingSummary, Status } from "@/lib/types";
 import { useApp } from "./AppProvider";
-import { AlertIcon, ChevronIcon, ClockIcon, SearchIcon } from "./icons";
-import { SpeakerDots } from "./SpeakerDots";
-import { Button, Chips, EmptyState, Notice, PageHeader, ProgressBar, Skeleton } from "./ui";
+import { ChevronIcon, MicIcon, SearchIcon } from "./icons";
+import { Button, Chips, EmptyState, Notice, PageHeader, Skeleton, StatusBadge } from "./ui";
 
 const FILTERS: { id: Status | ""; label: string }[] = [
   { id: "", label: "Todas" },
@@ -20,17 +19,18 @@ const FILTERS: { id: Status | ""; label: string }[] = [
   { id: "FAILED", label: "Com falha" },
 ];
 
-function StatusTag({ m }: { m: MeetingSummary }) {
-  if (m.status === "PROCESSING")
-    return (
-      <span className="flex w-28 flex-col gap-1.5 text-[12px] font-bold text-terra-dark">
-        Processando…
-        <ProgressBar value={m.progress ?? 0.1} />
-      </span>
-    );
-  if (m.status === "QUEUED") return <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF6E4] px-3 py-1 text-[12px] font-bold text-[#78350F]"><ClockIcon className="size-3.5" /> Na fila</span>;
-  if (m.status === "FAILED") return <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF2F2] px-3 py-1 text-[12px] font-bold text-[#991B1B]"><AlertIcon className="size-3.5" /> Falhou</span>;
-  return null;
+const LETTERS = "ABCDEF";
+
+/** Avatares dos falantes (a lista só traz a contagem, então usamos letras). */
+function SpeakerAvatars({ count }: { count: number }) {
+  const n = Math.min(count, 5);
+  return (
+    <span className="flex -space-x-1.5" aria-hidden>
+      {Array.from({ length: n }, (_, i) => (
+        <Avatar key={i} letter={LETTERS[i]} speaker={i % 6} size={28} className="text-[12px] ring-2 ring-white" />
+      ))}
+    </span>
+  );
 }
 
 function Highlight({ text, term }: { text: string; term: string }) {
@@ -130,17 +130,23 @@ export function MeetingsView() {
           <ul className={cx("flex flex-col gap-3", searching && "mt-5")}>
             {rows.map((r) => (
               <li key={r.id}>
-                <Link href={`/app/reuniao/?id=${encodeURIComponent(r.id)}`} className="group flex items-center gap-4 rounded-[20px] border border-line bg-white p-4 shadow-soft transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-card sm:p-5">
+                <Link href={`/app/reuniao/?id=${encodeURIComponent(r.id)}`} className="group flex items-start gap-3.5 rounded-[20px] border border-line bg-white p-3.5 shadow-soft transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-card sm:items-center sm:gap-4 sm:p-4">
+                  <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-terra-soft text-terra"><MicIcon className="size-5" /></span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[17px] font-bold tracking-[-0.01em]">{r.title}</p>
-                    <p className="mt-1 text-[14px] text-mute">
-                      {when(r.createdAt)} · {duration(r.durationSec)} · {plural(r.speakers, "falante", "falantes")}
+                    <p className="truncate text-[15px] font-bold tracking-[-0.01em] sm:text-[17px]">{r.title}</p>
+                    <p className="mt-0.5 text-[12px] text-mute sm:mt-1 sm:text-[14px]">
+                      {when(r.createdAt)} · {duration(r.durationSec)}
+                      {r.status === "DONE" && r.speakers > 0 && <span className="hidden sm:inline"> · {plural(r.speakers, "falante", "falantes")}</span>}
                     </p>
                     {r.snippet && <p className="mt-1.5 line-clamp-2 text-[14px] text-ink-2"><Highlight text={r.snippet} term={term} /></p>}
+                    <div className="mt-2 flex items-center justify-between gap-3 sm:hidden">
+                      <StatusBadge status={r.status} />
+                      {r.status === "DONE" && r.speakers > 0 && <SpeakerAvatars count={r.speakers} />}
+                    </div>
                   </div>
-                  <StatusTag m={r} />
-                  {r.status === "DONE" && <SpeakerDots count={r.speakers} />}
-                  <ChevronIcon className="size-5 shrink-0 text-dot transition-transform duration-300 group-hover:translate-x-0.5" />
+                  {r.status === "DONE" && r.speakers > 0 && <span className="hidden sm:block"><SpeakerAvatars count={r.speakers} /></span>}
+                  <span className="hidden sm:block"><StatusBadge status={r.status} /></span>
+                  <ChevronIcon className="mt-2.5 size-5 shrink-0 text-dot transition-transform duration-300 group-hover:translate-x-0.5 sm:mt-0" />
                 </Link>
               </li>
             ))}

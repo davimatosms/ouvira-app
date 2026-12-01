@@ -20,6 +20,12 @@
   --color-terra-line: #fed7aa;
   --color-ok: #15803d;
   --color-ok-soft: #dcfce7;
+  /* Selos de status (docs/design/componentes/ui.py, _STATUS) */
+  --color-warn: #b45309;
+  --color-warn-soft: #fef3c7;
+  --color-err: #b91c1c;
+  --color-err-soft: #fee2e2;
+  --color-neutral-soft: #f1ece3;
 
   /* Cores dos falantes */
   --color-spk-1: #c2410c;

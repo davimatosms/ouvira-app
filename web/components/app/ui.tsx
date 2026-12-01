@@ -7,7 +7,8 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cx } from "@/components/ui/primitives";
 import { EASE_SOFT } from "@/lib/tokens";
 import { buttonClass } from "./buttonClass";
-import { CloseIcon } from "./icons";
+import type { Status } from "@/lib/types";
+import { AlertIcon, CheckIcon, ClockIcon, CloseIcon } from "./icons";
 
 export { buttonClass };
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "dangerOutline";
@@ -30,6 +31,32 @@ export function Skeleton({ className }: { className?: string }) {
 export function BrandMark({ size = 160, className, pulse }: { size?: number; className?: string; pulse?: boolean }) {
   const px = Math.round(Math.min(size * 0.5, 96));
   return <Logo className={cx("mx-auto select-none text-terra", pulse && "logo-pulse", className)} style={{ width: px, height: px }} />;
+}
+
+const STATUS: Record<Status, { label: string; cls: string }> = {
+  DONE: { label: "Pronta", cls: "bg-ok-soft text-ok" },
+  PROCESSING: { label: "Processando", cls: "bg-warn-soft text-warn" },
+  QUEUED: { label: "Na fila", cls: "bg-neutral-soft text-ink-2" },
+  FAILED: { label: "Falhou", cls: "bg-err-soft text-err" },
+};
+
+/** Selo de status (28 px) com ícone, igual ao componente "status" do design. */
+export function StatusBadge({ status, className }: { status: Status; className?: string }) {
+  const { label, cls } = STATUS[status];
+  return (
+    <span className={cx("inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full pl-2.5 pr-3 text-[13px] font-semibold", cls, className)}>
+      {status === "PROCESSING" ? (
+        <span aria-hidden className="inline-block size-3 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none" />
+      ) : status === "QUEUED" ? (
+        <ClockIcon className="size-3.5" />
+      ) : status === "FAILED" ? (
+        <AlertIcon className="size-3.5" />
+      ) : (
+        <CheckIcon className="size-3.5" />
+      )}
+      {label}
+    </span>
+  );
 }
 
 export function ProgressBar({ value, className }: { value: number; className?: string }) {
