@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Logo } from "@/components/ui/Logo";
 import { MailIcon } from "@/components/ui/icons";
 import { ApiError, IS_DEMO, api, getToken } from "@/lib/api";
 import { isValidEmail } from "@/lib/waitlist";
@@ -179,9 +180,7 @@ export function LoginView() {
     <main className="grid min-h-dvh bg-bg lg:grid-cols-[1fr_1fr]">
       <section className="relative hidden flex-col justify-between overflow-hidden bg-[linear-gradient(135deg,#CC4A14,#8F300A)] p-12 text-white lg:flex" aria-hidden>
         <div className="flex items-center gap-2.5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icon-96.webp" alt="" width={40} height={40} className="size-10" />
-          <span className="text-[22px] font-extrabold tracking-[-0.03em]">Ouvira</span>
+          <Logo variant="completo" className="h-9 w-auto text-white" />
         </div>
         <div>
           <Mascot kind="sentado" size={230} className="mx-0" />
@@ -193,9 +192,7 @@ export function LoginView() {
 
       <section className="flex flex-col items-center justify-center px-5 py-10">
         <Link href="/" className="mb-8 flex items-center gap-2.5 lg:hidden" aria-label="Ouvira, página inicial">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icon-96.webp" alt="" width={40} height={40} className="size-10" />
-          <span className="text-[22px] font-extrabold tracking-[-0.03em]">Ouvira</span>
+          <Logo variant="completo" className="h-9 w-auto text-ink" />
         </Link>
         <div className="w-full max-w-[440px] rounded-[28px] border border-line bg-white p-7 shadow-card sm:p-10">
           {step === "start" ? (

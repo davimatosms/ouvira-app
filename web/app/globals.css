@@ -236,3 +236,17 @@ html.lenis body {
     transform: none;
   }
 }
+
+@keyframes logo-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.logo-pulse {
+  animation: logo-pulse 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-pulse {
+    animation: none;
+    opacity: 0.8;
+  }
+}

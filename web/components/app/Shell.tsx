@@ -7,6 +7,7 @@ import { cx } from "@/components/ui/primitives";
 import { Avatar } from "@/components/ui/primitives";
 import { hoursText, initials } from "@/lib/format";
 import { useApp } from "./AppProvider";
+import { Logo } from "@/components/ui/Logo";
 import { AskIcon, BellIcon, LogoutIcon, MeetingsIcon, TasksIcon, UserIcon } from "./icons";
 import { ProgressBar, buttonClass } from "./ui";
 import { UploadModal } from "./UploadModal";
@@ -26,12 +27,10 @@ const NAV = [
   { href: "/app/conta/", label: "Conta", Icon: UserIcon, match: (p: string) => p.startsWith("/app/conta") },
 ];
 
-export function Logo() {
+function AppLogo() {
   return (
     <Link href="/app/" className="flex items-center gap-2.5 rounded-full" aria-label="Ouvira, início">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/icon-96.webp" alt="" width={36} height={36} className="size-9" />
-      <span className="text-[21px] font-extrabold tracking-[-0.03em]">Ouvira</span>
+      <Logo variant="completo" className="h-8 w-auto text-ink" />
     </Link>
   );
 }
@@ -47,7 +46,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh bg-bg lg:pl-[264px]">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] flex-col border-r border-line bg-white px-4 pb-4 pt-6 lg:flex">
         <div className="px-2">
-          <Logo />
+          <AppLogo />
         </div>
         <button type="button" onClick={openUpload} className={buttonClass("primary", "md", "mt-6 w-full")}>
           <PlusIcon className="size-[18px]" /> Enviar áudio
@@ -84,7 +83,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </aside>
 
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-bg/90 px-4 backdrop-blur-md lg:hidden">
-        <Logo />
+        <AppLogo />
         <Link href="/app/" onClick={clearUnread} aria-label={unread ? `${unread} reunião pronta` : "Notificações"} className="relative grid size-10 place-items-center rounded-full text-ink-2">
           <BellIcon className="size-5" />
           {unread > 0 && <span className="absolute right-2 top-2 size-2.5 rounded-full bg-terra ring-2 ring-bg" />}

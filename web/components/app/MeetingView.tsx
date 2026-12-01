@@ -155,7 +155,7 @@ function Processing({ m }: { m: Meeting }) {
     <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
       <section className="rounded-[24px] border border-line bg-white p-6 shadow-soft sm:p-8" aria-live="polite">
         <div className="flex items-center gap-4">
-          <Mascot kind="busto" size={72} className="mx-0 shrink-0" />
+          <Mascot kind="busto" size={72} pulse className="mx-0 shrink-0" />
           <div>
             <h2 className="text-[22px] font-extrabold tracking-[-0.02em]">{queued ? "Na fila para processar" : "Ouvindo sua reunião…"}</h2>
             <p className="text-[14px] text-ink-2">{queued ? "A cota gratuita de transcrição de hoje acabou. Previsão: amanhã cedo." : "Estamos transcrevendo o áudio em português."} Pode fechar a página: avisamos por e-mail quando estiver pronta.</p>

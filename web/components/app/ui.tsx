@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@/components/ui/Logo";
 import { AnimatePresence, m } from "motion/react";
 import { useEffect, useId, useRef } from "react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
@@ -25,12 +26,10 @@ export function Skeleton({ className }: { className?: string }) {
   return <div aria-hidden className={cx("animate-pulse rounded-2xl bg-sand", className)} />;
 }
 
-export function Mascot({ kind, size = 160, className }: { kind: "sentado" | "busto"; size?: number; className?: string }) {
-  const src = kind === "sentado" ? "/mascote-guara-sentado.webp" : "/mascote-guara-recortado.webp";
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" width={size} height={size} className={cx("mx-auto h-auto select-none object-contain", className)} style={{ width: size, maxHeight: size * 1.1 }} draggable={false} />
-  );
+/** Antigo mascote, agora o símbolo da marca. `kind` é mantido por compatibilidade. */
+export function Mascot({ size = 160, className, pulse }: { kind?: "sentado" | "busto"; size?: number; className?: string; pulse?: boolean }) {
+  const px = Math.round(Math.min(size * 0.5, 96));
+  return <Logo className={cx("mx-auto select-none text-terra", pulse && "logo-pulse", className)} style={{ width: px, height: px }} />;
 }
 
 export function ProgressBar({ value, className }: { value: number; className?: string }) {

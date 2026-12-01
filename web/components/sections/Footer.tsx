@@ -1,12 +1,11 @@
+import { Logo } from "../ui/Logo";
 export function Footer() {
   return (
     <footer className="px-5 pb-10">
       <div className="mx-auto max-w-[1240px] border-t border-line pt-[22px]">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <a href="/" className="flex items-center gap-2.5 lg:w-1/3" aria-label="Ouvira, voltar ao topo">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/icon-96.webp" alt="" width={36} height={36} loading="lazy" className="size-9" />
-            <span className="text-[20px] font-extrabold tracking-[-0.03em]">Ouvira</span>
+            <Logo variant="completo" className="h-8 w-auto text-ink" />
           </a>
           <p className="order-last text-[14px] font-semibold text-ink-2 lg:order-none lg:text-center">Feito no Brasil</p>
           <nav aria-label="Rodapé" className="lg:flex lg:w-1/3 lg:justify-end">

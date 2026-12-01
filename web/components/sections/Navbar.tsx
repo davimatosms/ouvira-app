@@ -2,6 +2,7 @@
 
 import { AnimatePresence, m } from "motion/react";
 import { useEffect, useState } from "react";
+import { Logo } from "../ui/Logo";
 import { ArrowIcon, CloseIcon, MenuIcon } from "../ui/icons";
 import { cx } from "../ui/primitives";
 
@@ -31,9 +32,7 @@ export function Navbar({ base = "" }: { base?: string }) {
     <header className="fixed inset-x-3 top-3.5 z-50 mx-auto max-w-[1040px] lg:top-7">
       <nav aria-label="Principal" className="relative flex h-[60px] items-center justify-between rounded-full border border-line bg-white/90 pl-3 pr-2 shadow-pill backdrop-blur-md lg:h-[66px] lg:pl-[22px] lg:pr-[10px]">
         <a href={`${base}#topo`} className="flex items-center gap-2.5 rounded-full" aria-label="Ouvira, início">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icon-96.webp" alt="" width={42} height={42} className="size-10 lg:size-[42px]" />
-          <span className="text-[22px] font-extrabold tracking-[-0.03em]">Ouvira</span>
+          <Logo variant="completo" className="h-8 w-auto text-ink lg:h-9" />
         </a>
 
         <ul className="hidden items-center gap-9 lg:flex">

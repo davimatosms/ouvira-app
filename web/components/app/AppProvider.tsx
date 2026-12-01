@@ -10,8 +10,8 @@ import { IS_DEMO, api, getToken } from "@/lib/api";
 import { watchMeeting } from "@/lib/events";
 import { EASE_SOFT } from "@/lib/tokens";
 import type { Live, Me, MeetingSummary, QueueInfo } from "@/lib/types";
+import { LogoLoading } from "@/components/ui/Logo";
 import { BellIcon, CloseIcon } from "./icons";
-import { Spinner } from "./ui";
 
 type Toast = { id: number; text: string; sub?: string; href?: string; tone?: "ok" | "info" };
 
@@ -196,7 +196,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   if (!ready) {
     return (
       <div className="grid min-h-dvh place-items-center bg-bg text-terra" role="status" aria-label="Carregando">
-        <Spinner className="size-7" />
+        <LogoLoading className="size-10 text-terra" />
       </div>
     );
   }
