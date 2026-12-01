@@ -4,10 +4,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import app.ouvira.api.exception.LlmRateLimitException;
 import app.ouvira.api.exception.PermanentJobException;
 import app.ouvira.api.exception.RateLimitedException;
 import app.ouvira.api.model.Job;
 import app.ouvira.api.model.Meeting;
+import app.ouvira.api.model.MeetingErrorCode;
 import app.ouvira.api.repository.JobQueueRepository;
 import app.ouvira.api.repository.MeetingRepository;
 import java.time.OffsetDateTime;
@@ -83,6 +85,7 @@ class JobWorkerTest {
         assertTrue(job.getRunAfter().isAfter(OffsetDateTime.now()));
         assertEquals("groq 500", job.getError());
         assertEquals(Meeting.QUEUED, meeting.getStatus());
+        assertNull(meeting.getErrorCode(), "sem errorCode enquanto ainda vai tentar de novo");
     }
 
     @Test
@@ -100,12 +103,13 @@ class JobWorkerTest {
     @Test
     void falhaPermanenteNaoTentaDeNovo() {
         job.setAttempts(1);
-        doThrow(new PermanentJobException("A reunião passa de 2 horas.")).when(pipeline).run(job);
+        doThrow(new PermanentJobException(MeetingErrorCode.AUDIO_TOO_LONG, "A reunião passa de 2 horas.")).when(pipeline).run(job);
 
         worker.process(job);
 
         assertEquals(Job.FAILED, job.getStatus());
         assertEquals("A reunião passa de 2 horas.", meeting.getError());
+        assertEquals(MeetingErrorCode.AUDIO_TOO_LONG, meeting.getErrorCode());
     }
 
     @Test
@@ -143,6 +147,7 @@ class JobWorkerTest {
 
         assertEquals(Job.FAILED, job.getStatus());
         assertEquals(Meeting.FAILED, meeting.getStatus());
+        assertEquals(MeetingErrorCode.INTERNAL, meeting.getErrorCode());
     }
 
     @Test
@@ -157,5 +162,50 @@ class JobWorkerTest {
         assertEquals(0, job.getAttempts());
         assertEquals(next, job.getRunAfter());
         verifyNoInteractions(pipeline);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+            "TRANSCRIBE, TRANSCRIPTION_FAILED",
+            "DIARIZE, DIARIZATION_FAILED",
+            "SUMMARIZE, SUMMARY_FAILED",
+            "PREPARE, INTERNAL",
+            "ALIGN, INTERNAL",
+            "SAVE, INTERNAL"})
+    void falhaDefinitivaGravaErrorCodeDaEtapa(String step, MeetingErrorCode esperado) {
+        job.setAttempts(3);
+        doAnswer(i -> {
+            job.setStep(step);
+            throw new IllegalStateException("falhou em " + step);
+        }).when(pipeline).run(job);
+
+        worker.process(job);
+
+        assertEquals(Meeting.FAILED, meeting.getStatus());
+        assertEquals(esperado, meeting.getErrorCode());
+    }
+
+    @Test
+    void limiteDaGroqNoResumoViraQuotaExceeded() {
+        job.setAttempts(3);
+        doAnswer(i -> {
+            job.setStep("SUMMARIZE");
+            throw new LlmRateLimitException("O limite gratuito da Groq foi atingido.");
+        }).when(pipeline).run(job);
+
+        worker.process(job);
+
+        assertEquals(MeetingErrorCode.QUOTA_EXCEEDED, meeting.getErrorCode());
+    }
+
+    @Test
+    void claimLimpaErrorCodeAnterior() {
+        meeting.setStatus(Meeting.FAILED);
+        meeting.setErrorCode(MeetingErrorCode.SUMMARY_FAILED);
+        when(jobs.lockNext()).thenReturn(Optional.of(job));
+
+        worker.claim();
+
+        assertNull(meeting.getErrorCode());
     }
 }

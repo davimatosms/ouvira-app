@@ -43,6 +43,10 @@ public class Meeting {
 
     private String error;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "error_code")
+    private MeetingErrorCode errorCode;
+
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
     private OffsetDateTime createdAt;
 
@@ -72,5 +76,7 @@ public class Meeting {
     public void setProgress(int progress) { this.progress = progress; }
     public String getError() { return error; }
     public void setError(String error) { this.error = error; }
+    public MeetingErrorCode getErrorCode() { return errorCode; }
+    public void setErrorCode(MeetingErrorCode errorCode) { this.errorCode = errorCode; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
 }
