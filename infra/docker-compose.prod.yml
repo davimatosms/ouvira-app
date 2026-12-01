@@ -1,0 +1,121 @@
+# Produção na VM Oracle Always Free (ARM Ampere A1). Ver docs/deploy.md.
+#
+#   cd /opt/ouvira && ./scripts/deploy.sh <tag>      # caminho normal (o GitHub Actions chama isto)
+#   docker compose -f docker-compose.prod.yml --env-file .env --env-file .deploy.env ps
+#
+# - Só o Caddy publica portas (80/443). Postgres e API ficam na rede interna.
+# - A imagem da API vem do GHCR: API_IMAGE e API_TAG ficam em .deploy.env (escrito pelo deploy.sh).
+# - Limites de memória padrão cabem numa VM de 12 GB (2 OCPUs); numa de 24 GB (4 OCPUs), suba
+#   API_MEM_LIMIT/DB_MEM_LIMIT no .env (ver .env.prod.example).
+# - As migrações (Flyway) rodam quando a API sobe; o deploy.sh faz backup antes.
+
+name: ouvira
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.0-pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ouvira}
+      POSTGRES_USER: ${POSTGRES_USER:-ouvira}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    # Ajustes modestos para a VM; o resto fica no padrão do Postgres.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=${DB_SHARED_BUFFERS:-512MB}
+      - -c
+      - effective_cache_size=${DB_EFFECTIVE_CACHE_SIZE:-1536MB}
+      - -c
+      - work_mem=16MB
+      - -c
+      - maintenance_work_mem=128MB
+      - -c
+      - max_connections=50
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    shm_size: 256mb
+    mem_limit: ${DB_MEM_LIMIT:-2g}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  api:
+    image: ${API_IMAGE:-ghcr.io/davimatosms/ouvira-api}:${API_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError}
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-ouvira}
+      DB_USER: ${POSTGRES_USER:-ouvira}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      CORS_ORIGINS: ${CORS_ORIGINS:?defina CORS_ORIGINS no .env}
+      PUBLIC_API_URL: https://${API_DOMAIN:?defina API_DOMAIN no .env}
+      APP_URL: ${APP_URL:?defina APP_URL no .env}
+      AUDIO_DIR: /data/audio
+      JWT_SECRET: ${JWT_SECRET:?}
+      CODE_PEPPER: ${CODE_PEPPER:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      TURNSTILE_SECRET: ${TURNSTILE_SECRET:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-Ouvira <nao-responda@ouvira.app>}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      MONTHLY_MINUTES: ${MONTHLY_MINUTES:-600}
+      DAILY_MINUTES_PER_USER: ${DAILY_MINUTES_PER_USER:-120}
+      OUVIRA_TIMEZONE: ${OUVIRA_TIMEZONE:-America/Sao_Paulo}
+      OUVIRA_AUDIO_FFMPEG_ENABLED: "true"
+      OUVIRA_DIARIZATION_ENABLED: ${OUVIRA_DIARIZATION_ENABLED:-true}
+    volumes:
+      - audio:/data/audio
+    mem_limit: ${API_MEM_LIMIT:-6g}
+    cpus: ${API_CPUS:-1.5}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health/readiness"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+    logging: *logging
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      API_DOMAIN: ${API_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?defina ACME_EMAIL no .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    mem_limit: ${CADDY_MEM_LIMIT:-256m}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging: *logging
+
+volumes:
+  pgdata:
+  audio:
+  caddy_data:
+  caddy_config:

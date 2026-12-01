@@ -2,7 +2,7 @@ spring:
   config:
     import: classpath:actuator.yml   # mesma config de health da produção
 ouvira:
-  cors-origins: http://localhost:3000
+  cors-origins: http://localhost:3000,https://*.ouvira.pages.dev
   waitlist:
     rate-limit-per-minute: 5
     confirm-base-url: http://localhost:8080

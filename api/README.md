@@ -9,14 +9,14 @@ cd api && ./mvnw spring-boot:run                      # perfil local (padrão)
 ./mvnw verify                                         # testes (não precisam de banco)
 OUVIRA_IT=true ./mvnw verify                          # + integração no Postgres (DB_URL, DB_USER, DB_PASSWORD)
 ```
-As migrações Flyway (`src/main/resources/db/migration`) rodam na subida. Stack completa: `docker compose -f infra/docker-compose.yml --env-file infra/.env up --build`.
+As migrações Flyway (`src/main/resources/db/migration`) rodam na subida. Stack completa: `docker compose -f infra/docker-compose.yml --env-file infra/.env up --build`. Produção (VM Oracle): `docs/deploy.md`.
 
 ## Variáveis
 | Variável | Local (padrão) | Obs. |
 |---|---|---|
 | `DB_URL` | `jdbc:postgresql://localhost:5432/ouvira` | obrigatória no perfil `prod` |
 | `DB_USER` / `DB_PASSWORD` | `ouvira` / `ouvira_dev` | obrigatórias no `prod` |
-| `CORS_ORIGINS` | `http://localhost:3000` | origens separadas por vírgula |
+| `CORS_ORIGINS` | `http://localhost:3000` | origens separadas por vírgula; aceita padrões como `https://*.ouvira.pages.dev` |
 | `PUBLIC_API_URL` | `http://localhost:8080` | base do link de confirmação |
 | `JWT_SECRET` | valor de dev marcado (só no perfil `local`) | HS256, mínimo 32 caracteres; obrigatória no `prod` |
 | `CODE_PEPPER` | vazio (usa `JWT_SECRET`) | pepper do HMAC dos códigos de login |

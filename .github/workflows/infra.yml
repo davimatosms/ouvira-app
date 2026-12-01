@@ -1,0 +1,197 @@
+# Valida a infra de produção sem a VM: lint dos scripts e do compose, build da imagem
+# (amd64 para testar, arm64 para conferir o cross-build) e um teste da stack inteira
+# (deploy, HTTPS do Caddy, backup, restore e rollback) no próprio runner.
+name: Infra
+
+on:
+  pull_request:
+    paths:
+      - "api/**"
+      - "infra/**"
+      - ".github/workflows/infra.yml"
+      - ".github/workflows/deploy.yml"
+  push:
+    branches: [main]
+    paths:
+      - "infra/**"
+      - "api/Dockerfile"
+      - ".github/workflows/infra.yml"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint (shellcheck, actionlint, compose, Caddyfile)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: shellcheck
+        run: shellcheck -x -P SCRIPTDIR infra/scripts/*.sh
+
+      - name: actionlint
+        run: |
+          docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color \
+            .github/workflows/infra.yml .github/workflows/deploy.yml
+
+      - name: docker compose config
+        working-directory: infra
+        run: |
+          cp .env.prod.example .env
+          printf 'POSTGRES_PASSWORD=x\nJWT_SECRET=x\n' >> .env
+          docker compose -f docker-compose.prod.yml --env-file .env config --quiet
+          docker compose -f docker-compose.yml config --quiet
+
+      - name: caddy validate
+        run: |
+          docker run --rm -e API_DOMAIN=api.exemplo.com.br -e ACME_EMAIL=ci@exemplo.com.br \
+            -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2 \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+  image-arm64:
+    name: Imagem linux/arm64 (cross-build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v3
+      - name: Build arm64 (sem publicar)
+        uses: docker/build-push-action@v6
+        with:
+          context: api
+          platforms: linux/arm64
+          push: false
+          load: true
+          tags: ouvira-api:arm64
+          provenance: false
+          cache-from: type=gha,scope=api-arm64
+          cache-to: type=gha,mode=max,scope=api-arm64
+      - name: Conferir ffmpeg e sherpa-onnx na imagem arm64
+        run: |
+          docker run --rm --platform linux/arm64 --entrypoint sh ouvira-api:arm64 -c '
+            set -e
+            uname -m
+            ffmpeg -hide_banner -version | head -n1
+            ffprobe -hide_banner -version | head -n1
+            ls /opt/sherpa/libs/
+            test -f /opt/sherpa/libs/sherpa-onnx-native-lib-linux-aarch64-2.0.3.jar
+            test -f /opt/sherpa/models/sherpa-onnx-pyannote-segmentation-3-0/model.onnx
+            test -f /opt/sherpa/models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx
+            java -version'
+          docker image ls ouvira-api:arm64
+
+  stack:
+    name: Stack de produção (deploy, backup, restore, rollback)
+    runs-on: ubuntu-latest
+    env:
+      OUVIRA_DIR: ${{ github.workspace }}/infra
+      API_IMAGE: ouvira-api
+      DEPLOY_SKIP_PULL: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build amd64
+        uses: docker/build-push-action@v6
+        with:
+          context: api
+          platforms: linux/amd64
+          load: true
+          tags: ouvira-api:v1
+          provenance: false
+          cache-from: type=gha,scope=api-amd64
+          cache-to: type=gha,mode=max,scope=api-amd64
+
+      - name: Imagens de teste (v2 boa, quebrada)
+        run: |
+          docker tag ouvira-api:v1 ouvira-api:v2
+          printf 'FROM ouvira-api:v1\nENTRYPOINT ["sh","-c","echo versao quebrada; exit 1"]\n' \
+            | docker build -t ouvira-api:quebrada -
+
+      - name: .env de teste (segredos aleatórios, nada real)
+        working-directory: infra
+        run: |
+          {
+            echo "API_DOMAIN=localhost"
+            echo "ACME_EMAIL=ci@exemplo.com.br"
+            echo "APP_URL=https://exemplo.com.br"
+            echo "CORS_ORIGINS=https://exemplo.com.br,https://*.ouvira.pages.dev"
+            echo "POSTGRES_DB=ouvira"
+            echo "POSTGRES_USER=ouvira"
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
+            echo "JWT_SECRET=$(openssl rand -hex 32)"
+            echo "MAIL_FROM=Ouvira <nao-responda@exemplo.com.br>"
+            echo "API_MEM_LIMIT=3g"
+            echo "DB_MEM_LIMIT=1g"
+            echo "BACKUP_DIR=$RUNNER_TEMP/backups"
+            echo "BACKUP_KEEP_DAYS=7"
+          } > .env
+          chmod 600 .env
+
+      - name: Primeiro deploy (v1)
+        run: infra/scripts/deploy.sh v1
+
+      - name: API responde via Caddy (HTTPS) e Actuator fica fechado
+        run: |
+          curl -fsSk --retry 10 --retry-delay 3 --retry-all-errors https://localhost/actuator/health | tee /dev/stderr | grep -q '"UP"'
+          code=$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/actuator/info)
+          test "$code" = "404"
+          # CORS: origem com padrão passa, desconhecida não.
+          curl -fsSk -X OPTIONS https://localhost/api/waitlist \
+            -H 'Origin: https://abc.ouvira.pages.dev' -H 'Access-Control-Request-Method: POST' \
+            -D - -o /dev/null | grep -i '^access-control-allow-origin: https://abc.ouvira.pages.dev'
+          # Lista de espera grava no Postgres (Flyway migrou).
+          curl -fsSk -X POST https://localhost/api/waitlist -H 'Content-Type: application/json' \
+            -d '{"email":"ci@exemplo.com.br","source":"ci"}'
+
+      - name: Backup
+        run: |
+          infra/scripts/backup.sh
+          ls -l "$RUNNER_TEMP/backups"
+          test "$(find "$RUNNER_TEMP/backups" -name 'ouvira-diario-*.dump' | wc -l)" = 1
+
+      - name: Restore (apaga a linha e restaura o dump)
+        run: |
+          source infra/scripts/lib.sh
+          q() { dc exec -T db psql -U ouvira -d ouvira -tAc "$1"; }
+          test "$(q "select count(*) from waitlist where email = 'ci@exemplo.com.br'")" = 1
+          q "delete from waitlist"
+          test "$(q "select count(*) from waitlist")" = 0
+          infra/scripts/restore.sh --yes "$(ls "$RUNNER_TEMP"/backups/ouvira-diario-*.dump)"
+          test "$(q "select count(*) from waitlist where email = 'ci@exemplo.com.br'")" = 1
+          test "$(q "select count(*) from flyway_schema_history where success")" -ge 1
+
+      - name: Deploy v2 (faz backup pre-deploy)
+        run: |
+          infra/scripts/deploy.sh v2
+          grep -q '^API_TAG=v2$' infra/.deploy.env
+          grep -q '^API_TAG_PREVIOUS=v1$' infra/.deploy.env
+          test "$(find "$RUNNER_TEMP/backups" -name 'ouvira-pre-deploy-*.dump' | wc -l)" = 1
+
+      - name: Deploy de versão quebrada volta sozinho para a v2
+        run: |
+          if infra/scripts/deploy.sh quebrada; then echo "deveria ter falhado"; exit 1; fi
+          grep -q '^API_TAG=v2$' infra/.deploy.env
+          curl -fsSk https://localhost/actuator/health | grep -q '"UP"'
+
+      - name: Rollback manual (v2 -> v1)
+        run: |
+          infra/scripts/deploy.sh rollback
+          grep -q '^API_TAG=v1$' infra/.deploy.env
+          curl -fsSk https://localhost/actuator/health | grep -q '"UP"'
+
+      - name: Logs
+        if: failure()
+        run: |
+          source infra/scripts/lib.sh
+          dc ps -a
+          dc logs --tail 200

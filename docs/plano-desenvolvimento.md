@@ -18,7 +18,7 @@ QA visual da marca no app web (01/12/2026, PR #6) ✅: logotipo com símbolo ter
 | 6 | Resumo, decisões e tarefas (Groq LLM, map-reduce, JSON validado) | ✅ código e testes (sem chamada real à Groq) |
 | 7 | Controle de cota da Groq (hora/dia, previsão na fila, limite por usuário) | ✅ código e testes (livro `groq_usage`, adiamento no worker, previsão, teto diário, reset mensal, e-mail "reunião pronta"); sem chamada real à Groq |
 | 8 | App web: telas do MVP em código (front começou em 29/11/2026 com API simulada) + SSE + e-mail "reunião pronta" | ✅ telas ligadas à API real (01/12/2026): login por e-mail, upload, fila e SSE até o resumo, tarefas e conta testados com API + Postgres locais (PR #5). Perguntar e Compartilhar ficam "em breve". Falta testar o login Google e o Turnstile com chaves reais |
-| 9 | Infra: VM Oracle Always Free, Caddy, GitHub Actions, backup, Cloudflare Pages | 🟡 GitHub Actions pronto (`.github/workflows/ci.yml`: api com `./mvnw verify` + Postgres `pgvector/pgvector:0.8.0-pg16`; web com lint e build). Falta VM, Caddy, backup, deploy e Cloudflare Pages |
+| 9 | Infra: VM Oracle Always Free, Caddy, GitHub Actions, backup, Cloudflare Pages | 🟡 CI pronto (`.github/workflows/ci.yml`: api com `./mvnw verify` + Postgres `pgvector/pgvector:0.8.0-pg16`; web com lint e build). Infra pronta para a VM (01/12/2026): Dockerfile multi-arch, `infra/docker-compose.prod.yml` + Caddy, deploy com rollback (`infra/scripts/`), backup/restore com Object Storage, workflows `deploy.yml` (inativo sem secrets) e `infra.yml` (testa a stack no runner). Passo a passo em `docs/deploy.md`. Falta criar a VM, DNS, secrets e o projeto no Cloudflare Pages |
 | 10 | Beta fechado: convites da lista de espera e áudios de teste PT-BR | ⏳ |
 
 ## v0.2
