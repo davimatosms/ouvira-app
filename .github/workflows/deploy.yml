@@ -1,0 +1,206 @@
+# Deploy na VM Oracle (ARM): build arm64 -> GHCR -> SSH -> infra/scripts/deploy.sh.
+#
+# Fica inativo (pula sem falhar) enquanto os secrets DEPLOY_HOST, DEPLOY_USER e
+# DEPLOY_SSH_KEY não existirem. Passo a passo em docs/deploy.md.
+#
+# Secrets:  DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY (obrigatórios)
+#           DEPLOY_KNOWN_HOSTS (recomendado; sem ele usa ssh-keyscan)
+#           PROD_ENV (opcional; conteúdo inteiro do .env de produção)
+# Variáveis: DEPLOY_PATH (padrão /opt/ouvira), DEPLOY_SSH_PORT (padrão 22)
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "api/**"
+      - "infra/docker-compose.prod.yml"
+      - "infra/Caddyfile"
+      - "infra/scripts/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: "deploy = build da main e deploy; rollback = volta para a imagem anterior; tag = redeploy de uma tag já publicada"
+        type: choice
+        options: [deploy, rollback, tag]
+        default: deploy
+      tag:
+        description: "Tag da imagem (só para acao=tag), ex.: sha-1a2b3c4"
+        required: false
+
+permissions:
+  contents: read
+
+# Um deploy por vez; nunca cancela um deploy no meio.
+concurrency:
+  group: deploy-producao
+  cancel-in-progress: false
+
+env:
+  IMAGE_NAME: ouvira-api
+
+jobs:
+  config:
+    name: Conferir secrets
+    runs-on: ubuntu-latest
+    outputs:
+      pronto: ${{ steps.check.outputs.pronto }}
+      imagem: ${{ steps.check.outputs.imagem }}
+      tag: ${{ steps.check.outputs.tag }}
+    steps:
+      - id: check
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER_: ${{ secrets.DEPLOY_USER }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          ACAO: ${{ inputs.acao || 'deploy' }}
+          TAG_INPUT: ${{ inputs.tag }}
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          echo "imagem=ghcr.io/${owner}/${IMAGE_NAME}" >> "$GITHUB_OUTPUT"
+          case "$ACAO" in
+            rollback) tag="rollback" ;;
+            tag)
+              [[ "$TAG_INPUT" =~ ^[A-Za-z0-9_.-]+$ ]] || { echo "::error::informe uma tag válida"; exit 1; }
+              tag="$TAG_INPUT" ;;
+            *) tag="sha-${GITHUB_SHA::7}" ;;
+          esac
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [[ -n "$HOST" && -n "$USER_" && -n "$KEY" ]]; then
+            echo "pronto=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "pronto=false" >> "$GITHUB_OUTPUT"
+            msg="Deploy desativado: faltam os secrets DEPLOY_HOST, DEPLOY_USER e/ou DEPLOY_SSH_KEY (ver docs/deploy.md)."
+            echo "::notice::$msg"
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  build:
+    name: Build arm64 e publicar no GHCR
+    needs: config
+    if: needs.config.outputs.pronto == 'true' && (inputs.acao || 'deploy') == 'deploy'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: api
+          platforms: linux/arm64
+          push: true
+          # Sem atestados: um manifesto por tag (facilita a limpeza de versões antigas).
+          provenance: false
+          sbom: false
+          tags: |
+            ${{ needs.config.outputs.imagem }}:${{ needs.config.outputs.tag }}
+            ${{ needs.config.outputs.imagem }}:latest
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=api-arm64
+          cache-to: type=gha,mode=max,scope=api-arm64
+      # Repositório privado tem 500 MB grátis no GHCR: guarda só as últimas versões.
+      - name: Apagar versões antigas da imagem
+        uses: actions/delete-package-versions@v5
+        continue-on-error: true
+        with:
+          package-name: ${{ env.IMAGE_NAME }}
+          package-type: container
+          min-versions-to-keep: 5
+
+  deploy:
+    name: Deploy na VM
+    needs: [config, build]
+    # Roda depois do build (deploy) ou direto (rollback/tag); pula se não houver secrets.
+    if: >-
+      always() && needs.config.outputs.pronto == 'true' &&
+      (needs.build.result == 'success' || needs.build.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    env:
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/ouvira' }}
+      SSH_PORT: ${{ vars.DEPLOY_SSH_PORT || '22' }}
+      HOST: ${{ secrets.DEPLOY_HOST }}
+      USER_: ${{ secrets.DEPLOY_USER }}
+      API_IMAGE: ${{ needs.config.outputs.imagem }}
+      TAG: ${{ needs.config.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Chave SSH
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          if [[ -n "$KNOWN_HOSTS" ]]; then
+            printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            echo "::warning::DEPLOY_KNOWN_HOSTS não definido; usando ssh-keyscan (confie só na primeira vez)."
+            ssh-keyscan -p "$SSH_PORT" -H "$HOST" > ~/.ssh/known_hosts
+          fi
+          cat > ~/.ssh/config <<EOF
+          Host vm
+            HostName $HOST
+            User $USER_
+            Port $SSH_PORT
+            IdentityFile ~/.ssh/id_deploy
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+          EOF
+
+      - name: Copiar compose, Caddyfile e scripts
+        run: |
+          tar czf - -C infra docker-compose.prod.yml Caddyfile .env.prod.example scripts \
+            | ssh vm "mkdir -p '$DEPLOY_PATH' && tar xzf - -C '$DEPLOY_PATH'"
+
+      - name: Escrever .env (secret PROD_ENV, se existir)
+        env:
+          PROD_ENV: ${{ secrets.PROD_ENV }}
+        run: |
+          if [[ -n "$PROD_ENV" ]]; then
+            printf '%s\n' "$PROD_ENV" | ssh vm "umask 077 && cat > '$DEPLOY_PATH/.env'"
+            echo ".env atualizado a partir do secret PROD_ENV"
+          else
+            ssh vm "test -f '$DEPLOY_PATH/.env'" \
+              || { echo "::error::falta $DEPLOY_PATH/.env na VM e o secret PROD_ENV não existe (ver docs/deploy.md)"; exit 1; }
+          fi
+
+      - name: Deploy (${{ needs.config.outputs.tag }})
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: |
+          # Login temporário no GHCR para o pull (o token expira no fim do job).
+          printf '%s' "$GHCR_TOKEN" | ssh vm "docker login ghcr.io -u '$GHCR_USER' --password-stdin" > /dev/null
+          status=0
+          ssh vm "cd '$DEPLOY_PATH' && API_IMAGE='$API_IMAGE' ./scripts/deploy.sh '$TAG'" || status=$?
+          ssh vm "docker logout ghcr.io" > /dev/null || true
+          exit "$status"
+
+      - name: Resumo
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "### Deploy: \`$TAG\`"
+            echo "Imagem: \`$API_IMAGE\`"
+            echo "Status: $JOB_STATUS"
+          } >> "$GITHUB_STEP_SUMMARY"
