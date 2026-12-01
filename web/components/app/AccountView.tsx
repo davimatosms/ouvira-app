@@ -9,6 +9,7 @@ import { useApp } from "./AppProvider";
 import { AlertIcon, DownloadIcon, GoogleG, LogoutIcon } from "./icons";
 import { Button, Modal, Notice, PageHeader, ProgressBar, Spinner, Switch, inputClass } from "./ui";
 
+// Só "email" existe na API (notifyEmail); as outras ficam no modo demo até o backend ter.
 const PREFS = [
   { id: "email", t: "Me avisar por e-mail quando a reunião ficar pronta", d: "Receba um link assim que o resumo estiver disponível.", def: true },
   { id: "semanal", t: "Resumo semanal de tarefas", d: "Toda segunda-feira, com o que vence na semana.", def: false },
@@ -107,7 +108,7 @@ export function AccountView() {
           <section className="rounded-[24px] border border-line bg-white p-6 shadow-soft" aria-labelledby="pref-t">
             <h2 id="pref-t" className="mb-2 text-[18px] font-extrabold tracking-[-0.02em]">Preferências</h2>
             <ul className="divide-y divide-line">
-              {PREFS.map((p) => (
+              {PREFS.filter((p) => IS_DEMO || p.id === "email").map((p) => (
                 <li key={p.id} className="flex items-center justify-between gap-4 py-4">
                   <div>
                     <p className="text-[15px] font-semibold">{p.t}</p>

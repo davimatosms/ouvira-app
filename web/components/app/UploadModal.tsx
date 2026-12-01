@@ -3,14 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { cx } from "@/components/ui/primitives";
-import { ApiError, api } from "@/lib/api";
+import { ApiError, UPLOAD_MIME, api } from "@/lib/api";
 import { duration, hoursText } from "@/lib/format";
 import type { MeetingType } from "@/lib/types";
 import { useApp } from "./AppProvider";
 import { AlertIcon, FileIcon, UploadIcon } from "./icons";
 import { Button, Chips, Modal, Notice, ProgressBar, Spinner, inputClass } from "./ui";
 
-const ACCEPT = ["mp3", "wav", "m4a", "mp4"];
+const ACCEPT = Object.keys(UPLOAD_MIME);
 const MAX_BYTES = 500 * 1024 * 1024;
 const MAX_SEC = 2 * 3600;
 const TYPES: { id: MeetingType; label: string; hint: string }[] = [
@@ -86,7 +86,7 @@ export function UploadModal() {
     setFile(f);
     const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
     if (!ACCEPT.includes(ext)) {
-      setProblem({ kind: "format", title: "Esse formato não é aceito", text: "Aceitamos MP3, WAV, M4A e MP4. Se for um vídeo ou outro tipo de áudio, converta antes de enviar." });
+      setProblem({ kind: "format", title: "Esse formato não é aceito", text: "Aceitamos MP3, M4A, WAV, WEBM, OGG e MP4. Se for outro tipo de áudio ou vídeo, converta antes de enviar." });
       return;
     }
     const d = await probeDuration(f);
@@ -115,7 +115,9 @@ export function UploadModal() {
       toast({ text: "Enviado! Estamos processando", sub: "Avisamos quando estiver pronta.", tone: "info" });
       router.push(`/app/reuniao/?id=${encodeURIComponent(r.id)}`);
     } catch (e) {
-      if (e instanceof ApiError && e.status === 403) {
+      if (e instanceof ApiError && e.status === 403 && /diário/i.test(e.message)) {
+        setProblem({ kind: "month", title: "Você chegou ao limite de hoje", text: e.message });
+      } else if (e instanceof ApiError && e.status === 403) {
         setProblem({ kind: "month", title: me ? `Você usou as ${hoursText(me.usage.minutesLimit)} grátis do mês` : "Você usou as horas grátis do mês", text: `${e.message} O contador zera no dia 1º do próximo mês.` });
       } else if (e instanceof ApiError && e.status === 413) {
         setProblem({ kind: "size", title: "O arquivo é grande demais", text: `${e.message} O limite é de 500 MB e 2 horas por reunião. Divida em partes ou exporte em MP3.` });
@@ -130,7 +132,7 @@ export function UploadModal() {
 
   return (
     <Modal open={uploadOpen} onClose={closeUpload} title="Enviar áudio" width={600} closable={!sending}>
-      <input ref={input} type="file" accept=".mp3,.wav,.m4a,.mp4,audio/*,video/mp4" className="sr-only" tabIndex={-1} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
+      <input ref={input} type="file" accept=".mp3,.m4a,.wav,.webm,.ogg,.mp4,audio/*,video/mp4,video/webm" className="sr-only" tabIndex={-1} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
 
       {!file || problem ? (
         <>
@@ -149,7 +151,7 @@ export function UploadModal() {
                   )}
                 </div>
               </div>
-              {problem.kind === "format" && <p className="mt-3 text-[13px] font-semibold text-[#7F1D1D]">Formatos aceitos: MP3, WAV, M4A e MP4</p>}
+              {problem.kind === "format" && <p className="mt-3 text-[13px] font-semibold text-[#7F1D1D]">Formatos aceitos: MP3, M4A, WAV, WEBM, OGG e MP4</p>}
             </div>
           ) : (
             <div
@@ -162,7 +164,7 @@ export function UploadModal() {
                 <UploadIcon className="size-7" />
               </span>
               <p className="mt-4 text-[17px] font-bold">Arraste o áudio para cá</p>
-              <p className="mt-1 text-[14px] text-mute">MP3, WAV, M4A ou MP4 · até 2 horas por reunião</p>
+              <p className="mt-1 text-[14px] text-mute">MP3, M4A, WAV, WEBM, OGG ou MP4 · até 500 MB e 2 horas</p>
             </div>
           )}
           <div className="mt-5 flex flex-wrap justify-end gap-3">

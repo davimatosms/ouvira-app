@@ -78,11 +78,23 @@ export function stepNumber(step: string | null | undefined): number {
     default: return 1;
   }
 }
-type RawMeeting = { id: number; title: string; type: MeetingType; status: Status; durationSec: number | null; createdAt: string; speakers: RawSpeaker[]; segments: Segment[]; summary: string | null; decisions: string[]; tasks: RawTask[] };
+type RawMeeting = { id: number; title: string; type: MeetingType; status: Status; durationSec: number | null; createdAt: string; speakers: RawSpeaker[]; segments: Segment[]; summary: string | null; decisions: string[]; tasks: RawTask[]; queuePosition?: number | null; etaText?: string | null };
 const toMeeting = (m: RawMeeting): Meeting => ({
   id: String(m.id), title: m.title, type: m.type, status: m.status, durationSec: m.durationSec ?? 0, createdAt: m.createdAt,
   speakers: (m.speakers ?? []).map(toSpeaker), segments: m.segments ?? [], summary: m.summary ?? "", decisions: m.decisions ?? [], tasks: (m.tasks ?? []).map(toTask),
+  queuePosition: m.queuePosition ?? undefined, etaText: m.etaText ?? undefined,
 });
+
+/** Formatos aceitos pela API (UploadService.EXTENSIONS) e o MIME que ela espera de cada um. */
+export const UPLOAD_MIME: Record<string, string> = { mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav", webm: "audio/webm", ogg: "audio/ogg", mp4: "video/mp4" };
+const API_MIMES = new Set(["audio/mpeg", "audio/mp3", "audio/mp4", "audio/x-m4a", "audio/m4a", "audio/aac", "audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave", "audio/webm", "video/webm", "audio/ogg", "application/ogg", "video/mp4"]);
+/** A API recusa MIME vazio ou fora da lista; alguns navegadores mandam vazio (ou `audio/x-m4a`, aceito). */
+export function uploadBlob(file: File): Blob {
+  const mime = file.type.split(";")[0].trim().toLowerCase();
+  if (API_MIMES.has(mime)) return file;
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  return UPLOAD_MIME[ext] ? new Blob([file], { type: UPLOAD_MIME[ext] }) : file;
+}
 
 async function req<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
   const headers: Record<string, string> = { ...(init.headers as Record<string, string>) };
@@ -111,7 +123,7 @@ async function req<T>(path: string, init: RequestInit & { json?: unknown } = {})
 function uploadXhr(file: File, title: string, type: MeetingType, onProgress?: (f: number) => void): Promise<QueueInfo> {
   return new Promise((resolve, reject) => {
     const f = new FormData();
-    f.append("file", file);
+    f.append("file", uploadBlob(file), file.name);
     f.append("title", title);
     f.append("type", type);
     f.append("source", "upload");
@@ -201,6 +213,8 @@ export const api = {
   },
   async getMeeting(id: string): Promise<Meeting | null> {
     if (IS_DEMO) return demo.get(id);
+    // Ids da API são numéricos; outro valor daria 400/500 no Spring.
+    if (!/^\d+$/.test(id)) return null;
     try {
       return toMeeting(await req<RawMeeting>(`/api/meetings/${encodeURIComponent(id)}`));
     } catch (e) {
@@ -221,8 +235,11 @@ export const api = {
     if (IS_DEMO) return demo.remove(id);
     await req<void>(`/api/meetings/${encodeURIComponent(id)}`, { method: "DELETE" });
   },
-  async reprocess(id: string): Promise<QueueInfo | undefined> {
-    if (IS_DEMO) return void (await demo.reprocess(id));
+  async reprocess(id: string): Promise<QueueInfo> {
+    if (IS_DEMO) {
+      await demo.reprocess(id);
+      return { id };
+    }
     return toQueue(await req<{ id: number; queuePosition: number; etaText: string }>(`/api/meetings/${encodeURIComponent(id)}/reprocess`, { method: "POST" }));
   },
   /** Ainda sem rota na API: `GET/POST/DELETE /api/meetings/{id}/share` só existem no modo demo. */
