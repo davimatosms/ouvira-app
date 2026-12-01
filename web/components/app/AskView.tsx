@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { clock } from "@/lib/format";
 import type { Answer } from "@/lib/types";
 import { AskIcon, SendIcon, SparkIcon } from "./icons";
-import { Mascot, Notice, PageHeader } from "./ui";
+import { BrandMark, Notice, PageHeader } from "./ui";
 
 const SUGGESTIONS = ["O que ficou decidido sobre o prazo do Projeto X?", "Quais tarefas estão com o Carlos?", "Resuma a última reunião com o cliente", "Quem falou sobre orçamento?"];
 type Msg = { q: string; a?: Answer; error?: string };
@@ -42,7 +42,7 @@ export function AskView() {
       <div className="flex-1">
         {msgs.length === 0 && (
           <div className="mx-auto max-w-[620px] py-6 text-center">
-            <Mascot kind="sentado" size={170} />
+            <BrandMark size={170} />
             <h2 className="mt-4 text-[24px] font-extrabold tracking-[-0.02em]">O que você quer saber?</h2>
             <p className="mt-2 text-[15px] text-ink-2">Pergunte sobre qualquer reunião. A resposta vem com o trecho de origem.</p>
             <p className="mb-3 mt-8 text-left text-[12px] font-bold uppercase tracking-[0.1em] text-mute">Experimente perguntar</p>

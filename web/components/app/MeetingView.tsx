@@ -12,7 +12,7 @@ import type { Meeting, Segment, Speaker, Task } from "@/lib/types";
 import { useApp } from "./AppProvider";
 import { AlertIcon, ChevronIcon, ClockIcon, CopyIcon, DownloadIcon, EditIcon, ShareIcon, TrashIcon } from "./icons";
 import { ShareModal } from "./ShareModal";
-import { Button, EmptyState, Mascot, Modal, Notice, ProgressBar, Skeleton, Spinner, inputClass } from "./ui";
+import { Button, EmptyState, BrandMark, Modal, Notice, ProgressBar, Skeleton, Spinner, inputClass } from "./ui";
 import { STEPS } from "@/lib/demo";
 
 type Tab = "resumo" | "transcricao" | "tarefas";
@@ -155,7 +155,7 @@ function Processing({ m }: { m: Meeting }) {
     <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
       <section className="rounded-[24px] border border-line bg-white p-6 shadow-soft sm:p-8" aria-live="polite">
         <div className="flex items-center gap-4">
-          <Mascot kind="busto" size={72} pulse className="mx-0 shrink-0" />
+          <BrandMark size={72} pulse className="mx-0 shrink-0" />
           <div>
             <h2 className="text-[22px] font-extrabold tracking-[-0.02em]">{queued ? "Na fila para processar" : "Ouvindo sua reunião…"}</h2>
             <p className="text-[14px] text-ink-2">{queued ? "A cota gratuita de transcrição de hoje acabou. Previsão: amanhã cedo." : "Estamos transcrevendo o áudio em português."} Pode fechar a página: avisamos por e-mail quando estiver pronta.</p>
@@ -211,7 +211,7 @@ function Failed({ m, onRetry, onDelete }: { m: Meeting; onRetry: () => Promise<v
   return (
     <section className="rounded-[24px] border border-[#F2B8B8] bg-white p-6 shadow-soft sm:p-8" role="alert">
       <div className="flex items-start gap-4">
-        <Mascot kind="busto" size={84} className="mx-0 shrink-0" />
+        <BrandMark size={84} className="mx-0 shrink-0" />
         <div>
           <h2 className="text-[22px] font-extrabold tracking-[-0.02em]">Não conseguimos processar esta reunião</h2>
           <p className="mt-1 text-[15px] leading-[1.5] text-ink-2">A transcrição ficou pronta, mas a separação dos falantes falhou. Seu áudio continua guardado. É só tentar de novo.</p>

@@ -9,7 +9,7 @@ import { ApiError, IS_DEMO, api, getToken } from "@/lib/api";
 import { isValidEmail } from "@/lib/waitlist";
 import { CodeInput } from "./CodeInput";
 import { GoogleG } from "./icons";
-import { Button, Mascot, Notice, Spinner, inputClass } from "./ui";
+import { Button, BrandMark, Notice, Spinner, inputClass } from "./ui";
 import { DEMO_CODE } from "@/lib/demo";
 import type { User } from "@/lib/types";
 
@@ -183,7 +183,7 @@ export function LoginView() {
           <Logo variant="completo" className="h-9 w-auto text-white" />
         </div>
         <div>
-          <Mascot kind="sentado" size={230} className="mx-0" />
+          <BrandMark size={230} className="mx-0" />
           <h2 className="mt-6 text-[44px] font-extrabold leading-[1.1] tracking-[-0.03em]">Suas reuniões, resumidas.</h2>
           <p className="mt-4 max-w-[420px] text-[17px] leading-[1.5] text-terra-soft">Transcrição em português, quem falou o quê, decisões e tarefas. Sem ninguém tomando nota.</p>
         </div>

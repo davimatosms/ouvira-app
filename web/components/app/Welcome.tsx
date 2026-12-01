@@ -8,7 +8,7 @@ import { api } from "@/lib/api";
 import { EASE_SOFT } from "@/lib/tokens";
 import { useApp } from "./AppProvider";
 import { AskIcon, ExtensionIcon, FileIcon, SparkIcon, UploadIcon } from "./icons";
-import { Button, Mascot, inputClass } from "./ui";
+import { Button, BrandMark, inputClass } from "./ui";
 
 const MESSAGE = "Oi, pessoal! Vou gravar esta reunião para gerar a transcrição e o resumo com a Ouvira. O áudio é apagado depois do processamento e o texto fica só comigo. Alguém se opõe?";
 
@@ -69,7 +69,7 @@ export function Welcome() {
             <m.div key={step} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.35, ease: EASE_SOFT }}>
               {step === 0 && (
                 <>
-                  <Mascot kind="sentado" size={140} />
+                  <BrandMark size={140} />
                   <h1 className="mt-4 text-center text-[28px] font-extrabold tracking-[-0.03em]">{first ? `Bem-vindo à Ouvira, ${first}` : "Bem-vindo à Ouvira"}</h1>
                   <p className="mt-2 text-center text-[15px] text-ink-2">Você grava a reunião. A gente transcreve, resume e organiza.</p>
                   <label className="mt-6 block">

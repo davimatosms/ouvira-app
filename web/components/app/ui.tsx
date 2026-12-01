@@ -26,8 +26,8 @@ export function Skeleton({ className }: { className?: string }) {
   return <div aria-hidden className={cx("animate-pulse rounded-2xl bg-sand", className)} />;
 }
 
-/** Antigo mascote, agora o símbolo da marca. `kind` é mantido por compatibilidade. */
-export function Mascot({ size = 160, className, pulse }: { kind?: "sentado" | "busto"; size?: number; className?: string; pulse?: boolean }) {
+/** Símbolo da marca (Fala e escuta), em terracota. */
+export function BrandMark({ size = 160, className, pulse }: { size?: number; className?: string; pulse?: boolean }) {
   const px = Math.round(Math.min(size * 0.5, 96));
   return <Logo className={cx("mx-auto select-none text-terra", pulse && "logo-pulse", className)} style={{ width: px, height: px }} />;
 }
@@ -143,10 +143,10 @@ export function Notice({ tone = "warn", children, className }: { tone?: "warn" |
   );
 }
 
-export function EmptyState({ mascot = "sentado", title, text, children }: { mascot?: "sentado" | "busto" | null; title: string; text: string; children?: ReactNode }) {
+export function EmptyState({ marca = true, title, text, children }: { marca?: boolean; title: string; text: string; children?: ReactNode }) {
   return (
     <div className="mx-auto flex max-w-[460px] flex-col items-center px-4 py-12 text-center">
-      {mascot && <Mascot kind={mascot} size={mascot === "sentado" ? 190 : 150} />}
+      {marca && <BrandMark size={190} />}
       <h2 className="mt-5 text-[24px] font-extrabold tracking-[-0.02em]">{title}</h2>
       <p className="mt-2 text-[15px] leading-[1.55] text-ink-2">{text}</p>
       {children && <div className="mt-6 flex flex-col items-center gap-3">{children}</div>}

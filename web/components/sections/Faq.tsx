@@ -21,7 +21,7 @@ export function Faq() {
   const [open, setOpen] = useState<number | null>(0);
   const reduced = usePrefersReducedMotion();
   const breathe = reduced ? undefined : { y: [0, -6, 0] };
-  const guara = (w: number, className: string) => (
+  const marca = (w: number, className: string) => (
     <m.div aria-hidden animate={breathe} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }} className={className}>
       <Logo className="block h-auto w-full text-terra" style={{ aspectRatio: `${w} / ${w}` }} />
     </m.div>
@@ -30,7 +30,7 @@ export function Faq() {
   return (
     <section id="duvidas" aria-labelledby="faq-titulo" className="px-5 py-[72px] lg:py-[84px]">
       <Reveal className="text-center">
-        {guara(56, "mx-auto mb-4 w-14 xl:hidden")}
+        {marca(56, "mx-auto mb-4 w-14 xl:hidden")}
         <Eyebrow>Dúvidas</Eyebrow>
         <SectionTitle className="mt-[22px]">
           <span id="faq-titulo">
@@ -40,7 +40,7 @@ export function Faq() {
         </SectionTitle>
       </Reveal>
       <div className="mx-auto mt-12 relative max-w-[780px] space-y-3.5 lg:mt-[56px]">
-        {guara(120, "pointer-events-none absolute right-full top-0 mr-12 hidden w-[120px] opacity-80 xl:block")}
+        {marca(120, "pointer-events-none absolute right-full top-0 mr-12 hidden w-[120px] opacity-80 xl:block")}
         {FAQ.map((f, i) => {
           const isOpen = open === i;
           return (

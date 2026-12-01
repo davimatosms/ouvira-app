@@ -119,7 +119,7 @@ export function MeetingsView() {
         </EmptyState>
       )}
       {empty && !totalEmpty && (
-        <EmptyState mascot={searching ? "sentado" : null} title={searching ? `Nenhum resultado para “${term}”` : "Nada por aqui"} text={searching ? "Confira a ortografia ou tente uma palavra mais curta. A busca olha títulos, transcrições, decisões e tarefas." : "Nenhuma reunião com essa situação."}>
+        <EmptyState marca={searching} title={searching ? `Nenhum resultado para “${term}”` : "Nada por aqui"} text={searching ? "Confira a ortografia ou tente uma palavra mais curta. A busca olha títulos, transcrições, decisões e tarefas." : "Nenhuma reunião com essa situação."}>
           <Button variant="secondary" onClick={() => { setQ(""); setStatus(""); }}>{searching ? "Limpar busca" : "Ver todas"}</Button>
         </EmptyState>
       )}
