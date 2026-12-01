@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Avatar, cx } from "@/components/ui/primitives";
-import { IS_DEMO, api } from "@/lib/api";
+import { ApiError, IS_DEMO, api } from "@/lib/api";
 import { clock, duration, fullDate, initials, plural } from "@/lib/format";
 import { SPEAKERS } from "@/lib/tokens";
 import { useLoad } from "@/lib/useLoad";
@@ -33,14 +33,20 @@ export function MeetingView() {
 }
 
 function MeetingLoader({ id, tab: initialTab, at }: { id: string; tab: Tab; at: number | null }) {
-  const { tick, bump } = useApp();
-  const { data, loading, reload, setData } = useLoad(() => (id ? api.getMeeting(id) : Promise.resolve(null)), `${id}|${tick}`);
-  const processing = data?.status === "PROCESSING" || data?.status === "QUEUED";
+  const { tick, bump, live, track } = useApp();
+  const { data: loaded, loading, reload, setData } = useLoad(() => (id ? api.getMeeting(id) : Promise.resolve(null)), `${id}|${tick}`);
+  const processing = loaded?.status === "PROCESSING" || loaded?.status === "QUEUED";
+  // Demo: consulta a cada 2 s. Real: o andamento chega pelo SSE (AppProvider.track); no fim, `tick` muda e recarrega.
   useEffect(() => {
     if (!processing) return;
+    if (!IS_DEMO) return track(loaded.id, loaded.title, { id: loaded.id, queuePosition: loaded.queuePosition, etaText: loaded.etaText });
     const iv = setInterval(reload, 2000);
     return () => clearInterval(iv);
-  }, [processing, reload]);
+  }, [processing, reload, track, loaded?.id, loaded?.title, loaded?.queuePosition, loaded?.etaText]);
+  const l = loaded ? live[loaded.id] : undefined;
+  const data = loaded && processing && l && (l.status === "QUEUED" || l.status === "PROCESSING")
+    ? { ...loaded, status: l.status, step: l.step, progress: l.progress, queuePosition: l.queuePosition ?? loaded.queuePosition, etaText: l.etaText ?? loaded.etaText }
+    : loaded;
 
   if (loading && data === undefined) {
     return (
@@ -62,7 +68,7 @@ function MeetingLoader({ id, tab: initialTab, at }: { id: string; tab: Tab; at: 
 
 function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting: Meeting; initialTab: Tab; at: number | null; onChange: (fn: (m: Meeting) => Meeting) => void; reload: () => void }) {
   const router = useRouter();
-  const { toast, bump } = useApp();
+  const { toast, bump, track } = useApp();
   const [tab, setTab] = useState<Tab>(initialTab);
   const [shareOpen, setShareOpen] = useState(false);
   const [delOpen, setDelOpen] = useState(false);
@@ -114,7 +120,15 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
       </div>
 
       {(m.status === "PROCESSING" || m.status === "QUEUED") && <Processing m={m} />}
-      {m.status === "FAILED" && <Failed m={m} onRetry={async () => { await api.reprocess(m.id); reload(); }} onDelete={() => setDelOpen(true)} />}
+      {m.status === "FAILED" && <Failed m={m} onRetry={async () => {
+        try {
+          const q = await api.reprocess(m.id);
+          track(m.id, m.title, q);
+          reload();
+        } catch (e) {
+          toast({ text: e instanceof ApiError ? e.message : "Não foi possível reprocessar. Tente de novo." });
+        }
+      }} onDelete={() => setDelOpen(true)} />}
 
       {done && (
         <>
@@ -146,6 +160,11 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
   );
 }
 
+function queueText(m: Meeting) {
+  const pos = m.queuePosition && m.queuePosition > 0 ? `Posição ${m.queuePosition} na fila.` : "Sua reunião é a próxima.";
+  return m.etaText ? `${pos} Previsão: ${m.etaText}.` : pos;
+}
+
 function Processing({ m }: { m: Meeting }) {
   const queued = m.status === "QUEUED";
   const step = queued ? 0 : m.step ?? 1;
@@ -158,7 +177,7 @@ function Processing({ m }: { m: Meeting }) {
           <BrandMark size={72} pulse className="mx-0 shrink-0" />
           <div>
             <h2 className="text-[22px] font-extrabold tracking-[-0.02em]">{queued ? "Na fila para processar" : "Ouvindo sua reunião…"}</h2>
-            <p className="text-[14px] text-ink-2">{queued ? "A cota gratuita de transcrição de hoje acabou. Previsão: amanhã cedo." : "Estamos transcrevendo o áudio em português."} Pode fechar a página: avisamos por e-mail quando estiver pronta.</p>
+            <p className="text-[14px] text-ink-2">{queued ? queueText(m) : "Estamos transcrevendo o áudio em português."} Pode fechar a página: avisamos por e-mail quando estiver pronta.</p>
           </div>
         </div>
         <div className="mt-6">
@@ -369,7 +388,7 @@ function SummaryTab({ m, onChange, goTranscript, goTasks }: { m: Meeting; onChan
 }
 
 function TaskList({ tasks, m, onChange, seek }: { tasks: Task[]; m: Meeting; onChange: (fn: (m: Meeting) => Meeting) => void; seek?: (s: number) => void }) {
-  const { toast, bump } = useApp();
+  const { toast, bump, track } = useApp();
   async function toggle(t: Task) {
     onChange((x) => ({ ...x, tasks: x.tasks.map((y) => (y.id === t.id ? { ...y, done: !t.done } : y)) }));
     try {
