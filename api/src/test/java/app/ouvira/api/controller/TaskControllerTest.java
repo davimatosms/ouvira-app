@@ -60,6 +60,14 @@ class TaskControllerTest {
     }
 
     @Test
+    void idDeTarefaQueNaoENumeroRetorna400() throws Exception {
+        mvc.perform(patch("/api/tasks/abc").with(ana()).contentType(MediaType.APPLICATION_JSON).content("{\"done\":true}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value("erro"))
+                .andExpect(jsonPath("$.message").value("Id inválido."));
+    }
+
+    @Test
     void tarefaDeOutraPessoaRetorna404() throws Exception {
         when(tasks.setDone(1L, 9L, true)).thenThrow(new NotFoundException("Tarefa não encontrada."));
         mvc.perform(patch("/api/tasks/9").with(ana()).contentType(MediaType.APPLICATION_JSON).content("{\"done\":true}"))

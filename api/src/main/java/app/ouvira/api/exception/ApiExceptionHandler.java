@@ -1,7 +1,11 @@
 package app.ouvira.api.exception;
 
 import app.ouvira.api.dto.ErrorResponse;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -22,6 +26,29 @@ public class ApiExceptionHandler {
     @ExceptionHandler({HttpMessageNotReadableException.class, MissingServletRequestParameterException.class})
     public ResponseEntity<ErrorResponse> malformed(Exception e) {
         return ResponseEntity.badRequest().body(ErrorResponse.of("Requisição inválida."));
+    }
+
+    /** Parâmetro com tipo errado, ex.: {@code /api/meetings/abc} quando o id é numérico. */
+    @ExceptionHandler(TypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> typeMismatch(TypeMismatchException e) {
+        String name = e.getPropertyName();
+        String msg = "id".equals(name) ? "Id inválido." : "Parâmetro inválido" + (name == null ? "." : ": " + name + ".");
+        return ResponseEntity.badRequest().body(ErrorResponse.of(msg));
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ErrorResponse> noRoute(NoResourceFoundException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorResponse.of("Rota não encontrada."));
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> methodNotAllowed(HttpRequestMethodNotSupportedException e) {
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(ErrorResponse.of("Método não suportado nesta rota."));
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> unsupportedMedia(HttpMediaTypeNotSupportedException e) {
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).body(ErrorResponse.of("Tipo de conteúdo não suportado."));
     }
 
     @ExceptionHandler(NotFoundException.class)
