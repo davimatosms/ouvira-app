@@ -21,6 +21,11 @@ import org.springframework.test.context.DynamicPropertySource;
  * Os fornecedores são os falsos de {@code FakeProvidersConfig}: nenhuma chave da Groq é usada.
  */
 @SpringBootTest(properties = {
+        // src/test/resources/application.yml esconde o principal: o banco vem daqui
+        "spring.datasource.url=${DB_URL}",
+        "spring.datasource.username=${DB_USER}",
+        "spring.datasource.password=${DB_PASSWORD}",
+        "spring.jpa.open-in-view=false",
         "ouvira.worker.enabled=false",          // o teste chama o worker na mão
         "ouvira.groq.api-key=",                 // garante fornecedores falsos
         "ouvira.audio.ffmpeg-enabled=false",
