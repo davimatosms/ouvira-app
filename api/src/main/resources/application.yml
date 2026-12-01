@@ -67,6 +67,7 @@ ouvira:
     enabled: ${OUVIRA_DIARIZATION_ENABLED:false}
     models-dir: ${OUVIRA_DIARIZATION_MODELS_DIR:/opt/sherpa/models}
     libs-dir: ${OUVIRA_DIARIZATION_LIBS_DIR:/opt/sherpa/libs}
+    threads: ${OUVIRA_DIARIZATION_THREADS:1}   # 2 ou 4 não aceleram (ver spikes/diarizacao/RESULTADO.md), só gastam CPU
   waitlist:
     rate-limit-per-minute: 5
     confirm-base-url: ${PUBLIC_API_URL:http://localhost:8080}
