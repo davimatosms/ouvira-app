@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AppIcon, Logo } from "@/components/ui/Logo";
-import { MailIcon } from "@/components/ui/icons";
+import { LockIcon, MailIcon } from "@/components/ui/icons";
 import { ApiError, IS_DEMO, api, getToken } from "@/lib/api";
 import { isValidEmail } from "@/lib/waitlist";
 import { CodeInput } from "./CodeInput";
@@ -194,16 +194,18 @@ export function LoginView() {
         </div>
       </section>
 
-      <section className="flex flex-col items-center justify-center px-5 py-10">
+      <section className="flex flex-col items-center justify-center px-4 py-10 sm:px-8">
         <Link href="/" className="mb-8 flex items-center gap-2.5 lg:hidden" aria-label="Ouvira, página inicial">
           <Logo variant="completo" className="h-9 w-auto text-ink" />
         </Link>
-        <div className="w-full max-w-[440px] rounded-[28px] border border-line bg-white p-7 shadow-card sm:p-10">
-          <AppIcon className="mb-5 hidden size-14 lg:grid" />
+        <div className="w-full max-w-[480px] rounded-[28px] border border-line bg-white px-6 py-8 shadow-card sm:px-12 sm:py-11">
+          <AppIcon className="mx-auto mb-5 hidden size-14 lg:grid" />
           {step === "start" ? (
             <>
-              <h1 className="text-[28px] font-extrabold tracking-[-0.03em]">Entrar na Ouvira</h1>
-              <p className="mt-2 text-[15px] text-ink-2">Sem senha. Use sua conta Google ou receba um código por e-mail.</p>
+              <div className="text-center">
+                <h1 className="text-[26px] font-extrabold tracking-[-0.03em] sm:text-[28px]">Entrar na Ouvira</h1>
+                <p className="mx-auto mt-2 max-w-[340px] text-[15px] leading-[1.5] text-ink-2">Sem senha: entre com Google ou com um código no seu e-mail.</p>
+              </div>
 
               {useRealGoogle ? (
                 <div className="mt-7 flex min-h-[44px] justify-center">
@@ -219,7 +221,7 @@ export function LoginView() {
               )}
 
               <div className="my-6 flex items-center gap-3 text-[13px] text-mute" aria-hidden>
-                <span className="h-px flex-1 bg-line" /> ou entre com seu e-mail <span className="h-px flex-1 bg-line" />
+                <span className="h-px flex-1 bg-line" /> ou <span className="h-px flex-1 bg-line" />
               </div>
 
               <form onSubmit={sendEmail} noValidate>
@@ -241,10 +243,12 @@ export function LoginView() {
             </>
           ) : (
             <>
-              <h1 className="text-[28px] font-extrabold tracking-[-0.03em]">Digite o código</h1>
-              <p className="mt-2 text-[15px] leading-[1.5] text-ink-2">
-                Enviamos um código de 6 dígitos para <strong className="text-ink">{email}</strong>. Ele vale por 10 minutos.
-              </p>
+              <div className="text-center">
+                <h1 className="text-[26px] font-extrabold tracking-[-0.03em] sm:text-[28px]">Digite o código</h1>
+                <p className="mx-auto mt-2 max-w-[360px] text-[15px] leading-[1.5] text-ink-2">
+                  Enviamos um código de 6 dígitos para <strong className="break-all text-ink">{email}</strong>. Ele vale por 10 minutos.
+                </p>
+              </div>
               {IS_DEMO && <Notice tone="info" className="mt-4">Modo demo: use o código <strong>{DEMO_CODE}</strong>.</Notice>}
               <div className="mt-6">
                 <CodeInput value={code} onChange={(v) => { setCode(v); setCodeError(false); setError(""); }} onComplete={(v) => void verify(v)} invalid={codeError} disabled={busy === "code"} />
@@ -263,11 +267,12 @@ export function LoginView() {
               </div>
             </>
           )}
-          <div className="mt-8 rounded-2xl bg-bg p-4 text-[13px] leading-[1.5] text-ink-2">
-            <strong className="text-ink">Seus dados, sob seu controle (LGPD).</strong> O áudio é apagado assim que o processamento termina. Transcrições e resumos ficam só no seu perfil.
+          <div className="mt-8 rounded-2xl border border-line bg-bg p-4 text-[13px] leading-[1.5] text-ink-2 sm:p-5">
+            <p className="mb-1 flex items-center gap-2 text-[14px] font-bold text-ink"><LockIcon className="size-4 shrink-0 text-terra" /> Seus dados, sob seu controle (LGPD)</p>
+            O áudio é apagado assim que o processamento termina. Transcrições e resumos ficam só no seu perfil, e você pode exportar ou excluir tudo quando quiser.
           </div>
         </div>
-        <p className="mt-6 max-w-[440px] text-center text-[13px] text-mute">
+        <p className="mt-6 max-w-[480px] text-center text-[13px] text-mute">
           Ao entrar, você concorda com os <Link href="/termos/" className="underline">Termos de Uso</Link> e a <Link href="/privacidade/" className="underline">Política de Privacidade</Link>.
         </p>
       </section>
