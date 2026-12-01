@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 // O content script não importa nada compartilhado (precisa ser um arquivo único).
 export default defineConfig({
   base: "./",
-  publicDir: "public", // manifest.json, ícones e mascote
+  publicDir: "public", // manifest.json, ícones e marca
   build: {
     outDir: "dist",
     emptyOutDir: true,

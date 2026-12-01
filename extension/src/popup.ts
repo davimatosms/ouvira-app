@@ -51,7 +51,7 @@ const shell = (body: string, footer = "", logged = !!auth) => `
 // ---------------------------------------------------------------- telas
 function telaEntrar() {
   app.innerHTML = shell(`
-    <svg class="mascote" viewBox="0 0 512 512" aria-hidden="true"><path d="M225.28 1.85A256 256 0 0 0 225.28 510.15ZM266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="currentColor" fill-rule="evenodd"/></svg>
+    <svg class="marca" viewBox="0 0 512 512" aria-hidden="true"><path d="M225.28 1.85A256 256 0 0 0 225.28 510.15ZM266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="currentColor" fill-rule="evenodd"/></svg>
     <h1 class="c">Conecte sua conta Ouvira</h1>
     <p class="c sec">Entre para gravar reuniões do Meet e do Teams e receber o resumo por e-mail.</p>
     <button class="btn goo" id="google">${GOOGLE_G}<span>Entrar com Google</span></button>
@@ -226,7 +226,7 @@ function telaEnviando(r: RecState) {
 
 function telaEnviado(r: RecState) {
   app.innerHTML = shell(`
-    <svg class="mascote" style="height:130px" viewBox="0 0 512 512" aria-hidden="true"><path d="M225.28 1.85A256 256 0 0 0 225.28 510.15ZM266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="currentColor" fill-rule="evenodd"/></svg>
+    <svg class="marca" style="height:130px" viewBox="0 0 512 512" aria-hidden="true"><path d="M225.28 1.85A256 256 0 0 0 225.28 510.15ZM266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="currentColor" fill-rule="evenodd"/></svg>
     <h1 class="c" style="font-size:22px">Reunião enviada!</h1>
     <p class="c sec">Avisamos por e-mail quando o resumo ficar pronto.</p>
     <a class="btn pri" id="abrir" href="${esc(`${config.appUrl}/reunioes/${r.meetingId ?? ""}`)}" target="_blank" rel="noopener">Abrir na Ouvira</a>
@@ -237,7 +237,7 @@ function telaEnviado(r: RecState) {
 
 function telaErro(msg: string, onRetry: () => void) {
   app.innerHTML = shell(`
-    <svg class="mascote" style="height:90px" viewBox="0 0 512 512" aria-hidden="true"><path d="M225.28 1.85A256 256 0 0 0 225.28 510.15ZM266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="currentColor" fill-rule="evenodd"/></svg>
+    <svg class="marca" style="height:90px" viewBox="0 0 512 512" aria-hidden="true"><path d="M225.28 1.85A256 256 0 0 0 225.28 510.15ZM266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="currentColor" fill-rule="evenodd"/></svg>
     <h1 class="c" style="font-size:19px">Não conseguimos capturar<br>o áudio desta aba</h1>
     ${msg ? `<p class="c erro-msg">${esc(msg)}</p>` : ""}
     <div class="card"><ol>
