@@ -11,9 +11,17 @@ import { watchMeeting } from "@/lib/events";
 import { EASE_SOFT } from "@/lib/tokens";
 import type { Live, Me, MeetingSummary, QueueInfo } from "@/lib/types";
 import { LogoLoading } from "@/components/ui/Logo";
-import { BellIcon, CloseIcon } from "./icons";
+import { AlertIcon, CheckIcon, CloseIcon } from "./icons";
 
-type Toast = { id: number; text: string; sub?: string; href?: string; tone?: "ok" | "info" };
+/** sucesso (ok), aviso (warn) ou erro (err): ícone e cor vêm dos tokens. */
+export type ToastTone = "ok" | "warn" | "err";
+type Toast = { id: number; text: string; sub?: string; href?: string; tone: ToastTone };
+
+const TOAST_TONE: Record<ToastTone, { cls: string; Icon: typeof CheckIcon; label: string }> = {
+  ok: { cls: "bg-ok-soft text-ok", Icon: CheckIcon, label: "Sucesso" },
+  warn: { cls: "bg-warn-soft text-warn", Icon: AlertIcon, label: "Aviso" },
+  err: { cls: "bg-err-soft text-err", Icon: CloseIcon, label: "Erro" },
+};
 
 type Ctx = {
   me: Me | null;
@@ -105,7 +113,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             toast({ text: "Sua reunião está pronta", sub: title, href: `/app/reuniao/?id=${encodeURIComponent(id)}`, tone: "ok" });
             void refreshMe();
           } else {
-            toast({ text: "Não foi possível processar", sub: title, href: `/app/reuniao/?id=${encodeURIComponent(id)}`, tone: "info" });
+            toast({ text: "Não foi possível processar", sub: title, href: `/app/reuniao/?id=${encodeURIComponent(id)}`, tone: "err" });
           }
         }
       });
@@ -209,9 +217,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
           <AnimatePresence>
             {toasts.map((t) => (
               <m.div key={t.id} layout initial={{ opacity: 0, y: -16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.4, ease: EASE_SOFT }} className="pointer-events-auto flex w-full max-w-[380px] items-center gap-3 rounded-2xl border border-line bg-white p-4 shadow-card">
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-ok-soft text-ok">
-                  <BellIcon className="size-5" />
-                </span>
+                {(() => {
+                  const { cls, Icon, label } = TOAST_TONE[t.tone];
+                  return (
+                    <span role="img" aria-label={label} className={`grid size-10 shrink-0 place-items-center rounded-full ${cls}`}>
+                      <Icon className="size-5" />
+                    </span>
+                  );
+                })()}
                 <div className="min-w-0 flex-1">
                   <p className="text-[15px] font-bold">{t.text}</p>
                   {t.sub && <p className="truncate text-[13px] text-mute">{t.sub}</p>}

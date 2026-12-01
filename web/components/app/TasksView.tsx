@@ -31,7 +31,7 @@ export function TasksView() {
       bump();
     } catch {
       setData((d) => d?.map((x) => (x.id === t.id ? { ...x, done: t.done } : x)));
-      toast({ text: "Não foi possível atualizar a tarefa." });
+      toast({ text: "Não foi possível atualizar a tarefa.", tone: "err" });
     }
   }
 
