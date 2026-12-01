@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Avatar, cx } from "@/components/ui/primitives";
+import { Logo } from "@/components/ui/Logo";
 import { ApiError, IS_DEMO, api } from "@/lib/api";
 import { FEATURES } from "@/lib/features";
 import { clock, duration, fullDate, initials, plural } from "@/lib/format";
@@ -11,7 +12,7 @@ import { SPEAKERS } from "@/lib/tokens";
 import { useLoad } from "@/lib/useLoad";
 import type { Meeting, Segment, Speaker, Task } from "@/lib/types";
 import { useApp } from "./AppProvider";
-import { AlertIcon, ChevronIcon, ClockIcon, CopyIcon, DownloadIcon, EditIcon, ShareIcon, TrashIcon } from "./icons";
+import { AlertIcon, ChevronIcon, ClockIcon, CopyIcon, DownloadIcon, EditIcon, FlagIcon, MeetingsIcon, ShareIcon, TasksIcon, TrashIcon } from "./icons";
 import { ShareModal } from "./ShareModal";
 import { Button, EmptyState, BrandMark, Modal, Notice, ProgressBar, Skeleton, SoonBadge, Spinner, inputClass } from "./ui";
 import { STEPS } from "@/lib/demo";
@@ -178,11 +179,24 @@ function Processing({ m }: { m: Meeting }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
       <section className="rounded-[24px] border border-line bg-white p-6 shadow-soft sm:p-8" aria-live="polite">
-        <div className="flex items-center gap-4">
-          <BrandMark size={72} pulse className="mx-0 shrink-0" />
-          <div>
+        <div className="flex flex-col items-center text-center">
+          <div className="relative grid h-24 w-64 place-items-center" aria-hidden>
+            <span className="absolute left-1/2 top-1/2 size-48 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(253,186,116,0.45),transparent_68%)]" />
+            {!queued && (
+              <svg viewBox="0 0 256 96" className="logo-pulse absolute inset-0 size-full text-terra" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round">
+                <path d="M62 30a40 40 0 0 0 0 36" />
+                <path d="M46 20a56 56 0 0 0 0 56" opacity=".7" />
+                <path d="M30 10a72 72 0 0 0 0 76" opacity=".45" />
+                <path d="M194 30a40 40 0 0 1 0 36" />
+                <path d="M210 20a56 56 0 0 1 0 56" opacity=".7" />
+                <path d="M226 10a72 72 0 0 1 0 76" opacity=".45" />
+              </svg>
+            )}
+            <Logo className={cx("relative size-[88px] text-terra", queued && "logo-pulse")} />
+          </div>
+          <div className="mt-4">
             <h2 className="text-[22px] font-extrabold tracking-[-0.02em]">{queued ? "Na fila para processar" : "Ouvindo sua reunião…"}</h2>
-            <p className="text-[14px] text-ink-2">{queued ? queueText(m) : "Estamos transcrevendo o áudio em português."} Pode fechar a página: avisamos por e-mail quando estiver pronta.</p>
+            <p className="mx-auto mt-1 max-w-[440px] text-[14px] leading-[1.5] text-ink-2">{queued ? queueText(m) : "Estamos transcrevendo o áudio em português."} Pode fechar a página: avisamos por e-mail quando estiver pronta.</p>
           </div>
         </div>
         <div className="mt-6">
@@ -209,9 +223,12 @@ function Processing({ m }: { m: Meeting }) {
       <section className="rounded-[24px] border border-line bg-sand/60 p-6">
         <p className="text-[12px] font-bold uppercase tracking-[0.1em] text-mute">O que você vai receber</p>
         <ul className="mt-4 flex flex-col gap-3">
-          {["Resumo", "Decisões", "Tarefas"].map((t) => (
+          {([["Resumo", MeetingsIcon], ["Decisões", FlagIcon], ["Tarefas", TasksIcon]] as const).map(([t, Icon]) => (
             <li key={t} className="rounded-2xl bg-white p-4">
-              <p className="text-[15px] font-bold">{t}</p>
+              <p className="flex items-center gap-2.5 text-[15px] font-bold">
+                <span className="grid size-8 place-items-center rounded-xl bg-terra-soft text-terra" aria-hidden><Icon className="size-4" /></span>
+                {t}
+              </p>
               <div className="mt-3 flex flex-col gap-2" aria-hidden>
                 <span className="h-2 w-full animate-pulse rounded-full bg-sand" />
                 <span className="h-2 w-3/5 animate-pulse rounded-full bg-sand" />

@@ -4,6 +4,7 @@ import { m, AnimatePresence } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { cx } from "@/components/ui/primitives";
+import { Logo } from "@/components/ui/Logo";
 import { api } from "@/lib/api";
 import { EASE_SOFT } from "@/lib/tokens";
 import { useApp } from "./AppProvider";
@@ -54,7 +55,8 @@ export function Welcome() {
   ];
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-bg px-5 py-10">
+    <main className="relative grid min-h-dvh place-items-center bg-bg px-5 pb-10 pt-20">
+      <Logo variant="completo" title="Ouvira" className="absolute left-5 top-6 h-7 w-auto text-ink sm:left-10 sm:top-8" />
       <div className="w-full max-w-[600px]">
         <p className="mb-4 text-center text-[13px] font-bold uppercase tracking-[0.14em] text-terra-dark" aria-live="polite">
           Passo {step + 1} de 3
