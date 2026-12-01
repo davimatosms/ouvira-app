@@ -8,6 +8,8 @@ const title = "Ouvira · Transcrição e resumo de reuniões em português";
 const description =
   "Transcrição em português com quem falou o quê, resumo, decisões e tarefas. Sem bot entrando na sua call. Entre na lista do beta gratuito.";
 
+const ogAlt = "Ouvira: a reunião acabou. O resumo já está pronto.";
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://ouvira.app"),
   title,
@@ -20,7 +22,7 @@ export const metadata: Metadata = {
       { url: "/icon-32.png", sizes: "32x32", type: "image/png" },
       { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
     ],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "192x192" }],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
     type: "website",
@@ -29,9 +31,14 @@ export const metadata: Metadata = {
     title,
     description,
     url: "/",
-    images: [{ url: "/icon-512.png", width: 512, height: 512, alt: "Ouvira" }],
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: ogAlt, type: "image/png" }],
   },
-  twitter: { card: "summary", title, description, images: ["/icon-512.png"] },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: ogAlt }],
+  },
 };
 
 export const viewport: Viewport = {

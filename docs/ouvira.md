@@ -259,7 +259,7 @@ A partir do 7º falante, repetir a sequência com um marcador extra (ícone ou i
 
 **Arquivos:** `icone/marca/` (símbolo e logotipo em terracota, preto e branco; ícones de app em SVG e PNG de 192 a 1024 px; favicons; ícones da extensão). Os SVGs são só paths, sem dependência de fonte.
 
-**Regenerar:** `python3 -I docs/design/logo-abstrato/gerador.py --marca`. O quadro do FigCraft ("00 · Marca") sai de `python3 -I docs/design/marca/gerador.py`. Na página "09 · Logo" ficam o histórico (lobo e 6 conceitos) e o quadro "Marca final".
+**Regenerar:** `python3 -I docs/design/logo-abstrato/gerador.py --marca`. A imagem de compartilhamento (`web/public/og.png`, 1200x630), o ícone maskable (512, símbolo a 50% dentro da área segura) e o apple-touch-icon (180) saem de `python3 -I docs/design/compartilhamento/gerador.py` (usa o Chrome headless). O quadro do FigCraft ("00 · Marca") sai de `python3 -I docs/design/marca/gerador.py`. Na página "09 · Logo" ficam o histórico (lobo e 6 conceitos) e o quadro "Marca final".
 
 **Uso:**
 - Fundo claro (`#FAF7F2`) ou escuro (`#1C1917`), com respiro em volta.
