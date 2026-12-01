@@ -6,13 +6,14 @@ import { useEffect, useRef, useState } from "react";
 import { Avatar, cx } from "@/components/ui/primitives";
 import { Logo } from "@/components/ui/Logo";
 import { ApiError, IS_DEMO, api } from "@/lib/api";
+import { FAILURES, FAILURE_STEPS, failureOf } from "@/lib/failures";
 import { FEATURES } from "@/lib/features";
 import { clock, duration, fullDate, initials, plural } from "@/lib/format";
 import { SPEAKERS } from "@/lib/tokens";
 import { useLoad } from "@/lib/useLoad";
 import type { Meeting, Segment, Speaker, Task } from "@/lib/types";
 import { useApp } from "./AppProvider";
-import { AlertIcon, CheckIcon, ChevronIcon, ClockIcon, CopyIcon, DownloadIcon, EditIcon, FlagIcon, MeetingsIcon, ShareIcon, TasksIcon, TrashIcon } from "./icons";
+import { AlertIcon, CheckIcon, ChevronIcon, ClockIcon, CloseIcon, CopyIcon, DownloadIcon, EditIcon, FlagIcon, MeetingsIcon, ShareIcon, TasksIcon, TrashIcon, UploadIcon } from "./icons";
 import { ShareModal } from "./ShareModal";
 import { LockIcon } from "@/components/ui/icons";
 import { Button, EmptyState, BrandMark, Modal, Notice, ProgressBar, Skeleton, SoonBadge, Spinner, StatusBadge, inputClass } from "./ui";
@@ -49,7 +50,9 @@ function MeetingLoader({ id, tab: initialTab, at }: { id: string; tab: Tab; at: 
   const l = loaded ? live[loaded.id] : undefined;
   const data = loaded && processing && l && (l.status === "QUEUED" || l.status === "PROCESSING")
     ? { ...loaded, status: l.status, step: l.step, progress: l.progress, queuePosition: l.queuePosition ?? loaded.queuePosition, etaText: l.etaText ?? loaded.etaText }
-    : loaded;
+    : loaded && processing && l?.status === "FAILED"
+      ? { ...loaded, status: l.status, errorCode: l.errorCode ?? loaded.errorCode }
+      : loaded;
 
   if (loading && data === undefined) {
     return (
@@ -71,7 +74,7 @@ function MeetingLoader({ id, tab: initialTab, at }: { id: string; tab: Tab; at: 
 
 function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting: Meeting; initialTab: Tab; at: number | null; onChange: (fn: (m: Meeting) => Meeting) => void; reload: () => void }) {
   const router = useRouter();
-  const { toast, bump, track } = useApp();
+  const { toast, bump, track, openUpload } = useApp();
   const [tab, setTab] = useState<Tab>(initialTab);
   const [shareOpen, setShareOpen] = useState(false);
   const [delOpen, setDelOpen] = useState(false);
@@ -115,7 +118,7 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
           <p className="mt-1.5 text-[14px] text-mute">
             {done ? `${fullDate(m.createdAt)} · ${duration(m.durationSec)} · ${plural(m.speakers.length, "falante", "falantes")}` : m.status === "FAILED" ? `${fullDate(m.createdAt)} · ${duration(m.durationSec)}` : `Enviado ${sentAt(m.createdAt)} · ${duration(m.durationSec)} de áudio · idioma Português (Brasil)`}
           </p>
-          {m.status === "FAILED" && <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-ok-soft px-3 py-1 text-[12px] font-bold text-ok">Áudio apagado após o processamento</p>}
+          {m.status === "FAILED" && <StatusBadge status="FAILED" className="mt-3" />}
         </div>
         {done && (
           <div className="flex gap-2">
@@ -138,7 +141,7 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
         } catch (e) {
           toast({ text: e instanceof ApiError ? e.message : "Não foi possível reprocessar. Tente de novo." });
         }
-      }} onDelete={() => setDelOpen(true)} />}
+      }} onUpload={openUpload} onDelete={() => setDelOpen(true)} />}
 
       {done && (
         <>
@@ -365,41 +368,57 @@ function AudioTimeline({ m, pos, onSeek }: { m: Meeting; pos: number; onSeek: (s
   );
 }
 
-function Failed({ m, onRetry, onDelete }: { m: Meeting; onRetry: () => Promise<void>; onDelete: () => void }) {
+function Failed({ m, onRetry, onUpload, onDelete }: { m: Meeting; onRetry: () => Promise<void>; onUpload: () => void; onDelete: () => void }) {
   const [busy, setBusy] = useState(false);
-  const rows = [
-    { t: "Enviado", d: "Áudio recebido", ok: true },
-    { t: "Transcrevendo", d: `Texto completo, ${duration(m.durationSec)}`, ok: true },
-    { t: "Separando falantes", d: "Falhou · tente de novo", ok: false },
-    { t: "Resumindo", d: "Espera a etapa anterior", ok: null },
-  ];
+  const f = failureOf(m.errorCode) ?? FAILURES.INTERNAL;
+  const ActionIcon = f.action === "upload" ? UploadIcon : f.action === "wait" ? ClockIcon : AlertIcon;
+  async function act() {
+    if (f.action === "upload") return onUpload();
+    setBusy(true);
+    await onRetry();
+    setBusy(false);
+  }
   return (
-    <section className="rounded-[24px] border border-[#F2B8B8] bg-white p-6 shadow-soft sm:p-8" role="alert">
-      <div className="flex items-start gap-4">
-        <BrandMark size={84} className="mx-0 shrink-0" />
-        <div>
-          <h2 className="text-[22px] font-extrabold tracking-[-0.02em]">Não conseguimos processar esta reunião</h2>
-          <p className="mt-1 text-[15px] leading-[1.5] text-ink-2">A transcrição ficou pronta, mas a separação dos falantes falhou. Seu áudio continua guardado. É só tentar de novo.</p>
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-6">
+      <section className="flex flex-col justify-center rounded-[24px] border border-[#F2B8B8] bg-white p-6 shadow-soft sm:p-7" role="alert" aria-labelledby="falha-titulo">
+        <span aria-hidden className="grid size-[52px] place-items-center rounded-2xl bg-err-soft text-err"><ActionIcon className="size-[26px]" /></span>
+        <h2 id="falha-titulo" className="mt-6 text-[22px] font-extrabold leading-[1.3] tracking-[-0.02em]">{f.title}</h2>
+        <p className="mt-2 text-[15px] leading-[1.5] text-ink-2">{f.text}</p>
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <Button variant={f.action === "wait" ? "secondary" : "primary"} disabled={busy} onClick={() => void act()}>
+            {busy ? <Spinner /> : f.action === "upload" ? <UploadIcon className="size-[18px]" /> : null} {f.actionLabel}
+          </Button>
+          <Button variant="secondary" onClick={onDelete}>Excluir reunião</Button>
         </div>
-      </div>
-      <ol className="mt-6 flex flex-col gap-3">
-        {rows.map((r) => (
-          <li key={r.t} className="flex items-center gap-3">
-            <span className={cx("grid size-7 place-items-center rounded-full text-[13px] font-bold", r.ok === true && "bg-ok text-white", r.ok === false && "bg-[#B91C1C] text-white", r.ok === null && "bg-sand text-mute")}>{r.ok === true ? "✓" : r.ok === false ? "!" : "·"}</span>
-            <div>
-              <p className={cx("text-[15px] font-semibold", r.ok === null && "text-mute")}>{r.t}</p>
-              <p className={cx("text-[13px]", r.ok === false ? "text-[#991B1B]" : "text-mute")}>{r.d}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <Button disabled={busy} onClick={async () => { setBusy(true); await onRetry(); setBusy(false); }}>{busy ? <Spinner /> : null} Reprocessar</Button>
-        <Button variant="secondary" onClick={onDelete}>Excluir reunião</Button>
-        <a href="mailto:suporte@ouvira.app" className="rounded-full px-4 py-2 text-[14px] font-semibold text-terra-dark hover:underline">Falar com o suporte</a>
-      </div>
-      <p className="mt-4 text-[13px] text-mute">Reprocessar não gasta sua cota do mês. O áudio é apagado assim que der certo.{m.errorCode ? ` Código: ${m.errorCode}` : ""}</p>
-    </section>
+        <p className="mt-4 text-[13px] text-mute">{f.hint}</p>
+      </section>
+      <section className="rounded-[24px] border border-line bg-white p-6 shadow-soft sm:p-7" aria-labelledby="falha-etapas">
+        <h3 id="falha-etapas" className="text-[18px] font-bold tracking-[-0.01em]">O que aconteceu</h3>
+        <ol className="mt-4 flex flex-col">
+          {FAILURE_STEPS.map((t, i) => {
+            const st = f.step === null ? (i === 0 ? "ok" : "wait") : i < f.step ? "ok" : i === f.step ? "err" : "wait";
+            const d = st === "err" ? "Falhou aqui" : st === "ok" ? (i === 0 ? "Arquivo enviado" : "Concluída") : f.step === null ? "Interrompida" : "Não chegou a rodar";
+            return (
+              <li key={t} className="relative flex gap-3 pb-4 last:pb-0">
+                {i < FAILURE_STEPS.length - 1 && <span aria-hidden className="absolute left-[13px] top-8 h-[calc(100%-36px)] w-0.5 rounded-full bg-line" />}
+                <span aria-hidden className={cx("grid size-7 shrink-0 place-items-center rounded-full", st === "ok" && "bg-ok text-white", st === "err" && "bg-[#B91C1C] text-white", st === "wait" && "border-2 border-[#D6CFC4] bg-white")}>
+                  {st === "ok" ? <CheckIcon className="size-3.5" /> : st === "err" ? <CloseIcon className="size-3.5" /> : null}
+                </span>
+                <div>
+                  <p className={cx("text-[15px] font-bold", st === "err" && "text-[#B91C1C]", st === "wait" && "text-mute")}>{t}</p>
+                  <p className="text-[13px] text-ink-2"><span className="sr-only">{st === "ok" ? "Concluída: " : st === "err" ? "Com falha: " : ""}</span>{d}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+        <div className="mt-5 rounded-[14px] border border-line bg-bg px-4 py-2.5">
+          <p className="text-[12px] font-semibold text-ink-2">Código do erro</p>
+          <p className="break-all text-[13px] font-bold">{f.code}</p>
+        </div>
+        <a href="mailto:suporte@ouvira.app" className="mt-4 inline-flex rounded-full px-1 py-2 text-[14px] font-bold text-terra-dark hover:underline">Falar com o suporte</a>
+      </section>
+    </div>
   );
 }
 
@@ -534,7 +553,7 @@ function SummaryTab({ m, onChange, goTranscript, goTasks }: { m: Meeting; onChan
 }
 
 function TaskList({ tasks, m, onChange, seek }: { tasks: Task[]; m: Meeting; onChange: (fn: (m: Meeting) => Meeting) => void; seek?: (s: number) => void }) {
-  const { toast, bump, track } = useApp();
+  const { toast, bump, track, openUpload } = useApp();
   async function toggle(t: Task) {
     onChange((x) => ({ ...x, tasks: x.tasks.map((y) => (y.id === t.id ? { ...y, done: !t.done } : y)) }));
     try {

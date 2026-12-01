@@ -36,9 +36,9 @@ export function watchMeeting(id: string, onEvent: (e: Live) => void): () => void
             const data = block.split("\n").filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trimStart()).join("\n");
             if (!data) continue;
             try {
-              const p = JSON.parse(data) as { status: Live["status"]; step: string | null; progress: number; queuePosition?: number | null; etaText?: string | null };
+              const p = JSON.parse(data) as { status: Live["status"]; step: string | null; progress: number; queuePosition?: number | null; etaText?: string | null; errorCode?: string | null };
               tries = 0;
-              onEvent({ status: p.status, step: stepNumber(p.step), progress: Math.min(1, Math.max(0, (p.progress ?? 0) / 100)), queuePosition: p.queuePosition ?? undefined, etaText: p.etaText ?? undefined });
+              onEvent({ status: p.status, step: stepNumber(p.step), progress: Math.min(1, Math.max(0, (p.progress ?? 0) / 100)), queuePosition: p.queuePosition ?? undefined, etaText: p.etaText ?? undefined, errorCode: p.errorCode || undefined });
               if (p.status === "DONE" || p.status === "FAILED") return;
             } catch {
               /* linha que não é JSON: ignora */
