@@ -12,9 +12,10 @@ import { SPEAKERS } from "@/lib/tokens";
 import { useLoad } from "@/lib/useLoad";
 import type { Meeting, Segment, Speaker, Task } from "@/lib/types";
 import { useApp } from "./AppProvider";
-import { AlertIcon, ChevronIcon, ClockIcon, CopyIcon, DownloadIcon, EditIcon, FlagIcon, MeetingsIcon, ShareIcon, TasksIcon, TrashIcon } from "./icons";
+import { AlertIcon, CheckIcon, ChevronIcon, ClockIcon, CopyIcon, DownloadIcon, EditIcon, FlagIcon, MeetingsIcon, ShareIcon, TasksIcon, TrashIcon } from "./icons";
 import { ShareModal } from "./ShareModal";
-import { Button, EmptyState, BrandMark, Modal, Notice, ProgressBar, Skeleton, SoonBadge, Spinner, inputClass } from "./ui";
+import { LockIcon } from "@/components/ui/icons";
+import { Button, EmptyState, BrandMark, Modal, Notice, ProgressBar, Skeleton, SoonBadge, Spinner, StatusBadge, inputClass } from "./ui";
 import { STEPS } from "@/lib/demo";
 
 type Tab = "resumo" | "transcricao" | "tarefas";
@@ -75,6 +76,7 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
   const [shareOpen, setShareOpen] = useState(false);
   const [delOpen, setDelOpen] = useState(false);
   const [seekTo, setSeekTo] = useState<number | null>(at);
+  const [pos, setPos] = useState(at ?? 0);
   const [editTitle, setEditTitle] = useState(false);
   const [title, setTitle] = useState(m.title);
 
@@ -102,16 +104,18 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
           {editTitle ? (
             <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => void saveTitle()} onKeyDown={(e) => { if (e.key === "Enter") void saveTitle(); if (e.key === "Escape") { setTitle(m.title); setEditTitle(false); } }} aria-label="Título da reunião" className={cx(inputClass, "text-[24px] font-extrabold")} />
           ) : (
-            <h1 className="flex items-center gap-2 text-[26px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[32px]">
-              {m.title}
-              <button type="button" onClick={() => setEditTitle(true)} aria-label="Renomear reunião" className="grid size-8 shrink-0 place-items-center rounded-full text-mute hover:bg-sand"><EditIcon className="size-4" /></button>
-            </h1>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h1 className="flex items-center gap-2 text-[26px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[32px]">
+                {m.title}
+                <button type="button" onClick={() => setEditTitle(true)} aria-label="Renomear reunião" className="grid size-8 shrink-0 place-items-center rounded-full text-mute hover:bg-sand"><EditIcon className="size-4" /></button>
+              </h1>
+              {m.status !== "FAILED" && <StatusBadge status={m.status} />}
+            </div>
           )}
           <p className="mt-1.5 text-[14px] text-mute">
-            {fullDate(m.createdAt)} · {duration(m.durationSec)}
-            {done ? ` · ${plural(m.speakers.length, "falante", "falantes")}` : ""}
+            {done ? `${fullDate(m.createdAt)} · ${duration(m.durationSec)} · ${plural(m.speakers.length, "falante", "falantes")}` : m.status === "FAILED" ? `${fullDate(m.createdAt)} · ${duration(m.durationSec)}` : `Enviado ${sentAt(m.createdAt)} · ${duration(m.durationSec)} de áudio · idioma Português (Brasil)`}
           </p>
-          <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-ok-soft px-3 py-1 text-[12px] font-bold text-ok">Áudio apagado após o processamento</p>
+          {m.status === "FAILED" && <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-ok-soft px-3 py-1 text-[12px] font-bold text-ok">Áudio apagado após o processamento</p>}
         </div>
         {done && (
           <div className="flex gap-2">
@@ -138,6 +142,7 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
 
       {done && (
         <>
+          <AudioTimeline m={m} pos={seekTo ?? pos} onSeek={(s) => { setPos(s); setSeekTo(s); setTab("transcricao"); }} />
           <div role="tablist" aria-label="Seções da reunião" className="mb-6 flex gap-1 border-b border-line">
             {TABS.map((t) => (
               <button key={t.id} role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`painel-${t.id}`} onClick={() => setTab(t.id)} className={cx("-mb-px h-12 rounded-t-xl border-b-2 px-5 text-[15px] font-bold transition-colors", tab === t.id ? "border-terra text-terra" : "border-transparent text-ink-2 hover:text-ink")}>
@@ -149,7 +154,7 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
           <div role="tabpanel" id={`painel-${tab}`} aria-labelledby={`tab-${tab}`}>
             {tab === "resumo" && <SummaryTab m={m} onChange={onChange} goTranscript={() => setTab("transcricao")} goTasks={() => setTab("tarefas")} />}
             {tab === "transcricao" && <TranscriptTab m={m} seekTo={seekTo} onSeekDone={() => setSeekTo(null)} />}
-            {tab === "tarefas" && <MeetingTasks m={m} onChange={onChange} seek={(s) => { setSeekTo(s); setTab("transcricao"); }} />}
+            {tab === "tarefas" && <MeetingTasks m={m} onChange={onChange} seek={(s) => { setPos(s); setSeekTo(s); setTab("transcricao"); }} />}
           </div>
         </>
       )}
@@ -171,15 +176,63 @@ function queueText(m: Meeting) {
   return m.etaText ? `${pos} Previsão: ${m.etaText}.` : pos;
 }
 
+function sentAt(iso: string) {
+  const d = new Date(iso);
+  const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return new Date().toDateString() === d.toDateString() ? `hoje às ${hm}` : `em ${fullDate(iso)}`;
+}
+
+/** Andamento horizontal: 4 etapas (STEPS) ligadas por uma trilha. Etapa e progresso chegam pelo SSE (live) ou pela consulta do demo. */
+function Stepper({ step, pct, queued }: { step: number; pct: number; queued: boolean }) {
+  // Trilha: verde até a etapa atual; dali, terracota proporcional ao progresso dentro da etapa (progresso total 0..1 dividido em 4).
+  const at = queued ? 1 : step;
+  const done = (at - 1) / (STEPS.length - 1);
+  const within = queued ? 0 : Math.min(1, Math.max(0, pct * STEPS.length - (step - 1)));
+  const partial = at < STEPS.length ? within / (STEPS.length - 1) : 0;
+  return (
+    <div className="relative">
+      <div aria-hidden className="absolute left-[12.5%] right-[12.5%] top-[13px] h-[3px] rounded-full bg-line">
+        <div className="absolute inset-y-0 left-0 rounded-full bg-ok transition-[width] duration-700 ease-out" style={{ width: `${done * 100}%` }} />
+        <div className="absolute inset-y-0 rounded-full bg-terra transition-[width,left] duration-700 ease-out" style={{ left: `${done * 100}%`, width: `${partial * 100}%` }} />
+      </div>
+      <ol className="relative grid grid-cols-4">
+        {STEPS.map((s, i) => {
+          const state = i + 1 < at || (queued && i === 0) ? "ok" : i + 1 === at && !queued ? "now" : "todo";
+          return (
+            <li key={s} className="flex flex-col items-center gap-2 text-center" aria-current={state === "now" ? "step" : undefined}>
+              <span className={cx("grid size-7 place-items-center rounded-full", state === "ok" && "bg-ok text-white", state === "now" && "bg-terra ring-4 ring-terra-line", state === "todo" && "border-2 border-line bg-white")}>
+                {state === "ok" ? <CheckIcon className="size-4" /> : state === "now" ? <span className="size-2.5 rounded-full bg-white" /> : null}
+              </span>
+              <span className={cx("text-[12px] leading-tight sm:text-[13px]", state === "todo" ? "text-mute" : "font-bold text-ink")}>
+                {s}
+                <span className="sr-only">{state === "ok" ? " (concluída)" : state === "now" ? " (em andamento)" : " (a seguir)"}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
 function Processing({ m }: { m: Meeting }) {
   const queued = m.status === "QUEUED";
   const step = queued ? 0 : m.step ?? 1;
   const pct = m.progress ?? 0;
   const eta = Math.max(1, Math.round((1 - pct) * Math.max(1, m.durationSec / 600)));
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-      <section className="rounded-[24px] border border-line bg-white p-6 shadow-soft sm:p-8" aria-live="polite">
-        <div className="flex flex-col items-center text-center">
+    <div className="flex flex-col gap-6">
+      <section className="rounded-[24px] border border-line bg-white p-5 shadow-soft sm:px-8 sm:py-7" aria-labelledby="andamento-t">
+        <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 id="andamento-t" className="text-[18px] font-bold tracking-[-0.01em]">Andamento</h2>
+          <p className="text-[13px] font-semibold text-terra-dark sm:text-[14px]" aria-live="polite">{queued ? queueText(m) : `Etapa ${step} de 4 · faltam cerca de ${eta} min`}</p>
+        </div>
+        <div role="progressbar" aria-label="Andamento do processamento" aria-valuemin={0} aria-valuemax={100} aria-valuenow={queued ? 0 : Math.round(pct * 100)} aria-valuetext={queued ? "Na fila" : `Etapa ${step} de 4: ${STEPS[Math.min(3, Math.max(0, step - 1))]}`}>
+          <Stepper step={step} pct={pct} queued={queued} />
+        </div>
+      </section>
+      <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+        <section className="flex flex-col items-center justify-center rounded-[24px] border border-line bg-white p-6 text-center shadow-soft sm:p-8" aria-live="polite">
           <div className="relative grid h-24 w-64 place-items-center" aria-hidden>
             <span className="absolute left-1/2 top-1/2 size-48 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(253,186,116,0.45),transparent_68%)]" />
             {!queued && (
@@ -194,50 +247,121 @@ function Processing({ m }: { m: Meeting }) {
             )}
             <Logo className={cx("relative size-[88px] text-terra", queued && "logo-pulse")} />
           </div>
-          <div className="mt-4">
-            <h2 className="text-[22px] font-extrabold tracking-[-0.02em]">{queued ? "Na fila para processar" : "Ouvindo sua reunião…"}</h2>
-            <p className="mx-auto mt-1 max-w-[440px] text-[14px] leading-[1.5] text-ink-2">{queued ? queueText(m) : "Estamos transcrevendo o áudio em português."} Pode fechar a página: avisamos por e-mail quando estiver pronta.</p>
-          </div>
-        </div>
-        <div className="mt-6">
-          <div className="mb-2 flex justify-between text-[13px] font-bold">
-            <span>Andamento</span>
-            <span className="text-mute">{queued ? "Aguardando" : `Etapa ${step} de 4 · faltam cerca de ${eta} min`}</span>
-          </div>
-          <ProgressBar value={queued ? 0.03 : pct} />
-        </div>
-        <ol className="mt-6 flex flex-col gap-3">
-          {STEPS.map((s, i) => {
-            const state = i + 1 < step ? "ok" : i + 1 === step && !queued ? "now" : "todo";
-            return (
-              <li key={s} className="flex items-center gap-3 text-[15px]">
-                <span className={cx("grid size-7 place-items-center rounded-full text-[13px] font-bold", state === "ok" && "bg-ok text-white", state === "now" && "bg-terra text-white", state === "todo" && "bg-sand text-mute")}>
-                  {state === "ok" ? "✓" : state === "now" ? <Spinner className="size-3.5" /> : i + 1}
-                </span>
-                <span className={cx(state === "todo" ? "text-mute" : "font-semibold")}>{s}</span>
+          <h2 className="mt-4 text-[22px] font-extrabold tracking-[-0.02em]">{queued ? "Na fila para processar" : "Ouvindo sua reunião…"}</h2>
+          <p className="mx-auto mt-1 max-w-[440px] text-[14px] leading-[1.5] text-ink-2">{queued ? queueText(m) : "Estamos transcrevendo o áudio em português."} Pode fechar a página: avisamos por e-mail quando estiver pronta.</p>
+          {!queued && <ProgressBar value={pct} className="mt-6 w-full max-w-[240px]" />}
+        </section>
+        <section className="rounded-[24px] border border-line bg-white p-6 shadow-soft">
+          <h2 className="text-[18px] font-bold tracking-[-0.01em]">O que você vai receber</h2>
+          <ul className="mt-4 flex flex-col gap-3">
+            {([["Resumo", MeetingsIcon, 3], ["Decisões", FlagIcon, 1], ["Tarefas", TasksIcon, 1]] as const).map(([t, Icon, lines]) => (
+              <li key={t} className="rounded-2xl border border-line bg-bg p-4">
+                <p className="flex items-center gap-2.5 text-[15px] font-bold">
+                  <span className="grid size-8 place-items-center rounded-xl bg-terra-soft text-terra" aria-hidden><Icon className="size-4" /></span>
+                  {t}
+                </p>
+                <div className="mt-3 flex flex-col gap-2 pl-[42px]" aria-hidden>
+                  <span className="h-2 w-full animate-pulse rounded-full bg-line/70" />
+                  {lines > 1 && <span className="h-2 w-full animate-pulse rounded-full bg-line/70" />}
+                  {lines > 2 && <span className="h-2 w-2/5 animate-pulse rounded-full bg-line/70" />}
+                </div>
               </li>
-            );
-          })}
-        </ol>
-      </section>
-      <section className="rounded-[24px] border border-line bg-sand/60 p-6">
-        <p className="text-[12px] font-bold uppercase tracking-[0.1em] text-mute">O que você vai receber</p>
-        <ul className="mt-4 flex flex-col gap-3">
-          {([["Resumo", MeetingsIcon], ["Decisões", FlagIcon], ["Tarefas", TasksIcon]] as const).map(([t, Icon]) => (
-            <li key={t} className="rounded-2xl bg-white p-4">
-              <p className="flex items-center gap-2.5 text-[15px] font-bold">
-                <span className="grid size-8 place-items-center rounded-xl bg-terra-soft text-terra" aria-hidden><Icon className="size-4" /></span>
-                {t}
-              </p>
-              <div className="mt-3 flex flex-col gap-2" aria-hidden>
-                <span className="h-2 w-full animate-pulse rounded-full bg-sand" />
-                <span className="h-2 w-3/5 animate-pulse rounded-full bg-sand" />
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
+            ))}
+          </ul>
+          <p className="mt-4 flex items-center gap-2 text-[13px] text-ink-2"><LockIcon className="size-4 shrink-0 text-ink-2" /> Quando terminar, apagamos o áudio e mantemos só o texto no seu perfil.</p>
+        </section>
+      </div>
     </div>
+  );
+}
+
+/* ------------------------------------------------------------ Linha do tempo do áudio */
+type Span = { start: number; end: number; color: number; name: string };
+
+/** Pausas menores que isto entre duas falas ficam com a fala anterior, para a trilha não virar um pontilhado. */
+const GAP_SEC = 8;
+
+/** Falas na linha do tempo, nas posições reais (startSec..endSec) que a API devolve. */
+function spansOf(m: Meeting): Span[] {
+  const total = Math.max(1, m.durationSec);
+  const segs = [...m.segments].sort((a, b) => a.startSec - b.startSec);
+  return segs.map((s, i) => {
+    const sp = m.speakers.find((x) => x.label === s.speaker);
+    const start = Math.min(total, Math.max(0, s.startSec));
+    const next = segs[i + 1]?.startSec;
+    let end = Math.min(total, Math.max(s.endSec, start));
+    if (next !== undefined && next > end && next - end < GAP_SEC) end = next;
+    return { start, end, color: (sp?.color ?? 0) % 6, name: spName(sp, s.speaker) };
+  });
+}
+
+function AudioTimeline({ m, pos, onSeek }: { m: Meeting; pos: number; onSeek: (s: number) => void }) {
+  const total = Math.max(1, m.durationSec);
+  const turns = spansOf(m);
+  const track = useRef<HTMLDivElement>(null);
+  const [hover, setHover] = useState<number | null>(null);
+  /** Fala que contém o instante (ou nenhuma, numa pausa). */
+  const at = (sec: number) => turns.find((t) => t.start <= sec && sec < Math.max(t.end, t.start + 1));
+  /** Fala para onde um clique leva: a que contém o instante ou a próxima; no fim, a última. */
+  const near = (sec: number) => at(sec) ?? turns.find((t) => t.start >= sec) ?? turns[turns.length - 1];
+  const show = hover ?? pos;
+  const cur = at(show);
+  const secAt = (clientX: number) => {
+    const r = track.current?.getBoundingClientRect();
+    if (!r) return 0;
+    return Math.round(Math.min(1, Math.max(0, (clientX - r.left) / r.width)) * total);
+  };
+  const go = (sec: number) => onSeek(near(sec)?.start ?? sec);
+  function onKey(e: React.KeyboardEvent) {
+    const i = turns.findIndex((t) => t === near(pos));
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      const step = e.key === "ArrowRight" ? (at(pos) ? 1 : 0) : -1;
+      const t = turns[Math.min(turns.length - 1, Math.max(0, i + step))];
+      if (t) onSeek(t.start);
+    } else if (e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      const t = e.key === "Home" ? turns[0] : turns[turns.length - 1];
+      if (t) onSeek(t.start);
+    }
+  }
+  if (!turns.length) return null;
+  return (
+    <section aria-label="Linha do tempo do áudio" className="mb-6 flex flex-col gap-4 rounded-[20px] border border-line bg-white p-4 shadow-soft sm:flex-row sm:items-center sm:gap-6 sm:px-6 sm:py-5">
+      <div className="flex items-center gap-4 sm:contents">
+        <div className="w-[76px] shrink-0">
+          <p className="text-[20px] font-extrabold tabular-nums tracking-[-0.02em]">{clock(show)}</p>
+          <p className="truncate text-[12px] font-medium" style={{ color: cur ? SPEAKERS[cur.color] : undefined }}>{cur?.name ?? (show === 0 ? "início" : "pausa")}</p>
+        </div>
+        <div className="relative min-w-0 flex-1 py-3">
+          <div
+            ref={track}
+            role="slider"
+            tabIndex={0}
+            aria-label="Ir para um trecho da transcrição"
+            aria-valuemin={0}
+            aria-valuemax={total}
+            aria-valuenow={pos}
+            aria-valuetext={`${clock(pos)}${at(pos) ? `, ${at(pos)?.name}` : ""}`}
+            onKeyDown={onKey}
+            onPointerMove={(e) => setHover(secAt(e.clientX))}
+            onPointerLeave={() => setHover(null)}
+            onClick={(e) => go(secAt(e.clientX))}
+            className="relative h-3 cursor-pointer overflow-hidden rounded-full bg-neutral-soft"
+          >
+            {turns.map((t, i) => (
+              <span key={i} aria-hidden className="absolute inset-y-0 min-w-[3px] border-r border-white opacity-85" style={{ left: `${(t.start / total) * 100}%`, width: `${((t.end - t.start) / total) * 100}%`, background: SPEAKERS[t.color] }} />
+            ))}
+          </div>
+          <span aria-hidden className="pointer-events-none absolute top-1/2 size-[18px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-ink bg-white shadow-soft transition-[left] duration-300" style={{ left: `${(pos / total) * 100}%` }} />
+          {hover !== null && <span aria-hidden className="pointer-events-none absolute top-1/2 h-6 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink/40" style={{ left: `${(hover / total) * 100}%` }} />}
+        </div>
+        <p className="shrink-0 text-[12px] font-bold tabular-nums text-ink-2">{clock(total)}</p>
+      </div>
+      <p className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-line bg-neutral-soft px-3 py-1.5 text-[12px] font-semibold text-ink-2 sm:self-auto">
+        <TrashIcon className="size-3.5" /> Áudio apagado após o processamento
+      </p>
+    </section>
   );
 }
 

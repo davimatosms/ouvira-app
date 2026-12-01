@@ -7,6 +7,8 @@ Landing (01/12/2026): marca "Fala e escuta" em todas as telas; imagem de compart
 
 QA visual da marca no app web (01/12/2026, PR #6) ✅: logotipo com símbolo terracota, tela de entrar e estado "Ouvindo sua reunião" iguais ao FigCraft, ícone de app no login, estados vazios com o símbolo. Ficam para depois (layout): selos de status em todas as linhas da lista, andamento horizontal no processamento, falha em dois cards e linha do tempo do áudio na reunião.
 
+Layout do app alinhado ao app-web-v2 (01/12/2026, PR #8) ✅: selos de status (Pronta, Processando, Na fila, Falhou) em todas as linhas da lista; andamento horizontal em 4 etapas no processamento, guiado pelo SSE (sem polling novo); card de login centralizado em desktop e 390 px; linha do tempo do áudio na reunião, com as falas coloridas por falante e clique que leva ao trecho da transcrição. Testado no demo e contra a API local. FigCraft atualizado (quadros 26 a 30 na página "08 · App web: fluxos e estados"). Ficam para depois: tela de falha em dois cards (espera o `errorCode` no front), bandeiras de decisão na linha do tempo (a API precisa devolver `decisions[].startSec`) e quadro mobile da linha do tempo.
+
 ## MVP (v0.1)
 | # | Etapa | Status |
 |---|---|---|
