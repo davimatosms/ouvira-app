@@ -49,7 +49,7 @@ public class SherpaDiarizer implements Diarizer {
 
     public SherpaDiarizer(@Value("${ouvira.diarization.models-dir:/opt/sherpa/models}") String modelsDir,
                           @Value("${ouvira.diarization.libs-dir:/opt/sherpa/libs}") String libsDir,
-                          @Value("${ouvira.diarization.threads:2}") int threads,
+                          @Value("${ouvira.diarization.threads:1}") int threads,
                           @Value("${ouvira.diarization.threshold:0.5}") float threshold) {
         this.modelsDir = Path.of(modelsDir);
         this.libsDir = Path.of(libsDir);

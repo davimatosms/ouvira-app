@@ -1,0 +1,2 @@
+spike 120min xmx=512m emb=3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx threads=1 nSpk=-1 thr=0.50 | falantes_detectados=6 acc=93.2% DER=7.4% (miss 2.7% fa 0.5% conf 4.1%) | carga=0.97s proc=490.88s dur=7200.0s RTF=0.068 | heapMax=448MB | real=492.6s cpu=99% rssMax=1492MB
+120min xmx=512m api threads=1 dur=7200s tempo=532.1s RTF=0.0739 cpuProc=525.4s heapPico=444MB xmx=512MB | falantes_detectados=6 acc=93.2% DER=7.4% (miss 2.7% fa 0.5% conf 4.1%) | real=532.2s cpu=99% rssMax=1718MB

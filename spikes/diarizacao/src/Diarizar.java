@@ -32,6 +32,16 @@ public class Diarizar {
         double tProc = (System.nanoTime() - t0) / 1e9;
         sd.release();
 
+        double[][] hs = new double[segs.length][];
+        for (int i = 0; i < segs.length; i++) hs[i] = new double[]{segs[i].getStart(), segs[i].getEnd(), segs[i].getSpeaker()};
+        if (verbose) for (var s : segs) System.out.printf(Locale.ROOT, "[%.2f, %.2f] SPEAKER_%d%n", s.getStart(), s.getEnd(), s.getSpeaker());
+        System.out.printf(Locale.ROOT, "emb=%s threads=%d nSpk=%d thr=%.2f | %s | carga=%.2fs proc=%.2fs dur=%.1fs RTF=%.3f | heapMax=%dMB%n",
+            Path.of(emb).getFileName(), threads, nSpk, thr, avaliar(gab, dur, hs), tLoad, tProc, dur, tProc / dur,
+            (rt.totalMemory() - rt.freeMemory()) / (1 << 20));
+    }
+
+    /** segs: {inicio_s, fim_s, falante}. Devolve "falantes_detectados=.. acc=.. DER=.. (miss fa conf)". */
+    static String avaliar(Path gab, double dur, double[][] segs) throws java.io.IOException {
         // gabarito -> frames de 10 ms
         int nf = (int) Math.ceil(dur * 100);
         int[] ref = new int[nf], hyp = new int[nf];
@@ -43,8 +53,7 @@ public class Diarizar {
             fill(ref, Double.parseDouble(p[0].replace(',', '.')), Double.parseDouble(p[1].replace(',', '.')), nomes.indexOf(p[2]));
         }
         int nh = 0;
-        for (var s : segs) { nh = Math.max(nh, s.getSpeaker() + 1); fill(hyp, s.getStart(), s.getEnd(), s.getSpeaker()); }
-        if (verbose) for (var s : segs) System.out.printf(Locale.ROOT, "[%.2f, %.2f] SPEAKER_%d%n", s.getStart(), s.getEnd(), s.getSpeaker());
+        for (var s : segs) { nh = Math.max(nh, (int) s[2] + 1); fill(hyp, s[0], s[1], (int) s[2]); }
 
         int nr = nomes.size();
         int[][] m = new int[nr][Math.max(nh, 1)];
@@ -57,10 +66,8 @@ public class Diarizar {
         int best = bestMap(m, 0, new boolean[Math.max(nh, 1)]);
         int conf = refSpeech - miss - best;
         double acc = 100.0 * best / refSpeech, der = 100.0 * (miss + fa + conf) / refSpeech;
-        System.out.printf(Locale.ROOT,
-            "emb=%s threads=%d nSpk=%d thr=%.2f | falantes_detectados=%d acc=%.1f%% DER=%.1f%% (miss %.1f%% fa %.1f%% conf %.1f%%) | carga=%.2fs proc=%.2fs dur=%.1fs RTF=%.3f | heapMax=%dMB%n",
-            Path.of(emb).getFileName(), threads, nSpk, thr, nh, acc, der, 100.0*miss/refSpeech, 100.0*fa/refSpeech, 100.0*conf/refSpeech,
-            tLoad, tProc, dur, tProc / dur, (rt.totalMemory() - rt.freeMemory()) / (1 << 20));
+        return String.format(Locale.ROOT, "falantes_detectados=%d acc=%.1f%% DER=%.1f%% (miss %.1f%% fa %.1f%% conf %.1f%%)",
+            nh, acc, der, 100.0*miss/refSpeech, 100.0*fa/refSpeech, 100.0*conf/refSpeech);
     }
 
     static void fill(int[] f, double s, double e, int v) {

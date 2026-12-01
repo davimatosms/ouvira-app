@@ -11,7 +11,7 @@ QA visual da marca no app web (01/12/2026, PR #6) ✅: logotipo com símbolo ter
 | # | Etapa | Status |
 |---|---|---|
 | 1 | Base do backend (`api/`): Spring Boot 3 + Java 21, Postgres + pgvector no docker-compose, schema da seção 5, endpoint da lista de espera ligado à landing | ✅ |
-| 2 | Spike de diarização: sherpa-onnx na JVM com áudio PT-BR (risco técnico) | ✅ viável (ver `spikes/diarizacao/RESULTADO.md`). Falta medir na VM ARM e com áudio real |
+| 2 | Spike de diarização: sherpa-onnx na JVM com áudio PT-BR (risco técnico) | ✅ viável (ver `spikes/diarizacao/RESULTADO.md`). Carga medida em ARM64 (Apple M5, 01/12/2026), pelo spike e pelo `SherpaDiarizer` do `api/`: 5 a 120 min, RTF ~0,07 com 1 thread (2 e 4 threads não aceleram), RSS ~950 MB por 1 h e ~1,7 GB por 2 h. **Cabe na VM de 2 OCPU / 12 GB** com 1 thread (padrão agora) e `-Xmx1536m`; estimativa na Ampere: 12 a 21 min por hora de áudio, ~70 a 120 h de áudio/dia (o teto é a Groq, 8 h/dia). Falta confirmar na VM (`rodar-carga.sh`) e com áudio real |
 | 3 | Login: Google (OAuth2) ou código de 6 dígitos por e-mail, sem senha (decisão de 29/11/2026), + JWT e Turnstile | ✅ código e testes. Falta configurar o Google Cloud, o Turnstile e o SMTP |
 | 4 | Upload + fila no Postgres (`FOR UPDATE SKIP LOCKED`) + worker (um job por vez) | ✅ código e testes, com providers falsos. **Validado no Postgres real (CI, 01/12/2026):** migrations do zero, `SKIP LOCKED` com 8 consumidores concorrentes (cada job entregue uma vez), job travado recuperado, e upload → job → worker → pipeline → DONE com áudio apagado |
 | 5 | Pipeline: ffmpeg → Groq Whisper → diarização → alinhamento → apagar áudio | ✅ código e testes; sherpa rodou de verdade. Falta testar ffmpeg real, Groq com chave e a imagem ARM |

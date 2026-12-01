@@ -1,6 +1,54 @@
 # Spike de diarização (sherpa-onnx na JVM)
 
-**Veredito: viável.** sherpa-onnx roda na JVM 21, na CPU, com a API Java oficial (`OfflineSpeakerDiarization`). Em ~2 min de áudio sintético PT-BR: ~88% do tempo no falante certo (DER ~13%), fator de tempo real **0,04 a 0,06** com 1 a 2 threads e **menos de 450 MB de RSS**. Falta validar em Linux ARM64 de verdade (só rodei no Mac arm64) e com reunião real.
+**Veredito: viável.** sherpa-onnx roda na JVM 21, na CPU, com a API Java oficial (`OfflineSpeakerDiarization`). Em ~2 min de áudio sintético PT-BR: ~88% do tempo no falante certo (DER ~13%), fator de tempo real **0,04 a 0,06** com 1 a 2 threads e **menos de 450 MB de RSS**.
+
+**Medição de carga (01/12/2026, seção abaixo): cabe na VM de 2 OCPU / 12 GB.** Reuniões de 5 a 120 min, pelo spike e pelo caminho real do `api/` (`SherpaDiarizer`): RTF **~0,07 com 1 thread** no Apple M5, que **não melhora com 2 ou 4 threads** (só gasta 2x ou 4x a CPU); RSS de **~950 MB para 1 h e ~1,7 GB para 2 h** (limite do pipeline), heap Java ~225 MB por hora de áudio. Config recomendada: **1 thread**, heap limitada em **`-Xmx1536m`** (o padrão atual do compose também cabe). Estimativa na Ampere A1: RTF 0,2 a 0,35, ou seja 12 a 21 min de diarização por hora de áudio e **~70 a 120 h de áudio por dia**, muito acima do teto da Groq (8 h/dia). Falta confirmar na VM de verdade (Linux ARM64) e com reunião real.
+
+## Medição de carga em ARM64 (01/12/2026)
+
+### Método
+- **Máquina:** Apple M5 (arm64; 4 núcleos de desempenho + 6 de eficiência, 16 GB), macOS, Java 21.0.13 Temurin arm64, sherpa-onnx 2.0.3, pyannote-3.0 + CAM++ (o par recomendado), número de falantes automático (limiar 0,5). Serve só de aproximação da Ampere A1 (ver riscos).
+- **Áudio:** `GerarLongo` gera uma reunião sintética de 60 min com o `say` do macOS: 4 vozes pt-BR (Luciana, Grandpa, Flo, Rocko), 312 falas montadas de fragmentos aleatórios (15% curtas, tipo "Ok."), velocidade da voz variando, pausas de 0,2 a 1,2 s e ruído de fundo leve (~-60 dBFS). 5 e 30 min são prefixos do mesmo áudio (`Cortar`); 120 min é o de 60 min repetido duas vezes (para medir memória no limite `MAX_DURATION_SEC` do pipeline). Os áudios ficam em `longo/` (fora do git).
+- **Dois caminhos:** `Diarizar` (o spike) e `BenchApi` (`src-api/`), que chama o `SherpaDiarizer` do `api/` como o pipeline chama, carregando os jars por reflexão de `libs/`.
+- **Medidas:** `/usr/bin/time -l` dá tempo de parede, CPU (user+sys sobre o tempo de parede) e RSS máximo do processo (JVM + memória nativa do ONNX Runtime). Heap: pico dos pools de heap (`MemoryPoolMXBean`). RTF = tempo de `process()` / duração do áudio. Uma rodada por configuração, máquina sem outra carga pesada; variação entre rodadas iguais ficou em ~10%.
+- **Script:** `./rodar-carga.sh [xmx] [duracoes] [threads]` (também roda em Linux ARM64, com o jar nativo `linux-aarch64`). Saída bruta: `dados/carga-1g.txt` e `dados/carga-120min.txt`.
+
+### Números (caminho do `api/`, `-Xmx1g`; o spike deu o mesmo dentro de ~10%)
+| Áudio | Threads | Tempo | RTF | CPU | RSS máx | Heap pico | Acurácia / DER | Falantes |
+|---|---|---|---|---|---|---|---|---|
+| 5 min | 1 | 23,5 s | 0,078 | 96% | 292 MB | 24 MB | 95,7% / 4,6% | 4 |
+| 5 min | 2 | 20,5 s | 0,068 | 192% | 225 MB | 23 MB | igual | 4 |
+| 5 min | 4 | 20,0 s | 0,067 | 373% | 255 MB | 24 MB | igual | 4 |
+| 30 min | 1 | 122 s | 0,068 | 99% | 558 MB | 115 MB | 94,2% / 6,4% | 4 |
+| 30 min | 2 | 105 s | 0,058 | 198% | 567 MB | 115 MB | igual | 4 |
+| 30 min | 4 | 111 s | 0,062 | 392% | 561 MB | 115 MB | igual | 4 |
+| 60 min | 1 | 230 s | 0,064 | 99% | 946 MB | 224 MB | 94,5% / 6,0% | 6 |
+| 60 min | 2 | 249 s | 0,069 | 195% | 945 MB | 224 MB | igual | 6 |
+| 60 min | 4 | 255 s | 0,071 | 389% | 949 MB | 224 MB | igual | 6 |
+| 60 min, `-Xmx256m` | 1 | 259 s | 0,072 | 99% | 906 MB | 224 MB | igual | 6 |
+| 120 min, `-Xmx512m` | 1 | 532 s | 0,074 | 99% | 1718 MB | 444 MB | 93,2% / 7,4% | 6 |
+
+Spike (`Diarizar`), para comparar: 60 min com 1/2/4 threads = 261/227/244 s, RSS ~920 a 940 MB; 120 min com 1 thread = 493 s, RSS 1492 MB.
+
+### O que os números dizem
+- **Threads não aceleram.** Com 2 e 4 threads o tempo de parede fica igual (±10%, dentro do ruído) e a CPU sobe para 2x e 4x: o ONNX Runtime ocupa os núcleos sem ganho (os modelos são pequenos e o trabalho é sequencial, janela a janela). **1 thread é a melhor config**, e deixa a outra OCPU livre para a API, o Postgres e o ffmpeg. Já é o padrão no `api/` (`ouvira.diarization.threads`, env `OUVIRA_DIARIZATION_THREADS`, mudado de 2 para 1 neste PR).
+- **Tempo é linear** na duração: RTF entre 0,064 e 0,078 de 5 a 120 min. 1 h de áudio = ~4 min no M5.
+- **Memória cresce linear**, ~700 MB de nativo + ~225 MB de heap por hora de áudio, mais ~200 MB fixos. A heap é quase toda o `float[]` do áudio (16 kHz × 4 bytes = 230 MB/h), então o mínimo é ~256 MB por hora de áudio; `-Xmx256m` passou com 1 h, `-Xmx512m` com 2 h. O resto é memória nativa (fora do `-Xmx`).
+- **Acurácia** se manteve com áudio longo (94 a 96%, DER 5 a 7%); em 60 e 120 min apareceram 6 falantes para 4 reais (dois clusters pequenos extras), o que a UI resolve com "juntar falantes".
+
+### Veredito para a VM (2 OCPU / 12 GB)
+- **Cabe.** No pior caso (reunião de 2 h) a diarização usa ~1,7 GB de RSS e 1 núcleo. O `infra/docker-compose.prod.yml` dá à API `mem_limit: 6g` e `cpus: 1.5`, com `-XX:MaxRAMPercentage=60` (heap até 3,6 GB): heap + 1,3 GB nativo + Spring fica abaixo de 6 GB. Com `cpus: 1.5`, 2 threads ainda seriam estranguladas pela cota do Docker; mais um motivo para 1 thread.
+- **Config recomendada:** `OUVIRA_DIARIZATION_THREADS=1` (padrão) e `JAVA_OPTS="-Xmx1536m -XX:+ExitOnOutOfMemoryError"` no `.env`. Limitar a heap evita que ela cresça até 3,6 GB e garante espaço para o nativo do ONNX Runtime; 1,5 GB cobre o áudio de 2 h (~460 MB) mais a API. Com isso o `API_MEM_LIMIT` poderia cair para ~3 GB, se o Postgres precisar de mais. Não mudei o compose: o padrão atual também cabe.
+- **Tempo estimado na Ampere A1:** um núcleo Neoverse N1 (3 GHz) costuma ser 3 a 5 vezes mais lento que um núcleo de desempenho do M5 em carga de inferência de CPU. RTF esperado **0,2 a 0,35**: 1 h de áudio em **12 a 21 min**, 2 h em 25 a 45 min.
+- **Horas de áudio por dia:** com 1 job por vez, 24 h / 0,2 a 0,35 = **~70 a 120 h de áudio por dia** só de diarização (o resto do pipeline é Groq, rede e ffmpeg). O gargalo é a cota da Groq (`whisper-large-v3`: 7.200 s de áudio por hora, 28.800 s por dia = **8 h de áudio por dia**, compartilhado por todos), não a VM.
+- Referência VM 4 OCPU / 24 GB (o tamanho antigo do Always Free): não muda nada na diarização (não escala com threads); só sobra mais para o Postgres.
+
+### Riscos (Apple Silicon vs. Ampere A1)
+- **Velocidade por núcleo:** o M5 é bem mais rápido por núcleo e tem caches muito maiores. O fator 3 a 5x é estimativa; precisa medir (`./rodar-carga.sh 1536m "5min 60min" "1 2"` na VM, copiando `longo/` para lá).
+- **Escala com threads pode ser diferente:** os núcleos do M5 são heterogêneos (P + E) e o macOS escolhe onde rodar; na Ampere os núcleos são iguais. É possível que 2 threads ajudem lá; vale medir 1 e 2 na VM antes de fixar.
+- **Biblioteca nativa:** aqui rodou `osx-aarch64` (ONNX Runtime para macOS); na VM é o `linux-aarch64` do mesmo release, compilado com outro compilador e alocador (glibc). A memória nativa pode variar; a imagem Docker multi-arch (`api/Dockerfile`) já baixa o jar certo, mas **não testei a imagem ARM** (sem Docker nesta máquina).
+- **Áudio sintético:** voz limpa e regular; reunião real tem ruído, sobreposição e falas mais curtas, o que muda a acurácia (o tempo e a memória dependem da duração, não do conteúdo, então devem valer).
+- **Ruído de medição:** uma rodada por configuração, ~10% de variação.
 
 ## Versões e modelos
 - sherpa-onnx **v2.0.3** (release oficial): https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.3
@@ -53,7 +101,7 @@ Eddy e Reed (vozes "Português (Brasil)" do macOS) soam muito parecidos: todos o
 - **Número de falantes conhecido** é sempre melhor ou igual. Na UI, deixar o usuário informar "quantas pessoas?" (opcional) vale a pena.
 - **Limiar automático é frágil**: 0,5 acertou o 3 com CAM++, ERes2Net e TitaNet, mas errou com WeSpeaker; 0,7 junta falantes; 0,3 fragmenta (5 a 7). Sensível a modelo e ao áudio. Recomendo CAM++ com limiar ~0,5 como padrão e permitir ajuste. Com 0,3 há excesso de falantes, que o usuário pode juntar na revisão (a UI já planeja renomear falantes).
 - **Threads**: 2 threads ganham ~25 a 30% de tempo sobre 1 (RTF 0,060 para 0,045 no CAM++). Pouco escalável porque a segmentação domina um dos estágios.
-- **Memória**: RSS do processo todo (JVM incluída) 240 a 440 MB. Mais que o "~1 GB" do orçamento da seção 3 do `ouvira.md`, sobra folga. Heap Java usada foi irrelevante (~12 MB; a memória é nativa do ONNX Runtime). Para reunião de 1 h espere crescimento linear; **não medi** áudio longo.
+- **Memória**: RSS do processo todo (JVM incluída) 240 a 440 MB. Mais que o "~1 GB" do orçamento da seção 3 do `ouvira.md`, sobra folga. Heap Java usada foi irrelevante (~12 MB; a memória é nativa do ONNX Runtime). Áudio longo: ver "Medição de carga" (~950 MB para 1 h).
 - **RTF no ARM da Oracle**: 0,04 a 0,06 no M-series significa uma ordem de grandeza de folga. O Ampere A1 é bem mais lento por núcleo; mesmo se for 3 a 5 vezes pior, uma reunião de 1 h ficaria em ~10 a 20 min. Aceitável, mas **precisa ser medido na VM** (primeira tarefa da integração). CAM++ e TitaNet são os modelos mais rápidos (RTF ~0,045); ERes2Net e WeSpeaker são ~3x mais lentos sem ganho de acurácia.
 
 ## Limitações
@@ -79,6 +127,13 @@ java -cp out GerarAudio Luciana "Grandpa (Português (Brasil))" "Flo (Português
 ```
 (`GerarAudio` sem argumentos gera o áudio A em `audio/`.)
 
+Carga (5/30/60 min, ver "Medição de carga"; o cabeçalho de `rodar-carga.sh` lista a preparação completa):
+```
+java -cp out GerarLongo 61 longo/60min && java -cp out Cortar longo/60min 60 longo/60min
+java -cp out Cortar longo/60min 5 longo/5min && java -cp out Cortar longo/60min 30 longo/30min
+./rodar-carga.sh 1g "5min 30min 60min" "1 2 4"
+```
+
 ## Esboço: `SherpaOnnxDiarizer`
 ```java
 @Component
@@ -86,7 +141,7 @@ public class SherpaOnnxDiarizer implements Diarizer {
     private final OfflineSpeakerDiarizationConfig config;
 
     public SherpaOnnxDiarizer(@Value("${ouvira.diarizer.models-dir}") String dir,
-                              @Value("${ouvira.diarizer.threads:2}") int threads,
+                              @Value("${ouvira.diarizer.threads:1}") int threads,
                               @Value("${ouvira.diarizer.threshold:0.5}") float threshold) {
         this.config = build(dir, threads, -1, threshold);
     }
