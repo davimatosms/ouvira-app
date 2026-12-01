@@ -78,11 +78,11 @@ export function stepNumber(step: string | null | undefined): number {
     default: return 1;
   }
 }
-type RawMeeting = { id: number; title: string; type: MeetingType; status: Status; durationSec: number | null; createdAt: string; speakers: RawSpeaker[]; segments: Segment[]; summary: string | null; decisions: string[]; tasks: RawTask[]; queuePosition?: number | null; etaText?: string | null };
+type RawMeeting = { id: number; title: string; type: MeetingType; status: Status; durationSec: number | null; createdAt: string; speakers: RawSpeaker[]; segments: Segment[]; summary: string | null; decisions: string[]; tasks: RawTask[]; queuePosition?: number | null; etaText?: string | null; errorCode?: string | null };
 const toMeeting = (m: RawMeeting): Meeting => ({
   id: String(m.id), title: m.title, type: m.type, status: m.status, durationSec: m.durationSec ?? 0, createdAt: m.createdAt,
   speakers: (m.speakers ?? []).map(toSpeaker), segments: m.segments ?? [], summary: m.summary ?? "", decisions: m.decisions ?? [], tasks: (m.tasks ?? []).map(toTask),
-  queuePosition: m.queuePosition ?? undefined, etaText: m.etaText ?? undefined,
+  queuePosition: m.queuePosition ?? undefined, etaText: m.etaText ?? undefined, errorCode: m.errorCode || undefined,
 });
 
 /** Formatos aceitos pela API (UploadService.EXTENSIONS) e o MIME que ela espera de cada um. */

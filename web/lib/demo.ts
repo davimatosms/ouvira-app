@@ -66,8 +66,19 @@ const rows: Row[] = [
     "Entrevista técnica para a vaga de backend. O candidato demonstrou boa base em modelagem e filas, com pontos a aprofundar em observabilidade.",
     [], [["Preparar roteiro da próxima entrevista", "Davi Matos", "4 dez", false, 2475]]),
   mk("retro-12", "Retro da sprint 12", "geral", 65 * 60, iso(11, 15, 0), sp("Davi Matos", "Ana Souza", "Carlos Lima", "Bruna Reis", "Paula"),
-    [], "", [], [], { status: "FAILED", failed: true, errorCode: "DIAR-502" }),
+    [], "", [], [], { status: "FAILED", failed: true, errorCode: "DIARIZATION_FAILED" }),
+  mk("treinamento-vendas", "Treinamento de vendas · Turma 3", "aula", 2 * 3600 + 25 * 60, iso(12, 9, 0), [], [], "", [], [],
+    { status: "FAILED", failed: true, errorCode: "AUDIO_TOO_LONG" }),
+  mk("call-fornecedor", "Call com fornecedor · Nuvem", "cliente", 27 * 60, iso(13, 17, 30), [], [], "", [], [],
+    { status: "FAILED", failed: true, errorCode: "QUOTA_EXCEEDED" }),
 ];
+
+/** Demo: `/app/reuniao/?id=falha-<CODIGO>` mostra a tela de falha de qualquer errorCode (inclusive um desconhecido, que vira INTERNAL). */
+function demoFailure(id: string): Row | null {
+  const code = /^falha-(.+)$/.exec(id)?.[1];
+  if (!code) return null;
+  return mk(id, `Exemplo de falha · ${code}`, "geral", 48 * 60, iso(0, 14, 41), [], [], "", [], [], { status: "FAILED", failed: true, errorCode: code.toUpperCase() });
+}
 
 let db: Row[] = rows;
 let counter = 100;
@@ -125,7 +136,11 @@ export const demo = {
   },
   async get(id: string): Promise<Meeting | null> {
     await delay(200);
-    const r = db.find((x) => x.id === id);
+    let r = db.find((x) => x.id === id);
+    if (!r) {
+      const f = demoFailure(id);
+      if (f) db = [...db, (r = f)];
+    }
     return r ? structuredClone(view(r)) : null;
   },
   async create(file: File, title: string, type: MeetingType, durationSec: number): Promise<{ id: string }> {

@@ -5,7 +5,7 @@ export type User = { id: string; name: string | null; email: string; avatarUrl: 
 export type Me = User & { usage: { minutesUsed: number; minutesLimit: number }; /** Opcional: o backend pode ainda não devolver. */ notifyEmail?: boolean };
 export type QueueInfo = { id: string; queuePosition?: number; etaText?: string };
 /** Andamento ao vivo (SSE): step 1..4 e progress 0..1. */
-export type Live = { status: Status; step: number; progress: number; queuePosition?: number; etaText?: string };
+export type Live = { status: Status; step: number; progress: number; queuePosition?: number; etaText?: string; /** Só em FAILED (docs/api-contrato.md). */ errorCode?: string };
 
 export type MeetingSummary = {
   id: string;
@@ -42,6 +42,7 @@ export type Meeting = {
   progress?: number;
   etaText?: string;
   queuePosition?: number;
+  /** Só em FAILED: código estável (web/lib/failures.ts). Vazio = sem falha. */
   errorCode?: string;
 };
 
