@@ -17,6 +17,7 @@ Plataforma web de transcrição e resumo de reuniões em PT-BR, com separação 
 
 ## Visual
 - Paleta terracota sobre off-white quente: primária `#C2410C`, fundo `#FAF7F2`, texto `#1C1917`. Tabela completa e cores dos falantes na seção 7 de `docs/ouvira.md`.
+- **Landing** (`web/components/landing/`) segue a direção D: céu, navy `#0E1A2B`, azul vivo `#2459E8`, Bricolage Grotesque 800 + Inter (tokens `ld-*`). Design em `docs/design/landing-v2/` (quadro "Landing D · completa"). O app continua em terracota até a etapa própria.
 - Marca: símbolo abstrato "Fala e escuta" (sem mascote), terracota sobre off-white. Detalhes na seção 7 de `docs/ouvira.md`; arquivos em `docs/icone/marca/`.
 
 ## Design (FigCraft)
