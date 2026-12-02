@@ -73,6 +73,21 @@ public class ApiExceptionHandler {
         return ResponseEntity.badRequest().body(ErrorResponse.of(e.getMessage()));
     }
 
+    @ExceptionHandler(InviteException.class)
+    public ResponseEntity<ErrorResponse> invite(InviteException e) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ErrorResponse.of(e.getMessage(), e.getCode().name()));
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ErrorResponse> conflict(ConflictException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponse.of(e.getMessage()));
+    }
+
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> forbidden(Exception e) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ErrorResponse.of("Acesso negado."));
+    }
+
     @ExceptionHandler(UnauthorizedException.class)
     public ResponseEntity<ErrorResponse> unauthorized(UnauthorizedException e) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse.of(e.getMessage()));

@@ -26,4 +26,14 @@ public class LoggingEmailSender implements EmailSender {
     public void sendMeetingReady(String to, String title, String link) {
         log.info("[e-mail simulado] reunião pronta para {}: {} ({})", to, title, link);
     }
+
+    @Override
+    public void sendInvite(String to, String code, String link, java.time.Instant expiresAt) {
+        log.info("[e-mail simulado] convite do beta para {}: código {} ({}), vale até {}", to, code, link, expiresAt);
+    }
+
+    @Override
+    public void sendAdminAlert(String to, String subject, String body) {
+        log.warn("[e-mail simulado] alerta para {}: {} | {}", to, subject, body);
+    }
 }

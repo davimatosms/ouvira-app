@@ -1,15 +1,15 @@
 # Contrato da API (v0.1 + v0.2)
 
-Alinhado ao código real da API (`api/.../controller` e `dto`), que é a fonte da verdade. Entre o app web (`web/`), a extensão (`extension/`) e a API (`api/`). Sem `NEXT_PUBLIC_API_URL` o front usa uma **camada simulada** (modo demo). **Ids são numéricos (`Long`) na API; o front converte para string.** Erros: `{ "status": "erro", "message": "texto em PT-BR" }`. Base: `NEXT_PUBLIC_API_URL` (web) ou a configuração da extensão. Respostas em JSON e erros no formato `{ "message": "texto em PT-BR" }`.
+Alinhado ao código real da API (`api/.../controller` e `dto`), que é a fonte da verdade. Entre o app web (`web/`), a extensão (`extension/`) e a API (`api/`). Sem `NEXT_PUBLIC_API_URL` o front usa uma **camada simulada** (modo demo). **Ids são numéricos (`Long`) na API; o front converte para string.** Erros: `{ "status": "erro", "message": "texto em PT-BR", "code"? }`; `code` só aparece nos erros que têm código estável (link público compartilhado e convites do beta fechado) e o front escolhe a mensagem por ele. Base: `NEXT_PUBLIC_API_URL` (web) ou a configuração da extensão. Respostas em JSON e erros no formato `{ "message": "texto em PT-BR" }`.
 
 ## Autenticação (sem senha)
 O header `Authorization: Bearer <jwt>` vale para todas as rotas, exceto as de login e as de `/api/public/**`.
 
 | Método | Rota | Corpo | Resposta |
 |---|---|---|---|
-| POST | `/api/auth/google` | `{ idToken }` (o `credential` do Google Identity Services) | `200 { token, user }` |
-| POST | `/api/auth/email/start` | `{ email, turnstileToken }` (token pode ir vazio em dev) | `204`: envia um código de 6 dígitos, válido por 10 min. Pode reenviar após 60 s |
-| POST | `/api/auth/email/verify` | `{ email, code }` | `200 { token, user }`, `400` se o código for inválido ou expirado. Bloqueia após 5 tentativas |
+| POST | `/api/auth/google` | `{ idToken, inviteCode? }` (o `credential` do Google Identity Services) | `200 { token, user }`. `403` com `code` de convite no beta fechado (ver [Beta fechado](#beta-fechado-convites)) |
+| POST | `/api/auth/email/start` | `{ email, turnstileToken, inviteCode? }` (token pode ir vazio em dev) | `204`: envia um código de 6 dígitos, válido por 10 min. Pode reenviar após 60 s. No beta fechado, `403` com `code` de convite **antes** de mandar o e-mail |
+| POST | `/api/auth/email/verify` | `{ email, code, inviteCode? }` | `200 { token, user }`, `400` se o código for inválido ou expirado. Bloqueia após 5 tentativas. No beta fechado, `403` com `code` de convite |
 | GET | `/api/me` | — | `{ id, name, email, avatarUrl, usage: { minutesUsed, minutesLimit }, notifyEmail }` |
 | PATCH | `/api/me` | `{ name?, notifyEmail? }` | `/api/me` atualizado |
 | DELETE | `/api/me` | — | `204`: exclui a conta e todos os dados (LGPD) |
@@ -106,3 +106,49 @@ Headers da rota pública (em todas as respostas, inclusive erros): `Cache-Contro
 `Task` = `{ id, meetingId, meetingTitle, text, owner, due, done, startSec }`.
 
 `Task` na API: `startSec` pode ser nulo (o front usa 0). `/ask` só funciona no modo demo até o backend implementar. `/share` existe na API desde a v0.2.
+
+## Beta fechado (convites)
+Com `ouvira.beta.invite-only=true` (`BETA_INVITE_ONLY`, padrão `false`), só entra pela primeira vez quem tem convite. **Quem já tem conta continua entrando** sem convite, e os e-mails de admin (`ADMIN_EMAILS`) também. Com a flag desligada, o cadastro é aberto e `inviteCode` é ignorado.
+
+- O convite é de **uso único** e vale por `BETA_INVITE_DAYS` dias (padrão 14). O código tem 16 letras/números em 4 grupos (`ABCD-EFGH-JKMN-PQRS`); maiúsculas, minúsculas, espaços e hífens tanto faz.
+- O e-mail de convite traz o código e o link `APP_URL/entrar?convite=<codigo>`. O front guarda o `convite` da URL e manda como `inviteCode` no `email/start`, no `email/verify` e no `google`.
+- Sem `inviteCode`, vale o convite pendente do próprio e-mail (quem foi convidado pode só entrar com o e-mail convidado). Com `inviteCode`, o código vale para qualquer e-mail (é de uso único).
+- O convite é consumido no primeiro login que cria a conta (`email/verify` ou `google`). O `email/start` só confere, não consome.
+
+Erros de convite: `403 { status: "erro", message, code }`. Lista estável:
+
+| `code` | Quando | Mensagem sugerida |
+|---|---|---|
+| `INVITE_INVALID` | Código inexistente ou revogado | "Este convite não é válido. Confira o link do e-mail." |
+| `INVITE_EXPIRED` | Convite passou da validade | "Este convite expirou. Peça um novo para a equipe." |
+| `INVITE_ALREADY_USED` | Convite já foi usado para criar uma conta | "Este convite já foi usado." |
+| `NOT_INVITED_YET` | O e-mail está na lista de espera, mas ainda não foi convidado | "Ainda não é sua vez. Avisaremos por e-mail quando seu convite sair." |
+| `INVITE_REQUIRED` | Sem convite e fora da lista de espera | "A Ouvira está em beta fechado. Entre na lista de espera." |
+
+Código desconhecido = tratar como `INVITE_REQUIRED`.
+
+## Feedback
+| Método | Rota | Corpo | Resposta |
+|---|---|---|---|
+| POST | `/api/feedback` (autenticado) | `{ text, rating?, meetingId?, context? }` | `201 { id, text, rating, meetingId, context, createdAt }` |
+
+- `text`: obrigatório, até 2000 caracteres. `rating`: inteiro de 1 a 5 ou ausente. `context`: texto curto de onde veio o feedback (ex.: `meeting`, `tarefas`), até 100 caracteres.
+- `meetingId`: tem de ser uma reunião do usuário; senão `404`. Se a reunião for apagada depois, o feedback fica com `meetingId: null`.
+- Erros: `400` com a mensagem do campo; `429` acima de 10 envios por minuto por usuário.
+
+## Admin
+Rotas em `/api/admin/**` exigem o JWT de um usuário cujo e-mail está em `ADMIN_EMAILS` (separados por vírgula; vazio = ninguém é admin). Sem isso: `401` sem token, `403` com token de quem não é admin. O papel vem do e-mail do JWT conferido a cada requisição contra a variável, então tirar um e-mail da lista corta o acesso na hora (sem segredo novo para vazar).
+
+| Método | Rota | Corpo | Resposta |
+|---|---|---|---|
+| POST | `/api/admin/invites` | `{ count }` (1 a 200) | `201 { invited: [Invite] }`: convida as `count` pessoas **confirmadas** mais antigas da lista de espera que ainda não foram convidadas nem têm conta, e manda o e-mail. Lista vazia se não houver ninguém |
+| GET | `/api/admin/invites?status=` | — | `[Invite]`, mais novos primeiro. `status` opcional: `PENDING`, `USED`, `EXPIRED` ou `REVOKED` |
+| POST | `/api/admin/invites/{id}/resend` | — | `200 Invite`: gera **código novo** (o anterior deixa de valer), renova a validade e reenvia o e-mail. `409` se o convite foi usado ou revogado |
+| POST | `/api/admin/invites/{id}/revoke` | — | `200 Invite` com `status: REVOKED`. `409` se já foi usado. Revogar duas vezes é idempotente |
+| GET | `/api/admin/feedback?limit=` | — | `[{ id, userId, userEmail, text, rating, meetingId, context, createdAt }]`, mais novos primeiro. `limit` padrão 100, máximo 500 |
+
+`Invite` = `{ id, email, status, createdAt, expiresAt, sentAt, usedAt, revokedAt, link }`. O código não fica guardado (só o hash): `link` (com o código) só vem preenchido na resposta de criar e de reenviar; nas listagens é `null`.
+
+## Observabilidade
+- Toda resposta traz o header `X-Request-Id`. Se a requisição mandar `X-Request-Id` (até 64 caracteres `A-Z a-z 0-9 . _ -`), o mesmo valor volta; senão a API gera um. O id vai para os logs (`requestId`); nos jobs da fila, os logs levam `jobId` e `meetingId`.
+

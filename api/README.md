@@ -36,7 +36,13 @@ As migrações Flyway (`src/main/resources/db/migration`) rodam na subida. Stack
 | `GROQ_STT_MODEL` | `whisper-large-v3` | modelo de transcrição |
 | `OUVIRA_DIARIZATION_ENABLED` | `false` | `true` ativa o sherpa-onnx, se os modelos existirem |
 | `OUVIRA_DIARIZATION_MODELS_DIR` / `OUVIRA_DIARIZATION_LIBS_DIR` | `/opt/sherpa/models` / `/opt/sherpa/libs` | modelos e jars do sherpa-onnx |
-| `SPRING_PROFILES_ACTIVE` | `local` | `prod` em produção |
+| `SPRING_PROFILES_ACTIVE` | `local` | `prod` em produção (logs em JSON, uma linha por evento, com `requestId`/`jobId`/`meetingId`) |
+| `BETA_INVITE_ONLY` | `false` | `true` = só cria conta quem tem convite (beta fechado); quem já tem conta continua entrando |
+| `BETA_INVITE_DAYS` | `14` | validade do convite em dias |
+| `ADMIN_EMAIL` | vazio | recebe os alertas (job que falhou de vez, cota diária da Groq); vazio = só log |
+| `ADMIN_EMAILS` | vazio (= `ADMIN_EMAIL`) | e-mails com acesso a `/api/admin/**`, separados por vírgula |
+| `ALERT_DEDUP_WINDOW` | `PT6H` | o mesmo alerta sai no máximo uma vez nessa janela (memória; reiniciar zera) |
+| `ALERT_GROQ_DAILY_THRESHOLD` | `0.8` | fração da cota diária da Groq que dispara o alerta |
 
 ## Endpoints
 - `POST /api/waitlist` `{ "email": "...", "source": "opcional" }`: `201 {"status":"ok"}`; `200` se já existe; `400` e-mail inválido; `429` acima de 5 por minuto por IP.

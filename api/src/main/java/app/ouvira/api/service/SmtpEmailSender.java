@@ -43,6 +43,22 @@ public class SmtpEmailSender implements EmailSender {
                         + "\n\nEquipe Ouvira");
     }
 
+    @Override
+    public void sendInvite(String to, String code, String link, java.time.Instant expiresAt) {
+        String until = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")
+                .withZone(java.time.ZoneId.of("America/Sao_Paulo")).format(expiresAt);
+        send(to, "Seu convite para o beta da Ouvira chegou",
+                "Olá!\n\nChegou a sua vez no beta fechado da Ouvira. Para criar sua conta, abra o link:\n"
+                        + link + "\n\nSe preferir, use o código " + code + " na tela de entrar."
+                        + "\nO convite vale até " + until + " e só pode ser usado uma vez."
+                        + "\n\nEquipe Ouvira");
+    }
+
+    @Override
+    public void sendAdminAlert(String to, String subject, String body) {
+        send(to, "[Ouvira] " + subject, body);
+    }
+
     private void send(String to, String subject, String text) {
         SimpleMailMessage m = new SimpleMailMessage();
         m.setFrom(from);

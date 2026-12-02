@@ -25,6 +25,7 @@ class JobWorkerTest {
     MeetingRepository meetings = mock(MeetingRepository.class);
     MeetingPipeline pipeline = mock(MeetingPipeline.class);
     GroqQuotaService quota = mock(GroqQuotaService.class);
+    AdminAlertService alerts = mock(AdminAlertService.class);
     JobWorker worker;
 
     Job job = spy(new Job(10L, "a.mp3"));
@@ -32,7 +33,7 @@ class JobWorkerTest {
 
     @BeforeEach
     void setUp() {
-        worker = new JobWorker(jobs, meetings, pipeline, mock(PlatformTransactionManager.class), quota, true, 30);
+        worker = new JobWorker(jobs, meetings, pipeline, mock(PlatformTransactionManager.class), quota, alerts, true, 30);
         doReturn(5L).when(job).getId();
         when(jobs.save(any(Job.class))).thenAnswer(i -> i.getArgument(0));
         when(jobs.findById(5L)).thenReturn(Optional.of(job));
@@ -62,7 +63,7 @@ class JobWorkerTest {
 
     @Test
     void desligadoNaoConsultaAFila() {
-        new JobWorker(jobs, meetings, pipeline, mock(PlatformTransactionManager.class), quota, false, 30).poll();
+        new JobWorker(jobs, meetings, pipeline, mock(PlatformTransactionManager.class), quota, alerts, false, 30).poll();
         verifyNoInteractions(jobs);
     }
 
@@ -207,5 +208,53 @@ class JobWorkerTest {
         worker.claim();
 
         assertNull(meeting.getErrorCode());
+    }
+
+    @Test
+    void falhaDefinitivaAlertaOAdminPorCodigo() {
+        job.setAttempts(3);
+        doThrow(new IllegalStateException("groq 500")).when(pipeline).run(job);
+
+        worker.process(job);
+
+        verify(alerts).alert(eq("job-failed:INTERNAL"), contains("INTERNAL"), contains("groq 500"));
+    }
+
+    @Test
+    void falhaComNovaTentativaNaoAlerta() {
+        job.setAttempts(1);
+        doThrow(new IllegalStateException("groq 500")).when(pipeline).run(job);
+
+        worker.process(job);
+
+        verifyNoInteractions(alerts);
+    }
+
+    @Test
+    void jobTravadoQueFalhaDeVezAlerta() {
+        job.setStatus(Job.PROCESSING);
+        job.setAttempts(3);
+        when(jobs.lockStuck(any())).thenReturn(List.of(job));
+
+        worker.recoverStuck();
+
+        verify(alerts).alert(eq("job-failed:INTERNAL"), any(), any());
+    }
+
+    @Test
+    void logsDoJobLevamIdNoMdcELimpamNoFim() {
+        String[] seen = new String[3];
+        doAnswer(i -> {
+            seen[0] = org.slf4j.MDC.get("requestId");
+            seen[1] = org.slf4j.MDC.get("jobId");
+            seen[2] = org.slf4j.MDC.get("meetingId");
+            return null;
+        }).when(pipeline).run(job);
+
+        worker.process(job);
+
+        assertArrayEquals(new String[] {"job-5", "5", "10"}, seen);
+        assertNull(org.slf4j.MDC.get("jobId"));
+        assertNull(org.slf4j.MDC.get("requestId"));
     }
 }

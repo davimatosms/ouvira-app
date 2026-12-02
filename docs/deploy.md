@@ -117,6 +117,13 @@ O mínimo para subir: `API_DOMAIN`, `ACME_EMAIL`, `APP_URL`, `CORS_ORIGINS`, `PO
 `JWT_SECRET`. O resto (Groq, SMTP, Google, Turnstile) pode ficar vazio: a API usa os providers
 falsos e escreve os e-mails no log. A lista completa de variáveis da API está em `api/README.md`.
 
+**Beta fechado (etapa 10)**: `BETA_INVITE_ONLY=true` deixa entrar pela primeira vez só quem tem
+convite (quem já tem conta continua entrando). `BETA_INVITE_DAYS` é a validade do convite (padrão 14).
+`ADMIN_EMAIL` recebe os alertas por e-mail (job que falhou de vez e cota diária da Groq acima de
+`ALERT_GROQ_DAILY_THRESHOLD`, padrão 0.8); o mesmo alerta sai no máximo uma vez por
+`ALERT_DEDUP_WINDOW` (padrão `PT6H`). `ADMIN_EMAILS` (vírgulas; vazio = `ADMIN_EMAIL`) diz quem acessa
+`/api/admin/**`. Sem SMTP, convites e alertas vão só para o log.
+
 **Memória**: os padrões cabem em 12 GB (API 6 GB com heap de 60%, Postgres 2 GB, Caddy 256 MB, o
 resto para o SO e o cache de disco). Numa VM de 24 GB / 4 OCPUs: `API_MEM_LIMIT=12g`, `API_CPUS=3`,
 `DB_MEM_LIMIT=4g`, `DB_SHARED_BUFFERS=1GB`, `DB_EFFECTIVE_CACHE_SIZE=3GB`. O worker processa um job
@@ -182,9 +189,29 @@ O que o `deploy.sh` faz:
 cd /opt/ouvira
 alias dc='docker compose -f docker-compose.prod.yml --env-file .env --env-file .deploy.env'
 dc ps                     # estado e healthchecks
-dc logs -f api            # logs (rotacionados: 3 x 10 MB por serviço)
+dc logs -f api            # logs em JSON (rotacionados: 3 x 10 MB por serviço)
+dc logs api | grep '"requestId":"<id>"'   # uma requisição (o id vem no header X-Request-Id)
+dc logs api | grep '"jobId":"<id>"'       # um job da fila
 dc restart api
 dc exec db psql -U ouvira ouvira
+```
+
+### Beta fechado: convites e feedback
+
+O admin entra no app com um e-mail de `ADMIN_EMAILS` (login normal, por código ou Google) e usa o
+JWT do login (`localStorage` do front, ou a resposta de `/api/auth/email/verify`) nas rotas de admin.
+Não há segredo de admin à parte: tirar o e-mail da lista corta o acesso. Contrato completo em
+`docs/api-contrato.md` ("Beta fechado" e "Admin").
+
+```bash
+API=https://api.exemplo.com.br; TOKEN=<jwt do admin>
+# convidar as 10 próximas pessoas confirmadas da lista de espera (não reconvida ninguém)
+curl -sS -X POST $API/api/admin/invites -H "Authorization: Bearer $TOKEN" \
+     -H 'Content-Type: application/json' -d '{"count":10}'
+curl -sS "$API/api/admin/invites?status=PENDING" -H "Authorization: Bearer $TOKEN"
+curl -sS -X POST $API/api/admin/invites/<id>/resend -H "Authorization: Bearer $TOKEN"   # código novo
+curl -sS -X POST $API/api/admin/invites/<id>/revoke -H "Authorization: Bearer $TOKEN"
+curl -sS "$API/api/admin/feedback?limit=50" -H "Authorization: Bearer $TOKEN"
 ```
 
 ## 8. Backup
@@ -261,8 +288,9 @@ CORS_ORIGINS=https://<domínio>,https://www.<domínio>,https://<projeto>.pages.d
 - `APP_URL` deve ser a URL pública do front (vai nos links dos e-mails).
 - No Google Cloud, adicione as mesmas origens do front em *Authorized JavaScript origins*; no
   Turnstile, os mesmos domínios.
-- Métodos liberados: GET, POST, PATCH, DELETE, OPTIONS; cabeçalhos: `Authorization`, `Content-Type`
-  (o token vai no `Authorization`, sem cookies).
+- Métodos liberados: GET, POST, PATCH, DELETE, OPTIONS; cabeçalhos: `Authorization`, `Content-Type`,
+  `X-Request-Id` (o token vai no `Authorization`, sem cookies). `X-Request-Id` também vem exposto na
+  resposta, para o front mostrar ou mandar no suporte.
 
 ## 10. O que só dá para validar com a VM
 
@@ -277,3 +305,4 @@ faz o build arm64 com QEMU, conferindo ffmpeg e os arquivos do sherpa. Falta con
 - Envio do backup para o Object Storage pela PAR.
 - Deploy por SSH a partir do GitHub Actions e pull do GHCR na VM.
 - Cron do backup e reinício automático após reboot da VM (`restart: unless-stopped` + Docker no boot).
+- E-mails de convite e de alerta saindo de verdade pelo SMTP (Oracle Email Delivery).

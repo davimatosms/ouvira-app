@@ -6,4 +6,10 @@ public interface EmailSender {
     void sendLoginCode(String to, String code);
 
     void sendMeetingReady(String to, String title, String link);
+
+    /** Convite do beta fechado: código de uso único, link e até quando vale. */
+    void sendInvite(String to, String code, String link, java.time.Instant expiresAt);
+
+    /** Alerta operacional para o admin (falha de job, cota da Groq). */
+    void sendAdminAlert(String to, String subject, String body);
 }

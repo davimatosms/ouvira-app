@@ -7,6 +7,7 @@ import static org.mockito.Mockito.*;
 
 import app.ouvira.api.dto.AuthResponse;
 import app.ouvira.api.exception.BadRequestException;
+import app.ouvira.api.exception.InviteException;
 import app.ouvira.api.exception.UnauthorizedException;
 import app.ouvira.api.model.AppUser;
 import app.ouvira.api.provider.CaptchaVerifier;
@@ -27,7 +28,8 @@ class AuthServiceTest {
     private final LoginCodeService codes = mock(LoginCodeService.class);
     private final JwtService jwt = mock(JwtService.class);
     private final Clock clock = Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC);
-    private final AuthService service = new AuthService(users, google, captcha, codes, jwt, clock);
+    private final BetaAccessService beta = mock(BetaAccessService.class);
+    private final AuthService service = new AuthService(users, google, captcha, codes, jwt, beta, clock);
 
     AuthServiceTest() {
         when(users.save(any(AppUser.class))).thenAnswer(i -> {
@@ -109,5 +111,74 @@ class AuthServiceTest {
         AuthResponse r = service.verifyEmail("ana@exemplo.com", "123456");
         assertThat(r.user().name()).isNull();
         assertThat(r.token()).isEqualTo("jwt");
+    }
+
+    // ---- beta fechado ----
+
+    @Test
+    void googleUsuarioNovoPassaPeloConviteEConsome() {
+        when(google.verify("tok")).thenReturn(new GoogleIdentity("sub1", "ana@exemplo.com", true, "Ana", null));
+        when(users.findByGoogleSub("sub1")).thenReturn(Optional.empty());
+        when(users.findByEmail("ana@exemplo.com")).thenReturn(Optional.empty());
+
+        service.loginWithGoogle("tok", "ABCD-EFGH-JKMN-PQRS");
+
+        verify(beta).admit("ana@exemplo.com", "ABCD-EFGH-JKMN-PQRS");
+    }
+
+    @Test
+    void googleUsuarioExistenteNaoPrecisaDeConvite() {
+        when(google.verify("tok")).thenReturn(new GoogleIdentity("sub1", "ana@exemplo.com", true, "Ana", null));
+        when(users.findByGoogleSub("sub1")).thenReturn(Optional.of(new AppUser("ana@exemplo.com")));
+
+        service.loginWithGoogle("tok", null);
+
+        verifyNoInteractions(beta);
+    }
+
+    @Test
+    void googleSemConviteNaoCriaConta() {
+        when(google.verify("tok")).thenReturn(new GoogleIdentity("sub1", "ana@exemplo.com", true, "Ana", null));
+        when(users.findByGoogleSub("sub1")).thenReturn(Optional.empty());
+        when(users.findByEmail("ana@exemplo.com")).thenReturn(Optional.empty());
+        doThrow(new InviteException(InviteException.Code.NOT_INVITED_YET)).when(beta).admit("ana@exemplo.com", null);
+
+        assertThatThrownBy(() -> service.loginWithGoogle("tok", null))
+                .isInstanceOf(InviteException.class)
+                .extracting("code").isEqualTo(InviteException.Code.NOT_INVITED_YET);
+        verify(users, never()).save(any());
+    }
+
+    @Test
+    void startNoBetaConfereConviteAntesDeMandarCodigo() {
+        when(captcha.verify("x")).thenReturn(true);
+        when(beta.isInviteOnly()).thenReturn(true);
+        when(users.findByEmail("ana@exemplo.com")).thenReturn(Optional.empty());
+        doThrow(new InviteException(InviteException.Code.INVITE_REQUIRED)).when(beta).check("ana@exemplo.com", null);
+
+        assertThatThrownBy(() -> service.startEmail("ana@exemplo.com", "x", null)).isInstanceOf(InviteException.class);
+        verifyNoInteractions(codes);
+    }
+
+    @Test
+    void startNoBetaComContaExistenteNaoConfereConvite() {
+        when(captcha.verify("x")).thenReturn(true);
+        when(beta.isInviteOnly()).thenReturn(true);
+        when(users.findByEmail("ana@exemplo.com")).thenReturn(Optional.of(new AppUser("ana@exemplo.com")));
+
+        service.startEmail("ana@exemplo.com", "x", null);
+
+        verify(beta, never()).check(any(), any());
+        verify(codes).start("ana@exemplo.com");
+    }
+
+    @Test
+    void verifyUsuarioNovoConsomeConvite() {
+        when(codes.verify("ana@exemplo.com", "123456")).thenReturn(true);
+        when(users.findByEmail("ana@exemplo.com")).thenReturn(Optional.empty());
+
+        service.verifyEmail("ana@exemplo.com", "123456", "abcd efgh jkmn pqrs");
+
+        verify(beta).admit("ana@exemplo.com", "abcd efgh jkmn pqrs");
     }
 }

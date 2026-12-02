@@ -1,0 +1,88 @@
+package app.ouvira.api.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+import app.ouvira.api.dto.FeedbackRequest;
+import app.ouvira.api.dto.FeedbackResponse;
+import app.ouvira.api.exception.NotFoundException;
+import app.ouvira.api.model.Feedback;
+import app.ouvira.api.model.Meeting;
+import app.ouvira.api.repository.FeedbackRepository;
+import app.ouvira.api.repository.MeetingRepository;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.Pageable;
+
+class FeedbackServiceTest {
+
+    static final Instant NOW = Instant.parse("2026-12-02T12:00:00Z");
+
+    FeedbackRepository repo = mock(FeedbackRepository.class);
+    MeetingRepository meetings = mock(MeetingRepository.class);
+    FeedbackService service = new FeedbackService(repo, meetings, Clock.fixed(NOW, ZoneOffset.UTC));
+
+    FeedbackServiceTest() {
+        when(repo.save(any(Feedback.class))).thenAnswer(i -> InviteServiceTest.withId(i.getArgument(0), 1L));
+    }
+
+    @Test
+    void guardaTextoAparadoNotaEContexto() {
+        when(meetings.findByIdAndOwnerId(3L, 1L)).thenReturn(Optional.of(new Meeting(1L, "Daily", "daily", "upload")));
+
+        FeedbackResponse r = service.create(1L, new FeedbackRequest("  Gostei muito  ", 5, 3L, " meeting "));
+
+        assertThat(r.text()).isEqualTo("Gostei muito");
+        assertThat(r.rating()).isEqualTo(5);
+        assertThat(r.meetingId()).isEqualTo(3L);
+        assertThat(r.context()).isEqualTo("meeting");
+        assertThat(r.createdAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void reuniaoDeOutroUsuarioDa404() {
+        when(meetings.findByIdAndOwnerId(3L, 1L)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.create(1L, new FeedbackRequest("oi", null, 3L, null)))
+                .isInstanceOf(NotFoundException.class);
+        verify(repo, never()).save(any());
+    }
+
+    @Test
+    void semReuniaoESemNotaFuncionaEContextoVazioViraNulo() {
+        FeedbackResponse r = service.create(1L, new FeedbackRequest("oi", null, null, "  "));
+        assertThat(r.rating()).isNull();
+        assertThat(r.context()).isNull();
+        verifyNoInteractions(meetings);
+    }
+
+    @Test
+    void listagemDoAdminLimitaEntre1E500() {
+        when(repo.latestWithEmail(any())).thenReturn(List.of());
+        ArgumentCaptor<Pageable> page = ArgumentCaptor.forClass(Pageable.class);
+
+        service.latest(null);
+        service.latest(10_000);
+        service.latest(0);
+
+        verify(repo, times(3)).latestWithEmail(page.capture());
+        assertThat(page.getAllValues()).extracting(Pageable::getPageSize).containsExactly(100, 500, 1);
+    }
+
+    @Test
+    void listagemDoAdminTrazEmail() {
+        Feedback f = InviteServiceTest.withId(new Feedback(7L, null, "texto", 4, null, NOW), 2L);
+        when(repo.latestWithEmail(any())).thenReturn(List.<Object[]>of(new Object[] {f, "ana@x.com"}));
+        assertThat(service.latest(5)).singleElement().satisfies(a -> {
+            assertThat(a.userEmail()).isEqualTo("ana@x.com");
+            assertThat(a.userId()).isEqualTo(7L);
+            assertThat(a.rating()).isEqualTo(4);
+        });
+    }
+}

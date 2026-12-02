@@ -11,4 +11,10 @@ public record EmailStartRequest(
         @Email(message = "Esse e-mail não parece válido.")
         @Pattern(regexp = "^[^@\\s]+@[^@\\s]+\\.[^@\\s.]{2,}$", message = "Esse e-mail não parece válido.")
         String email,
-        String turnstileToken) {}
+        String turnstileToken,
+        @Size(max = 64, message = "Convite inválido.") String inviteCode) {
+
+    public EmailStartRequest(String email, String turnstileToken) {
+        this(email, turnstileToken, null);
+    }
+}
