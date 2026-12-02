@@ -5,9 +5,9 @@ import app.ouvira.api.exception.InviteException;
 import app.ouvira.api.exception.InviteException.Code;
 import app.ouvira.api.model.Invite;
 import app.ouvira.api.repository.InviteRepository;
-import app.ouvira.api.repository.WaitlistRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Locale;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -20,15 +20,13 @@ import org.springframework.stereotype.Service;
 public class BetaAccessService {
 
     private final InviteRepository invites;
-    private final WaitlistRepository waitlist;
     private final AdminAccess admins;
     private final Clock clock;
     private final boolean inviteOnly;
 
-    public BetaAccessService(InviteRepository invites, WaitlistRepository waitlist, AdminAccess admins, Clock clock,
+    public BetaAccessService(InviteRepository invites, AdminAccess admins, Clock clock,
                              @Value("${ouvira.beta.invite-only:false}") boolean inviteOnly) {
         this.invites = invites;
-        this.waitlist = waitlist;
         this.admins = admins;
         this.clock = clock;
         this.inviteOnly = inviteOnly;
@@ -51,26 +49,38 @@ public class BetaAccessService {
         }
     }
 
-    /** Devolve o convite pendente a consumir, ou null quando não precisa de convite. */
+    /**
+     * Devolve o convite pendente a consumir, ou null quando não precisa de convite.
+     *
+     * <p>Com código: o estado do convite decide o erro e, se estiver pendente, ele só vale para o e-mail
+     * convidado ({@code INVITE_EMAIL_MISMATCH}, sem dizer qual é). Sem código: só o convite pendente do
+     * próprio e-mail serve; qualquer outro caso (fora da lista, na lista sem convite, convite expirado, usado
+     * ou revogado) vira {@code INVITE_REQUIRED}, com a mesma consulta, para não revelar quem está na lista.
+     */
     private Invite resolve(String email, String inviteCode) {
         if (!inviteOnly || admins.isAdmin(email)) return null;
-        Invite invite;
-        if (inviteCode != null && !inviteCode.isBlank()) {
-            String code = InviteCodes.normalize(inviteCode);
-            invite = code == null ? null : invites.findByCodeHash(InviteCodes.hash(code)).orElse(null);
-            if (invite == null) throw new InviteException(Code.INVITE_INVALID);
-        } else {
-            invite = invites.findFirstByEmailOrderByCreatedAtDescIdDesc(email).orElse(null);
-            if (invite == null) {
-                throw new InviteException(waitlist.findByEmail(email).isPresent() ? Code.NOT_INVITED_YET : Code.INVITE_REQUIRED);
-            }
-        }
         Instant now = clock.instant();
-        return switch (invite.status(now)) {
-            case PENDING -> invite;
+        if (inviteCode == null || inviteCode.isBlank()) {
+            return invites.findFirstByEmailOrderByCreatedAtDescIdDesc(normalizeEmail(email))
+                    .filter(i -> i.status(now) == Invite.Status.PENDING)
+                    .orElseThrow(() -> new InviteException(Code.INVITE_REQUIRED));
+        }
+        String code = InviteCodes.normalize(inviteCode);
+        Invite invite = code == null ? null : invites.findByCodeHash(InviteCodes.hash(code)).orElse(null);
+        if (invite == null) throw new InviteException(Code.INVITE_INVALID);
+        switch (invite.status(now)) {
             case USED -> throw new InviteException(Code.INVITE_ALREADY_USED);
             case EXPIRED -> throw new InviteException(Code.INVITE_EXPIRED);
             case REVOKED -> throw new InviteException(Code.INVITE_INVALID);
-        };
+            case PENDING -> { }
+        }
+        if (!normalizeEmail(invite.getEmail()).equals(normalizeEmail(email))) {
+            throw new InviteException(Code.INVITE_EMAIL_MISMATCH);
+        }
+        return invite;
+    }
+
+    static String normalizeEmail(String email) {
+        return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
     }
 }

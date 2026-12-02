@@ -8,8 +8,9 @@ public class InviteException extends RuntimeException {
         INVITE_INVALID("Este convite não é válido. Confira o link do e-mail."),
         INVITE_EXPIRED("Este convite expirou. Peça um novo para a equipe."),
         INVITE_ALREADY_USED("Este convite já foi usado."),
-        NOT_INVITED_YET("Ainda não é sua vez. Avisaremos por e-mail quando seu convite sair."),
-        INVITE_REQUIRED("A Ouvira está em beta fechado. Entre na lista de espera.");
+        INVITE_EMAIL_MISMATCH("Este convite foi enviado para outro e-mail. Entre com o e-mail que recebeu o convite."),
+        /** Resposta única para quem não tem convite pendente: não revela se o e-mail está na lista (LGPD). */
+        INVITE_REQUIRED("O Ouvira está em beta fechado. Se você estiver na lista, vai receber o convite por e-mail.");
 
         private final String message;
 
