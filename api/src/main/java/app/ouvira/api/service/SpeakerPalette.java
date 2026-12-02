@@ -5,11 +5,11 @@ import app.ouvira.api.model.Speaker;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Cores dos falantes (seção 7 de docs/ouvira.md). Do 7º em diante a sequência se repete. */
+/** Cores dos falantes (seção 7 de docs/ouvira.md; iguais a spk-1..6 em web/app/globals.css). Do 7º em diante a sequência se repete. */
 public final class SpeakerPalette {
 
     private static final List<String> COLORS =
-            List.of("#C2410C", "#0F766E", "#7C3AED", "#B45309", "#2563EB", "#BE185D");
+            List.of("#0F766E", "#86198F", "#A16207", "#C2410C", "#4D7C0F", "#BE185D");
 
     private SpeakerPalette() {}
 

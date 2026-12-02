@@ -64,9 +64,9 @@ class MeetingServiceTest {
 
         assertEquals(1, r.size());
         assertEquals("Falante 1", r.get(0).speakers().get(0).name());
-        assertEquals("#C2410C", r.get(0).speakers().get(0).color());
+        assertEquals("#0F766E", r.get(0).speakers().get(0).color());
         assertEquals("Bia", r.get(0).speakers().get(1).name());
-        assertEquals("#0F766E", r.get(0).speakers().get(1).color());
+        assertEquals("#86198F", r.get(0).speakers().get(1).color());
     }
 
     @Test
