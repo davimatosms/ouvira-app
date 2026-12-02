@@ -1,0 +1,318 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="2500" viewBox="0 0 1440 2500">
+<defs><linearGradient id="gArdosiaB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#56667D"/><stop offset="1" stop-color="#3F4E64"/></linearGradient><clipPath id="cHeroB"><rect x="32" y="96" width="1376" height="800" rx="36"/></clipPath><filter id="fSombraB" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="24" stdDeviation="22.0" flood-color="#111827" flood-opacity="0.28"/></filter><filter id="fSombraB2" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="10.0" flood-color="#111827" flood-opacity="0.12"/></filter></defs>
+<g id="b-quadro-marca-1" transform="translate(0 0)">
+<rect id="b-marca-fundo-2" x="0" y="0" width="1440" height="640" rx="0" fill="#F6F6F4"/>
+<text id="b-marca-titulo-3" font-family="Instrument Serif" font-size="52" font-weight="400" fill="#1F2933" text-anchor="start" letter-spacing="-0.6"><tspan x="64" y="92.0">B · Ardósia</tspan></text>
+<text id="b-marca-resumo-4" font-family="Geist" font-size="17" font-weight="400" fill="#52606D" text-anchor="start"><tspan x="64" y="130.0">Sério e editorial: ardósia azulada, cinza-pedra, serifa no título, acento esmeralda. Ref. Wander.</tspan></text>
+<rect id="b-marca-logo-claro-5" x="64" y="168" width="420" height="170" rx="28" fill="#FFFFFF" stroke="#E2E1DC" stroke-width="1"/>
+<g id="b-logo-simbolo-6" transform="translate(104 225) scale(0.10938)">
+<path id="b-simbolo-fala-7" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#1F2933"/>
+<path id="b-simbolo-escuta-8" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#0B6B4F"/>
+</g>
+<text id="b-logo-nome-9" font-family="Instrument Serif" font-size="70.0" font-weight="400" fill="#1F2933" text-anchor="start" letter-spacing="-1.68"><tspan x="177.92000000000002" y="270.9">Ouvira</tspan></text>
+<rect id="b-marca-logo-escuro-10" x="500" y="168" width="420" height="170" rx="28" fill="#1F2933"/>
+<g id="b-logo-simbolo-11" transform="translate(540 225) scale(0.10938)">
+<path id="b-simbolo-fala-12" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#FFFFFF"/>
+<path id="b-simbolo-escuta-13" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#FFFFFF"/>
+</g>
+<text id="b-logo-nome-14" font-family="Instrument Serif" font-size="70.0" font-weight="400" fill="#FFFFFF" text-anchor="start" letter-spacing="-1.68"><tspan x="613.92" y="270.9">Ouvira</tspan></text>
+<rect id="b-marca-icone-app-15" x="936" y="168" width="170" height="170" rx="40" fill="#0B6B4F"/>
+<g id="b-marca-icone-simbolo-16" transform="translate(971 203) scale(0.19531)">
+<path id="b-simbolo-fala-17" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#FFFFFF"/>
+<path id="b-simbolo-escuta-18" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#FFFFFF"/>
+</g>
+<rect id="b-marca-icone-claro-19" x="1122" y="168" width="170" height="170" rx="40" fill="#FFFFFF" stroke="#E2E1DC" stroke-width="1"/>
+<g id="b-marca-icone-simbolo-claro-20" transform="translate(1157 203) scale(0.19531)">
+<path id="b-simbolo-fala-21" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#1F2933"/>
+<path id="b-simbolo-escuta-22" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#0B6B4F"/>
+</g>
+<text id="b-marca-rotulo-23" font-family="Geist" font-size="13" font-weight="700" fill="#1F2933" text-anchor="start"><tspan x="1308" y="200.0">Símbolo</tspan></text>
+<text id="b-marca-nota-24" font-family="Geist" font-size="13" font-weight="400" fill="#52606D" text-anchor="start"><tspan x="1308" y="222.0">“Fala e</tspan><tspan x="1308" y="240.8">escuta”: forma</tspan><tspan x="1308" y="259.7">mantida, só a</tspan><tspan x="1308" y="278.6">cor muda.</tspan></text>
+<text id="b-marca-paleta-titulo-25" font-family="Geist" font-size="15" font-weight="700" fill="#1F2933" text-anchor="start"><tspan x="64" y="390.0">Paleta</tspan></text>
+<rect id="b-marca-cor-26" x="64" y="406" width="124" height="92" rx="18" fill="#1F2933" stroke="#E2E1DC" stroke-width="1"/>
+<text id="b-marca-cor-amostra-27" font-family="Geist" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="start"><tspan x="78" y="486.0">Aa</tspan></text>
+<text id="b-marca-cor-nome-28" font-family="Geist" font-size="13" font-weight="700" fill="#1F2933" text-anchor="start"><tspan x="64" y="522.0">Grafite</tspan></text>
+<text id="b-marca-cor-hex-29" font-family="Geist" font-size="13" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="64" y="540.0">#1F2933</tspan></text>
+<text id="b-marca-cor-uso-30" font-family="Geist" font-size="11.5" font-weight="400" fill="#52606D" text-anchor="start"><tspan x="64" y="558.0">Texto, CTA</tspan></text>
+<text id="b-marca-cor-contraste-31" font-family="Geist" font-size="11.5" font-weight="600" fill="#1F2933" text-anchor="start"><tspan x="64" y="576.0">branco 14,8:1 AAA</tspan></text>
+<rect id="b-marca-cor-32" x="204" y="406" width="124" height="92" rx="18" fill="#56667D" stroke="#E2E1DC" stroke-width="1"/>
+<text id="b-marca-cor-amostra-33" font-family="Geist" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="start"><tspan x="218" y="486.0">Aa</tspan></text>
+<text id="b-marca-cor-nome-34" font-family="Geist" font-size="13" font-weight="700" fill="#1F2933" text-anchor="start"><tspan x="204" y="522.0">Ardósia</tspan></text>
+<text id="b-marca-cor-hex-35" font-family="Geist" font-size="13" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="204" y="540.0">#56667D</tspan></text>
+<text id="b-marca-cor-uso-36" font-family="Geist" font-size="11.5" font-weight="400" fill="#52606D" text-anchor="start"><tspan x="204" y="558.0">Cards, hero</tspan></text>
+<text id="b-marca-cor-contraste-37" font-family="Geist" font-size="11.5" font-weight="600" fill="#1F2933" text-anchor="start"><tspan x="204" y="576.0">branco 5,8:1 AA</tspan></text>
+<rect id="b-marca-cor-38" x="344" y="406" width="124" height="92" rx="18" fill="#0B6B4F" stroke="#E2E1DC" stroke-width="1"/>
+<text id="b-marca-cor-amostra-39" font-family="Geist" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="start"><tspan x="358" y="486.0">Aa</tspan></text>
+<text id="b-marca-cor-nome-40" font-family="Geist" font-size="13" font-weight="700" fill="#1F2933" text-anchor="start"><tspan x="344" y="522.0">Esmeralda</tspan></text>
+<text id="b-marca-cor-hex-41" font-family="Geist" font-size="13" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="344" y="540.0">#0B6B4F</tspan></text>
+<text id="b-marca-cor-uso-42" font-family="Geist" font-size="11.5" font-weight="400" fill="#52606D" text-anchor="start"><tspan x="344" y="558.0">Acento, falante 1</tspan></text>
+<text id="b-marca-cor-contraste-43" font-family="Geist" font-size="11.5" font-weight="600" fill="#1F2933" text-anchor="start"><tspan x="344" y="576.0">branco 6,5:1 AA</tspan></text>
+<rect id="b-marca-cor-44" x="484" y="406" width="124" height="92" rx="18" fill="#E7E5E0" stroke="#E2E1DC" stroke-width="1"/>
+<text id="b-marca-cor-amostra-45" font-family="Geist" font-size="18" font-weight="700" fill="#1F2933" text-anchor="start"><tspan x="498" y="486.0">Aa</tspan></text>
+<text id="b-marca-cor-nome-46" font-family="Geist" font-size="13" font-weight="700" fill="#1F2933" text-anchor="start"><tspan x="484" y="522.0">Pedra</tspan></text>
+<text id="b-marca-cor-hex-47" font-family="Geist" font-size="13" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="484" y="540.0">#E7E5E0</tspan></text>
+<text id="b-marca-cor-uso-48" font-family="Geist" font-size="11.5" font-weight="400" fill="#52606D" text-anchor="start"><tspan x="484" y="558.0">Cards claros</tspan></text>
+<text id="b-marca-cor-contraste-49" font-family="Geist" font-size="11.5" font-weight="600" fill="#1F2933" text-anchor="start"><tspan x="484" y="576.0">texto 11,7:1 AAA</tspan></text>
+<rect id="b-marca-cor-50" x="624" y="406" width="124" height="92" rx="18" fill="#F6F6F4" stroke="#E2E1DC" stroke-width="1"/>
+<text id="b-marca-cor-amostra-51" font-family="Geist" font-size="18" font-weight="700" fill="#1F2933" text-anchor="start"><tspan x="638" y="486.0">Aa</tspan></text>
+<text id="b-marca-cor-nome-52" font-family="Geist" font-size="13" font-weight="700" fill="#1F2933" text-anchor="start"><tspan x="624" y="522.0">Papel</tspan></text>
+<text id="b-marca-cor-hex-53" font-family="Geist" font-size="13" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="624" y="540.0">#F6F6F4</tspan></text>
+<text id="b-marca-cor-uso-54" font-family="Geist" font-size="11.5" font-weight="400" fill="#52606D" text-anchor="start"><tspan x="624" y="558.0">Fundo da página</tspan></text>
+<text id="b-marca-cor-contraste-55" font-family="Geist" font-size="11.5" font-weight="600" fill="#1F2933" text-anchor="start"><tspan x="624" y="576.0">texto 13,6:1 AAA</tspan></text>
+<rect id="b-marca-cor-56" x="764" y="406" width="124" height="92" rx="18" fill="#52606D" stroke="#E2E1DC" stroke-width="1"/>
+<text id="b-marca-cor-amostra-57" font-family="Geist" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="start"><tspan x="778" y="486.0">Aa</tspan></text>
+<text id="b-marca-cor-nome-58" font-family="Geist" font-size="13" font-weight="700" fill="#1F2933" text-anchor="start"><tspan x="764" y="522.0">Cinza-texto</tspan></text>
+<text id="b-marca-cor-hex-59" font-family="Geist" font-size="13" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="764" y="540.0">#52606D</tspan></text>
+<text id="b-marca-cor-uso-60" font-family="Geist" font-size="11.5" font-weight="400" fill="#52606D" text-anchor="start"><tspan x="764" y="558.0">Texto secundário</tspan></text>
+<text id="b-marca-cor-contraste-61" font-family="Geist" font-size="11.5" font-weight="600" fill="#1F2933" text-anchor="start"><tspan x="764" y="576.0">branco 6,5:1 AA</tspan></text>
+<text id="b-marca-tipo-titulo-62" font-family="Geist" font-size="15" font-weight="700" fill="#1F2933" text-anchor="start"><tspan x="940" y="390.0">Tipografia (Google Fonts)</tspan></text>
+<text id="b-marca-tipo-display-63" font-family="Instrument Serif" font-size="76" font-weight="400" fill="#1F2933" text-anchor="start" letter-spacing="-1.0"><tspan x="940" y="470.0">Aa</tspan></text>
+<text id="b-marca-tipo-nome-64" font-family="Geist" font-size="17" font-weight="700" fill="#1F2933" text-anchor="start"><tspan x="1060" y="432.0">Instrument Serif</tspan></text>
+<text id="b-marca-tipo-uso-65" font-family="Geist" font-size="13" font-weight="400" fill="#52606D" text-anchor="start"><tspan x="1060" y="454.0">Títulos, regular</tspan></text>
+<text id="b-marca-tipo-nome-ui-66" font-family="Geist" font-size="17" font-weight="700" fill="#1F2933" text-anchor="start"><tspan x="1060" y="484.0">Geist</tspan></text>
+<text id="b-marca-tipo-uso-ui-67" font-family="Geist" font-size="13" font-weight="400" fill="#52606D" text-anchor="start"><tspan x="1060" y="506.0">Texto e interface, 400–700</tspan></text>
+<rect id="b-marca-botao-68" x="940" y="540" width="177.2" height="48" rx="24.0" fill="#0B6B4F"/>
+<text id="b-marca-botao-texto-69" font-family="Geist" font-size="15" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="1028.575" y="569.4">Entrar na lista</tspan></text>
+<rect id="b-marca-botao-sec-70" x="1129.2" y="540" width="159.9" height="48" rx="24.0" fill="none" stroke="#E2E1DC" stroke-width="1.2"/>
+<text id="b-marca-botao-sec-texto-71" font-family="Geist" font-size="15" font-weight="600" fill="#1F2933" text-anchor="middle"><tspan x="1209.115" y="569.4">Como funciona</tspan></text>
+</g>
+<g id="b-desktop-72" transform="translate(0 640)">
+<rect id="b-pagina-73" x="0" y="0" width="1440" height="1860" rx="0" fill="#F6F6F4"/>
+<g id="b-logo-simbolo-74" transform="translate(64 30) scale(0.05859)">
+<path id="b-simbolo-fala-75" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#1F2933"/>
+<path id="b-simbolo-escuta-76" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#0B6B4F"/>
+</g>
+<text id="b-logo-nome-77" font-family="Instrument Serif" font-size="37.5" font-weight="400" fill="#1F2933" text-anchor="start" letter-spacing="-0.8999999999999999"><tspan x="103.6" y="54.6">Ouvira</tspan></text>
+<text id="b-nav-item-78" font-family="Geist" font-size="15" font-weight="500" fill="#1F2933" text-anchor="start"><tspan x="260" y="52.0">Como funciona</tspan></text>
+<text id="b-nav-item-79" font-family="Geist" font-size="15" font-weight="500" fill="#1F2933" text-anchor="start"><tspan x="403.59000000000003" y="52.0">Recursos</tspan></text>
+<text id="b-nav-item-80" font-family="Geist" font-size="15" font-weight="500" fill="#1F2933" text-anchor="start"><tspan x="505.03000000000003" y="52.0">Privacidade</tspan></text>
+<text id="b-nav-item-81" font-family="Geist" font-size="15" font-weight="500" fill="#1F2933" text-anchor="start"><tspan x="631.76" y="52.0">Dúvidas</tspan></text>
+<text id="b-nav-entrar-82" font-family="Geist" font-size="15" font-weight="500" fill="#1F2933" text-anchor="end"><tspan x="1190" y="52.0">Entrar</tspan></text>
+<rect id="b-nav-cta-83" x="1205.5" y="28" width="170.5" height="44" rx="22.0" fill="#1F2933"/>
+<text id="b-nav-cta-texto-84" font-family="Geist" font-size="15" font-weight="500" fill="#FFFFFF" text-anchor="middle"><tspan x="1290.7749999999999" y="55.4">Entrar na lista</tspan></text>
+<g id="b-hero-85" clip-path="url(#cHeroB)">
+<rect id="b-hero-ardosia-86" x="32" y="96" width="1376" height="800" rx="36" fill="url(#gArdosiaB)"/>
+<text id="b-hero-palavra-87" font-family="Instrument Serif" font-size="330" font-weight="400" fill="#FFFFFF" text-anchor="start" letter-spacing="-8" opacity="0.96"><tspan x="64" y="400.0">Ouvira</tspan></text>
+<g id="b-tela-app-88" transform="translate(780 250) scale(0.62)">
+<rect id="b-app-fundo-89" x="0" y="0" width="1200" height="760" rx="20" fill="#FFFFFF" stroke="#E2E1DC" stroke-width="1.5" filter="url(#fSombraB)"/>
+<rect id="b-app-menu-90" x="1" y="1" width="219" height="758" rx="0" fill="#F0F0EC"/>
+<rect id="b-app-menu-borda-91" x="0" y="0" width="24" height="760" rx="0" fill="none"/>
+<g id="b-app-simbolo-92" transform="translate(24 26) scale(0.04688)">
+<path id="b-simbolo-fala-93" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#1F2933"/>
+<path id="b-simbolo-escuta-94" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#0B6B4F"/>
+</g>
+<text id="b-app-nome-95" font-family="Geist" font-size="19" font-weight="700" fill="#1F2933" text-anchor="start"><tspan x="58" y="45.0">Ouvira</tspan></text>
+<rect id="b-app-menu-ativo-96" x="14" y="92" width="192" height="36" rx="10" fill="#FFFFFF" stroke="#E2E1DC" stroke-width="1"/>
+<text id="b-app-menu-item-97" font-family="Geist" font-size="14" font-weight="600" fill="#1F2933" text-anchor="start"><tspan x="30" y="115.0">Reuniões</tspan></text>
+<text id="b-app-menu-item-98" font-family="Geist" font-size="14" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="30" y="159.0">Tarefas</tspan></text>
+<rect id="b-app-menu-badge-99" x="170" y="144" width="20.4" height="20" rx="10.0" fill="#0B6B4F"/>
+<text id="b-app-menu-badge-texto-100" font-family="Geist" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="180.223" y="158.0">4</tspan></text>
+<text id="b-app-menu-item-101" font-family="Geist" font-size="14" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="30" y="203.0">Perguntar</tspan></text>
+<text id="b-app-menu-item-102" font-family="Geist" font-size="14" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="30" y="247.0">Conta</tspan></text>
+<text id="b-app-trilha-103" font-family="Geist" font-size="13" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="252" y="44.0">Minhas reuniões  /  Planejamento do Projeto X</tspan></text>
+<text id="b-app-titulo-104" font-family="Geist" font-size="28" font-weight="700" fill="#1F2933" text-anchor="start" letter-spacing="-0.6"><tspan x="252" y="92.0">Planejamento do Projeto X</tspan></text>
+<rect id="b-app-status-105" x="666.2" y="70" width="67.3" height="26" rx="13.0" fill="#DDEEE7"/>
+<text id="b-app-status-texto-106" font-family="Geist" font-size="12" font-weight="600" fill="#0B6B4F" text-anchor="middle"><tspan x="699.864" y="87.3">Pronta</tspan></text>
+<text id="b-app-meta-107" font-family="Geist" font-size="13" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="252" y="122.0">Terça, 24 de novembro · 1 h 12 min · 3 falantes</tspan></text>
+<g id="b-linha-do-tempo-108">
+<rect id="b-linha-trilho-109" x="252" y="146" width="916" height="12" rx="6.0" fill="#E2E1DC"/>
+<rect id="b-linha-trecho-110" x="252" y="146" width="71.3" height="12" rx="4" fill="#0B6B4F"/>
+<rect id="b-linha-trecho-111" x="326.3" y="146" width="43.8" height="12" rx="4" fill="#2F5D8A"/>
+<rect id="b-linha-trecho-112" x="372.1" y="146" width="62.1" height="12" rx="4" fill="#0B6B4F"/>
+<rect id="b-linha-trecho-113" x="436.2" y="146" width="53.0" height="12" rx="4" fill="#8A5A1F"/>
+<rect id="b-linha-trecho-114" x="491.2" y="146" width="89.6" height="12" rx="4" fill="#2F5D8A"/>
+<rect id="b-linha-trecho-115" x="582.8" y="146" width="43.8" height="12" rx="4" fill="#0B6B4F"/>
+<rect id="b-linha-trecho-116" x="628.6" y="146" width="80.4" height="12" rx="4" fill="#8A5A1F"/>
+<rect id="b-linha-trecho-117" x="711.0" y="146" width="53.0" height="12" rx="4" fill="#2F5D8A"/>
+<rect id="b-linha-trecho-118" x="766.0" y="146" width="107.9" height="12" rx="4" fill="#0B6B4F"/>
+<rect id="b-linha-trecho-119" x="875.9" y="146" width="62.1" height="12" rx="4" fill="#8A5A1F"/>
+<rect id="b-linha-trecho-120" x="940.0" y="146" width="71.3" height="12" rx="4" fill="#2F5D8A"/>
+<rect id="b-linha-trecho-121" x="1013.3" y="146" width="80.4" height="12" rx="4" fill="#0B6B4F"/>
+<rect id="b-linha-trecho-122" x="1095.7" y="146" width="71.3" height="12" rx="4" fill="#8A5A1F"/>
+<circle id="b-legenda-ponto-123" cx="257" cy="180" r="5" fill="#0B6B4F"/>
+<text id="b-legenda-124" font-family="Geist" font-size="13" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="268" y="185.0">Bruna 46%</tspan></text>
+<circle id="b-legenda-ponto-125" cx="360.8" cy="180" r="5" fill="#2F5D8A"/>
+<text id="b-legenda-126" font-family="Geist" font-size="13" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="371.754" y="185.0">Caio 29%</tspan></text>
+<circle id="b-legenda-ponto-127" cx="457.2" cy="180" r="5" fill="#8A5A1F"/>
+<text id="b-legenda-128" font-family="Geist" font-size="13" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="468.202" y="185.0">Marcos 25%</tspan></text>
+</g>
+<text id="b-app-aba-129" font-family="Geist" font-size="15" font-weight="700" fill="#1F2933" text-anchor="start"><tspan x="252" y="230.0">Resumo</tspan></text>
+<rect id="b-app-aba-ativa-130" x="252" y="242" width="62" height="2.5" rx="1" fill="#1F2933"/>
+<text id="b-app-aba-131" font-family="Geist" font-size="15" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="348" y="230.0">Transcrição</tspan></text>
+<text id="b-app-aba-132" font-family="Geist" font-size="15" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="474" y="230.0">Tarefas 4</tspan></text>
+<rect id="b-app-abas-linha-133" x="252" y="244" width="916" height="1" rx="0" fill="#E2E1DC"/>
+<circle id="b-avatar-134" cx="268" cy="282" r="16" fill="#0B6B4F"/>
+<text id="b-avatar-iniciais-135" font-family="Geist" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="268" y="287.8">BR</tspan></text>
+<text id="b-fala-nome-136" font-family="Geist" font-size="15" font-weight="700" fill="#0B6B4F" text-anchor="start"><tspan x="296" y="287.0">Bruna</tspan></text>
+<text id="b-fala-hora-137" font-family="Geist" font-size="12" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="349.95" y="287.0">00:03:12</tspan></text>
+<text id="b-fala-texto-138" font-family="Geist" font-size="15" font-weight="400" fill="#1F2933" text-anchor="start"><tspan x="296" y="310.2">Vamos revisar o prazo do Projeto X. Hoje a entrega</tspan><tspan x="296" y="332.0">está marcada para 12 de dezembro.</tspan></text>
+<circle id="b-avatar-139" cx="268" cy="369.0" r="16" fill="#2F5D8A"/>
+<text id="b-avatar-iniciais-140" font-family="Geist" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="268" y="374.8">CA</tspan></text>
+<text id="b-fala-nome-141" font-family="Geist" font-size="15" font-weight="700" fill="#2F5D8A" text-anchor="start"><tspan x="296" y="374.0">Caio</tspan></text>
+<text id="b-fala-hora-142" font-family="Geist" font-size="12" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="341.16" y="374.0">00:03:20</tspan></text>
+<text id="b-fala-texto-143" font-family="Geist" font-size="15" font-weight="400" fill="#1F2933" text-anchor="start"><tspan x="296" y="397.2">Acho difícil. A integração ainda depende da</tspan><tspan x="296" y="419.0">homologação do cliente.</tspan></text>
+<circle id="b-avatar-144" cx="268" cy="456.0" r="16" fill="#8A5A1F"/>
+<text id="b-avatar-iniciais-145" font-family="Geist" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="268" y="461.8">MA</tspan></text>
+<text id="b-fala-nome-146" font-family="Geist" font-size="15" font-weight="700" fill="#8A5A1F" text-anchor="start"><tspan x="296" y="461.0">Marcos</tspan></text>
+<text id="b-fala-hora-147" font-family="Geist" font-size="12" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="358.74" y="461.0">00:03:29</tspan></text>
+<text id="b-fala-texto-148" font-family="Geist" font-size="15" font-weight="400" fill="#1F2933" text-anchor="start"><tspan x="296" y="484.2">Então a gente move para 26 de dezembro e congela o</tspan><tspan x="296" y="506.0">escopo no dia 5.</tspan></text>
+<rect id="b-app-painel-149" x="780" y="268" width="388" height="460" rx="16" fill="#F0F0EC"/>
+<text id="b-app-painel-titulo-150" font-family="Geist" font-size="16" font-weight="700" fill="#1F2933" text-anchor="start"><tspan x="804" y="302.0">Resumo</tspan></text>
+<circle id="b-marcador-151" cx="809" cy="329" r="3" fill="#1F2933"/>
+<text id="b-app-resumo-152" font-family="Geist" font-size="13.5" font-weight="400" fill="#1F2933" text-anchor="start"><tspan x="822" y="334.0">Homologação do cliente prevista para a</tspan><tspan x="822" y="353.6">próxima semana.</tspan></text>
+<circle id="b-marcador-153" cx="809" cy="377" r="3" fill="#1F2933"/>
+<text id="b-app-resumo-154" font-family="Geist" font-size="13.5" font-weight="400" fill="#1F2933" text-anchor="start"><tspan x="822" y="382.0">Escopo congelado a partir de 5 de dezembro.</tspan></text>
+<circle id="b-marcador-155" cx="809" cy="405" r="3" fill="#1F2933"/>
+<text id="b-app-resumo-156" font-family="Geist" font-size="13.5" font-weight="400" fill="#1F2933" text-anchor="start"><tspan x="822" y="410.0">Marcos avisa o cliente ainda hoje.</tspan></text>
+<text id="b-app-decisoes-157" font-family="Geist" font-size="13" font-weight="700" fill="#52606D" text-anchor="start"><tspan x="804" y="448.0">Decisões</tspan></text>
+<circle id="b-check-fundo-158" cx="813" cy="469" r="8.5" fill="#0B6B4F"/>
+<path id="b-check-159" d="M809.175 469.17L812.15 472.23L817.25 466.11" fill="none" stroke="#FFFFFF" stroke-width="2.3800000000000003" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="b-app-decisao-160" font-family="Geist" font-size="13.5" font-weight="500" fill="#1F2933" text-anchor="start"><tspan x="830" y="474.0">Entrega movida de 12 para 26 de</tspan><tspan x="830" y="493.6">dezembro.</tspan></text>
+<circle id="b-check-fundo-161" cx="813" cy="519" r="8.5" fill="#0B6B4F"/>
+<path id="b-check-162" d="M809.175 519.17L812.15 522.23L817.25 516.11" fill="none" stroke="#FFFFFF" stroke-width="2.3800000000000003" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="b-app-decisao-163" font-family="Geist" font-size="13.5" font-weight="500" fill="#1F2933" text-anchor="start"><tspan x="830" y="524.0">Escopo congelado a partir de 5 de</tspan><tspan x="830" y="543.6">dezembro.</tspan></text>
+<text id="b-app-tarefas-164" font-family="Geist" font-size="13" font-weight="700" fill="#52606D" text-anchor="start"><tspan x="804" y="582.0">Tarefas</tspan></text>
+<rect id="b-app-tarefa-caixa-165" x="804" y="593" width="15" height="15" rx="5" fill="none" stroke="#52606D" stroke-width="1.4"/>
+<text id="b-app-tarefa-166" font-family="Geist" font-size="13.5" font-weight="500" fill="#1F2933" text-anchor="start"><tspan x="830" y="606.0">Confirmar nova data com o cliente</tspan></text>
+<circle id="b-avatar-167" cx="1140" cy="601" r="10" fill="#8A5A1F"/>
+<text id="b-avatar-iniciais-168" font-family="Geist" font-size="9.0" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="1140" y="604.6">MA</tspan></text>
+<rect id="b-app-tarefa-caixa-169" x="804" y="623" width="15" height="15" rx="5" fill="none" stroke="#52606D" stroke-width="1.4"/>
+<text id="b-app-tarefa-170" font-family="Geist" font-size="13.5" font-weight="500" fill="#1F2933" text-anchor="start"><tspan x="830" y="636.0">Enviar ata para o time</tspan></text>
+<circle id="b-avatar-171" cx="1140" cy="631" r="10" fill="#0B6B4F"/>
+<text id="b-avatar-iniciais-172" font-family="Geist" font-size="9.0" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="1140" y="634.6">BR</tspan></text>
+<rect id="b-app-tarefa-caixa-173" x="804" y="653" width="15" height="15" rx="5" fill="none" stroke="#52606D" stroke-width="1.4"/>
+<text id="b-app-tarefa-174" font-family="Geist" font-size="13.5" font-weight="500" fill="#1F2933" text-anchor="start"><tspan x="830" y="666.0">Congelar escopo no backlog</tspan></text>
+<circle id="b-avatar-175" cx="1140" cy="661" r="10" fill="#2F5D8A"/>
+<text id="b-avatar-iniciais-176" font-family="Geist" font-size="9.0" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="1140" y="664.6">CA</tspan></text>
+</g>
+<g id="b-card-resumo-177">
+<rect id="b-card-resumo-fundo-178" x="700" y="560" width="360" height="378" rx="22" fill="#FFFFFF" filter="url(#fSombraB)"/>
+<g id="b-card-resumo-simbolo-179" transform="translate(724 578) scale(0.03906)">
+<path id="b-simbolo-fala-180" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#1F2933"/>
+<path id="b-simbolo-escuta-181" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#0B6B4F"/>
+</g>
+<text id="b-card-resumo-titulo-182" font-family="Geist" font-size="15" font-weight="700" fill="#1F2933" text-anchor="start"><tspan x="754" y="594.0">Resumo da reunião</tspan></text>
+<rect id="b-card-resumo-selo-183" x="972.7" y="575" width="67.3" height="26" rx="13.0" fill="#DDEEE7"/>
+<text id="b-card-resumo-selo-texto-184" font-family="Geist" font-size="12" font-weight="600" fill="#0B6B4F" text-anchor="middle"><tspan x="1006.336" y="592.3">Pronta</tspan></text>
+<text id="b-card-resumo-reuniao-185" font-family="Geist" font-size="13" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="724" y="620.0">Planejamento do Projeto X</tspan></text>
+<circle id="b-marcador-186" cx="729" cy="653" r="3" fill="#1F2933"/>
+<text id="b-resumo-item-187" font-family="Geist" font-size="14" font-weight="400" fill="#1F2933" text-anchor="start"><tspan x="742" y="658.0">Homologação do cliente prevista para</tspan><tspan x="742" y="678.3">a próxima semana.</tspan></text>
+<circle id="b-marcador-188" cx="729" cy="701" r="3" fill="#1F2933"/>
+<text id="b-resumo-item-189" font-family="Geist" font-size="14" font-weight="400" fill="#1F2933" text-anchor="start"><tspan x="742" y="706.0">Escopo congelado a partir de 5 de</tspan><tspan x="742" y="726.3">dezembro.</tspan></text>
+<circle id="b-marcador-190" cx="729" cy="749" r="3" fill="#1F2933"/>
+<text id="b-resumo-item-191" font-family="Geist" font-size="14" font-weight="400" fill="#1F2933" text-anchor="start"><tspan x="742" y="754.0">Marcos avisa o cliente ainda hoje.</tspan></text>
+<text id="b-decisoes-titulo-192" font-family="Geist" font-size="13" font-weight="700" fill="#52606D" text-anchor="start" letter-spacing="0.3"><tspan x="724" y="796.0">Decisões</tspan></text>
+<circle id="b-check-fundo-193" cx="733" cy="819" r="9" fill="#0B6B4F"/>
+<path id="b-check-194" d="M728.95 819.18L732.1 822.42L737.5 815.94" fill="none" stroke="#FFFFFF" stroke-width="2.5200000000000005" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="b-decisao-195" font-family="Geist" font-size="14" font-weight="500" fill="#1F2933" text-anchor="start"><tspan x="752" y="824.0">Entrega movida de 12 para 26 de</tspan><tspan x="752" y="844.3">dezembro.</tspan></text>
+<circle id="b-check-fundo-196" cx="733" cy="869" r="9" fill="#0B6B4F"/>
+<path id="b-check-197" d="M728.95 869.18L732.1 872.42L737.5 865.94" fill="none" stroke="#FFFFFF" stroke-width="2.5200000000000005" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="b-decisao-198" font-family="Geist" font-size="14" font-weight="500" fill="#1F2933" text-anchor="start"><tspan x="752" y="874.0">Escopo congelado a partir de 5 de</tspan><tspan x="752" y="894.3">dezembro.</tspan></text>
+</g>
+<text id="b-hero-titulo-199" font-family="Instrument Serif" font-size="54" font-weight="400" fill="#FFFFFF" text-anchor="start" letter-spacing="-0.6"><tspan x="80" y="520.0">A reunião acabou.</tspan><tspan x="80" y="578.3">O resumo já está pronto.</tspan></text>
+<text id="b-hero-sub-200" font-family="Geist" font-size="18" font-weight="400" fill="#DCE3EC" text-anchor="start"><tspan x="80" y="650.0">Transcrição em português com quem falou o quê,</tspan><tspan x="80" y="676.1">resumo, decisões e tarefas.</tspan></text>
+<rect id="b-hero-botao-201" x="80" y="714" width="179.2" height="50" rx="25.0" fill="#FFFFFF"/>
+<text id="b-hero-botao-texto-202" font-family="Geist" font-size="15" font-weight="600" fill="#1F2933" text-anchor="middle"><tspan x="169.575" y="744.4">Entrar na lista</tspan></text>
+<rect id="b-hero-botao-sec-203" x="271.1" y="714" width="159.6" height="50" rx="25.0" fill="none" stroke="#FFFFFF" stroke-width="1.2"/>
+<text id="b-hero-botao-sec-texto-204" font-family="Geist" font-size="15" font-weight="500" fill="#FFFFFF" text-anchor="middle"><tspan x="350.945" y="744.4">Como funciona</tspan></text>
+<text id="b-hero-nota-205" font-family="Geist" font-size="13.5" font-weight="400" fill="#C6D0DC" text-anchor="start"><tspan x="80" y="810.0">Sem cartão de crédito. Avisamos quando sua vaga abrir.</tspan></text>
+</g>
+<text id="b-secao-titulo-206" font-family="Instrument Serif" font-size="52" font-weight="400" fill="#1F2933" text-anchor="start" letter-spacing="-0.8"><tspan x="64" y="1020.0">O que importa, separado</tspan><tspan x="64" y="1076.2">do que foi só conversa.</tspan></text>
+<text id="b-secao-texto-207" font-family="Geist" font-size="17" font-weight="400" fill="#52606D" text-anchor="start"><tspan x="64" y="1150.0">Cada fala tem nome, cor e horário. No fim, você recebe</tspan><tspan x="64" y="1174.7">o resumo, as decisões e as tarefas com dono e prazo.</tspan></text>
+<rect id="b-lista-card-208" x="760" y="980" width="616" height="92" rx="22" fill="#56667D"/>
+<rect id="b-lista-miniatura-209" x="776" y="994" width="64" height="64" rx="16" fill="#3F4E64"/>
+<rect id="b-mini-fala-210" x="788" y="1010" width="40" height="5" rx="2.5" fill="#7FD1B0"/>
+<rect id="b-mini-fala-211" x="788" y="1019" width="26" height="5" rx="2.5" fill="#2F5D8A"/>
+<rect id="b-mini-fala-212" x="788" y="1028" width="34" height="5" rx="2.5" fill="#8A5A1F"/>
+<rect id="b-mini-fala-213" x="788" y="1037" width="18" height="5" rx="2.5" fill="#7FD1B0"/>
+<text id="b-lista-titulo-214" font-family="Geist" font-size="19" font-weight="600" fill="#FFFFFF" text-anchor="start"><tspan x="860" y="1020.0">Quem falou o quê</tspan></text>
+<text id="b-lista-texto-215" font-family="Geist" font-size="14.5" font-weight="400" fill="#DCE3EC" text-anchor="start"><tspan x="860" y="1046.0">Cada fala tem nome, cor e horário.</tspan></text>
+<rect id="b-lista-card-216" x="760" y="1084" width="616" height="92" rx="22" fill="#56667D"/>
+<rect id="b-lista-miniatura-217" x="776" y="1098" width="64" height="64" rx="16" fill="#3F4E64"/>
+<rect id="b-mini-pergunta-218" x="788" y="1114" width="40" height="16" rx="8" fill="#FFFFFF"/>
+<rect id="b-mini-resposta-219" x="788" y="1136" width="30" height="6" rx="3" fill="#C6D0DC"/>
+<text id="b-lista-titulo-220" font-family="Geist" font-size="19" font-weight="600" fill="#FFFFFF" text-anchor="start"><tspan x="860" y="1124.0">Pergunte às suas reuniões</tspan></text>
+<text id="b-lista-texto-221" font-family="Geist" font-size="14.5" font-weight="400" fill="#DCE3EC" text-anchor="start"><tspan x="860" y="1150.0">Resposta em português, com o trecho original.</tspan></text>
+<rect id="b-lista-card-222" x="760" y="1188" width="616" height="92" rx="22" fill="#56667D"/>
+<rect id="b-lista-miniatura-223" x="776" y="1202" width="64" height="64" rx="16" fill="#3F4E64"/>
+<rect id="b-mini-link-224" x="786" y="1226" width="44" height="16" rx="8" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+<text id="b-lista-titulo-225" font-family="Geist" font-size="19" font-weight="600" fill="#FFFFFF" text-anchor="start"><tspan x="860" y="1228.0">Link para compartilhar</tspan></text>
+<text id="b-lista-texto-226" font-family="Geist" font-size="14.5" font-weight="400" fill="#DCE3EC" text-anchor="start"><tspan x="860" y="1254.0">Quem não tem conta lê o resumo.</tspan></text>
+<rect id="b-bento-ardosia-227" x="64" y="1330" width="560" height="400" rx="28" fill="#56667D"/>
+<text id="b-bento-titulo-228" font-family="Instrument Serif" font-size="30" font-weight="400" fill="#FFFFFF" text-anchor="start" letter-spacing="-0.3"><tspan x="100" y="1390.0">Resumo, decisões e tarefas</tspan></text>
+<text id="b-bento-texto-229" font-family="Geist" font-size="15" font-weight="400" fill="#DCE3EC" text-anchor="start"><tspan x="100" y="1420.0">Prontos quando a reunião termina.</tspan></text>
+<g id="b-bento-recorte-230">
+<g id="b-card-tarefas-231">
+<rect id="b-card-tarefas-fundo-232" x="100" y="1454" width="488" height="226" rx="22" fill="#FFFFFF"/>
+<text id="b-tarefas-titulo-233" font-family="Geist" font-size="16" font-weight="700" fill="#1F2933" text-anchor="start"><tspan x="124" y="1492.0">Tarefas</tspan></text>
+<rect id="b-tarefas-contagem-234" x="199.6" y="1476" width="28.9" height="22" rx="11.0" fill="#F0F0EC"/>
+<text id="b-tarefas-contagem-texto-235" font-family="Geist" font-size="12" font-weight="600" fill="#52606D" text-anchor="middle"><tspan x="214.076" y="1491.3">4</tspan></text>
+<rect id="b-tarefa-divisoria-236" x="116" y="1516" width="456" height="1" rx="0" fill="#E2E1DC"/>
+<circle id="b-check-fundo-237" cx="134" cy="1543" r="9" fill="#0B6B4F"/>
+<path id="b-check-238" d="M129.95 1543.18L133.1 1546.42L138.5 1539.94" fill="none" stroke="#FFFFFF" stroke-width="2.5200000000000005" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="b-tarefa-239" font-family="Geist" font-size="14" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="154" y="1548.0">Confirmar nova data com o cliente</tspan></text>
+<circle id="b-avatar-240" cx="492" cy="1543" r="12" fill="#8A5A1F"/>
+<text id="b-avatar-iniciais-241" font-family="Geist" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="492" y="1547.3">MA</tspan></text>
+<rect id="b-tarefa-prazo-242" x="523.6" y="1531" width="44.4" height="24" rx="12.0" fill="#F0F0EC"/>
+<text id="b-tarefa-prazo-texto-243" font-family="Geist" font-size="11.5" font-weight="600" fill="#52606D" text-anchor="middle"><tspan x="545.798" y="1547.1">Hoje</tspan></text>
+<rect id="b-tarefa-divisoria-244" x="116" y="1568" width="456" height="1" rx="0" fill="#E2E1DC"/>
+<rect id="b-tarefa-caixa-245" x="125" y="1586" width="18" height="18" rx="6" fill="none" stroke="#52606D" stroke-width="1.5"/>
+<text id="b-tarefa-246" font-family="Geist" font-size="14" font-weight="500" fill="#1F2933" text-anchor="start"><tspan x="154" y="1600.0">Enviar ata para o time</tspan></text>
+<circle id="b-avatar-247" cx="492" cy="1595" r="12" fill="#0B6B4F"/>
+<text id="b-avatar-iniciais-248" font-family="Geist" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="492" y="1599.3">BR</tspan></text>
+<rect id="b-tarefa-prazo-249" x="510.4" y="1583" width="57.6" height="24" rx="12.0" fill="#F0F0EC"/>
+<text id="b-tarefa-prazo-texto-250" font-family="Geist" font-size="11.5" font-weight="600" fill="#52606D" text-anchor="middle"><tspan x="539.197" y="1599.1">Amanhã</tspan></text>
+<rect id="b-tarefa-divisoria-251" x="116" y="1620" width="456" height="1" rx="0" fill="#E2E1DC"/>
+<rect id="b-tarefa-caixa-252" x="125" y="1638" width="18" height="18" rx="6" fill="none" stroke="#52606D" stroke-width="1.5"/>
+<text id="b-tarefa-253" font-family="Geist" font-size="14" font-weight="500" fill="#1F2933" text-anchor="start"><tspan x="154" y="1652.0">Congelar escopo no backlog</tspan></text>
+<circle id="b-avatar-254" cx="492" cy="1647" r="12" fill="#2F5D8A"/>
+<text id="b-avatar-iniciais-255" font-family="Geist" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="492" y="1651.3">CA</tspan></text>
+<rect id="b-tarefa-prazo-256" x="517.0" y="1635" width="51.0" height="24" rx="12.0" fill="#F0F0EC"/>
+<text id="b-tarefa-prazo-texto-257" font-family="Geist" font-size="11.5" font-weight="600" fill="#52606D" text-anchor="middle"><tspan x="542.4975000000001" y="1651.1">5 dez</tspan></text>
+</g>
+</g>
+<rect id="b-bento-meet-258" x="648" y="1330" width="352" height="400" rx="28" fill="#1E2126"/>
+<g id="b-tela-meet-259">
+<rect id="b-meet-fundo-260" x="664" y="1346" width="320" height="300" rx="20" fill="#1E2126"/>
+<rect id="b-meet-quadro-261" x="676.0" y="1358" width="142.0" height="208" rx="14" fill="#2B2F36"/>
+<circle id="b-avatar-262" cx="747.0" cy="1462.0" r="30" fill="#0B6B4F"/>
+<text id="b-avatar-iniciais-263" font-family="Geist" font-size="27.0" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="747.0" y="1472.8">BR</tspan></text>
+<text id="b-meet-nome-264" font-family="Geist" font-size="12" font-weight="500" fill="#E5E7EB" text-anchor="start"><tspan x="688.0" y="1554.0">Bruna</tspan></text>
+<rect id="b-meet-quadro-265" x="830.0" y="1358" width="142.0" height="208" rx="14" fill="#2B2F36"/>
+<circle id="b-avatar-266" cx="901.0" cy="1462.0" r="30" fill="#2F5D8A"/>
+<text id="b-avatar-iniciais-267" font-family="Geist" font-size="27.0" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="901.0" y="1472.8">CA</tspan></text>
+<text id="b-meet-nome-268" font-family="Geist" font-size="12" font-weight="500" fill="#E5E7EB" text-anchor="start"><tspan x="842.0" y="1554.0">Caio</tspan></text>
+<g id="b-pilula-extensao-269">
+<rect id="b-pilula-fundo-270" x="674.0" y="1580" width="300" height="52" rx="26" fill="#FFFFFF" stroke="#E2E1DC" stroke-width="1"/>
+<circle id="b-pilula-gravando-271" cx="700.0" cy="1606" r="6" fill="#DC2626"/>
+<text id="b-pilula-rotulo-272" font-family="Geist" font-size="14" font-weight="600" fill="#1F2933" text-anchor="start"><tspan x="716.0" y="1611.0">Ouvira gravando</tspan></text>
+<text id="b-pilula-tempo-273" font-family="Geist" font-size="14" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="834.0" y="1611.0">12:48</tspan></text>
+<rect id="b-pilula-parar-274" x="896.7" y="1588" width="69.3" height="36" rx="18.0" fill="#1F2933"/>
+<text id="b-pilula-parar-texto-275" font-family="Geist" font-size="13" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="931.345" y="1610.7">Parar</tspan></text>
+</g>
+</g>
+<text id="b-bento-meet-texto-276" font-family="Geist" font-size="15" font-weight="500" fill="#E5E7EB" text-anchor="start"><tspan x="680" y="1690.0">Grave pelo Chrome, no Meet ou no Teams.</tspan></text>
+<rect id="b-bento-pedra-277" x="1024" y="1330" width="352" height="400" rx="28" fill="#E7E5E0"/>
+<text id="b-bento-pedra-titulo-278" font-family="Instrument Serif" font-size="30" font-weight="400" fill="#1F2933" text-anchor="start"><tspan x="1056" y="1390.0">Pergunte</tspan></text>
+<text id="b-bento-pedra-texto-279" font-family="Geist" font-size="15" font-weight="400" fill="#52606D" text-anchor="start"><tspan x="1056" y="1418.0">às suas reuniões.</tspan></text>
+<rect id="b-pergunta-bolha-280" x="1055.1" y="1480" width="288.9" height="44" rx="22" fill="#FFFFFF"/>
+<text id="b-pergunta-281" font-family="Geist" font-size="15" font-weight="500" fill="#1F2933" text-anchor="middle"><tspan x="1199.55" y="1507.0">O que decidimos sobre o prazo?</tspan></text>
+<g id="b-resposta-simbolo-282" transform="translate(1056 1544) scale(0.05078)">
+<path id="b-simbolo-fala-283" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#1F2933"/>
+<path id="b-simbolo-escuta-284" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#0B6B4F"/>
+</g>
+<text id="b-resposta-285" font-family="Geist" font-size="16" font-weight="500" fill="#1F2933" text-anchor="start"><tspan x="1096" y="1562.0">Entrega movida para 26 de</tspan><tspan x="1096" y="1585.2">dezembro, com o escopo</tspan><tspan x="1096" y="1608.4">congelado no dia 5.</tspan></text>
+<rect id="b-resposta-trecho-286" x="1096" y="1631" width="274.0" height="26" rx="13.0" fill="none" stroke="#E2E1DC" stroke-width="1.2"/>
+<text id="b-resposta-trecho-texto-287" font-family="Geist" font-size="12" font-weight="600" fill="#1F2933" text-anchor="middle"><tspan x="1232.984" y="1648.3">Planejamento do Projeto X · 00:03:29</tspan></text>
+<text id="b-passos-titulo-288" font-family="Instrument Serif" font-size="30" font-weight="400" fill="#1F2933" text-anchor="start"><tspan x="64" y="1802.0">Fácil como 1, 2, 3.</tspan></text>
+<circle id="b-passo-numero-anel-289" cx="436" cy="1792" r="16" fill="none" stroke="#1F2933" stroke-width="1.5"/>
+<text id="b-passo-numero-290" font-family="Geist" font-size="15" font-weight="600" fill="#1F2933" text-anchor="middle"><tspan x="436" y="1798.0">1</tspan></text>
+<text id="b-passo-titulo-291" font-family="Geist" font-size="17" font-weight="600" fill="#1F2933" text-anchor="start"><tspan x="464" y="1798.0">Grave ou envie</tspan></text>
+<circle id="b-passo-numero-anel-292" cx="766" cy="1792" r="16" fill="none" stroke="#1F2933" stroke-width="1.5"/>
+<text id="b-passo-numero-293" font-family="Geist" font-size="15" font-weight="600" fill="#1F2933" text-anchor="middle"><tspan x="766" y="1798.0">2</tspan></text>
+<text id="b-passo-titulo-294" font-family="Geist" font-size="17" font-weight="600" fill="#1F2933" text-anchor="start"><tspan x="794" y="1798.0">A Ouvira escuta</tspan></text>
+<circle id="b-passo-numero-anel-295" cx="1096" cy="1792" r="16" fill="none" stroke="#1F2933" stroke-width="1.5"/>
+<text id="b-passo-numero-296" font-family="Geist" font-size="15" font-weight="600" fill="#1F2933" text-anchor="middle"><tspan x="1096" y="1798.0">3</tspan></text>
+<text id="b-passo-titulo-297" font-family="Geist" font-size="17" font-weight="600" fill="#1F2933" text-anchor="start"><tspan x="1124" y="1798.0">Receba o resumo</tspan></text>
+</g>
+</svg>

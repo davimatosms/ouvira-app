@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="1914" viewBox="0 0 390 1914">
+<defs><linearGradient id="gArdosiaBm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#56667D"/><stop offset="1" stop-color="#3F4E64"/></linearGradient><filter id="fSombraBm" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="13.0" flood-color="#0E1A2B" flood-opacity="0.18"/></filter><clipPath id="cHeroBm"><rect x="8" y="72" width="374" height="700" rx="28"/></clipPath></defs>
+<g id="bm-celular-1" transform="translate(0 0)">
+<rect id="bm-celular-fundo-2" x="0" y="0" width="390" height="1914" rx="0" fill="#F6F6F4"/>
+<g id="bm-logo-simbolo-3" transform="translate(16 22) scale(0.04688)">
+<path id="bm-simbolo-fala-4" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#1F2933"/>
+<path id="bm-simbolo-escuta-5" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#0B6B4F"/>
+</g>
+<text id="bm-logo-nome-6" font-family="Instrument Serif" font-size="30.0" font-weight="400" fill="#1F2933" text-anchor="start" letter-spacing="-0.72"><tspan x="47.68" y="41.7">Ouvira</tspan></text>
+<rect id="bm-celular-menu-7" x="330" y="16" width="44" height="36" rx="18" fill="none" stroke="#E2E1DC" stroke-width="1"/>
+<rect id="bm-celular-menu-linha-8" x="342" y="29" width="20" height="2" rx="1" fill="#1F2933"/>
+<rect id="bm-celular-menu-linha-9" x="342" y="37" width="20" height="2" rx="1" fill="#1F2933"/>
+<g id="bm-celular-hero-10" clip-path="url(#cHeroBm)">
+<rect id="bm-celular-hero-fundo-11" x="8" y="72" width="374" height="700" rx="28" fill="url(#gArdosiaBm)"/>
+<text id="bm-celular-palavra-12" font-family="Instrument Serif" font-size="132" font-weight="400" fill="#FFFFFF" text-anchor="start" letter-spacing="-3" opacity="0.96"><tspan x="18" y="222.0">Ouvira</tspan></text>
+<text id="bm-celular-titulo-13" font-family="Instrument Serif" font-size="36" font-weight="400" fill="#FFFFFF" text-anchor="start"><tspan x="28" y="308.0">A reunião acabou.</tspan><tspan x="28" y="346.9">O resumo já está pronto.</tspan></text>
+<text id="bm-celular-sub-14" font-family="Geist" font-size="16" font-weight="400" fill="#DCE3EC" text-anchor="start"><tspan x="28" y="402.0">Transcrição em português com quem</tspan><tspan x="28" y="425.2">falou o quê, resumo, decisões e</tspan><tspan x="28" y="448.4">tarefas.</tspan></text>
+<rect id="bm-celular-campo-15" x="28" y="497" width="334" height="52" rx="26" fill="#FFFFFF" stroke="#E2E1DC" stroke-width="1"/>
+<text id="bm-celular-campo-placeholder-16" font-family="Geist" font-size="15" font-weight="400" fill="#7A8799" text-anchor="start"><tspan x="50" y="529.0">seu@email.com</tspan></text>
+<rect id="bm-celular-botao-17" x="28" y="559" width="334" height="52" rx="26.0" fill="#FFFFFF"/>
+<text id="bm-celular-botao-texto-18" font-family="Geist" font-size="16" font-weight="600" fill="#1F2933" text-anchor="middle"><tspan x="195.0" y="590.8">Entrar na lista</tspan></text>
+<text id="bm-celular-nota-19" font-family="Geist" font-size="12" font-weight="400" fill="#DCE3EC" text-anchor="middle"><tspan x="195.0" y="637.0">Sem cartão de crédito. Avisamos quando sua vaga abrir.</tspan></text>
+<g id="bm-celular-produto-20">
+<g id="bm-card-resumo-21">
+<rect id="bm-card-resumo-fundo-22" x="28" y="673" width="334" height="378" rx="22" fill="#FFFFFF" filter="url(#fSombraBm)"/>
+<g id="bm-card-resumo-simbolo-23" transform="translate(52 691) scale(0.03906)">
+<path id="bm-simbolo-fala-24" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#1F2933"/>
+<path id="bm-simbolo-escuta-25" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#0B6B4F"/>
+</g>
+<text id="bm-card-resumo-titulo-26" font-family="Geist" font-size="15" font-weight="700" fill="#1F2933" text-anchor="start"><tspan x="82" y="707.0">Resumo da reunião</tspan></text>
+<rect id="bm-card-resumo-selo-27" x="274.7" y="688" width="67.3" height="26" rx="13.0" fill="#DDEEE7"/>
+<text id="bm-card-resumo-selo-texto-28" font-family="Geist" font-size="12" font-weight="600" fill="#0B6B4F" text-anchor="middle"><tspan x="308.336" y="705.3">Pronta</tspan></text>
+<text id="bm-card-resumo-reuniao-29" font-family="Geist" font-size="13" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="52" y="733.0">Planejamento do Projeto X</tspan></text>
+<circle id="bm-marcador-30" cx="57" cy="766" r="3" fill="#1F2933"/>
+<text id="bm-resumo-item-31" font-family="Geist" font-size="14" font-weight="400" fill="#1F2933" text-anchor="start"><tspan x="70" y="771.0">Homologação do cliente prevista</tspan><tspan x="70" y="791.3">para a próxima semana.</tspan></text>
+<circle id="bm-marcador-32" cx="57" cy="814" r="3" fill="#1F2933"/>
+<text id="bm-resumo-item-33" font-family="Geist" font-size="14" font-weight="400" fill="#1F2933" text-anchor="start"><tspan x="70" y="819.0">Escopo congelado a partir de 5 de</tspan><tspan x="70" y="839.3">dezembro.</tspan></text>
+<circle id="bm-marcador-34" cx="57" cy="862" r="3" fill="#1F2933"/>
+<text id="bm-resumo-item-35" font-family="Geist" font-size="14" font-weight="400" fill="#1F2933" text-anchor="start"><tspan x="70" y="867.0">Marcos avisa o cliente ainda hoje.</tspan></text>
+<text id="bm-decisoes-titulo-36" font-family="Geist" font-size="13" font-weight="700" fill="#52606D" text-anchor="start" letter-spacing="0.3"><tspan x="52" y="909.0">Decisões</tspan></text>
+<circle id="bm-check-fundo-37" cx="61" cy="932" r="9" fill="#0B6B4F"/>
+<path id="bm-check-38" d="M56.95 932.18L60.1 935.42L65.5 928.94" fill="none" stroke="#FFFFFF" stroke-width="2.5200000000000005" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="bm-decisao-39" font-family="Geist" font-size="14" font-weight="500" fill="#1F2933" text-anchor="start"><tspan x="80" y="937.0">Entrega movida de 12 para 26 de</tspan><tspan x="80" y="957.3">dezembro.</tspan></text>
+<circle id="bm-check-fundo-40" cx="61" cy="982" r="9" fill="#0B6B4F"/>
+<path id="bm-check-41" d="M56.95 982.18L60.1 985.42L65.5 978.94" fill="none" stroke="#FFFFFF" stroke-width="2.5200000000000005" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="bm-decisao-42" font-family="Geist" font-size="14" font-weight="500" fill="#1F2933" text-anchor="start"><tspan x="80" y="987.0">Escopo congelado a partir de 5</tspan><tspan x="80" y="1007.3">de dezembro.</tspan></text>
+</g>
+</g>
+</g>
+<rect id="bm-celular-secao-tag-43" x="16" y="820" width="88.4" height="30" rx="15.0" fill="none" stroke="#E2E1DC" stroke-width="1.2"/>
+<text id="bm-celular-secao-tag-texto-44" font-family="Geist" font-size="13" font-weight="500" fill="#1F2933" text-anchor="middle"><tspan x="60.224000000000004" y="839.7">Recursos</tspan></text>
+<text id="bm-celular-secao-titulo-45" font-family="Instrument Serif" font-size="32" font-weight="400" fill="#1F2933" text-anchor="start" letter-spacing="-0.4"><tspan x="16" y="896.0">O que importa, separado</tspan><tspan x="16" y="931.2">do que foi só conversa.</tspan></text>
+<rect id="bm-celular-bento-1-46" x="16" y="956" width="358" height="236" rx="26" fill="#56667D"/>
+<text id="bm-celular-bento-1-titulo-47" font-family="Instrument Serif" font-size="24" font-weight="400" fill="#FFFFFF" text-anchor="start" letter-spacing="-0.4"><tspan x="40" y="1006.0">Quem falou o quê</tspan></text>
+<text id="bm-celular-bento-1-texto-48" font-family="Geist" font-size="14" font-weight="400" fill="#C9D2DE" text-anchor="start"><tspan x="40" y="1034.0">Cada fala tem nome, cor e horário.</tspan></text>
+<rect id="bm-celular-bento-1-fala-49" x="40" y="1060" width="310" height="104" rx="16" fill="#FFFFFF"/>
+<circle id="bm-avatar-50" cx="68" cy="1078" r="16" fill="#0B6B4F"/>
+<text id="bm-avatar-iniciais-51" font-family="Geist" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="68" y="1083.8">BR</tspan></text>
+<text id="bm-fala-nome-52" font-family="Geist" font-size="13" font-weight="700" fill="#0B6B4F" text-anchor="start"><tspan x="96" y="1083.0">Bruna</tspan></text>
+<text id="bm-fala-hora-53" font-family="Geist" font-size="10" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="144.09" y="1083.0">00:03:12</tspan></text>
+<text id="bm-fala-texto-54" font-family="Geist" font-size="13" font-weight="400" fill="#1F2933" text-anchor="start"><tspan x="96" y="1103.2">Vamos revisar o prazo do Projeto</tspan><tspan x="96" y="1122.0">X. Hoje a entrega está marcada</tspan><tspan x="96" y="1140.9">para 12 de dezembro.</tspan></text>
+<rect id="bm-celular-bento-2-55" x="16" y="1208" width="358" height="214" rx="26" fill="#E7E5E0"/>
+<g id="bm-celular-bento-2-simbolo-56" transform="translate(40 1236) scale(0.05859)">
+<path id="bm-simbolo-fala-57" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#1F2933"/>
+<path id="bm-simbolo-escuta-58" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#0B6B4F"/>
+</g>
+<text id="bm-celular-bento-2-titulo-59" font-family="Instrument Serif" font-size="22" font-weight="400" fill="#1F2933" text-anchor="start" letter-spacing="-0.4"><tspan x="40" y="1328.0">O áudio é apagado depois</tspan><tspan x="40" y="1353.3">do processamento.</tspan></text>
+<text id="bm-celular-bento-2-texto-60" font-family="Geist" font-size="14" font-weight="400" fill="#52606D" text-anchor="start"><tspan x="40" y="1392.0">Nada é usado para treinar modelos.</tspan></text>
+<g id="bm-card-tarefas-61">
+<rect id="bm-card-tarefas-fundo-62" x="16" y="1438" width="358" height="226" rx="22" fill="#FFFFFF" stroke="#E2E1DC" stroke-width="1"/>
+<text id="bm-tarefas-titulo-63" font-family="Geist" font-size="16" font-weight="700" fill="#1F2933" text-anchor="start"><tspan x="40" y="1476.0">Tarefas</tspan></text>
+<rect id="bm-tarefas-contagem-64" x="115.6" y="1460" width="28.9" height="22" rx="11.0" fill="#F0F0EC"/>
+<text id="bm-tarefas-contagem-texto-65" font-family="Geist" font-size="12" font-weight="600" fill="#52606D" text-anchor="middle"><tspan x="130.076" y="1475.3">4</tspan></text>
+<rect id="bm-tarefa-divisoria-66" x="32" y="1500" width="326" height="1" rx="0" fill="#E2E1DC"/>
+<circle id="bm-check-fundo-67" cx="50" cy="1527" r="9" fill="#0B6B4F"/>
+<path id="bm-check-68" d="M45.95 1527.18L49.1 1530.42L54.5 1523.94" fill="none" stroke="#FFFFFF" stroke-width="2.5200000000000005" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="bm-tarefa-69" font-family="Geist" font-size="14" font-weight="500" fill="#52606D" text-anchor="start"><tspan x="70" y="1532.0">Confirmar nova data com…</tspan></text>
+<circle id="bm-avatar-70" cx="278" cy="1527" r="12" fill="#8A5A1F"/>
+<text id="bm-avatar-iniciais-71" font-family="Geist" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="278" y="1531.3">MA</tspan></text>
+<rect id="bm-tarefa-prazo-72" x="309.6" y="1515" width="44.4" height="24" rx="12.0" fill="#F0F0EC"/>
+<text id="bm-tarefa-prazo-texto-73" font-family="Geist" font-size="11.5" font-weight="600" fill="#52606D" text-anchor="middle"><tspan x="331.798" y="1531.1">Hoje</tspan></text>
+<rect id="bm-tarefa-divisoria-74" x="32" y="1552" width="326" height="1" rx="0" fill="#E2E1DC"/>
+<rect id="bm-tarefa-caixa-75" x="41" y="1570" width="18" height="18" rx="6" fill="none" stroke="#52606D" stroke-width="1.5"/>
+<text id="bm-tarefa-76" font-family="Geist" font-size="14" font-weight="500" fill="#1F2933" text-anchor="start"><tspan x="70" y="1584.0">Enviar ata para o time</tspan></text>
+<circle id="bm-avatar-77" cx="278" cy="1579" r="12" fill="#0B6B4F"/>
+<text id="bm-avatar-iniciais-78" font-family="Geist" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="278" y="1583.3">BR</tspan></text>
+<rect id="bm-tarefa-prazo-79" x="296.4" y="1567" width="57.6" height="24" rx="12.0" fill="#F0F0EC"/>
+<text id="bm-tarefa-prazo-texto-80" font-family="Geist" font-size="11.5" font-weight="600" fill="#52606D" text-anchor="middle"><tspan x="325.197" y="1583.1">Amanhã</tspan></text>
+<rect id="bm-tarefa-divisoria-81" x="32" y="1604" width="326" height="1" rx="0" fill="#E2E1DC"/>
+<rect id="bm-tarefa-caixa-82" x="41" y="1622" width="18" height="18" rx="6" fill="none" stroke="#52606D" stroke-width="1.5"/>
+<text id="bm-tarefa-83" font-family="Geist" font-size="14" font-weight="500" fill="#1F2933" text-anchor="start"><tspan x="70" y="1636.0">Congelar escopo no back…</tspan></text>
+<circle id="bm-avatar-84" cx="278" cy="1631" r="12" fill="#2F5D8A"/>
+<text id="bm-avatar-iniciais-85" font-family="Geist" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="278" y="1635.3">CA</tspan></text>
+<rect id="bm-tarefa-prazo-86" x="303.0" y="1619" width="51.0" height="24" rx="12.0" fill="#F0F0EC"/>
+<text id="bm-tarefa-prazo-texto-87" font-family="Geist" font-size="11.5" font-weight="600" fill="#52606D" text-anchor="middle"><tspan x="328.4975" y="1635.1">5 dez</tspan></text>
+</g>
+<text id="bm-celular-passos-titulo-88" font-family="Instrument Serif" font-size="22" font-weight="400" fill="#1F2933" text-anchor="start" letter-spacing="-0.4"><tspan x="16" y="1714.0">Fácil como 1, 2, 3.</tspan></text>
+<circle id="bm-celular-passo-anel-89" cx="32" cy="1754" r="15" fill="none" stroke="#1F2933" stroke-width="1.5"/>
+<text id="bm-celular-passo-n-90" font-family="Geist" font-size="14" font-weight="600" fill="#1F2933" text-anchor="middle"><tspan x="32" y="1759.0">1</tspan></text>
+<text id="bm-celular-passo-91" font-family="Geist" font-size="16" font-weight="600" fill="#1F2933" text-anchor="start"><tspan x="60" y="1759.0">Grave ou envie</tspan></text>
+<circle id="bm-celular-passo-anel-92" cx="32" cy="1798" r="15" fill="none" stroke="#1F2933" stroke-width="1.5"/>
+<text id="bm-celular-passo-n-93" font-family="Geist" font-size="14" font-weight="600" fill="#1F2933" text-anchor="middle"><tspan x="32" y="1803.0">2</tspan></text>
+<text id="bm-celular-passo-94" font-family="Geist" font-size="16" font-weight="600" fill="#1F2933" text-anchor="start"><tspan x="60" y="1803.0">A Ouvira escuta</tspan></text>
+<circle id="bm-celular-passo-anel-95" cx="32" cy="1842" r="15" fill="none" stroke="#1F2933" stroke-width="1.5"/>
+<text id="bm-celular-passo-n-96" font-family="Geist" font-size="14" font-weight="600" fill="#1F2933" text-anchor="middle"><tspan x="32" y="1847.0">3</tspan></text>
+<text id="bm-celular-passo-97" font-family="Geist" font-size="16" font-weight="600" fill="#1F2933" text-anchor="start"><tspan x="60" y="1847.0">Receba o resumo</tspan></text>
+</g>
+</svg>
