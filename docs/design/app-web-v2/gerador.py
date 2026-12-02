@@ -88,7 +88,7 @@ def com_busca_topo(titulo, acao, icone, valor, placeholder="Buscar nas reuniões
 
 
 def trecho(x, y, texto, palavra, tam=14, id="trecho", cor=None):
-    """Linha de texto com a palavra buscada em negrito terracota (um só <text>, sem depender de medidas)."""
+    """Linha de texto com a palavra buscada em negrito azul (um só <text>, sem depender de medidas)."""
     cor = cor or C["texto_sec"]
     return marcar(x, y, [texto], palavra, tam, 400, cor, 1.4, id)
 
@@ -852,14 +852,23 @@ def tela_mobile_enviar():
 SIMBOLO = "M225.28 1.85A256 256 0 0 0 225.28 510.15ZM266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z"
 
 
-def simbolo(x, y, tam, cor, id):
-    """Símbolo da marca "Fala e escuta" (web/components/ui/Logo.tsx)."""
-    return f'<path id="{id}" transform="translate({round(x, 1)} {round(y, 1)}) scale({round(tam / 512, 5)})" d="{SIMBOLO}" fill="{cor}" fill-rule="evenodd"/>'
+FALA, ESCUTA = SIMBOLO[:SIMBOLO.index("M", 1)], SIMBOLO[SIMBOLO.index("M", 1):]
+
+
+def simbolo(x, y, tam, cor, id, fala=None):
+    """Símbolo da marca "Fala e escuta" (web/components/ui/Logo.tsx).
+    Na cor primária sai em duas cores, como no app: fala em navy (ou `fala`) e escuta em azul."""
+    t = f'transform="translate({round(x, 1)} {round(y, 1)}) scale({round(tam / 512, 5)})"'
+    if cor == C["primaria"] or fala:
+        return (f'<g id="{id}"><path id="{id}-fala" {t} d="{FALA}" fill="{fala or C["texto"]}"/>'
+                f'<path id="{id}-escuta" {t} d="{ESCUTA}" fill="{C["primaria"]}"/></g>')
+    return f'<path id="{id}" {t} d="{SIMBOLO}" fill="{cor}" fill-rule="evenodd"/>'
 
 
 def icone_app(x, y, tam, id):
-    return ui.grupo(id, ui.retangulo(x, y, tam, tam, round(tam * 0.28), C["primaria"], id=id + "-fundo"),
-                    simbolo(x + tam * 0.22, y + tam * 0.22, tam * 0.56, C["fundo"], id + "-simbolo"))
+    """Ícone de app: squircle navy, fala branca e escuta azul (web/public/icon-512.png)."""
+    return ui.grupo(id, ui.retangulo(x, y, tam, tam, round(tam * 0.28), C["texto"], id=id + "-fundo"),
+                    simbolo(x + tam * 0.22, y + tam * 0.22, tam * 0.56, C["primaria"], id + "-simbolo", fala="#FFFFFF"))
 
 
 def trocar_imagem(s, iid, fn):
@@ -1183,7 +1192,7 @@ def selo_em_breve(x, y, id, tam=11, pad=8):
 
 
 def menu_v2(H, ativo, em_breve=True, uso=(1.58, 5, "1 h 35 de 5 h", 32), tarefas=0):
-    """Menu lateral do app (símbolo terracota) com o selo Em breve no Perguntar (modo real, flag desligada)."""
+    """Menu lateral do app (símbolo navy + azul) com o selo Em breve no Perguntar (modo real, flag desligada)."""
     s = marca_menu(v1.menu(H, ativo, uso, tarefas))
     if em_breve:
         sel = selo_em_breve(SB - 16 - 14 - round(16 + ui.larg_texto("Em breve", 11, 700)), 88 + 2 * 50 + 12, "menu-item-3-em-breve")

@@ -39,7 +39,7 @@ for linha in linhas:
     x = PAD
     for c, (nome, w, h, vb, corpo) in enumerate(linha):
         partes.append(f'<text id="rotulo-{nome}" x="{x}" y="{y + 32}" font-family="Inter, Helvetica, sans-serif" '
-                      f'font-size="28" font-weight="600" fill="#57514C">{nome}</text>')
+                      f'font-size="28" font-weight="600" fill="#4A5A70">{nome}</text>')
         partes.append(f'<svg id="{nome}" x="{x}" y="{y + ROT}" width="{w:g}" height="{h:g}" viewBox="{vb}">{corpo}</svg>')
         x += larg_col[c] + GAP
     y += ROT + alt + GAP
@@ -47,9 +47,9 @@ H = y + PAD - GAP
 
 svg = (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
        f'width="{W:g}" height="{H:g}" viewBox="0 0 {W:g} {H:g}">\n'
-       f'<rect id="quadro-fundo" width="{W:g}" height="{H:g}" fill="#EFE9E1"/>\n'
+       f'<rect id="quadro-fundo" width="{W:g}" height="{H:g}" fill="#E8EEF5"/>\n'
        f'<text id="quadro-titulo" x="{PAD}" y="130" font-family="Inter, Helvetica, sans-serif" font-size="64" '
-       f'font-weight="800" fill="#1C1917" letter-spacing="-1.5">{titulo}</text>\n'
+       f'font-weight="800" fill="#0E1A2B" letter-spacing="-1.5">{titulo}</text>\n'
        + "\n".join(partes) + "\n</svg>\n")
 saida = os.path.join(pasta, "quadro.svg")
 open(saida, "w", encoding="utf-8").write(svg)

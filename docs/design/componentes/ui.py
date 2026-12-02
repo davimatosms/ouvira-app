@@ -12,25 +12,29 @@ import os
 from xml.sax.saxutils import escape
 
 FONTE = "Inter, Helvetica, sans-serif"
+FONTE_TITULO = "Bricolage Grotesque, Inter, Helvetica, sans-serif"  # títulos de tela (800, 22 px ou mais)
 _AQUI = os.path.dirname(os.path.abspath(__file__))
 ICONES_DIR = os.path.normpath(os.path.join(_AQUI, "..", "..", "icone", "exportado"))
 
 # ----------------------------------------------------------------- tokens
 COR = {
-    "primaria": "#C2410C", "primaria_escura": "#9A3412", "primaria_suave": "#FFF1E6",
-    "primaria_borda": "#F3C9A8", "pessego": "#FDBA74",
-    "fundo": "#FAF7F2", "superficie": "#FFFFFF", "neutro_bg": "#F1ECE3", "hover_bg": "#F5EFE6",
-    "texto": "#1C1917", "texto_sec": "#57534E", "texto_mudo": "#A8A29E",
-    "borda": "#E7E1D8", "borda_forte": "#D6CFC4",
+    # Paleta D (docs/ouvira.md, seção 7; igual a web/app/globals.css). Nomes mantidos por compatibilidade.
+    "primaria": "#2459E8", "primaria_escura": "#1D4ED0", "primaria_suave": "#E3ECFD",
+    "primaria_borda": "#BBD3F9", "pessego": "#8FB1F7",
+    "fundo": "#F4F7FB", "superficie": "#FFFFFF", "neutro_bg": "#E8EEF5", "hover_bg": "#EEF3F9",
+    "texto": "#0E1A2B", "texto_sec": "#4A5A70", "texto_mudo": "#5E6E85",
+    "borda": "#DCE4EE", "borda_forte": "#C9D3E0",
     "sucesso": "#15803D", "sucesso_bg": "#DCFCE7",
     "erro": "#B91C1C", "erro_bg": "#FEE2E2",
     "aviso": "#B45309", "aviso_bg": "#FEF3C7",
-    "info": "#2563EB", "info_bg": "#DBEAFE",
-    "desabilitado_bg": "#EFEAE1", "desabilitado_txt": "#A8A29E",
-    "escuro": "#1C1917", "sombra": "#7C2D12",
+    "info": "#2459E8", "info_bg": "#E3ECFD",
+    "desabilitado_bg": "#E8EEF5", "desabilitado_txt": "#8FA0B5",
+    "escuro": "#0E1A2B", "sombra": "#0E1A2B",
+    "ceu": "#CFE0F2", "ceu_2": "#EAF2FB",
 }
-FALANTES = ["#C2410C", "#0F766E", "#7C3AED", "#B45309", "#2563EB", "#BE185D"]
-FALANTES_BG = ["#FFEDD5", "#CCFBF1", "#EDE9FE", "#FEF3C7", "#DBEAFE", "#FCE7F3"]
+# spk-1..6: distintas entre si (ΔE2000 ≥ 16) e do azul de ação; todas ≥ 4,9:1 no branco
+FALANTES = ["#0F766E", "#86198F", "#A16207", "#C2410C", "#4D7C0F", "#BE185D"]
+FALANTES_BG = ["#CCFBF1", "#FAE8FF", "#FEF9C3", "#FFEDD5", "#ECFCCB", "#FCE7F3"]
 RAIO = {"xs": 6, "sm": 8, "md": 12, "lg": 16, "xl": 20, "xxl": 28, "pill": 999}
 # tamanho em px, peso padrão
 FONTE_TAM = {"micro": (12, 500), "pequeno": (13, 400), "corpo": (15, 400), "base": (16, 400),
@@ -61,11 +65,11 @@ def _id(nome, id=None):
 def defs():
     """Devolve os gradientes e filtros compartilhados; coloque dentro de <defs> uma vez."""
     return (
-        '<linearGradient id="gBotao" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9531A"/><stop offset="1" stop-color="#B53A08"/></linearGradient>'
-        '<linearGradient id="gBotaoHover" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C2410C"/><stop offset="1" stop-color="#9A3412"/></linearGradient>'
+        '<linearGradient id="gBotao" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2459E8"/><stop offset="1" stop-color="#2459E8"/></linearGradient>'
+        '<linearGradient id="gBotaoHover" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D4ED0"/><stop offset="1" stop-color="#1D4ED0"/></linearGradient>'
         '<linearGradient id="gBotaoPerigo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DC2626"/><stop offset="1" stop-color="#B91C1C"/></linearGradient>'
-        '<linearGradient id="gProgresso" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#EA580C"/><stop offset="1" stop-color="#C2410C"/></linearGradient>'
-        '<radialGradient id="gHalo" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FDBA74" stop-opacity="0.55"/><stop offset="1" stop-color="#FDBA74" stop-opacity="0"/></radialGradient>'
+        '<linearGradient id="gProgresso" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2459E8"/><stop offset="1" stop-color="#2459E8"/></linearGradient>'
+        '<radialGradient id="gHalo" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#8FB1F7" stop-opacity="0.45"/><stop offset="1" stop-color="#8FB1F7" stop-opacity="0"/></radialGradient>'
         '<filter id="fSombraP" x="-40%" y="-40%" width="180%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>'
         '<filter id="fSombra" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="12"/></filter>'
         '<filter id="fSombraG" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="24"/></filter>'
@@ -135,7 +139,8 @@ def txt(x, y, s, tam=15, peso=400, cor=None, ancora="start", lh=1.4, id=None, ls
         + (f' text-decoration="{deco}"' if deco else "")
     ts = "".join(f'<tspan x="{x}" y="{round(y + i * tam * lh, 1)}">{escape(l)}</tspan>' for i, l in enumerate(linhas))
     ident = f' id="{id}"' if id else ""
-    return (f'<text{ident} font-family="{FONTE}" font-size="{tam}" font-weight="{peso}" fill="{cor}" '
+    fam = FONTE_TITULO if (peso >= 800 and tam >= 22 and id and "titulo" in id) else FONTE
+    return (f'<text{ident} font-family="{fam}" font-size="{tam}" font-weight="{peso}" fill="{cor}" '
             f'text-anchor="{ancora}"{extra}>{ts}</text>')
 
 
@@ -343,7 +348,7 @@ def busca(x, y, w, placeholder="Buscar reuniões", valor=None, estado="normal", 
 
 # ----------------------------------------------------------------- cards
 def card(x, y, w, h, rx=20, sombra_nivel="p", fill="#FFFFFF", borda=None, id=None):
-    """Card branco com borda #E7E1D8 e sombra macia (sombra_nivel None desliga); desenhe o conteúdo depois."""
+    """Card branco com borda #DCE4EE e sombra macia (sombra_nivel None desliga); desenhe o conteúdo depois."""
     id = _id("card", id)
     p = []
     if sombra_nivel:
@@ -387,7 +392,7 @@ def falante(x, y, nome, cor_idx=0, estado="normal", editavel=True, id=None):
     p.append(circulo(x + 14, y + 14, 5, cor, id=id + "-ponto"))
     if cor_idx >= 6:
         p.append(circulo(x + 14, y + 14, 2, "#FFFFFF", id=id + "-ponto-extra"))
-    p.append(txt(x + 27, y + 19, nome, 14, 600, cor if cor_idx != 3 else "#92400E", id=id + "-nome"))
+    p.append(txt(x + 27, y + 19, nome, 14, 600, cor, id=id + "-nome"))
     if ed:
         cx = x + 27 + larg_texto(nome, 14, 600) + 2
         p.append(f'<rect id="{id}-cursor" x="{round(cx, 1)}" y="{y + 7}" width="1.6" height="14" rx="0.8" fill="{cor}"/>')
@@ -402,7 +407,7 @@ def chip_larg(texto, icone=None, removivel=False):
 
 
 def chip(x, y, texto, selecionado=False, icone=None, removivel=False, id=None):
-    """Chip de filtro/etiqueta (32 px); selecionado=True usa tom terracota suave."""
+    """Chip de filtro/etiqueta (32 px); selecionado=True usa tom azul suave."""
     id = _id("chip", id)
     w = chip_larg(texto, icone, removivel)
     fundo = COR["primaria_suave"] if selecionado else "#FFFFFF"
@@ -467,7 +472,7 @@ def turno_transcricao(x, y, w, nome, cor_idx, tempo, texto, destaque=False, id=N
         p.append(retangulo(x, y + 8, 4, h - 22, 2, cor, id=id + "-barra"))
     ini = "".join(pt[0] for pt in nome.split()[:2]) or "?"
     p.append(avatar(x + 14, y + 2, 32, ini, cor_idx, id + "-avatar"))
-    p.append(txt(x + 56, y + 14, nome, 14, 700, cor if cor_idx != 3 else "#92400E", id=id + "-nome"))
+    p.append(txt(x + 56, y + 14, nome, 14, 700, cor, id=id + "-nome"))
     p.append(txt(x + 56 + larg_texto(nome, 14, 700) + 10, y + 14, tempo, 12, 500, COR["texto_mudo"], id=id + "-tempo"))
     p.append(txt(x + 56, y + 40, "\n".join(linhas), 15, 400, COR["texto"], lh=1.6, id=id + "-texto"))
     return grupo(id, *p)
@@ -533,7 +538,7 @@ def decisao_h(w, texto):
 
 
 def item_decisao(x, y, w, texto, origem="12:40", id=None):
-    """Item de decisão: ícone de bandeira em quadrado terracota suave, texto quebrado e marca de tempo na transcrição."""
+    """Item de decisão: ícone de bandeira em quadrado azul suave, texto quebrado e marca de tempo na transcrição."""
     id = _id("decisao", id)
     h = decisao_h(w, texto)
     linhas = quebrar(texto, 15, w - 140)
@@ -697,7 +702,7 @@ def toggle(x, y, ligado=False, rotulo=None, desabilitado=False, id=None):
     kx = x + 34 if ligado else x + 12
     p = [retangulo(x, y, 44, 24, 12, fundo, id=id + "-trilho"),
          circulo(kx, y + 13, 10, COR["sombra"], op=0.18, id=id + "-botao-sombra"),
-         circulo(kx, y + 12, 10, "#FFFFFF" if not desabilitado else "#F7F4EE", id=id + "-botao")]
+         circulo(kx, y + 12, 10, "#FFFFFF" if not desabilitado else "#EEF3F9", id=id + "-botao")]
     if rotulo:
         p.append(txt(x + 56, y + 17, rotulo, 15, 400, COR["desabilitado_txt"] if desabilitado else COR["texto"], id=id + "-rotulo"))
     return grupo(id, *p)
@@ -723,7 +728,7 @@ def barra_progresso(x, y, w, pct=0, rotulo=None, indeterminado=False, id=None):
 
 
 def etapas(x, y, w, nomes, atual=0, id=None):
-    """Indicador de etapas do processamento (56 px): concluídas em verde, atual em terracota, futuras em cinza."""
+    """Indicador de etapas do processamento (56 px): concluídas em verde, atual em azul, futuras em cinza."""
     id = _id("etapas", id)
     n = len(nomes)
     passo = (w - 24) / (n - 1) if n > 1 else 0
@@ -788,12 +793,12 @@ def toast(x, y, tipo, texto, detalhe=None, acao=None, w=None, id=None):
          circulo(x + 28, y + h / 2, 14, cor, id=id + "-icone-fundo"),
          icone_(_TOAST[tipo][1], x + 21, y + h / 2 - 7, 14, "#FFFFFF", 2.4, id + "-icone")]
     if detalhe:
-        p.append(txt(x + 54, y + 29, texto, 15, 600, "#FAF7F2", id=id + "-texto"))
-        p.append(txt(x + 54, y + 49, detalhe, 13, 400, "#D6CFC4", id=id + "-detalhe"))
+        p.append(txt(x + 54, y + 29, texto, 15, 600, "#FFFFFF", id=id + "-texto"))
+        p.append(txt(x + 54, y + 49, detalhe, 13, 400, "#C3CEDC", id=id + "-detalhe"))
     else:
-        p.append(txt(x + 54, y + h / 2 + 5, texto, 15, 600, "#FAF7F2", id=id + "-texto"))
+        p.append(txt(x + 54, y + h / 2 + 5, texto, 15, 600, "#FFFFFF", id=id + "-texto"))
     fx = x + w - 18
-    p.append(icone_("x", fx - 16, y + h / 2 - 8, 16, "#A8A29E", 2, id + "-fechar"))
+    p.append(icone_("x", fx - 16, y + h / 2 - 8, 16, "#C3CEDC", 2, id + "-fechar"))
     if acao:
         p.append(txt(fx - 16 - 18, y + h / 2 + 5, acao, 14, 700, COR["pessego"], "end", id=id + "-acao"))
     return grupo(id, *p)
@@ -865,7 +870,7 @@ def tooltip(x, y, texto, seta="baixo", id=None):
         tri = f"M{cx - 6} {y} L{cx + 6} {y} L{cx} {y - 7} Z"
     return grupo(id, retangulo(x, y, w, 32, 9, COR["escuro"], id=id + "-fundo"),
                  caminho(tri, COR["escuro"], 1, COR["escuro"], id=id + "-seta"),
-                 txt(x + w / 2, y + 21, texto, 13, 600, "#FAF7F2", "middle", id=id + "-texto"))
+                 txt(x + w / 2, y + 21, texto, 13, 600, "#FFFFFF", "middle", id=id + "-texto"))
 
 
 # ----------------------------------------------------------------- estados vazios, chat
@@ -909,7 +914,7 @@ def bolha_chat_h(w, texto, autor="ouvira", citacoes=()):
 
 
 def bolha_chat(x, y, w, texto, autor="ouvira", citacoes=(), id=None):
-    """Bolha do chat Perguntar: autor usuario (terracota, à direita) ou ouvira (branca, com guará e citações)."""
+    """Bolha do chat Perguntar: autor usuario (azul, à direita) ou ouvira (branca, com guará e citações)."""
     id = _id("bolha", id)
     larg = min(w * 0.78, 520)
     linhas = quebrar(texto, 15, larg - 40)

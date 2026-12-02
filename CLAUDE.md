@@ -16,9 +16,9 @@ Plataforma web de transcrição e resumo de reuniões em PT-BR, com separação 
 - Respeitar a cota gratuita da Groq (limite por conta, compartilhado entre todos os usuários) na fila.
 
 ## Visual
-- Paleta terracota sobre off-white quente: primária `#C2410C`, fundo `#FAF7F2`, texto `#1C1917`. Tabela completa e cores dos falantes na seção 7 de `docs/ouvira.md`.
-- **Landing** (`web/components/landing/`) segue a direção D: céu, navy `#0E1A2B`, azul vivo `#2459E8`, Bricolage Grotesque 800 + Inter (tokens `ld-*`). Design em `docs/design/landing-v2/` (quadro "Landing D · completa"). O app continua em terracota até a etapa própria.
-- Marca: símbolo abstrato "Fala e escuta" (sem mascote), terracota sobre off-white. Detalhes na seção 7 de `docs/ouvira.md`; arquivos em `docs/icone/marca/`.
+- Paleta D em todo o produto (landing, app, ícones, extensão): navy `#0E1A2B` (texto), azul vivo `#2459E8` (ação), céu `#CFE0F2`, névoa `#F4F7FB` (fundo), ardósia `#4A5A70`, branco. Títulos de tela em Bricolage Grotesque 800 (`font-display`), resto em Inter. Tokens só em `web/app/globals.css`; tabela, contraste e cores dos falantes na seção 7 de `docs/ouvira.md`.
+- Falantes nunca em azul (não confundir com ação). Landing: `web/components/landing/`, design em `docs/design/landing-v2/`.
+- Marca: símbolo abstrato "Fala e escuta" (sem mascote), fala em navy e escuta em azul. Arquivos em `docs/icone/marca/*-d.svg`; ícones gerados por `docs/icone/gerador/icones_d.py`.
 
 ## Design (FigCraft)
 - Um arquivo só pro projeto: `docs/design/Ouvira.figcraft`, com **uma página por design** ("00 · Marca", "01 · Landing page", ...).

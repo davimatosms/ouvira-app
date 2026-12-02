@@ -107,7 +107,7 @@ y += 20 + 440 + 60
 secao_fim()
 
 # ------------------------------------------------------------ 2. botões
-y = secao_inicio("secao-botoes", "02", "Botões", "Pílulas com brilho terracota no primário. Variantes por estado e três tamanhos.", y + 40)
+y = secao_inicio("secao-botoes", "02", "Botões", "Pílulas azul vivo no primário (paleta D). Variantes por estado e três tamanhos.", y + 40)
 cols = [("Normal", "normal"), ("Hover", "hover"), ("Foco", "foco"), ("Desabilitado", "desabilitado")]
 for j, (nome, _) in enumerate(cols):
     add(ui.txt(L + 200 + j * 270, y, nome.upper(), 13, 700, C["texto_sec"], ls=1.2, id=f"botoes-coluna-{j + 1}"))
@@ -142,7 +142,7 @@ y += 64
 secao_fim()
 
 # ------------------------------------------------------------ 3. campos
-y = secao_inicio("secao-campos", "03", "Campos", "Rótulo acima, caixa de 44 px com raio 12, foco com halo terracota e erro com mensagem.", y)
+y = secao_inicio("secao-campos", "03", "Campos", "Rótulo acima, caixa de 44 px com raio 12, foco com anel azul e erro com mensagem.", y)
 cw = 400
 c2, c3 = L + 440, L + 880
 add(ui.campo(L, y, cw, "Nome da reunião", "Ex.: Planejamento do trimestre", id="campo-normal"))
@@ -231,7 +231,7 @@ for i, (t, s, ic, r) in enumerate((("Selecionado", True, None, False), ("Padrão
 rotulo(L + 380, y + 76, "CARD", "listas-card-rotulo")
 add(ui.card(L + 380, y + 100, 420, 120, 20, "p", id="card-exemplo"))
 add(ui.txt(L + 408, y + 140, "Resumo da reunião", 18, 700, id="card-exemplo-titulo"))
-add(ui.txt(L + 408, y + 166, "Card branco, borda #E7E1D8, raio 20 e sombra pequena.\nÉ a base de painéis, listas e blocos de conteúdo.", 14, 400, C["texto_sec"], lh=1.5, id="card-exemplo-texto"))
+add(ui.txt(L + 408, y + 166, "Card branco, borda #DCE4EE, raio 20 e sombra pequena.\nÉ a base de painéis, listas e blocos de conteúdo.", 14, 400, C["texto_sec"], lh=1.5, id="card-exemplo-texto"))
 rotulo(L + 960, y, "ÍCONES", "listas-icones-rotulo")
 for i, nome in enumerate(ui.ICONES):
     ix, iy = L + 960 + (i % 7) * 42, y + 24 + (i // 7) * 42
