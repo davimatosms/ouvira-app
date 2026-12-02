@@ -35,7 +35,7 @@ ouvira:
   limits:
     monthly-minutes: ${MONTHLY_MINUTES:600}
     daily-minutes-per-user: ${DAILY_MINUTES_PER_USER:120}   # teto diário por usuário (a cota da Groq é de todos)
-  app-url: ${APP_URL:http://localhost:3000}   # base do link do e-mail "reunião pronta"
+  app-url: ${APP_URL:http://localhost:3000}   # base do link do e-mail "reunião pronta" e dos links compartilhados (/c/#token)
   timezone: ${OUVIRA_TIMEZONE:America/Sao_Paulo}
   queue:
     default-audio-seconds: 1800   # duração assumida na previsão para jobs ainda não medidos
@@ -68,6 +68,8 @@ ouvira:
     models-dir: ${OUVIRA_DIARIZATION_MODELS_DIR:/opt/sherpa/models}
     libs-dir: ${OUVIRA_DIARIZATION_LIBS_DIR:/opt/sherpa/libs}
     threads: ${OUVIRA_DIARIZATION_THREADS:1}   # 2 ou 4 não aceleram (ver spikes/diarizacao/RESULTADO.md), só gastam CPU
+  share:
+    rate-limit-per-minute: ${SHARE_RATE_LIMIT_PER_MINUTE:30}   # GET /api/public/share/{token}, por IP
   waitlist:
     rate-limit-per-minute: 5
     confirm-base-url: ${PUBLIC_API_URL:http://localhost:8080}

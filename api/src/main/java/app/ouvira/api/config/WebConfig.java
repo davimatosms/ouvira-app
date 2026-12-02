@@ -1,5 +1,6 @@
 package app.ouvira.api.config;
 
+import app.ouvira.api.exception.ShareLinkException;
 import java.time.Clock;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
@@ -17,11 +18,14 @@ public class WebConfig implements WebMvcConfigurer {
 
     private final String[] corsOrigins;
     private final int waitlistLimit;
+    private final int publicShareLimit;
 
     public WebConfig(@Value("${ouvira.cors-origins}") String[] corsOrigins,
-                     @Value("${ouvira.waitlist.rate-limit-per-minute:5}") int waitlistLimit) {
+                     @Value("${ouvira.waitlist.rate-limit-per-minute:5}") int waitlistLimit,
+                     @Value("${ouvira.share.rate-limit-per-minute:30}") int publicShareLimit) {
         this.corsOrigins = corsOrigins;
         this.waitlistLimit = waitlistLimit;
+        this.publicShareLimit = publicShareLimit;
     }
 
     @Override
@@ -37,5 +41,7 @@ public class WebConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new RateLimitInterceptor(waitlistLimit, Clock.systemUTC()))
                 .addPathPatterns("/api/waitlist");
+        registry.addInterceptor(new RateLimitInterceptor(publicShareLimit, Clock.systemUTC(), ShareLinkException::rateLimited))
+                .addPathPatterns("/api/public/share/**");
     }
 }

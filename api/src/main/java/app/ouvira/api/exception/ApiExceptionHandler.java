@@ -1,6 +1,7 @@
 package app.ouvira.api.exception;
 
 import app.ouvira.api.dto.ErrorResponse;
+import app.ouvira.api.dto.ShareErrorResponse;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
@@ -54,6 +55,12 @@ public class ApiExceptionHandler {
     @ExceptionHandler(NotFoundException.class)
     public ResponseEntity<ErrorResponse> notFound(NotFoundException e) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorResponse.of(e.getMessage()));
+    }
+
+    /** Rota pública do link: corpo com {@code code} estável (SHARE_EXPIRED, SHARE_NOT_FOUND, SHARE_RATE_LIMITED). */
+    @ExceptionHandler(ShareLinkException.class)
+    public ResponseEntity<ShareErrorResponse> shareLink(ShareLinkException e) {
+        return ResponseEntity.status(e.getStatus()).body(ShareErrorResponse.of(e.getCode(), e.getMessage()));
     }
 
     @ExceptionHandler(TooManyRequestsException.class)
