@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="1914" viewBox="0 0 390 1914">
+<defs><linearGradient id="gCeuAm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9D2EE"/><stop offset="1" stop-color="#E6EFF9"/></linearGradient><filter id="fNuvemAm" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"/></filter><filter id="fSombraAm" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="13.0" flood-color="#0E1A2B" flood-opacity="0.18"/></filter><clipPath id="cHeroAm"><rect x="8" y="72" width="374" height="700" rx="28"/></clipPath></defs>
+<g id="am-celular-1" transform="translate(0 0)">
+<rect id="am-celular-fundo-2" x="0" y="0" width="390" height="1914" rx="0" fill="#FFFFFF"/>
+<g id="am-logo-simbolo-3" transform="translate(16 22) scale(0.04688)">
+<path id="am-simbolo-fala-4" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#0E1A2B"/>
+<path id="am-simbolo-escuta-5" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#2459E8"/>
+</g>
+<text id="am-logo-nome-6" font-family="Urbanist" font-size="25.200000000000003" font-weight="600" fill="#0E1A2B" text-anchor="start" letter-spacing="-0.72"><tspan x="47.68" y="41.7">Ouvira</tspan></text>
+<rect id="am-celular-menu-7" x="330" y="16" width="44" height="36" rx="18" fill="none" stroke="#DCE4EE" stroke-width="1"/>
+<rect id="am-celular-menu-linha-8" x="342" y="29" width="20" height="2" rx="1" fill="#0E1A2B"/>
+<rect id="am-celular-menu-linha-9" x="342" y="37" width="20" height="2" rx="1" fill="#0E1A2B"/>
+<g id="am-celular-hero-10" clip-path="url(#cHeroAm)">
+<rect id="am-celular-hero-fundo-11" x="8" y="72" width="374" height="700" rx="28" fill="url(#gCeuAm)"/>
+<ellipse id="am-nuvem-12" cx="80.0" cy="152.0" rx="60.0" ry="23.0" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemAm)"/>
+<ellipse id="am-nuvem-13" cx="40.0" cy="161.0" rx="45.0" ry="17.0" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemAm)"/>
+<ellipse id="am-nuvem-14" cx="125.0" cy="159.0" rx="50.0" ry="19.0" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemAm)"/>
+<ellipse id="am-nuvem-15" cx="90.0" cy="139.0" rx="40.0" ry="20.0" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemAm)"/>
+<ellipse id="am-nuvem-16" cx="330.0" cy="242.0" rx="48.0" ry="18.400000000000002" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemAm)"/>
+<ellipse id="am-nuvem-17" cx="298.0" cy="249.2" rx="36.0" ry="13.600000000000001" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemAm)"/>
+<ellipse id="am-nuvem-18" cx="366.0" cy="247.6" rx="40.0" ry="15.200000000000001" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemAm)"/>
+<ellipse id="am-nuvem-19" cx="338.0" cy="231.6" rx="32.0" ry="16.0" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemAm)"/>
+<text id="am-celular-titulo-20" font-family="Urbanist" font-size="40" font-weight="500" fill="#0E1A2B" text-anchor="middle" letter-spacing="-1"><tspan x="195.0" y="162.0">A reunião</tspan><tspan x="195.0" y="205.2">acabou. O resumo</tspan><tspan x="195.0" y="248.4">já está pronto.</tspan></text>
+<text id="am-celular-sub-21" font-family="Inter" font-size="15" font-weight="400" fill="#4A5A70" text-anchor="middle"><tspan x="195.0" y="322.0">Transcrição em português com quem falou</tspan><tspan x="195.0" y="343.8">o quê, resumo, decisões e tarefas.</tspan></text>
+<rect id="am-celular-campo-22" x="28" y="374" width="334" height="52" rx="26" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1"/>
+<text id="am-celular-campo-placeholder-23" font-family="Inter" font-size="15" font-weight="400" fill="#7A8799" text-anchor="start"><tspan x="50" y="406.0">seu@email.com</tspan></text>
+<rect id="am-celular-botao-24" x="28" y="436" width="334" height="52" rx="26.0" fill="#0E1A2B"/>
+<text id="am-celular-botao-texto-25" font-family="Inter" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="195.0" y="467.8">Entrar na lista</tspan></text>
+<text id="am-celular-nota-26" font-family="Inter" font-size="12" font-weight="400" fill="#4A5A70" text-anchor="middle"><tspan x="195.0" y="514.0">Sem cartão de crédito. Avisamos quando sua vaga abrir.</tspan></text>
+<g id="am-celular-produto-27">
+<g id="am-card-resumo-28">
+<rect id="am-card-resumo-fundo-29" x="28" y="550" width="334" height="398" rx="22" fill="#FFFFFF" filter="url(#fSombraAm)"/>
+<g id="am-card-resumo-simbolo-30" transform="translate(52 568) scale(0.03906)">
+<path id="am-simbolo-fala-31" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#0E1A2B"/>
+<path id="am-simbolo-escuta-32" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#2459E8"/>
+</g>
+<text id="am-card-resumo-titulo-33" font-family="Inter" font-size="15" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="82" y="584.0">Resumo da reunião</tspan></text>
+<rect id="am-card-resumo-selo-34" x="274.0" y="565" width="68.0" height="26" rx="13.0" fill="#E3ECFD"/>
+<text id="am-card-resumo-selo-texto-35" font-family="Inter" font-size="12" font-weight="600" fill="#2459E8" text-anchor="middle"><tspan x="307.976" y="582.3">Pronta</tspan></text>
+<text id="am-card-resumo-reuniao-36" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="52" y="610.0">Planejamento do Projeto X</tspan></text>
+<circle id="am-marcador-37" cx="57" cy="643" r="3" fill="#0E1A2B"/>
+<text id="am-resumo-item-38" font-family="Inter" font-size="14" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="70" y="648.0">Homologação do cliente prevista</tspan><tspan x="70" y="668.3">para a próxima semana.</tspan></text>
+<circle id="am-marcador-39" cx="57" cy="691" r="3" fill="#0E1A2B"/>
+<text id="am-resumo-item-40" font-family="Inter" font-size="14" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="70" y="696.0">Escopo congelado a partir de 5 de</tspan><tspan x="70" y="716.3">dezembro.</tspan></text>
+<circle id="am-marcador-41" cx="57" cy="739" r="3" fill="#0E1A2B"/>
+<text id="am-resumo-item-42" font-family="Inter" font-size="14" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="70" y="744.0">Marcos avisa o cliente ainda</tspan><tspan x="70" y="764.3">hoje.</tspan></text>
+<text id="am-decisoes-titulo-43" font-family="Inter" font-size="13" font-weight="700" fill="#4A5A70" text-anchor="start" letter-spacing="0.3"><tspan x="52" y="806.0">Decisões</tspan></text>
+<circle id="am-check-fundo-44" cx="61" cy="829" r="9" fill="#2459E8"/>
+<path id="am-check-45" d="M56.95 829.18L60.1 832.42L65.5 825.94" fill="none" stroke="#FFFFFF" stroke-width="2.5200000000000005" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="am-decisao-46" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="80" y="834.0">Entrega movida de 12 para 26 de</tspan><tspan x="80" y="854.3">dezembro.</tspan></text>
+<circle id="am-check-fundo-47" cx="61" cy="879" r="9" fill="#2459E8"/>
+<path id="am-check-48" d="M56.95 879.18L60.1 882.42L65.5 875.94" fill="none" stroke="#FFFFFF" stroke-width="2.5200000000000005" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="am-decisao-49" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="80" y="884.0">Escopo congelado a partir de 5</tspan><tspan x="80" y="904.3">de dezembro.</tspan></text>
+</g>
+</g>
+</g>
+<rect id="am-celular-secao-tag-50" x="16" y="820" width="89.5" height="30" rx="15.0" fill="none" stroke="#DCE4EE" stroke-width="1.2"/>
+<text id="am-celular-secao-tag-texto-51" font-family="Inter" font-size="13" font-weight="500" fill="#0E1A2B" text-anchor="middle"><tspan x="60.744" y="839.7">Recursos</tspan></text>
+<text id="am-celular-secao-titulo-52" font-family="Urbanist" font-size="30" font-weight="500" fill="#0E1A2B" text-anchor="start" letter-spacing="-0.4"><tspan x="16" y="896.0">Você lê a conversa como</tspan><tspan x="16" y="929.0">ela aconteceu.</tspan></text>
+<rect id="am-celular-bento-1-53" x="16" y="956" width="358" height="236" rx="26" fill="#0E1A2B"/>
+<text id="am-celular-bento-1-titulo-54" font-family="Urbanist" font-size="24" font-weight="500" fill="#FFFFFF" text-anchor="start" letter-spacing="-0.4"><tspan x="40" y="1006.0">Quem falou o quê</tspan></text>
+<text id="am-celular-bento-1-texto-55" font-family="Inter" font-size="14" font-weight="400" fill="#C9D2DE" text-anchor="start"><tspan x="40" y="1034.0">Cada fala tem nome, cor e horário.</tspan></text>
+<rect id="am-celular-bento-1-fala-56" x="40" y="1060" width="310" height="104" rx="16" fill="#FFFFFF"/>
+<circle id="am-avatar-57" cx="68" cy="1078" r="16" fill="#2459E8"/>
+<text id="am-avatar-iniciais-58" font-family="Inter" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="68" y="1083.8">BR</tspan></text>
+<text id="am-fala-nome-59" font-family="Inter" font-size="13" font-weight="700" fill="#2459E8" text-anchor="start"><tspan x="96" y="1083.0">Bruna</tspan></text>
+<text id="am-fala-hora-60" font-family="Inter" font-size="10" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="144.74" y="1083.0">00:03:12</tspan></text>
+<text id="am-fala-texto-61" font-family="Inter" font-size="13" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="96" y="1103.2">Vamos revisar o prazo do Projeto</tspan><tspan x="96" y="1122.0">X. Hoje a entrega está marcada</tspan><tspan x="96" y="1140.9">para 12 de dezembro.</tspan></text>
+<rect id="am-celular-bento-2-62" x="16" y="1208" width="358" height="214" rx="26" fill="#CFE0F2"/>
+<g id="am-celular-bento-2-simbolo-63" transform="translate(40 1236) scale(0.05859)">
+<path id="am-simbolo-fala-64" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#0E1A2B"/>
+<path id="am-simbolo-escuta-65" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#2459E8"/>
+</g>
+<text id="am-celular-bento-2-titulo-66" font-family="Urbanist" font-size="22" font-weight="500" fill="#0E1A2B" text-anchor="start" letter-spacing="-0.4"><tspan x="40" y="1328.0">O áudio é apagado depois</tspan><tspan x="40" y="1353.3">do processamento.</tspan></text>
+<text id="am-celular-bento-2-texto-67" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="40" y="1392.0">Nada é usado para treinar modelos.</tspan></text>
+<g id="am-card-tarefas-68">
+<rect id="am-card-tarefas-fundo-69" x="16" y="1438" width="358" height="226" rx="22" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1"/>
+<text id="am-tarefas-titulo-70" font-family="Inter" font-size="16" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="40" y="1476.0">Tarefas</tspan></text>
+<rect id="am-tarefas-contagem-71" x="116.8" y="1460" width="29.0" height="22" rx="11.0" fill="#EEF3F9"/>
+<text id="am-tarefas-contagem-texto-72" font-family="Inter" font-size="12" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="131.256" y="1475.3">4</tspan></text>
+<rect id="am-tarefa-divisoria-73" x="32" y="1500" width="326" height="1" rx="0" fill="#DCE4EE"/>
+<circle id="am-check-fundo-74" cx="50" cy="1527" r="9" fill="#2459E8"/>
+<path id="am-check-75" d="M45.95 1527.18L49.1 1530.42L54.5 1523.94" fill="none" stroke="#FFFFFF" stroke-width="2.5200000000000005" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="am-tarefa-76" font-family="Inter" font-size="14" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="70" y="1532.0">Confirmar nova data co…</tspan></text>
+<circle id="am-avatar-77" cx="278" cy="1527" r="12" fill="#7C3AED"/>
+<text id="am-avatar-iniciais-78" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="278" y="1531.3">MA</tspan></text>
+<rect id="am-tarefa-prazo-79" x="309.1" y="1515" width="44.9" height="24" rx="12.0" fill="#EEF3F9"/>
+<text id="am-tarefa-prazo-texto-80" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="331.568" y="1531.1">Hoje</tspan></text>
+<rect id="am-tarefa-divisoria-81" x="32" y="1552" width="326" height="1" rx="0" fill="#DCE4EE"/>
+<rect id="am-tarefa-caixa-82" x="41" y="1570" width="18" height="18" rx="6" fill="none" stroke="#4A5A70" stroke-width="1.5"/>
+<text id="am-tarefa-83" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="70" y="1584.0">Enviar ata para o time</tspan></text>
+<circle id="am-avatar-84" cx="278" cy="1579" r="12" fill="#2459E8"/>
+<text id="am-avatar-iniciais-85" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="278" y="1583.3">BR</tspan></text>
+<rect id="am-tarefa-prazo-86" x="295.7" y="1567" width="58.3" height="24" rx="12.0" fill="#EEF3F9"/>
+<text id="am-tarefa-prazo-texto-87" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="324.85200000000003" y="1583.1">Amanhã</tspan></text>
+<rect id="am-tarefa-divisoria-88" x="32" y="1604" width="326" height="1" rx="0" fill="#DCE4EE"/>
+<rect id="am-tarefa-caixa-89" x="41" y="1622" width="18" height="18" rx="6" fill="none" stroke="#4A5A70" stroke-width="1.5"/>
+<text id="am-tarefa-90" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="70" y="1636.0">Congelar escopo no bac…</tspan></text>
+<circle id="am-avatar-91" cx="278" cy="1631" r="12" fill="#0F766E"/>
+<text id="am-avatar-iniciais-92" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="278" y="1635.3">CA</tspan></text>
+<rect id="am-tarefa-prazo-93" x="302.4" y="1619" width="51.6" height="24" rx="12.0" fill="#EEF3F9"/>
+<text id="am-tarefa-prazo-texto-94" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="328.21000000000004" y="1635.1">5 dez</tspan></text>
+</g>
+<text id="am-celular-passos-titulo-95" font-family="Urbanist" font-size="22" font-weight="500" fill="#0E1A2B" text-anchor="start" letter-spacing="-0.4"><tspan x="16" y="1714.0">Fácil como 1, 2, 3.</tspan></text>
+<circle id="am-celular-passo-anel-96" cx="32" cy="1754" r="15" fill="none" stroke="#0E1A2B" stroke-width="1.5"/>
+<text id="am-celular-passo-n-97" font-family="Inter" font-size="14" font-weight="600" fill="#0E1A2B" text-anchor="middle"><tspan x="32" y="1759.0">1</tspan></text>
+<text id="am-celular-passo-98" font-family="Inter" font-size="16" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="60" y="1759.0">Grave ou envie</tspan></text>
+<circle id="am-celular-passo-anel-99" cx="32" cy="1798" r="15" fill="none" stroke="#0E1A2B" stroke-width="1.5"/>
+<text id="am-celular-passo-n-100" font-family="Inter" font-size="14" font-weight="600" fill="#0E1A2B" text-anchor="middle"><tspan x="32" y="1803.0">2</tspan></text>
+<text id="am-celular-passo-101" font-family="Inter" font-size="16" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="60" y="1803.0">A Ouvira escuta</tspan></text>
+<circle id="am-celular-passo-anel-102" cx="32" cy="1842" r="15" fill="none" stroke="#0E1A2B" stroke-width="1.5"/>
+<text id="am-celular-passo-n-103" font-family="Inter" font-size="14" font-weight="600" fill="#0E1A2B" text-anchor="middle"><tspan x="32" y="1847.0">3</tspan></text>
+<text id="am-celular-passo-104" font-family="Inter" font-size="16" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="60" y="1847.0">Receba o resumo</tspan></text>
+</g>
+</svg>
