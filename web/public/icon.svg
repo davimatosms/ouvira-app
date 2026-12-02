@@ -1,1 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path id="favicon" d="M14 0.13A16 16 0 0 0 14 31.87ZM16 0A16 16 0 0 1 16 32L16 24A8 8 0 0 0 16 8Z" fill="#C2410C" fill-rule="evenodd"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><style>@media (prefers-color-scheme: dark){.fala{fill:#FFFFFF}}</style><path id="favicon-fala" d="M14 0.13A16 16 0 0 0 14 31.87Z" fill="#0E1A2B" class="fala"/><path id="favicon-escuta" d="M16 0A16 16 0 0 1 16 32L16 24A8 8 0 0 0 16 8Z" fill="#2459E8"/></svg>
