@@ -127,7 +127,7 @@ Erros de convite: `403 { status: "erro", message, code }`. Lista estável:
 | `INVITE_EMAIL_MISMATCH` | `inviteCode` válido, mas o login é com outro e-mail | "Este convite foi enviado para outro e-mail. Entre com o e-mail que recebeu o convite." |
 | `INVITE_REQUIRED` | Sem `inviteCode` e sem convite pendente para o e-mail (esteja ou não na lista de espera) | "O Ouvira está em beta fechado. Se você estiver na lista, vai receber o convite por e-mail." |
 
-`NOT_INVITED_YET` foi removido (revelava quem está na lista). Código desconhecido = tratar como `INVITE_REQUIRED`. Com `inviteCode`, a ordem das verificações é: existe/revogado, validade, já usado e, só para convite pendente, o e-mail.
+`NOT_INVITED_YET` foi removido (revelava quem está na lista). Código desconhecido = tratar como `INVITE_REQUIRED`. Com `inviteCode`, primeiro vale o estado do convite (inexistente, usado, revogado, expirado); o e-mail só é comparado quando o convite está pendente.
 
 ## Feedback
 | Método | Rota | Corpo | Resposta |
