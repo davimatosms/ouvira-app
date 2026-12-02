@@ -1,24 +1,21 @@
-import { BeforeAfter } from "@/components/sections/BeforeAfter";
-import { Faq } from "@/components/sections/Faq";
-import { Features } from "@/components/sections/Features";
-import { FinalCta } from "@/components/sections/FinalCta";
-import { Footer } from "@/components/sections/Footer";
-import { Hero } from "@/components/sections/Hero";
-import { HowItWorks } from "@/components/sections/HowItWorks";
-import { Navbar } from "@/components/sections/Navbar";
-import { Portuguese } from "@/components/sections/Portuguese";
-import { Privacy } from "@/components/sections/Privacy";
-import { MotionProvider } from "@/components/ui/MotionProvider";
-import { SmoothScroll } from "@/components/ui/SmoothScroll";
+import type { Viewport } from "next";
+import { Faq } from "@/components/landing/Faq";
+import { FinalCta } from "@/components/landing/FinalCta";
+import { Footer } from "@/components/landing/Footer";
+import { Hero } from "@/components/landing/Hero";
+import { Landing } from "@/components/landing/Landing";
+import { Nav } from "@/components/landing/Nav";
+import { Facts, Features, HowItWorks, Portuguese, Privacy } from "@/components/landing/Sections";
+
+export const viewport: Viewport = { themeColor: "#B9D2EE" };
 
 export default function Home() {
   return (
-    <MotionProvider>
-      <SmoothScroll />
-      <Navbar />
+    <Landing>
+      <Nav />
       <main>
         <Hero />
-        <BeforeAfter />
+        <Facts />
         <HowItWorks />
         <Features />
         <Portuguese />
@@ -27,6 +24,6 @@ export default function Home() {
         <FinalCta />
       </main>
       <Footer />
-    </MotionProvider>
+    </Landing>
   );
 }

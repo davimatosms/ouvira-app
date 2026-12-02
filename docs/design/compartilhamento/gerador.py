@@ -6,7 +6,7 @@ Chrome headless (Python sem dependências; precisa do Google Chrome instalado).
     python3 -I docs/design/compartilhamento/gerador.py
 
 Saída em web/public:
-  og.png               1200x630  símbolo + "Ouvira" + frase da landing (Inter)
+  og.png               1200x630  direção D da landing: céu, logo navy + azul, título em Bricolage 800 (--og gera só ela)
   icon-maskable-512.png 512x512  fundo terracota sangrando, símbolo dentro da área segura
   apple-touch-icon.png 180x180   fundo terracota sangrando (o iOS arredonda), símbolo a 56%
 
@@ -69,6 +69,44 @@ h1{{position:relative;margin-top:64px;font-size:72px;line-height:80px;font-weigh
 h1 span{{color:{TERRA}}}
 p{{position:relative;margin-top:28px;font-size:28px;line-height:40px;font-weight:500;color:{TEXTO_2};letter-spacing:-.01em}}"""
     return pagina(1200, 630, corpo, css)
+
+
+# Direção D da landing (docs/design/landing-v2): céu, navy, azul vivo e Bricolage Grotesque 800.
+NAVY, AZUL, AZUL_CLARO, ARDOSIA = "#0E1A2B", "#2459E8", "#8FB1F7", "#4A5A70"
+SIM_FALA = "M225.28 1.85A256 256 0 0 0 225.28 510.15Z"
+SIM_ESCUTA = "M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z"
+
+
+def og_d():
+    """og.png na direção D: céu com nuvens, logo navy + azul, título pesado em navy."""
+    logo = ler("ouvira-logo-terracota.svg")
+    d_simb = re.search(r'id="logo-simbolo" d="([^"]+)"', logo).group(1)
+    d_nome = re.search(r'id="logo-nome" d="([^"]+)"', logo).group(1)
+    corte = d_simb.index("M", 1)
+    logo_svg = (f'<svg width="277" height="60" viewBox="0 0 415.37 90"><path d="{d_simb[:corte]}" fill="{NAVY}"/>'
+                f'<path d="{d_simb[corte:]}" fill="{AZUL}"/><path d="{d_nome}" fill="{NAVY}"/></svg>')
+    simbolo = (f'<svg width="520" height="520" viewBox="0 0 512 512"><path d="{SIM_FALA}" fill="#FFFFFF"/>'
+               f'<path d="{SIM_ESCUTA}" fill="#FFFFFF"/></svg>')
+    nuvem = lambda x, y, s: (f'<div class="nuvem" style="left:{x}px;top:{y}px;transform:scale({s})">'
+                             '<i style="left:15%;top:10%;width:62%;height:80%"></i><i style="left:0;top:32%;width:50%;height:62%"></i>'
+                             '<i style="left:45%;top:28%;width:55%;height:66%"></i><i style="left:28%;top:0;width:44%;height:70%"></i></div>')
+    corpo = f"""<div class="og">
+  {nuvem(820, 40, 1.1)}{nuvem(-60, 470, 1.0)}{nuvem(900, 470, .8)}
+  <div class="simbolo">{simbolo}</div>
+  <div class="logo">{logo_svg}</div>
+  <h1>A reunião acabou.<br>O resumo já está pronto.</h1>
+  <p>Transcrição em português com quem falou o quê,<br>resumo, decisões e tarefas.</p>
+</div>"""
+    css = f""".og{{position:relative;width:1200px;height:630px;background:linear-gradient(180deg,#B9D2EE,#EAF2FB);padding:84px 88px;overflow:hidden}}
+.nuvem{{position:absolute;width:300px;height:120px;transform-origin:0 0}}
+.nuvem i{{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.85),rgba(255,255,255,0))}}
+.simbolo{{position:absolute;right:-150px;top:55px;opacity:.45}}
+.logo{{position:relative}}
+h1{{position:relative;margin-top:60px;font-family:'Bricolage Grotesque',sans-serif;font-size:80px;line-height:84px;font-weight:800;
+font-variation-settings:'opsz' 96;letter-spacing:-.04em;color:{NAVY}}}
+p{{position:relative;margin-top:30px;font-size:28px;line-height:40px;font-weight:500;color:{ARDOSIA};letter-spacing:-.01em}}"""
+    return pagina(1200, 630, corpo, css).replace(
+        "family=Inter:wght@500;600;800", "family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Inter:wght@500;600;800")
 
 
 def icone(lado, simbolo_frac):
@@ -152,8 +190,14 @@ if __name__ == "__main__" and "--svg" in sys.argv:
     sys.exit(0)
 
 
+if __name__ == "__main__" and "--og" in sys.argv:
+    # Só a imagem de compartilhamento na direção D (os ícones trocam de cor numa etapa própria).
+    fotografar(og_d(), 1200, 630, os.path.join(SAIDA, "og.png"))
+    sys.exit(0)
+
+
 if __name__ == "__main__":
-    fotografar(og(), 1200, 630, os.path.join(SAIDA, "og.png"))
+    fotografar(og_d(), 1200, 630, os.path.join(SAIDA, "og.png"))
     # Maskable: área segura é o círculo central de 80% do lado; o símbolo fica com 50%.
     fotografar(icone(512, 0.50), 512, 512, os.path.join(SAIDA, "icon-maskable-512.png"))
     fotografar(icone(180, 0.56), 180, 180, os.path.join(SAIDA, "apple-touch-icon.png"))

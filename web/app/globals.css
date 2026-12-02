@@ -44,6 +44,30 @@
   --shadow-glow: 0 16px 32px rgba(194, 65, 12, 0.38);
 
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Landing (direção D · A + C, docs/design/landing-v2). Só a landing e as páginas legais usam;
+     as telas do app continuam nos tokens acima até a troca de cor do app. */
+  --color-ld-navy: #0e1a2b;
+  --color-ld-navy-2: #1b2b44; /* hover do botão navy */
+  --color-ld-navy-3: #08111d; /* pressionado */
+  --color-ld-azul: #2459e8;
+  --color-ld-azul-2: #1d4ed0;
+  --color-ld-azul-3: #1a43b5;
+  --color-ld-azul-claro: #8fb1f7;
+  --color-ld-azul-soft: #e3ecfd;
+  --color-ld-ceu: #cfe0f2;
+  --color-ld-ceu-2: #eaf2fb;
+  --color-ld-nevoa: #f4f7fb;
+  --color-ld-soft: #eef3f9;
+  --color-ld-ardosia: #4a5a70;
+  --color-ld-linha: #dce4ee;
+  --color-ld-sobre-navy: #c3cedc;
+  --color-ld-placeholder: #66748a;
+}
+
+/* inline: a variável --font-bricolage só existe dentro de .landing (next/font), então o utilitário usa o valor direto */
+@theme inline {
+  --font-display: var(--font-bricolage), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 html {
