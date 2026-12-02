@@ -38,6 +38,8 @@ Link compartilhável · extensão do Chrome (código começou em 29/11/2026, em 
 
 **Status em 01/12/2026:** no app web, Perguntar e Compartilhar aparecem com o selo "Em breve" no modo real até a v0.2 (flags em `web/lib/features.ts`, ligadas por `NEXT_PUBLIC_FEATURE_ASK` e `NEXT_PUBLIC_FEATURE_SHARE`). No modo demo continuam funcionando. O front já segue `docs/api-contrato.md` (`expiresInDays` no POST de compartilhamento).
 
+**Compartilhar: backend pronto (02/12/2026)** ✅: `GET|POST|DELETE /api/meetings/{id}/share` (só o dono, reunião `DONE`; `includeTranscript` padrão `false`; `expiresInDays` de 1 a 30 ou sem validade; cada POST troca o token) e `GET /api/public/share/{token}` sem login, com título, data, duração, falantes com cores, resumo, decisões e tarefas, e a transcrição só se o dono incluiu. Token de 256 bits (`SecureRandom`, base64url), no fragmento da URL (`APP_URL/c/#token`). Erros estáveis: `SHARE_EXPIRED` (410), `SHARE_NOT_FOUND` (404, também para revogado) e `SHARE_RATE_LIMITED` (429, 30/min por IP). A rota pública manda `Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow` e `Referrer-Policy: no-referrer`, e ignora `Authorization`. Links morrem com a reunião ou a conta (`ON DELETE CASCADE`). Migration V8 (um link por reunião + `created_at`). Testes unitários e de integração no Postgres (CI). Contrato em `docs/api-contrato.md`, seção Compartilhar. Falta no front: a página pública `/c/` e ligar `NEXT_PUBLIC_FEATURE_SHARE`.
+
 ## v0.3+
 Gravador desktop · opção de manter áudio · integração com o Arara.
 
