@@ -99,13 +99,26 @@ class AuthControllerTest {
     @Test
     void semConviteNoBetaDa403ComCodigoEstavel() throws Exception {
         when(service.verifyEmail("ana@exemplo.com", "123456", null))
-                .thenThrow(new InviteException(InviteException.Code.NOT_INVITED_YET));
+                .thenThrow(new InviteException(InviteException.Code.INVITE_REQUIRED));
         mvc.perform(post("/api/auth/email/verify").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"ana@exemplo.com\",\"code\":\"123456\"}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value("erro"))
-                .andExpect(jsonPath("$.code").value("NOT_INVITED_YET"))
-                .andExpect(jsonPath("$.message").value("Ainda não é sua vez. Avisaremos por e-mail quando seu convite sair."));
+                .andExpect(jsonPath("$.code").value("INVITE_REQUIRED"))
+                .andExpect(jsonPath("$.message").value("O Ouvira está em beta fechado. Se você estiver na lista, vai receber o convite por e-mail."));
+    }
+
+    @Test
+    void conviteDeOutroEmailDa403SemMostrarOEmailConvidado() throws Exception {
+        when(service.loginWithGoogle("tok", "ABCD-EFGH-JKMN-PQRS"))
+                .thenThrow(new InviteException(InviteException.Code.INVITE_EMAIL_MISMATCH));
+        mvc.perform(post("/api/auth/google").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"tok\",\"inviteCode\":\"ABCD-EFGH-JKMN-PQRS\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("INVITE_EMAIL_MISMATCH"))
+                .andExpect(jsonPath("$.message").value(
+                        "Este convite foi enviado para outro e-mail. Entre com o e-mail que recebeu o convite."))
+                .andExpect(jsonPath("$.email").doesNotExist());
     }
 
     @Test

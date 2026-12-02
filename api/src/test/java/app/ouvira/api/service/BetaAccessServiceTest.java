@@ -1,5 +1,6 @@
 package app.ouvira.api.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
@@ -9,9 +10,7 @@ import app.ouvira.api.config.security.AdminAccess;
 import app.ouvira.api.exception.InviteException;
 import app.ouvira.api.exception.InviteException.Code;
 import app.ouvira.api.model.Invite;
-import app.ouvira.api.model.WaitlistEntry;
 import app.ouvira.api.repository.InviteRepository;
-import app.ouvira.api.repository.WaitlistRepository;
 import java.lang.reflect.Field;
 import java.time.Clock;
 import java.time.Duration;
@@ -27,9 +26,8 @@ class BetaAccessServiceTest {
     static final String HASH = InviteCodes.hash("ABCDEFGHJKMNPQRS");
 
     InviteRepository invites = mock(InviteRepository.class);
-    WaitlistRepository waitlist = mock(WaitlistRepository.class);
     Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
-    BetaAccessService beta = new BetaAccessService(invites, waitlist, new AdminAccess("admin@ouvira.app"), clock, true);
+    BetaAccessService beta = new BetaAccessService(invites, new AdminAccess("admin@ouvira.app"), clock, true);
 
     static Invite invite(long id, Instant expiresAt) {
         Invite i = new Invite(1L, "ana@exemplo.com", HASH, NOW.minus(Duration.ofDays(1)), expiresAt);
@@ -49,7 +47,7 @@ class BetaAccessServiceTest {
 
     @Test
     void desligadoNaoExigeNada() {
-        BetaAccessService open = new BetaAccessService(invites, waitlist, new AdminAccess(""), clock, false);
+        BetaAccessService open = new BetaAccessService(invites, new AdminAccess(""), clock, false);
         assertThatCode(() -> open.admit("qualquer@x.com", null)).doesNotThrowAnyException();
         verifyNoInteractions(invites);
     }
@@ -63,17 +61,17 @@ class BetaAccessServiceTest {
     @Test
     void codigoValidoEConsumido() {
         when(invites.findByCodeHash(HASH)).thenReturn(Optional.of(invite(7, NOW.plusSeconds(60))));
-        when(invites.markUsed(7, "bia@exemplo.com", NOW)).thenReturn(1);
+        when(invites.markUsed(7, "ana@exemplo.com", NOW)).thenReturn(1);
 
-        beta.admit("bia@exemplo.com", "abcd efgh jkmn pqrs");
+        beta.admit("ana@exemplo.com", "abcd efgh jkmn pqrs");
 
-        verify(invites).markUsed(7, "bia@exemplo.com", NOW);
+        verify(invites).markUsed(7, "ana@exemplo.com", NOW);
     }
 
     @Test
     void checkNaoConsome() {
         when(invites.findByCodeHash(HASH)).thenReturn(Optional.of(invite(7, NOW.plusSeconds(60))));
-        beta.check("bia@exemplo.com", CODE);
+        beta.check("ana@exemplo.com", CODE);
         verify(invites, never()).markUsed(anyLong(), any(), any());
     }
 
@@ -81,7 +79,7 @@ class BetaAccessServiceTest {
     void corridaNoConsumoViraJaUsado() {
         when(invites.findByCodeHash(HASH)).thenReturn(Optional.of(invite(7, NOW.plusSeconds(60))));
         when(invites.markUsed(anyLong(), any(), any())).thenReturn(0);
-        expectCode(() -> beta.admit("bia@exemplo.com", CODE), Code.INVITE_ALREADY_USED);
+        expectCode(() -> beta.admit("ana@exemplo.com", CODE), Code.INVITE_ALREADY_USED);
     }
 
     @Test
@@ -126,16 +124,55 @@ class BetaAccessServiceTest {
     }
 
     @Test
-    void naListaSemConviteAindaNaoESuaVez() {
-        when(invites.findFirstByEmailOrderByCreatedAtDescIdDesc(any())).thenReturn(Optional.empty());
-        when(waitlist.findByEmail("ana@exemplo.com")).thenReturn(Optional.of(new WaitlistEntry("ana@exemplo.com", "t", null)));
-        expectCode(() -> beta.admit("ana@exemplo.com", ""), Code.NOT_INVITED_YET);
+    void codigoValidoComOutroEmailNaoConsomeNemMostraOConvidado() {
+        when(invites.findByCodeHash(HASH)).thenReturn(Optional.of(invite(7, NOW.plusSeconds(60))));
+
+        assertThatThrownBy(() -> beta.admit("bia@exemplo.com", CODE))
+                .isInstanceOf(InviteException.class)
+                .extracting("code").isEqualTo(Code.INVITE_EMAIL_MISMATCH);
+        expectCode(() -> beta.check("bia@exemplo.com", CODE), Code.INVITE_EMAIL_MISMATCH);
+        assertThatThrownBy(() -> beta.admit("bia@exemplo.com", CODE)).message().doesNotContain("ana");
+        verify(invites, never()).markUsed(anyLong(), any(), any());
     }
 
     @Test
-    void foraDaListaPrecisaDeConvite() {
+    void comparaEmailsNormalizados() {
+        when(invites.findByCodeHash(HASH)).thenReturn(Optional.of(invite(7, NOW.plusSeconds(60))));
+        assertThatCode(() -> beta.check("  Ana@Exemplo.COM ", CODE)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void estadoDoConviteVemAntesDoEmail() {
+        when(invites.findByCodeHash(HASH)).thenReturn(Optional.of(invite(1, NOW)));
+        expectCode(() -> beta.check("bia@exemplo.com", CODE), Code.INVITE_EXPIRED);
+    }
+
+    @Test
+    void semCodigoEsemConviteARespostaEUnica() {
         when(invites.findFirstByEmailOrderByCreatedAtDescIdDesc(any())).thenReturn(Optional.empty());
-        when(waitlist.findByEmail(any())).thenReturn(Optional.empty());
-        expectCode(() -> beta.admit("zeca@exemplo.com", null), Code.INVITE_REQUIRED);
+        InviteException naLista = catchInvite(() -> beta.admit("ana@exemplo.com", ""));
+        InviteException foraDaLista = catchInvite(() -> beta.admit("zeca@exemplo.com", null));
+
+        assertThat(naLista.getCode()).isEqualTo(Code.INVITE_REQUIRED);
+        assertThat(foraDaLista.getCode()).isEqualTo(Code.INVITE_REQUIRED);
+        assertThat(naLista.getMessage()).isEqualTo(foraDaLista.getMessage())
+                .isEqualTo("O Ouvira está em beta fechado. Se você estiver na lista, vai receber o convite por e-mail.");
+    }
+
+    @Test
+    void semCodigoConviteNaoPendenteTambemEInviteRequired() {
+        when(invites.findFirstByEmailOrderByCreatedAtDescIdDesc("ana@exemplo.com"))
+                .thenReturn(Optional.of(invite(1, NOW)));   // expirado
+        expectCode(() -> beta.check("ana@exemplo.com", null), Code.INVITE_REQUIRED);
+        verify(invites, never()).markUsed(anyLong(), any(), any());
+    }
+
+    private static InviteException catchInvite(Runnable r) {
+        try {
+            r.run();
+        } catch (InviteException e) {
+            return e;
+        }
+        throw new AssertionError("esperava InviteException");
     }
 }
