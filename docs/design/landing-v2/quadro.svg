@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="6290" height="2870" viewBox="0 0 6290 2870">
-<defs><linearGradient id="gCeuA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9D2EE"/><stop offset="1" stop-color="#E6EFF9"/></linearGradient><clipPath id="cHeroA"><rect x="32" y="100" width="1376" height="840" rx="44"/></clipPath><filter id="fNuvemA" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="18"/></filter><filter id="fSombraA" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="24" stdDeviation="20.0" flood-color="#0E1A2B" flood-opacity="0.16"/></filter><filter id="fSombraA2" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="10.0" flood-color="#0E1A2B" flood-opacity="0.12"/></filter><linearGradient id="gCeuAm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9D2EE"/><stop offset="1" stop-color="#E6EFF9"/></linearGradient><filter id="fNuvemAm" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"/></filter><filter id="fSombraAm" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="13.0" flood-color="#0E1A2B" flood-opacity="0.18"/></filter><clipPath id="cHeroAm"><rect x="8" y="72" width="374" height="700" rx="28"/></clipPath><linearGradient id="gArdosiaB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#56667D"/><stop offset="1" stop-color="#3F4E64"/></linearGradient><clipPath id="cHeroB"><rect x="32" y="96" width="1376" height="800" rx="36"/></clipPath><filter id="fSombraB" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="24" stdDeviation="22.0" flood-color="#111827" flood-opacity="0.28"/></filter><filter id="fSombraB2" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="10.0" flood-color="#111827" flood-opacity="0.12"/></filter><linearGradient id="gArdosiaBm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#56667D"/><stop offset="1" stop-color="#3F4E64"/></linearGradient><filter id="fSombraBm" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="13.0" flood-color="#0E1A2B" flood-opacity="0.18"/></filter><clipPath id="cHeroBm"><rect x="8" y="72" width="374" height="700" rx="28"/></clipPath><filter id="fSombraC" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="28" stdDeviation="25.0" flood-color="#000000" flood-opacity="0.18"/></filter><filter id="fSombraC2" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="0.0" flood-color="#0B0B0C" flood-opacity="1"/></filter><filter id="fSombraCm" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="13.0" flood-color="#0E1A2B" flood-opacity="0.18"/></filter></defs>
-<rect id="q-fundo" width="6290" height="2870" fill="#E9EBEE"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="8200" height="3980" viewBox="0 0 8200 3980">
+<defs><linearGradient id="gCeuA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9D2EE"/><stop offset="1" stop-color="#E6EFF9"/></linearGradient><clipPath id="cHeroA"><rect x="32" y="100" width="1376" height="840" rx="44"/></clipPath><filter id="fNuvemA" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="18"/></filter><filter id="fSombraA" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="24" stdDeviation="20.0" flood-color="#0E1A2B" flood-opacity="0.16"/></filter><filter id="fSombraA2" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="10.0" flood-color="#0E1A2B" flood-opacity="0.12"/></filter><linearGradient id="gCeuAm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9D2EE"/><stop offset="1" stop-color="#E6EFF9"/></linearGradient><filter id="fNuvemAm" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"/></filter><filter id="fSombraAm" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="13.0" flood-color="#0E1A2B" flood-opacity="0.18"/></filter><clipPath id="cHeroAm"><rect x="8" y="72" width="374" height="700" rx="28"/></clipPath><linearGradient id="gArdosiaB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#56667D"/><stop offset="1" stop-color="#3F4E64"/></linearGradient><clipPath id="cHeroB"><rect x="32" y="96" width="1376" height="800" rx="36"/></clipPath><filter id="fSombraB" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="24" stdDeviation="22.0" flood-color="#111827" flood-opacity="0.28"/></filter><filter id="fSombraB2" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="10.0" flood-color="#111827" flood-opacity="0.12"/></filter><linearGradient id="gArdosiaBm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#56667D"/><stop offset="1" stop-color="#3F4E64"/></linearGradient><filter id="fSombraBm" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="13.0" flood-color="#0E1A2B" flood-opacity="0.18"/></filter><clipPath id="cHeroBm"><rect x="8" y="72" width="374" height="700" rx="28"/></clipPath><filter id="fSombraC" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="28" stdDeviation="25.0" flood-color="#000000" flood-opacity="0.18"/></filter><filter id="fSombraC2" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="0.0" flood-color="#0B0B0C" flood-opacity="1"/></filter><filter id="fSombraCm" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="13.0" flood-color="#0E1A2B" flood-opacity="0.18"/></filter><linearGradient id="gCeuD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9D2EE"/><stop offset="1" stop-color="#EAF2FB"/></linearGradient><linearGradient id="gCeuD2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CFE0F2"/><stop offset="1" stop-color="#F1F6FC"/></linearGradient><clipPath id="cHeroD"><rect x="24" y="16" width="1392" height="960" rx="44"/></clipPath><clipPath id="cBentoD"><rect x="848" y="1900" width="528" height="400" rx="32"/></clipPath><filter id="fNuvemD" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="18"/></filter><filter id="fSombraD" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="30" stdDeviation="25.0" flood-color="#0E1A2B" flood-opacity="0.18"/></filter><filter id="fSombraD2" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="13.0" flood-color="#0E1A2B" flood-opacity="0.14"/></filter><filter id="fSombraD3" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="8.0" flood-color="#0E1A2B" flood-opacity="0.1"/></filter><linearGradient id="gCeuDm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9D2EE"/><stop offset="1" stop-color="#EAF2FB"/></linearGradient><linearGradient id="gCeuDm2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CFE0F2"/><stop offset="1" stop-color="#F1F6FC"/></linearGradient><clipPath id="cHeroDm"><rect x="8" y="8" width="374" height="790" rx="30"/></clipPath><clipPath id="cAzulDm"><rect x="16" y="2036" width="358" height="360" rx="26"/></clipPath><filter id="fNuvemDm" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"/></filter><filter id="fSombraDm" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="16" stdDeviation="15.0" flood-color="#0E1A2B" flood-opacity="0.18"/></filter><filter id="fSombraD3m" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="8.0" flood-color="#0E1A2B" flood-opacity="0.1"/></filter></defs>
+<rect id="q-fundo" width="8200" height="3980" fill="#E9EBEE"/>
 <text id="q-rotulo-A" x="80" y="110" font-family="Inter" font-size="44" font-weight="800" fill="#111827">Direção A · Céu e navy</text>
 <g id="q-A-computador" transform="translate(80 160)"><g id="a-quadro-marca-1" transform="translate(0 0)">
 <rect id="a-marca-fundo-2" x="0" y="0" width="1440" height="640" rx="0" fill="#F4F7FB"/>
@@ -1329,5 +1329,655 @@
 <circle id="cm-celular-passo-anel-100" cx="32" cy="2060" r="15" fill="none" stroke="#0B0B0C" stroke-width="1.5"/>
 <text id="cm-celular-passo-n-101" font-family="Inter" font-size="14" font-weight="600" fill="#0B0B0C" text-anchor="middle"><tspan x="32" y="2065.0">3</tspan></text>
 <text id="cm-celular-passo-102" font-family="Inter" font-size="16" font-weight="600" fill="#0B0B0C" text-anchor="start"><tspan x="60" y="2065.0">Receba o resumo</tspan></text>
+</g></g>
+<text id="q-rotulo-D" x="6410" y="110" font-family="Inter" font-size="44" font-weight="800" fill="#111827">Direção D · A + C</text>
+<g id="q-D-computador" transform="translate(6410 160)"><g id="d-quadro-marca-1" transform="translate(0 0)">
+<rect id="d-marca-fundo-2" x="0" y="0" width="1440" height="920" rx="0" fill="#F4F7FB"/>
+<text id="d-marca-titulo-3" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="56" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-2"><tspan x="64" y="96.0">D · A + C</tspan></text>
+<text id="d-marca-resumo-4" font-family="Inter" font-size="17" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="64" y="134.0">O céu e o navy da A com a grotesca pesada, os cards flutuando e o menu em pílula da C. Um só azul vivo.</tspan></text>
+<rect id="d-marca-logo-claro-5" x="64" y="172" width="420" height="150" rx="28" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1"/>
+<g id="d-logo-simbolo-6" transform="translate(104 219) scale(0.10938)">
+<path id="d-simbolo-fala-7" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#0E1A2B"/>
+<path id="d-simbolo-escuta-8" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#2459E8"/>
+</g>
+<text id="d-logo-nome-9" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="58.800000000000004" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-1.68"><tspan x="177.92000000000002" y="264.9">Ouvira</tspan></text>
+<rect id="d-marca-logo-escuro-10" x="500" y="172" width="420" height="150" rx="28" fill="#0E1A2B"/>
+<g id="d-logo-simbolo-11" transform="translate(540 219) scale(0.10938)">
+<path id="d-simbolo-fala-12" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#FFFFFF"/>
+<path id="d-simbolo-escuta-13" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#8FB1F7"/>
+</g>
+<text id="d-logo-nome-14" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="58.800000000000004" font-weight="800" fill="#FFFFFF" text-anchor="start" letter-spacing="-1.68"><tspan x="613.92" y="264.9">Ouvira</tspan></text>
+<rect id="d-marca-icone-app-15" x="936" y="172" width="150" height="150" rx="36" fill="#2459E8"/>
+<g id="d-marca-icone-simbolo-16" transform="translate(966 202) scale(0.17578)">
+<path id="d-simbolo-fala-17" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#FFFFFF"/>
+<path id="d-simbolo-escuta-18" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#FFFFFF"/>
+</g>
+<rect id="d-marca-icone-claro-19" x="1102" y="172" width="150" height="150" rx="36" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1"/>
+<g id="d-marca-icone-simbolo-claro-20" transform="translate(1132 202) scale(0.17578)">
+<path id="d-simbolo-fala-21" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#0E1A2B"/>
+<path id="d-simbolo-escuta-22" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#2459E8"/>
+</g>
+<text id="d-marca-rotulo-23" font-family="Inter" font-size="13" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="1272" y="204.0">Símbolo</tspan></text>
+<text id="d-marca-nota-24" font-family="Inter" font-size="13" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="1272" y="226.0">“Fala e</tspan><tspan x="1272" y="244.8">escuta”: forma</tspan><tspan x="1272" y="263.7">mantida, só a</tspan><tspan x="1272" y="282.6">cor muda.</tspan></text>
+<text id="d-marca-acento-titulo-25" font-family="Inter" font-size="15" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="378.0">Acento: um só azul vivo, duas opções</tspan></text>
+<rect id="d-marca-acento-painel-26" x="64" y="396" width="648" height="250" rx="28" fill="#FFFFFF" stroke="#0E1A2B" stroke-width="2"/>
+<rect id="d-marca-acento-cor-27" x="92" y="424" width="112" height="112" rx="24" fill="#2459E8"/>
+<text id="d-marca-acento-nome-28" font-family="Inter" font-size="14" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="92" y="562.0">Azul vivo</tspan></text>
+<text id="d-marca-acento-hex-29" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="92" y="582.0">#2459E8</tspan></text>
+<g id="d-marca-acento-simbolo-30" transform="translate(232 424) scale(0.21875)">
+<path id="d-simbolo-fala-31" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#0E1A2B"/>
+<path id="d-simbolo-escuta-32" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#2459E8"/>
+</g>
+<rect id="d-marca-acento-botao-33" x="376" y="432" width="179.4" height="48" rx="24.0" fill="#2459E8"/>
+<text id="d-marca-acento-botao-texto-34" font-family="Inter" font-size="15" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="465.7" y="461.4">Entrar na lista</tspan></text>
+<rect id="d-marca-acento-selo-35" x="552.9" y="420" width="131.1" height="26" rx="13.0" fill="#0E1A2B"/>
+<text id="d-marca-acento-selo-texto-36" font-family="Inter" font-size="12" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="618.44" y="437.3">Usada no layout</tspan></text>
+<text id="d-marca-acento-contraste-37" font-family="Inter" font-size="13" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="376" y="508.0">Branco sobre o azul: 5,7:1 AA</tspan></text>
+<text id="d-marca-acento-contraste-38" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="376" y="530.0">Azul sobre névoa: 5,3:1 AA</tspan></text>
+<text id="d-marca-acento-contraste-39" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="376" y="552.0">Azul × navy (símbolo): 3,1:1 separa bem</tspan></text>
+<text id="d-marca-acento-motivo-40" font-family="Inter" font-size="12.5" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="92" y="618.0">Mais luminoso e com 3,0:1 contra o navy: as duas metades do símbolo e o botão azul</tspan><tspan x="92" y="634.9">não se confundem com o navy, que é a cor de ação.</tspan></text>
+<rect id="d-marca-acento-painel-41" x="728" y="396" width="648" height="250" rx="28" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1"/>
+<rect id="d-marca-acento-cor-42" x="756" y="424" width="112" height="112" rx="24" fill="#1F3FD1"/>
+<text id="d-marca-acento-nome-43" font-family="Inter" font-size="14" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="756" y="562.0">Cobalto</tspan></text>
+<text id="d-marca-acento-hex-44" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="756" y="582.0">#1F3FD1</tspan></text>
+<g id="d-marca-acento-simbolo-45" transform="translate(896 424) scale(0.21875)">
+<path id="d-simbolo-fala-46" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#0E1A2B"/>
+<path id="d-simbolo-escuta-47" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#1F3FD1"/>
+</g>
+<rect id="d-marca-acento-botao-48" x="1040" y="432" width="179.4" height="48" rx="24.0" fill="#1F3FD1"/>
+<text id="d-marca-acento-botao-texto-49" font-family="Inter" font-size="15" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="1129.7" y="461.4">Entrar na lista</tspan></text>
+<rect id="d-marca-acento-selo-50" x="1244.9" y="420" width="103.1" height="26" rx="13.0" fill="#EEF3F9"/>
+<text id="d-marca-acento-selo-texto-51" font-family="Inter" font-size="12" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="1296.4560000000001" y="437.3">Alternativa</tspan></text>
+<text id="d-marca-acento-contraste-52" font-family="Inter" font-size="13" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="1040" y="508.0">Branco sobre o azul: 7,8:1 AAA</tspan></text>
+<text id="d-marca-acento-contraste-53" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="1040" y="530.0">Azul sobre névoa: 7,3:1 AAA</tspan></text>
+<text id="d-marca-acento-contraste-54" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="1040" y="552.0">Azul × navy (símbolo): 2,2:1 pouca separação</tspan></text>
+<text id="d-marca-acento-motivo-55" font-family="Inter" font-size="12.5" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="756" y="618.0">Mais denso (AAA com branco), mas só 2,2:1 contra o navy: no símbolo a metade azul</tspan><tspan x="756" y="634.9">quase some e o card cheio fica pesado no céu claro.</tspan></text>
+<text id="d-marca-paleta-titulo-56" font-family="Inter" font-size="15" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="700.0">Paleta</tspan></text>
+<rect id="d-marca-cor-57" x="64" y="716" width="124" height="92" rx="18" fill="#0E1A2B" stroke="#DCE4EE" stroke-width="1"/>
+<text id="d-marca-cor-amostra-58" font-family="Inter" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="start"><tspan x="78" y="796.0">Aa</tspan></text>
+<text id="d-marca-cor-nome-59" font-family="Inter" font-size="13" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="832.0">Navy</tspan></text>
+<text id="d-marca-cor-hex-60" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="64" y="850.0">#0E1A2B</tspan></text>
+<text id="d-marca-cor-uso-61" font-family="Inter" font-size="11.5" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="64" y="868.0">Texto, CTA, card escuro</tspan></text>
+<text id="d-marca-cor-contraste-62" font-family="Inter" font-size="11.5" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="886.0">branco 17,5:1 AAA</tspan></text>
+<rect id="d-marca-cor-63" x="204" y="716" width="124" height="92" rx="18" fill="#2459E8" stroke="#DCE4EE" stroke-width="1"/>
+<text id="d-marca-cor-amostra-64" font-family="Inter" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="start"><tspan x="218" y="796.0">Aa</tspan></text>
+<text id="d-marca-cor-nome-65" font-family="Inter" font-size="13" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="204" y="832.0">Azul vivo</tspan></text>
+<text id="d-marca-cor-hex-66" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="204" y="850.0">#2459E8</tspan></text>
+<text id="d-marca-cor-uso-67" font-family="Inter" font-size="11.5" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="204" y="868.0">Acento, card cheio</tspan></text>
+<text id="d-marca-cor-contraste-68" font-family="Inter" font-size="11.5" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="204" y="886.0">branco 5,7:1 AA</tspan></text>
+<rect id="d-marca-cor-69" x="344" y="716" width="124" height="92" rx="18" fill="#CFE0F2" stroke="#DCE4EE" stroke-width="1"/>
+<text id="d-marca-cor-amostra-70" font-family="Inter" font-size="18" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="358" y="796.0">Aa</tspan></text>
+<text id="d-marca-cor-nome-71" font-family="Inter" font-size="13" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="344" y="832.0">Céu</tspan></text>
+<text id="d-marca-cor-hex-72" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="344" y="850.0">#CFE0F2</tspan></text>
+<text id="d-marca-cor-uso-73" font-family="Inter" font-size="11.5" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="344" y="868.0">Hero, cards de céu</tspan></text>
+<text id="d-marca-cor-contraste-74" font-family="Inter" font-size="11.5" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="344" y="886.0">texto 13,0:1 AAA</tspan></text>
+<rect id="d-marca-cor-75" x="484" y="716" width="124" height="92" rx="18" fill="#F4F7FB" stroke="#DCE4EE" stroke-width="1"/>
+<text id="d-marca-cor-amostra-76" font-family="Inter" font-size="18" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="498" y="796.0">Aa</tspan></text>
+<text id="d-marca-cor-nome-77" font-family="Inter" font-size="13" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="484" y="832.0">Névoa</tspan></text>
+<text id="d-marca-cor-hex-78" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="484" y="850.0">#F4F7FB</tspan></text>
+<text id="d-marca-cor-uso-79" font-family="Inter" font-size="11.5" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="484" y="868.0">Cards claros</tspan></text>
+<text id="d-marca-cor-contraste-80" font-family="Inter" font-size="11.5" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="484" y="886.0">texto 16,3:1 AAA</tspan></text>
+<rect id="d-marca-cor-81" x="624" y="716" width="124" height="92" rx="18" fill="#4A5A70" stroke="#DCE4EE" stroke-width="1"/>
+<text id="d-marca-cor-amostra-82" font-family="Inter" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="start"><tspan x="638" y="796.0">Aa</tspan></text>
+<text id="d-marca-cor-nome-83" font-family="Inter" font-size="13" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="624" y="832.0">Ardósia</tspan></text>
+<text id="d-marca-cor-hex-84" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="624" y="850.0">#4A5A70</tspan></text>
+<text id="d-marca-cor-uso-85" font-family="Inter" font-size="11.5" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="624" y="868.0">Texto secundário</tspan></text>
+<text id="d-marca-cor-contraste-86" font-family="Inter" font-size="11.5" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="624" y="886.0">branco 7,0:1 AAA</tspan></text>
+<rect id="d-marca-cor-87" x="764" y="716" width="124" height="92" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1"/>
+<text id="d-marca-cor-amostra-88" font-family="Inter" font-size="18" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="778" y="796.0">Aa</tspan></text>
+<text id="d-marca-cor-nome-89" font-family="Inter" font-size="13" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="764" y="832.0">Branco</tspan></text>
+<text id="d-marca-cor-hex-90" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="764" y="850.0">#FFFFFF</tspan></text>
+<text id="d-marca-cor-uso-91" font-family="Inter" font-size="11.5" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="764" y="868.0">Fundo, cards</tspan></text>
+<text id="d-marca-cor-contraste-92" font-family="Inter" font-size="11.5" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="764" y="886.0">texto 17,5:1 AAA</tspan></text>
+<text id="d-marca-tipo-titulo-93" font-family="Inter" font-size="15" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="940" y="700.0">Tipografia (Google Fonts)</tspan></text>
+<text id="d-marca-tipo-display-94" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="76" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-3"><tspan x="940" y="782.0">Aa</tspan></text>
+<text id="d-marca-tipo-nome-95" font-family="Inter" font-size="17" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="1060" y="742.0">Bricolage Grotesque</tspan></text>
+<text id="d-marca-tipo-uso-96" font-family="Inter" font-size="13" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="1060" y="764.0">Títulos, peso 800 (instância estática)</tspan></text>
+<text id="d-marca-tipo-nome-ui-97" font-family="Inter" font-size="17" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="1060" y="794.0">Inter</tspan></text>
+<text id="d-marca-tipo-uso-ui-98" font-family="Inter" font-size="13" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="1060" y="816.0">Texto e interface, 400–700</tspan></text>
+<rect id="d-marca-botao-99" x="940" y="846" width="179.4" height="48" rx="24.0" fill="#0E1A2B"/>
+<text id="d-marca-botao-texto-100" font-family="Inter" font-size="15" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="1029.7" y="875.4">Entrar na lista</tspan></text>
+<rect id="d-marca-botao-sec-101" x="1131.4" y="846" width="161.9" height="48" rx="24.0" fill="none" stroke="#DCE4EE" stroke-width="1.2"/>
+<text id="d-marca-botao-sec-texto-102" font-family="Inter" font-size="15" font-weight="600" fill="#0E1A2B" text-anchor="middle"><tspan x="1212.3400000000001" y="875.4">Como funciona</tspan></text>
+</g>
+<g id="d-desktop-103" transform="translate(0 920)">
+<rect id="d-pagina-104" x="0" y="0" width="1440" height="2860" rx="0" fill="#FFFFFF"/>
+<g id="d-hero-105" clip-path="url(#cHeroD)">
+<rect id="d-hero-ceu-106" x="24" y="16" width="1392" height="960" rx="44" fill="url(#gCeuD)"/>
+<ellipse id="d-nuvem-107" cx="210.0" cy="250.0" rx="144.0" ry="55.199999999999996" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemD)"/>
+<ellipse id="d-nuvem-108" cx="114.0" cy="271.6" rx="108.0" ry="40.8" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemD)"/>
+<ellipse id="d-nuvem-109" cx="318.0" cy="266.8" rx="120.0" ry="45.6" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemD)"/>
+<ellipse id="d-nuvem-110" cx="234.0" cy="218.8" rx="96.0" ry="48.0" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemD)"/>
+<ellipse id="d-nuvem-111" cx="1250.0" cy="360.0" rx="120.0" ry="46.0" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemD)"/>
+<ellipse id="d-nuvem-112" cx="1170.0" cy="378.0" rx="90.0" ry="34.0" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemD)"/>
+<ellipse id="d-nuvem-113" cx="1340.0" cy="374.0" rx="100.0" ry="38.0" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemD)"/>
+<ellipse id="d-nuvem-114" cx="1270.0" cy="334.0" rx="80.0" ry="40.0" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemD)"/>
+<ellipse id="d-nuvem-115" cx="1330.0" cy="160.0" rx="72.0" ry="27.599999999999998" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemD)"/>
+<ellipse id="d-nuvem-116" cx="1282.0" cy="170.8" rx="54.0" ry="20.4" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemD)"/>
+<ellipse id="d-nuvem-117" cx="1384.0" cy="168.4" rx="60.0" ry="22.8" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemD)"/>
+<ellipse id="d-nuvem-118" cx="1342.0" cy="144.4" rx="48.0" ry="24.0" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemD)"/>
+<ellipse id="d-nuvem-119" cx="140.0" cy="640.0" rx="96.0" ry="36.800000000000004" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemD)"/>
+<ellipse id="d-nuvem-120" cx="76.0" cy="654.4" rx="72.0" ry="27.200000000000003" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemD)"/>
+<ellipse id="d-nuvem-121" cx="212.0" cy="651.2" rx="80.0" ry="30.400000000000002" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemD)"/>
+<ellipse id="d-nuvem-122" cx="156.0" cy="619.2" rx="64.0" ry="32.0" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemD)"/>
+<ellipse id="d-nuvem-123" cx="1300.0" cy="760.0" rx="108.0" ry="41.4" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemD)"/>
+<ellipse id="d-nuvem-124" cx="1228.0" cy="776.2" rx="81.0" ry="30.6" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemD)"/>
+<ellipse id="d-nuvem-125" cx="1381.0" cy="772.6" rx="90.0" ry="34.2" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemD)"/>
+<ellipse id="d-nuvem-126" cx="1318.0" cy="736.6" rx="72.0" ry="36.0" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemD)"/>
+</g>
+<rect id="d-nav-selo-127" x="48" y="44" width="244.3" height="46" rx="23.0" fill="#FFFFFF" filter="url(#fSombraD3)"/>
+<circle id="d-nav-selo-ponto-128" cx="72" cy="67.0" r="5.5" fill="#16A34A"/>
+<circle id="d-nav-selo-halo-129" cx="72" cy="67.0" r="10" fill="#16A34A" opacity="0.18"/>
+<text id="d-nav-selo-texto-130" font-family="Inter" font-size="14.5" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="88" y="72.2">Lista de espera aberta</tspan></text>
+<rect id="d-nav-pilula-131" x="450.1" y="38" width="539.8" height="58" rx="29" fill="#FFFFFF" filter="url(#fSombraD3)"/>
+<circle id="d-nav-simbolo-fundo-132" cx="481.1" cy="67" r="21" fill="#0E1A2B"/>
+<g id="d-nav-simbolo-133" transform="translate(469.11299999999994 55) scale(0.04688)">
+<path id="d-simbolo-fala-134" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#FFFFFF"/>
+<path id="d-simbolo-escuta-135" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#8FB1F7"/>
+</g>
+<text id="d-nav-item-136" font-family="Inter" font-size="15.5" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="518.1129999999999" y="73.0">Como funciona</tspan></text>
+<text id="d-nav-item-137" font-family="Inter" font-size="15.5" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="663.371" y="73.0">Recursos</tspan></text>
+<text id="d-nav-item-138" font-family="Inter" font-size="15.5" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="764.299" y="73.0">Privacidade</tspan></text>
+<text id="d-nav-item-139" font-family="Inter" font-size="15.5" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="891.825" y="73.0">Dúvidas</tspan></text>
+<rect id="d-nav-cta-140" x="1197.1" y="44" width="194.9" height="46" rx="23.0" fill="#0E1A2B"/>
+<text id="d-nav-cta-texto-141" font-family="Inter" font-size="15" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="1294.54" y="72.4">Entrar na lista ↗</tspan></text>
+<text id="d-hero-titulo-142" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="92" font-weight="800" fill="#0E1A2B" text-anchor="middle" letter-spacing="-3.5"><tspan x="720" y="252.0">A reunião acabou.</tspan></text>
+<text id="d-hero-titulo-143" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="92" font-weight="800" fill="#0E1A2B" text-anchor="middle" letter-spacing="-3.5"><tspan x="720" y="350.0">O resumo já está pronto.</tspan></text>
+<text id="d-hero-sub-144" font-family="Inter" font-size="20" font-weight="400" fill="#4A5A70" text-anchor="middle"><tspan x="720" y="414.0">Transcrição em português com quem falou o quê, resumo, decisões e tarefas.</tspan></text>
+<rect id="d-hero-campo-145" x="470" y="448" width="500" height="64" rx="32" fill="#FFFFFF" filter="url(#fSombraD3)"/>
+<text id="d-hero-campo-placeholder-146" font-family="Inter" font-size="16" font-weight="400" fill="#7A8799" text-anchor="start"><tspan x="500" y="486.0">seu@email.com</tspan></text>
+<rect id="d-hero-botao-147" x="773.8" y="456" width="188.2" height="48" rx="24.0" fill="#0E1A2B"/>
+<text id="d-hero-botao-texto-148" font-family="Inter" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="867.92" y="485.8">Entrar na lista</tspan></text>
+<text id="d-hero-nota-149" font-family="Inter" font-size="13.5" font-weight="400" fill="#4A5A70" text-anchor="middle"><tspan x="720" y="546.0">Sem cartão de crédito. Avisamos quando sua vaga abrir.</tspan></text>
+<g id="d-hero-app-150" transform="rotate(-2 720 900)">
+<g id="d-tela-app-151" transform="translate(280 612) scale(0.733)">
+<rect id="d-app-fundo-152" x="0" y="0" width="1200" height="760" rx="20" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1.5" filter="url(#fSombraD)"/>
+<rect id="d-app-menu-153" x="1" y="1" width="219" height="758" rx="0" fill="#EEF3F9"/>
+<rect id="d-app-menu-borda-154" x="0" y="0" width="24" height="760" rx="0" fill="none"/>
+<g id="d-app-simbolo-155" transform="translate(24 26) scale(0.04688)">
+<path id="d-simbolo-fala-156" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#0E1A2B"/>
+<path id="d-simbolo-escuta-157" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#2459E8"/>
+</g>
+<text id="d-app-nome-158" font-family="Inter" font-size="19" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="58" y="45.0">Ouvira</tspan></text>
+<rect id="d-app-menu-ativo-159" x="14" y="92" width="192" height="36" rx="10" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1"/>
+<text id="d-app-menu-item-160" font-family="Inter" font-size="14" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="30" y="115.0">Reuniões</tspan></text>
+<text id="d-app-menu-item-161" font-family="Inter" font-size="14" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="30" y="159.0">Conta</tspan></text>
+<text id="d-app-trilha-162" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="252" y="44.0">Minhas reuniões  /  Planejamento do Projeto X</tspan></text>
+<text id="d-app-titulo-163" font-family="Inter" font-size="28" font-weight="700" fill="#0E1A2B" text-anchor="start" letter-spacing="-0.6"><tspan x="252" y="92.0">Planejamento do Projeto X</tspan></text>
+<rect id="d-app-status-164" x="673.2" y="70" width="68.0" height="26" rx="13.0" fill="#E3ECFD"/>
+<text id="d-app-status-texto-165" font-family="Inter" font-size="12" font-weight="600" fill="#2459E8" text-anchor="middle"><tspan x="707.224" y="87.3">Pronta</tspan></text>
+<text id="d-app-meta-166" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="252" y="122.0">Terça, 24 de novembro · 1 h 12 min · 3 falantes</tspan></text>
+<g id="d-linha-do-tempo-167">
+<rect id="d-linha-trilho-168" x="252" y="146" width="916" height="12" rx="6.0" fill="#DCE4EE"/>
+<rect id="d-linha-trecho-169" x="252" y="146" width="71.3" height="12" rx="4" fill="#2459E8"/>
+<rect id="d-linha-trecho-170" x="326.3" y="146" width="43.8" height="12" rx="4" fill="#0F766E"/>
+<rect id="d-linha-trecho-171" x="372.1" y="146" width="62.1" height="12" rx="4" fill="#2459E8"/>
+<rect id="d-linha-trecho-172" x="436.2" y="146" width="53.0" height="12" rx="4" fill="#7C3AED"/>
+<rect id="d-linha-trecho-173" x="491.2" y="146" width="89.6" height="12" rx="4" fill="#0F766E"/>
+<rect id="d-linha-trecho-174" x="582.8" y="146" width="43.8" height="12" rx="4" fill="#2459E8"/>
+<rect id="d-linha-trecho-175" x="628.6" y="146" width="80.4" height="12" rx="4" fill="#7C3AED"/>
+<rect id="d-linha-trecho-176" x="711.0" y="146" width="53.0" height="12" rx="4" fill="#0F766E"/>
+<rect id="d-linha-trecho-177" x="766.0" y="146" width="107.9" height="12" rx="4" fill="#2459E8"/>
+<rect id="d-linha-trecho-178" x="875.9" y="146" width="62.1" height="12" rx="4" fill="#7C3AED"/>
+<rect id="d-linha-trecho-179" x="940.0" y="146" width="71.3" height="12" rx="4" fill="#0F766E"/>
+<rect id="d-linha-trecho-180" x="1013.3" y="146" width="80.4" height="12" rx="4" fill="#2459E8"/>
+<rect id="d-linha-trecho-181" x="1095.7" y="146" width="71.3" height="12" rx="4" fill="#7C3AED"/>
+<circle id="d-legenda-ponto-182" cx="257" cy="180" r="5" fill="#2459E8"/>
+<text id="d-legenda-183" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="268" y="185.0">Bruna 46%</tspan></text>
+<circle id="d-legenda-ponto-184" cx="361.9" cy="180" r="5" fill="#0F766E"/>
+<text id="d-legenda-185" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="372.924" y="185.0">Caio 29%</tspan></text>
+<circle id="d-legenda-ponto-186" cx="459.4" cy="180" r="5" fill="#7C3AED"/>
+<text id="d-legenda-187" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="470.412" y="185.0">Marcos 25%</tspan></text>
+</g>
+<text id="d-app-aba-188" font-family="Inter" font-size="15" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="252" y="230.0">Resumo</tspan></text>
+<rect id="d-app-aba-ativa-189" x="252" y="242" width="62" height="2.5" rx="1" fill="#0E1A2B"/>
+<text id="d-app-aba-190" font-family="Inter" font-size="15" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="348" y="230.0">Transcrição</tspan></text>
+<text id="d-app-aba-191" font-family="Inter" font-size="15" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="474" y="230.0">Tarefas 4</tspan></text>
+<rect id="d-app-abas-linha-192" x="252" y="244" width="916" height="1" rx="0" fill="#DCE4EE"/>
+<circle id="d-avatar-193" cx="268" cy="282" r="16" fill="#2459E8"/>
+<text id="d-avatar-iniciais-194" font-family="Inter" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="268" y="287.8">BR</tspan></text>
+<text id="d-fala-nome-195" font-family="Inter" font-size="15" font-weight="700" fill="#2459E8" text-anchor="start"><tspan x="296" y="287.0">Bruna</tspan></text>
+<text id="d-fala-hora-196" font-family="Inter" font-size="12" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="350.7" y="287.0">00:03:12</tspan></text>
+<text id="d-fala-texto-197" font-family="Inter" font-size="15" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="296" y="310.2">Vamos revisar o prazo do Projeto X. Hoje a entrega</tspan><tspan x="296" y="332.0">está marcada para 12 de dezembro.</tspan></text>
+<circle id="d-avatar-198" cx="268" cy="369.0" r="16" fill="#0F766E"/>
+<text id="d-avatar-iniciais-199" font-family="Inter" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="268" y="374.8">CA</tspan></text>
+<text id="d-fala-nome-200" font-family="Inter" font-size="15" font-weight="700" fill="#0F766E" text-anchor="start"><tspan x="296" y="374.0">Caio</tspan></text>
+<text id="d-fala-hora-201" font-family="Inter" font-size="12" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="341.76" y="374.0">00:03:20</tspan></text>
+<text id="d-fala-texto-202" font-family="Inter" font-size="15" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="296" y="397.2">Acho difícil. A integração ainda depende da</tspan><tspan x="296" y="419.0">homologação do cliente.</tspan></text>
+<circle id="d-avatar-203" cx="268" cy="456.0" r="16" fill="#7C3AED"/>
+<text id="d-avatar-iniciais-204" font-family="Inter" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="268" y="461.8">MA</tspan></text>
+<text id="d-fala-nome-205" font-family="Inter" font-size="15" font-weight="700" fill="#7C3AED" text-anchor="start"><tspan x="296" y="461.0">Marcos</tspan></text>
+<text id="d-fala-hora-206" font-family="Inter" font-size="12" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="359.64" y="461.0">00:03:29</tspan></text>
+<text id="d-fala-texto-207" font-family="Inter" font-size="15" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="296" y="484.2">Então a gente move para 26 de dezembro e congela o</tspan><tspan x="296" y="506.0">escopo no dia 5.</tspan></text>
+<rect id="d-app-painel-208" x="780" y="268" width="388" height="460" rx="16" fill="#EEF3F9"/>
+<text id="d-app-painel-titulo-209" font-family="Inter" font-size="16" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="804" y="302.0">Resumo</tspan></text>
+<circle id="d-marcador-210" cx="809" cy="329" r="3" fill="#0E1A2B"/>
+<text id="d-app-resumo-211" font-family="Inter" font-size="13.5" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="822" y="334.0">Homologação do cliente prevista para a</tspan><tspan x="822" y="353.6">próxima semana.</tspan></text>
+<circle id="d-marcador-212" cx="809" cy="377" r="3" fill="#0E1A2B"/>
+<text id="d-app-resumo-213" font-family="Inter" font-size="13.5" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="822" y="382.0">Escopo congelado a partir de 5 de</tspan><tspan x="822" y="401.6">dezembro.</tspan></text>
+<circle id="d-marcador-214" cx="809" cy="425" r="3" fill="#0E1A2B"/>
+<text id="d-app-resumo-215" font-family="Inter" font-size="13.5" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="822" y="430.0">Marcos avisa o cliente ainda hoje.</tspan></text>
+<text id="d-app-decisoes-216" font-family="Inter" font-size="13" font-weight="700" fill="#4A5A70" text-anchor="start"><tspan x="804" y="468.0">Decisões</tspan></text>
+<circle id="d-check-fundo-217" cx="813" cy="489" r="8.5" fill="#2459E8"/>
+<path id="d-check-218" d="M809.175 489.17L812.15 492.23L817.25 486.11" fill="none" stroke="#FFFFFF" stroke-width="2.3800000000000003" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="d-app-decisao-219" font-family="Inter" font-size="13.5" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="830" y="494.0">Entrega movida de 12 para 26 de</tspan><tspan x="830" y="513.6">dezembro.</tspan></text>
+<circle id="d-check-fundo-220" cx="813" cy="539" r="8.5" fill="#2459E8"/>
+<path id="d-check-221" d="M809.175 539.17L812.15 542.23L817.25 536.11" fill="none" stroke="#FFFFFF" stroke-width="2.3800000000000003" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="d-app-decisao-222" font-family="Inter" font-size="13.5" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="830" y="544.0">Escopo congelado a partir de 5 de</tspan><tspan x="830" y="563.6">dezembro.</tspan></text>
+<text id="d-app-tarefas-223" font-family="Inter" font-size="13" font-weight="700" fill="#4A5A70" text-anchor="start"><tspan x="804" y="602.0">Tarefas</tspan></text>
+<rect id="d-app-tarefa-caixa-224" x="804" y="613" width="15" height="15" rx="5" fill="none" stroke="#4A5A70" stroke-width="1.4"/>
+<text id="d-app-tarefa-225" font-family="Inter" font-size="13.5" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="830" y="626.0">Confirmar nova data com o cliente</tspan></text>
+<circle id="d-avatar-226" cx="1140" cy="621" r="10" fill="#7C3AED"/>
+<text id="d-avatar-iniciais-227" font-family="Inter" font-size="9.0" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="1140" y="624.6">MA</tspan></text>
+<rect id="d-app-tarefa-caixa-228" x="804" y="643" width="15" height="15" rx="5" fill="none" stroke="#4A5A70" stroke-width="1.4"/>
+<text id="d-app-tarefa-229" font-family="Inter" font-size="13.5" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="830" y="656.0">Enviar ata para o time</tspan></text>
+<circle id="d-avatar-230" cx="1140" cy="651" r="10" fill="#2459E8"/>
+<text id="d-avatar-iniciais-231" font-family="Inter" font-size="9.0" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="1140" y="654.6">BR</tspan></text>
+<rect id="d-app-tarefa-caixa-232" x="804" y="673" width="15" height="15" rx="5" fill="none" stroke="#4A5A70" stroke-width="1.4"/>
+<text id="d-app-tarefa-233" font-family="Inter" font-size="13.5" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="830" y="686.0">Congelar escopo no backlog</tspan></text>
+<circle id="d-avatar-234" cx="1140" cy="681" r="10" fill="#0F766E"/>
+<text id="d-avatar-iniciais-235" font-family="Inter" font-size="9.0" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="1140" y="684.6">CA</tspan></text>
+</g>
+</g>
+<g id="d-hero-resumo-236" transform="rotate(-6 260 860)">
+<g id="d-card-resumo-237">
+<rect id="d-card-resumo-fundo-238" x="92" y="690" width="350" height="378" rx="22" fill="#FFFFFF" filter="url(#fSombraD2)"/>
+<g id="d-card-resumo-simbolo-239" transform="translate(116 708) scale(0.03906)">
+<path id="d-simbolo-fala-240" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#0E1A2B"/>
+<path id="d-simbolo-escuta-241" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#2459E8"/>
+</g>
+<text id="d-card-resumo-titulo-242" font-family="Inter" font-size="15" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="146" y="724.0">Resumo da reunião</tspan></text>
+<rect id="d-card-resumo-selo-243" x="354.0" y="705" width="68.0" height="26" rx="13.0" fill="#E3ECFD"/>
+<text id="d-card-resumo-selo-texto-244" font-family="Inter" font-size="12" font-weight="600" fill="#2459E8" text-anchor="middle"><tspan x="387.976" y="722.3">Pronta</tspan></text>
+<text id="d-card-resumo-reuniao-245" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="116" y="750.0">Planejamento do Projeto X</tspan></text>
+<circle id="d-marcador-246" cx="121" cy="783" r="3" fill="#0E1A2B"/>
+<text id="d-resumo-item-247" font-family="Inter" font-size="14" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="134" y="788.0">Homologação do cliente prevista</tspan><tspan x="134" y="808.3">para a próxima semana.</tspan></text>
+<circle id="d-marcador-248" cx="121" cy="831" r="3" fill="#0E1A2B"/>
+<text id="d-resumo-item-249" font-family="Inter" font-size="14" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="134" y="836.0">Escopo congelado a partir de 5 de</tspan><tspan x="134" y="856.3">dezembro.</tspan></text>
+<circle id="d-marcador-250" cx="121" cy="879" r="3" fill="#0E1A2B"/>
+<text id="d-resumo-item-251" font-family="Inter" font-size="14" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="134" y="884.0">Marcos avisa o cliente ainda hoje.</tspan></text>
+<text id="d-decisoes-titulo-252" font-family="Inter" font-size="13" font-weight="700" fill="#4A5A70" text-anchor="start" letter-spacing="0.3"><tspan x="116" y="926.0">Decisões</tspan></text>
+<circle id="d-check-fundo-253" cx="125" cy="949" r="9" fill="#2459E8"/>
+<path id="d-check-254" d="M120.95 949.18L124.1 952.42L129.5 945.94" fill="none" stroke="#FFFFFF" stroke-width="2.5200000000000005" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="d-decisao-255" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="144" y="954.0">Entrega movida de 12 para 26 de</tspan><tspan x="144" y="974.3">dezembro.</tspan></text>
+<circle id="d-check-fundo-256" cx="125" cy="999" r="9" fill="#2459E8"/>
+<path id="d-check-257" d="M120.95 999.18L124.1 1002.42L129.5 995.94" fill="none" stroke="#FFFFFF" stroke-width="2.5200000000000005" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="d-decisao-258" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="144" y="1004.0">Escopo congelado a partir de 5 de</tspan><tspan x="144" y="1024.3">dezembro.</tspan></text>
+</g>
+</g>
+<g id="d-hero-tarefas-259" transform="rotate(5 1190 820)">
+<g id="d-card-tarefas-260">
+<rect id="d-card-tarefas-fundo-261" x="1010" y="676" width="350" height="278" rx="22" fill="#FFFFFF" filter="url(#fSombraD2)"/>
+<text id="d-tarefas-titulo-262" font-family="Inter" font-size="16" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="1034" y="714.0">Tarefas</tspan></text>
+<rect id="d-tarefas-contagem-263" x="1110.8" y="698" width="29.0" height="22" rx="11.0" fill="#EEF3F9"/>
+<text id="d-tarefas-contagem-texto-264" font-family="Inter" font-size="12" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="1125.2559999999999" y="713.3">4</tspan></text>
+<rect id="d-tarefa-divisoria-265" x="1026" y="738" width="318" height="1" rx="0" fill="#DCE4EE"/>
+<circle id="d-check-fundo-266" cx="1044" cy="765" r="9" fill="#2459E8"/>
+<path id="d-check-267" d="M1039.95 765.18L1043.1 768.42L1048.5 761.94" fill="none" stroke="#FFFFFF" stroke-width="2.5200000000000005" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="d-tarefa-268" font-family="Inter" font-size="14" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="1064" y="770.0">Confirmar nova data c…</tspan></text>
+<circle id="d-avatar-269" cx="1264" cy="765" r="12" fill="#7C3AED"/>
+<text id="d-avatar-iniciais-270" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="1264" y="769.3">MA</tspan></text>
+<rect id="d-tarefa-prazo-271" x="1295.1" y="753" width="44.9" height="24" rx="12.0" fill="#EEF3F9"/>
+<text id="d-tarefa-prazo-texto-272" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="1317.568" y="769.1">Hoje</tspan></text>
+<rect id="d-tarefa-divisoria-273" x="1026" y="790" width="318" height="1" rx="0" fill="#DCE4EE"/>
+<rect id="d-tarefa-caixa-274" x="1035" y="808" width="18" height="18" rx="6" fill="none" stroke="#4A5A70" stroke-width="1.5"/>
+<text id="d-tarefa-275" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="1064" y="822.0">Enviar ata para o time</tspan></text>
+<circle id="d-avatar-276" cx="1264" cy="817" r="12" fill="#2459E8"/>
+<text id="d-avatar-iniciais-277" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="1264" y="821.3">BR</tspan></text>
+<rect id="d-tarefa-prazo-278" x="1281.7" y="805" width="58.3" height="24" rx="12.0" fill="#EEF3F9"/>
+<text id="d-tarefa-prazo-texto-279" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="1310.8519999999999" y="821.1">Amanhã</tspan></text>
+<rect id="d-tarefa-divisoria-280" x="1026" y="842" width="318" height="1" rx="0" fill="#DCE4EE"/>
+<rect id="d-tarefa-caixa-281" x="1035" y="860" width="18" height="18" rx="6" fill="none" stroke="#4A5A70" stroke-width="1.5"/>
+<text id="d-tarefa-282" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="1064" y="874.0">Congelar escopo no ba…</tspan></text>
+<circle id="d-avatar-283" cx="1264" cy="869" r="12" fill="#0F766E"/>
+<text id="d-avatar-iniciais-284" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="1264" y="873.3">CA</tspan></text>
+<rect id="d-tarefa-prazo-285" x="1288.4" y="857" width="51.6" height="24" rx="12.0" fill="#EEF3F9"/>
+<text id="d-tarefa-prazo-texto-286" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="1314.21" y="873.1">5 dez</tspan></text>
+<rect id="d-tarefa-divisoria-287" x="1026" y="894" width="318" height="1" rx="0" fill="#DCE4EE"/>
+<rect id="d-tarefa-caixa-288" x="1035" y="912" width="18" height="18" rx="6" fill="none" stroke="#4A5A70" stroke-width="1.5"/>
+<text id="d-tarefa-289" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="1064" y="926.0">Revisar plano de test…</tspan></text>
+<circle id="d-avatar-290" cx="1264" cy="921" r="12" fill="#2459E8"/>
+<text id="d-avatar-iniciais-291" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="1264" y="925.3">BR</tspan></text>
+<rect id="d-tarefa-prazo-292" x="1288.4" y="909" width="51.6" height="24" rx="12.0" fill="#EEF3F9"/>
+<text id="d-tarefa-prazo-texto-293" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="1314.21" y="925.1">8 dez</tspan></text>
+</g>
+</g>
+<text id="d-provas-titulo-294" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="44" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-1.6"><tspan x="64" y="1250.0">Fatos, não promessas.</tspan></text>
+<text id="d-provas-sub-295" font-family="Inter" font-size="16" font-weight="400" fill="#4A5A70" text-anchor="end"><tspan x="1376" y="1250.0">Tudo aqui já vale para a primeira versão.</tspan></text>
+<rect id="d-prova-card-296" x="64" y="1290" width="310" height="236" rx="28" fill="#F4F7FB"/>
+<g id="d-icone-lingua-297">
+<rect id="d-icone-fundo-298" x="92" y="1318" width="48" height="48" rx="15.36" fill="#E3ECFD"/>
+<rect id="d-icone-balao-299" x="102.0" y="1331.0" width="28.0" height="20.0" rx="7.0" fill="none" stroke="#2459E8" stroke-width="2.4"/>
+<path id="d-icone-balao-ponta-300" d="M110.0 1351.0L107.0 1357.0L116.0 1351.0" fill="none" stroke="#2459E8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="d-icone-pt-301" font-family="Inter" font-size="12.0" font-weight="800" fill="#2459E8" text-anchor="middle"><tspan x="116.0" y="1346.0">pt</tspan></text>
+</g>
+<text id="d-prova-titulo-302" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="30" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-1"><tspan x="92" y="1416.0">Português</tspan></text>
+<text id="d-prova-texto-303" font-family="Inter" font-size="14.5" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="92" y="1448.0">Transcrição, resumo e tarefas</tspan><tspan x="92" y="1469.0">feitos para reuniões em</tspan><tspan x="92" y="1490.0">português do Brasil.</tspan></text>
+<rect id="d-prova-card-304" x="398" y="1290" width="310" height="236" rx="28" fill="#F4F7FB"/>
+<g id="d-icone-relogio-305">
+<rect id="d-icone-fundo-306" x="426" y="1318" width="48" height="48" rx="15.36" fill="#E3ECFD"/>
+<circle id="d-icone-relogio-307" cx="450.0" cy="1342.0" r="14.0" fill="none" stroke="#2459E8" stroke-width="2.4"/>
+<path id="d-icone-ponteiros-308" d="M450.0 1334.0L450.0 1342.0L456.0 1346.0" fill="none" stroke="#2459E8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text id="d-prova-titulo-309" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="30" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-1"><tspan x="426" y="1416.0">Até 2 h</tspan></text>
+<text id="d-prova-texto-310" font-family="Inter" font-size="14.5" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="426" y="1448.0">Por reunião, num arquivo só.</tspan><tspan x="426" y="1469.0">Quem falou o quê do começo ao</tspan><tspan x="426" y="1490.0">fim.</tspan></text>
+<rect id="d-prova-card-311" x="732" y="1290" width="310" height="236" rx="28" fill="#F4F7FB"/>
+<g id="d-icone-apagado-312">
+<rect id="d-icone-fundo-313" x="760" y="1318" width="48" height="48" rx="15.36" fill="#E3ECFD"/>
+<rect id="d-icone-onda-314" x="771.0" y="1338.0" width="3.0" height="8.0" rx="1.5" fill="#2459E8" opacity="0.45"/>
+<rect id="d-icone-onda-315" x="777.0" y="1334.0" width="3.0" height="16.0" rx="1.5" fill="#2459E8" opacity="0.45"/>
+<rect id="d-icone-onda-316" x="783.0" y="1331.0" width="3.0" height="22.0" rx="1.5" fill="#2459E8" opacity="0.45"/>
+<rect id="d-icone-onda-317" x="789.0" y="1335.0" width="3.0" height="14.0" rx="1.5" fill="#2459E8" opacity="0.45"/>
+<rect id="d-icone-onda-318" x="795.0" y="1338.0" width="3.0" height="8.0" rx="1.5" fill="#2459E8" opacity="0.45"/>
+<path id="d-icone-risco-319" d="M769.0 1355.0L799.0 1329.0" fill="none" stroke="#2459E8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text id="d-prova-titulo-320" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="30" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-1"><tspan x="760" y="1416.0">Áudio apagado</tspan></text>
+<text id="d-prova-texto-321" font-family="Inter" font-size="14.5" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="760" y="1448.0">Some assim que o processamento</tspan><tspan x="760" y="1469.0">termina. Fica só o texto, no</tspan><tspan x="760" y="1490.0">seu perfil.</tspan></text>
+<rect id="d-prova-card-322" x="1066" y="1290" width="310" height="236" rx="28" fill="#F4F7FB"/>
+<g id="d-icone-arquivo-323">
+<rect id="d-icone-fundo-324" x="1094" y="1318" width="48" height="48" rx="15.36" fill="#E3ECFD"/>
+<path id="d-icone-arquivo-325" d="M1108.0 1328.0H1122.0L1129.0 1335.0V1356.0H1108.0Z" fill="none" stroke="#2459E8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="d-icone-seta-326" d="M1114.0 1348.0V1338.0M1110.0 1342.0L1114.0 1338.0L1118.0 1342.0" fill="none" stroke="#2459E8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text id="d-prova-titulo-327" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="30" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-1"><tspan x="1094" y="1416.0">Qualquer gravação</tspan></text>
+<text id="d-prova-texto-328" font-family="Inter" font-size="14.5" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="1094" y="1448.0">Do Meet, do Teams, do Zoom ou</tspan><tspan x="1094" y="1469.0">um áudio do celular. É só</tspan><tspan x="1094" y="1490.0">enviar o arquivo.</tspan></text>
+<rect id="d-secao-tag-329" x="64" y="1650" width="97.4" height="32" rx="16.0" fill="none" stroke="#0E1A2B" stroke-width="1.2"/>
+<text id="d-secao-tag-texto-330" font-family="Inter" font-size="14" font-weight="600" fill="#0E1A2B" text-anchor="middle"><tspan x="112.70400000000001" y="1671.0">Recursos</tspan></text>
+<text id="d-secao-titulo-331" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="64" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-2.4"><tspan x="64" y="1760.0">Feito para quem passa</tspan><tspan x="64" y="1825.3">o dia em reunião.</tspan></text>
+<text id="d-secao-texto-332" font-family="Inter" font-size="18" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="940" y="1732.0">Envie a gravação e receba a conversa</tspan><tspan x="940" y="1758.1">separada por falante, com resumo, decisões</tspan><tspan x="940" y="1784.2">e tarefas.</tspan></text>
+<rect id="d-bento-ceu-333" x="64" y="1900" width="760" height="400" rx="32" fill="url(#gCeuD2)"/>
+<text id="d-bento-ceu-titulo-334" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="32" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-1"><tspan x="104" y="1962.0">Quem falou o quê</tspan></text>
+<text id="d-bento-ceu-texto-335" font-family="Inter" font-size="15.5" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="104" y="1992.0">Cada fala tem nome, cor e horário. Dá para renomear os falantes.</tspan></text>
+<rect id="d-bento-ceu-painel-336" x="104" y="2022" width="680" height="246" rx="22" fill="#FFFFFF" filter="url(#fSombraD3)"/>
+<g id="d-linha-do-tempo-337">
+<rect id="d-linha-trilho-338" x="128" y="2048" width="632" height="12" rx="6.0" fill="#DCE4EE"/>
+<rect id="d-linha-trecho-339" x="128" y="2048" width="48.6" height="12" rx="4" fill="#2459E8"/>
+<rect id="d-linha-trecho-340" x="179.6" y="2048" width="29.6" height="12" rx="4" fill="#0F766E"/>
+<rect id="d-linha-trecho-341" x="211.2" y="2048" width="42.2" height="12" rx="4" fill="#2459E8"/>
+<rect id="d-linha-trecho-342" x="255.4" y="2048" width="35.9" height="12" rx="4" fill="#7C3AED"/>
+<rect id="d-linha-trecho-343" x="293.3" y="2048" width="61.2" height="12" rx="4" fill="#0F766E"/>
+<rect id="d-linha-trecho-344" x="356.5" y="2048" width="29.6" height="12" rx="4" fill="#2459E8"/>
+<rect id="d-linha-trecho-345" x="388.1" y="2048" width="54.9" height="12" rx="4" fill="#7C3AED"/>
+<rect id="d-linha-trecho-346" x="445.0" y="2048" width="35.9" height="12" rx="4" fill="#0F766E"/>
+<rect id="d-linha-trecho-347" x="482.9" y="2048" width="73.8" height="12" rx="4" fill="#2459E8"/>
+<rect id="d-linha-trecho-348" x="558.8" y="2048" width="42.2" height="12" rx="4" fill="#7C3AED"/>
+<rect id="d-linha-trecho-349" x="603.0" y="2048" width="48.6" height="12" rx="4" fill="#0F766E"/>
+<rect id="d-linha-trecho-350" x="653.6" y="2048" width="54.9" height="12" rx="4" fill="#2459E8"/>
+<rect id="d-linha-trecho-351" x="710.4" y="2048" width="48.6" height="12" rx="4" fill="#7C3AED"/>
+<circle id="d-legenda-ponto-352" cx="133" cy="2082" r="5" fill="#2459E8"/>
+<text id="d-legenda-353" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="144" y="2087.0">Bruna 46%</tspan></text>
+<circle id="d-legenda-ponto-354" cx="237.9" cy="2082" r="5" fill="#0F766E"/>
+<text id="d-legenda-355" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="248.924" y="2087.0">Caio 29%</tspan></text>
+<circle id="d-legenda-ponto-356" cx="335.4" cy="2082" r="5" fill="#7C3AED"/>
+<text id="d-legenda-357" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="346.41200000000003" y="2087.0">Marcos 25%</tspan></text>
+</g>
+<circle id="d-avatar-358" cx="144" cy="2122" r="16" fill="#2459E8"/>
+<text id="d-avatar-iniciais-359" font-family="Inter" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="144" y="2127.8">BR</tspan></text>
+<text id="d-fala-nome-360" font-family="Inter" font-size="14" font-weight="700" fill="#2459E8" text-anchor="start"><tspan x="172" y="2127.0">Bruna</tspan></text>
+<text id="d-fala-hora-361" font-family="Inter" font-size="11" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="223.72" y="2127.0">00:03:12</tspan></text>
+<text id="d-fala-texto-362" font-family="Inter" font-size="14" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="172" y="2148.7">Vamos revisar o prazo do Projeto X. Hoje a entrega está marcada para 12</tspan><tspan x="172" y="2169.0">de dezembro.</tspan></text>
+<circle id="d-avatar-363" cx="144" cy="2198.6" r="16" fill="#0F766E"/>
+<text id="d-avatar-iniciais-364" font-family="Inter" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="144" y="2204.4">CA</tspan></text>
+<text id="d-fala-nome-365" font-family="Inter" font-size="14" font-weight="700" fill="#0F766E" text-anchor="start"><tspan x="172" y="2203.6">Caio</tspan></text>
+<text id="d-fala-hora-366" font-family="Inter" font-size="11" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="215.376" y="2203.6">00:03:20</tspan></text>
+<text id="d-fala-texto-367" font-family="Inter" font-size="14" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="172" y="2225.3">Acho difícil. A integração ainda depende da homologação do cliente.</tspan></text>
+<rect id="d-bento-azul-368" x="848" y="1900" width="528" height="400" rx="32" fill="#2459E8"/>
+<g id="d-bento-azul-recorte-369" clip-path="url(#cBentoD)">
+<text id="d-bento-azul-titulo-370" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="36" font-weight="800" fill="#FFFFFF" text-anchor="start" letter-spacing="-1.2"><tspan x="888" y="1966.0">Tarefas com</tspan><tspan x="888" y="2003.8">dono e prazo.</tspan></text>
+<g id="d-bento-azul-tarefas-371" transform="rotate(-4 1110 2170)">
+<g id="d-card-tarefas-372">
+<rect id="d-card-tarefas-fundo-373" x="900" y="2056" width="430" height="226" rx="22" fill="#FFFFFF" filter="url(#fSombraD)"/>
+<text id="d-tarefas-titulo-374" font-family="Inter" font-size="16" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="924" y="2094.0">Tarefas</tspan></text>
+<rect id="d-tarefas-contagem-375" x="1000.8" y="2078" width="29.0" height="22" rx="11.0" fill="#EEF3F9"/>
+<text id="d-tarefas-contagem-texto-376" font-family="Inter" font-size="12" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="1015.256" y="2093.3">4</tspan></text>
+<rect id="d-tarefa-divisoria-377" x="916" y="2118" width="398" height="1" rx="0" fill="#DCE4EE"/>
+<circle id="d-check-fundo-378" cx="934" cy="2145" r="9" fill="#2459E8"/>
+<path id="d-check-379" d="M929.95 2145.18L933.1 2148.42L938.5 2141.94" fill="none" stroke="#FFFFFF" stroke-width="2.5200000000000005" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="d-tarefa-380" font-family="Inter" font-size="14" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="954" y="2150.0">Confirmar nova data com o clien…</tspan></text>
+<circle id="d-avatar-381" cx="1234" cy="2145" r="12" fill="#7C3AED"/>
+<text id="d-avatar-iniciais-382" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="1234" y="2149.3">MA</tspan></text>
+<rect id="d-tarefa-prazo-383" x="1265.1" y="2133" width="44.9" height="24" rx="12.0" fill="#EEF3F9"/>
+<text id="d-tarefa-prazo-texto-384" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="1287.568" y="2149.1">Hoje</tspan></text>
+<rect id="d-tarefa-divisoria-385" x="916" y="2170" width="398" height="1" rx="0" fill="#DCE4EE"/>
+<rect id="d-tarefa-caixa-386" x="925" y="2188" width="18" height="18" rx="6" fill="none" stroke="#4A5A70" stroke-width="1.5"/>
+<text id="d-tarefa-387" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="954" y="2202.0">Enviar ata para o time</tspan></text>
+<circle id="d-avatar-388" cx="1234" cy="2197" r="12" fill="#2459E8"/>
+<text id="d-avatar-iniciais-389" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="1234" y="2201.3">BR</tspan></text>
+<rect id="d-tarefa-prazo-390" x="1251.7" y="2185" width="58.3" height="24" rx="12.0" fill="#EEF3F9"/>
+<text id="d-tarefa-prazo-texto-391" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="1280.8519999999999" y="2201.1">Amanhã</tspan></text>
+<rect id="d-tarefa-divisoria-392" x="916" y="2222" width="398" height="1" rx="0" fill="#DCE4EE"/>
+<rect id="d-tarefa-caixa-393" x="925" y="2240" width="18" height="18" rx="6" fill="none" stroke="#4A5A70" stroke-width="1.5"/>
+<text id="d-tarefa-394" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="954" y="2254.0">Congelar escopo no backlog</tspan></text>
+<circle id="d-avatar-395" cx="1234" cy="2249" r="12" fill="#0F766E"/>
+<text id="d-avatar-iniciais-396" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="1234" y="2253.3">CA</tspan></text>
+<rect id="d-tarefa-prazo-397" x="1258.4" y="2237" width="51.6" height="24" rx="12.0" fill="#EEF3F9"/>
+<text id="d-tarefa-prazo-texto-398" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="1284.21" y="2253.1">5 dez</tspan></text>
+</g>
+</g>
+</g>
+<rect id="d-bento-navy-399" x="64" y="2324" width="620" height="460" rx="32" fill="#0E1A2B"/>
+<g id="d-bento-navy-simbolo-400" transform="translate(104 2364) scale(0.06641)">
+<path id="d-simbolo-fala-401" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#FFFFFF"/>
+<path id="d-simbolo-escuta-402" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#8FB1F7"/>
+</g>
+<text id="d-bento-navy-titulo-403" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="36" font-weight="800" fill="#FFFFFF" text-anchor="start" letter-spacing="-1.2"><tspan x="104" y="2474.0">Resumo e</tspan><tspan x="104" y="2511.8">decisões.</tspan></text>
+<text id="d-bento-navy-texto-404" font-family="Inter" font-size="15.5" font-weight="400" fill="#C3CEDC" text-anchor="start"><tspan x="104" y="2570.0">Escritos a partir da</tspan><tspan x="104" y="2592.5">transcrição. Tudo</tspan><tspan x="104" y="2614.9">editável antes de</tspan><tspan x="104" y="2637.4">mandar para o time.</tspan></text>
+<g id="d-bento-navy-resumo-405" transform="rotate(3 500 2560)">
+<g id="d-card-resumo-406">
+<rect id="d-card-resumo-fundo-407" x="330" y="2358" width="318" height="398" rx="22" fill="#FFFFFF" filter="url(#fSombraD)"/>
+<g id="d-card-resumo-simbolo-408" transform="translate(354 2376) scale(0.03906)">
+<path id="d-simbolo-fala-409" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#0E1A2B"/>
+<path id="d-simbolo-escuta-410" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#2459E8"/>
+</g>
+<text id="d-card-resumo-titulo-411" font-family="Inter" font-size="15" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="384" y="2392.0">Resumo da reunião</tspan></text>
+<rect id="d-card-resumo-selo-412" x="560.0" y="2373" width="68.0" height="26" rx="13.0" fill="#E3ECFD"/>
+<text id="d-card-resumo-selo-texto-413" font-family="Inter" font-size="12" font-weight="600" fill="#2459E8" text-anchor="middle"><tspan x="593.976" y="2390.3">Pronta</tspan></text>
+<text id="d-card-resumo-reuniao-414" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="354" y="2418.0">Planejamento do Projeto X</tspan></text>
+<circle id="d-marcador-415" cx="359" cy="2451" r="3" fill="#0E1A2B"/>
+<text id="d-resumo-item-416" font-family="Inter" font-size="14" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="372" y="2456.0">Homologação do cliente prevista</tspan><tspan x="372" y="2476.3">para a próxima semana.</tspan></text>
+<circle id="d-marcador-417" cx="359" cy="2499" r="3" fill="#0E1A2B"/>
+<text id="d-resumo-item-418" font-family="Inter" font-size="14" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="372" y="2504.0">Escopo congelado a partir de 5</tspan><tspan x="372" y="2524.3">de dezembro.</tspan></text>
+<circle id="d-marcador-419" cx="359" cy="2547" r="3" fill="#0E1A2B"/>
+<text id="d-resumo-item-420" font-family="Inter" font-size="14" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="372" y="2552.0">Marcos avisa o cliente ainda</tspan><tspan x="372" y="2572.3">hoje.</tspan></text>
+<text id="d-decisoes-titulo-421" font-family="Inter" font-size="13" font-weight="700" fill="#4A5A70" text-anchor="start" letter-spacing="0.3"><tspan x="354" y="2614.0">Decisões</tspan></text>
+<circle id="d-check-fundo-422" cx="363" cy="2637" r="9" fill="#2459E8"/>
+<path id="d-check-423" d="M358.95 2637.18L362.1 2640.42L367.5 2633.94" fill="none" stroke="#FFFFFF" stroke-width="2.5200000000000005" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="d-decisao-424" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="382" y="2642.0">Entrega movida de 12 para 26</tspan><tspan x="382" y="2662.3">de dezembro.</tspan></text>
+<circle id="d-check-fundo-425" cx="363" cy="2687" r="9" fill="#2459E8"/>
+<path id="d-check-426" d="M358.95 2687.18L362.1 2690.42L367.5 2683.94" fill="none" stroke="#FFFFFF" stroke-width="2.5200000000000005" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="d-decisao-427" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="382" y="2692.0">Escopo congelado a partir de 5</tspan><tspan x="382" y="2712.3">de dezembro.</tspan></text>
+</g>
+</g>
+<rect id="d-bento-etapas-428" x="708" y="2324" width="668" height="460" rx="32" fill="#F4F7FB"/>
+<text id="d-bento-etapas-titulo-429" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="32" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-1"><tspan x="748" y="2386.0">Do arquivo ao resumo</tspan></text>
+<text id="d-bento-etapas-texto-430" font-family="Inter" font-size="15.5" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="748" y="2416.0">Envie e feche a aba. A Ouvira processa uma reunião por vez.</tspan></text>
+<g id="d-bento-etapas-cartao-431">
+<rect id="d-etapas-fundo-432" x="748" y="2450" width="588" height="296" rx="22" fill="#FFFFFF" filter="url(#fSombraD3)"/>
+<g id="d-icone-arquivo-433">
+<rect id="d-icone-fundo-434" x="772" y="2474" width="44" height="44" rx="14.08" fill="#E3ECFD"/>
+<path id="d-icone-arquivo-435" d="M784.8333333333334 2483.1666666666665H797.6666666666666L804.0833333333334 2489.5833333333335V2508.8333333333335H784.8333333333334Z" fill="none" stroke="#2459E8" stroke-width="2.1999999999999997" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="d-icone-seta-436" d="M790.3333333333334 2501.5V2492.3333333333335M786.6666666666666 2496.0L790.3333333333334 2492.3333333333335L794.0 2496.0" fill="none" stroke="#2459E8" stroke-width="2.1999999999999997" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text id="d-etapas-arquivo-437" font-family="Inter" font-size="15" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="830" y="2494.0">planejamento-projeto-x.m4a</tspan></text>
+<text id="d-etapas-arquivo-meta-438" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="830" y="2514.0">1 h 12 min · enviado agora</tspan></text>
+<rect id="d-etapas-status-439" x="1208.9" y="2482" width="103.1" height="26" rx="13.0" fill="#E3ECFD"/>
+<text id="d-etapas-status-texto-440" font-family="Inter" font-size="12" font-weight="600" fill="#2459E8" text-anchor="middle"><tspan x="1260.4560000000001" y="2499.3">Processando</tspan></text>
+<rect id="d-etapas-divisoria-441" x="772" y="2538" width="540" height="1" rx="0" fill="#DCE4EE"/>
+<circle id="d-check-fundo-442" cx="785" cy="2571" r="10" fill="#2459E8"/>
+<path id="d-check-443" d="M780.5 2571.2L784.0 2574.8L790.0 2567.6" fill="none" stroke="#FFFFFF" stroke-width="2.8000000000000003" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="d-etapa-444" font-family="Inter" font-size="15" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="808" y="2576.0">Transcrevendo em português</tspan></text>
+<circle id="d-check-fundo-445" cx="785" cy="2613" r="10" fill="#2459E8"/>
+<path id="d-check-446" d="M780.5 2613.2L784.0 2616.8L790.0 2609.6" fill="none" stroke="#FFFFFF" stroke-width="2.8000000000000003" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="d-etapa-447" font-family="Inter" font-size="15" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="808" y="2618.0">Separando quem falou</tspan></text>
+<circle id="d-etapa-anel-448" cx="785" cy="2655" r="10" fill="none" stroke="#DCE4EE" stroke-width="2.4"/>
+<path id="d-etapa-progresso-449" d="M785 2645A10 10 0 0 1 795 2655" fill="none" stroke="#2459E8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="d-etapa-450" font-family="Inter" font-size="15" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="808" y="2660.0">Escrevendo resumo e tarefas</tspan></text>
+<circle id="d-etapa-pendente-451" cx="785" cy="2697" r="10" fill="none" stroke="#DCE4EE" stroke-width="2"/>
+<text id="d-etapa-452" font-family="Inter" font-size="15" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="808" y="2702.0">Apagando o áudio</tspan></text>
+</g>
+</g></g>
+<g id="q-D-celular" transform="translate(7930 800)"><g id="dm-celular-1" transform="translate(0 0)">
+<rect id="dm-celular-fundo-2" x="0" y="0" width="390" height="2436" rx="0" fill="#FFFFFF"/>
+<g id="dm-celular-hero-3" clip-path="url(#cHeroDm)">
+<rect id="dm-celular-hero-ceu-4" x="8" y="8" width="374" height="790" rx="30" fill="url(#gCeuDm)"/>
+<ellipse id="dm-nuvem-5" cx="70.0" cy="110.0" rx="60.0" ry="23.0" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemDm)"/>
+<ellipse id="dm-nuvem-6" cx="30.0" cy="119.0" rx="45.0" ry="17.0" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemDm)"/>
+<ellipse id="dm-nuvem-7" cx="115.0" cy="117.0" rx="50.0" ry="19.0" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemDm)"/>
+<ellipse id="dm-nuvem-8" cx="80.0" cy="97.0" rx="40.0" ry="20.0" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemDm)"/>
+<ellipse id="dm-nuvem-9" cx="340.0" cy="250.0" rx="54.0" ry="20.7" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemDm)"/>
+<ellipse id="dm-nuvem-10" cx="304.0" cy="258.1" rx="40.5" ry="15.3" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemDm)"/>
+<ellipse id="dm-nuvem-11" cx="380.5" cy="256.3" rx="45.0" ry="17.1" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemDm)"/>
+<ellipse id="dm-nuvem-12" cx="349.0" cy="238.3" rx="36.0" ry="18.0" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemDm)"/>
+<ellipse id="dm-nuvem-13" cx="60.0" cy="560.0" rx="54.0" ry="20.7" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemDm)"/>
+<ellipse id="dm-nuvem-14" cx="24.0" cy="568.1" rx="40.5" ry="15.3" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemDm)"/>
+<ellipse id="dm-nuvem-15" cx="100.5" cy="566.3" rx="45.0" ry="17.1" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemDm)"/>
+<ellipse id="dm-nuvem-16" cx="69.0" cy="548.3" rx="36.0" ry="18.0" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemDm)"/>
+</g>
+<rect id="dm-nav-selo-17" x="20" y="24" width="225.0" height="40" rx="20.0" fill="#FFFFFF" filter="url(#fSombraD3m)"/>
+<circle id="dm-nav-selo-ponto-18" cx="44" cy="44.0" r="5.5" fill="#16A34A"/>
+<circle id="dm-nav-selo-halo-19" cx="44" cy="44.0" r="10" fill="#16A34A" opacity="0.18"/>
+<text id="dm-nav-selo-texto-20" font-family="Inter" font-size="13" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="60" y="48.7">Lista de espera aberta</tspan></text>
+<rect id="dm-celular-menu-21" x="326" y="24" width="44" height="40" rx="20" fill="#FFFFFF" filter="url(#fSombraD3m)"/>
+<rect id="dm-celular-menu-linha-22" x="338" y="39" width="20" height="2" rx="1" fill="#0E1A2B"/>
+<rect id="dm-celular-menu-linha-23" x="338" y="47" width="20" height="2" rx="1" fill="#0E1A2B"/>
+<text id="dm-celular-titulo-24" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="44" font-weight="800" fill="#0E1A2B" text-anchor="middle" letter-spacing="-1.8"><tspan x="195.0" y="148.0">A reunião</tspan><tspan x="195.0" y="192.9">acabou. O resumo</tspan><tspan x="195.0" y="237.8">já está pronto.</tspan></text>
+<text id="dm-celular-sub-25" font-family="Inter" font-size="15" font-weight="400" fill="#4A5A70" text-anchor="middle"><tspan x="195.0" y="302.0">Transcrição em português com quem falou</tspan><tspan x="195.0" y="323.8">o quê, resumo, decisões e tarefas.</tspan></text>
+<rect id="dm-celular-campo-26" x="28" y="350" width="334" height="52" rx="26" fill="#FFFFFF" filter="url(#fSombraD3m)"/>
+<text id="dm-celular-campo-placeholder-27" font-family="Inter" font-size="15" font-weight="400" fill="#7A8799" text-anchor="start"><tspan x="50" y="382.0">seu@email.com</tspan></text>
+<rect id="dm-celular-botao-28" x="28" y="412" width="334" height="52" rx="26.0" fill="#0E1A2B"/>
+<text id="dm-celular-botao-texto-29" font-family="Inter" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="195.0" y="443.8">Entrar na lista</tspan></text>
+<text id="dm-celular-nota-30" font-family="Inter" font-size="12" font-weight="400" fill="#4A5A70" text-anchor="middle"><tspan x="195.0" y="492.0">Sem cartão de crédito. Avisamos quando sua vaga abrir.</tspan></text>
+<g id="dm-celular-produto-31" transform="rotate(-3 195 740)">
+<g id="dm-card-resumo-32">
+<rect id="dm-card-resumo-fundo-33" x="34" y="534" width="322" height="398" rx="22" fill="#FFFFFF" filter="url(#fSombraDm)"/>
+<g id="dm-card-resumo-simbolo-34" transform="translate(58 552) scale(0.03906)">
+<path id="dm-simbolo-fala-35" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#0E1A2B"/>
+<path id="dm-simbolo-escuta-36" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#2459E8"/>
+</g>
+<text id="dm-card-resumo-titulo-37" font-family="Inter" font-size="15" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="88" y="568.0">Resumo da reunião</tspan></text>
+<rect id="dm-card-resumo-selo-38" x="268.0" y="549" width="68.0" height="26" rx="13.0" fill="#E3ECFD"/>
+<text id="dm-card-resumo-selo-texto-39" font-family="Inter" font-size="12" font-weight="600" fill="#2459E8" text-anchor="middle"><tspan x="301.976" y="566.3">Pronta</tspan></text>
+<text id="dm-card-resumo-reuniao-40" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="58" y="594.0">Planejamento do Projeto X</tspan></text>
+<circle id="dm-marcador-41" cx="63" cy="627" r="3" fill="#0E1A2B"/>
+<text id="dm-resumo-item-42" font-family="Inter" font-size="14" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="76" y="632.0">Homologação do cliente prevista</tspan><tspan x="76" y="652.3">para a próxima semana.</tspan></text>
+<circle id="dm-marcador-43" cx="63" cy="675" r="3" fill="#0E1A2B"/>
+<text id="dm-resumo-item-44" font-family="Inter" font-size="14" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="76" y="680.0">Escopo congelado a partir de 5</tspan><tspan x="76" y="700.3">de dezembro.</tspan></text>
+<circle id="dm-marcador-45" cx="63" cy="723" r="3" fill="#0E1A2B"/>
+<text id="dm-resumo-item-46" font-family="Inter" font-size="14" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="76" y="728.0">Marcos avisa o cliente ainda</tspan><tspan x="76" y="748.3">hoje.</tspan></text>
+<text id="dm-decisoes-titulo-47" font-family="Inter" font-size="13" font-weight="700" fill="#4A5A70" text-anchor="start" letter-spacing="0.3"><tspan x="58" y="790.0">Decisões</tspan></text>
+<circle id="dm-check-fundo-48" cx="67" cy="813" r="9" fill="#2459E8"/>
+<path id="dm-check-49" d="M62.95 813.18L66.1 816.42L71.5 809.94" fill="none" stroke="#FFFFFF" stroke-width="2.5200000000000005" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="dm-decisao-50" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="86" y="818.0">Entrega movida de 12 para 26</tspan><tspan x="86" y="838.3">de dezembro.</tspan></text>
+<circle id="dm-check-fundo-51" cx="67" cy="863" r="9" fill="#2459E8"/>
+<path id="dm-check-52" d="M62.95 863.18L66.1 866.42L71.5 859.94" fill="none" stroke="#FFFFFF" stroke-width="2.5200000000000005" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="dm-decisao-53" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="86" y="868.0">Escopo congelado a partir de 5</tspan><tspan x="86" y="888.3">de dezembro.</tspan></text>
+</g>
+</g>
+<text id="dm-celular-provas-titulo-54" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="28" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-1"><tspan x="16" y="1022.0">Fatos, não promessas.</tspan></text>
+<rect id="dm-celular-prova-55" x="16" y="1046" width="175" height="220" rx="24" fill="#F4F7FB"/>
+<g id="dm-icone-lingua-56">
+<rect id="dm-icone-fundo-57" x="34" y="1064" width="40" height="40" rx="12.8" fill="#E3ECFD"/>
+<rect id="dm-icone-balao-58" x="42.3" y="1074.8" width="23.3" height="16.7" rx="5.833333333333334" fill="none" stroke="#2459E8" stroke-width="2.0"/>
+<path id="dm-icone-balao-ponta-59" d="M49.0 1091.5L46.5 1096.5L54.0 1091.5" fill="none" stroke="#2459E8" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="dm-icone-pt-60" font-family="Inter" font-size="10.0" font-weight="800" fill="#2459E8" text-anchor="middle"><tspan x="54.0" y="1087.3">pt</tspan></text>
+</g>
+<text id="dm-celular-prova-titulo-61" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="21" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-0.6"><tspan x="34" y="1140.0">Português</tspan></text>
+<text id="dm-celular-prova-texto-62" font-family="Inter" font-size="13" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="34" y="1168.0">Transcrição, resumo</tspan><tspan x="34" y="1186.2">e tarefas feitos</tspan><tspan x="34" y="1204.4">para reuniões em</tspan><tspan x="34" y="1222.6">português do</tspan><tspan x="34" y="1240.8">Brasil.</tspan></text>
+<rect id="dm-celular-prova-63" x="199" y="1046" width="175" height="220" rx="24" fill="#F4F7FB"/>
+<g id="dm-icone-relogio-64">
+<rect id="dm-icone-fundo-65" x="217" y="1064" width="40" height="40" rx="12.8" fill="#E3ECFD"/>
+<circle id="dm-icone-relogio-66" cx="237.0" cy="1084.0" r="11.666666666666668" fill="none" stroke="#2459E8" stroke-width="2.0"/>
+<path id="dm-icone-ponteiros-67" d="M237.0 1077.3333333333333L237.0 1084.0L242.0 1087.3333333333333" fill="none" stroke="#2459E8" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text id="dm-celular-prova-titulo-68" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="21" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-0.6"><tspan x="217" y="1140.0">Até 2 h</tspan></text>
+<text id="dm-celular-prova-texto-69" font-family="Inter" font-size="13" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="217" y="1168.0">Por reunião, num</tspan><tspan x="217" y="1186.2">arquivo só. Quem</tspan><tspan x="217" y="1204.4">falou o quê do</tspan><tspan x="217" y="1222.6">começo ao fim.</tspan></text>
+<rect id="dm-celular-prova-70" x="16" y="1278" width="175" height="220" rx="24" fill="#F4F7FB"/>
+<g id="dm-icone-apagado-71">
+<rect id="dm-icone-fundo-72" x="34" y="1296" width="40" height="40" rx="12.8" fill="#E3ECFD"/>
+<rect id="dm-icone-onda-73" x="43.2" y="1312.7" width="2.5" height="6.7" rx="1.25" fill="#2459E8" opacity="0.45"/>
+<rect id="dm-icone-onda-74" x="48.2" y="1309.3" width="2.5" height="13.3" rx="1.25" fill="#2459E8" opacity="0.45"/>
+<rect id="dm-icone-onda-75" x="53.2" y="1306.8" width="2.5" height="18.3" rx="1.25" fill="#2459E8" opacity="0.45"/>
+<rect id="dm-icone-onda-76" x="58.2" y="1310.2" width="2.5" height="11.7" rx="1.25" fill="#2459E8" opacity="0.45"/>
+<rect id="dm-icone-onda-77" x="63.2" y="1312.7" width="2.5" height="6.7" rx="1.25" fill="#2459E8" opacity="0.45"/>
+<path id="dm-icone-risco-78" d="M41.5 1326.8333333333333L66.5 1305.1666666666667" fill="none" stroke="#2459E8" stroke-width="2.3333333333333335" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text id="dm-celular-prova-titulo-79" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="21" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-0.6"><tspan x="34" y="1372.0">Áudio apagado</tspan></text>
+<text id="dm-celular-prova-texto-80" font-family="Inter" font-size="13" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="34" y="1400.0">Some assim que o</tspan><tspan x="34" y="1418.2">processamento</tspan><tspan x="34" y="1436.4">termina. Fica só o</tspan><tspan x="34" y="1454.6">texto, no seu</tspan><tspan x="34" y="1472.8">perfil.</tspan></text>
+<rect id="dm-celular-prova-81" x="199" y="1278" width="175" height="220" rx="24" fill="#F4F7FB"/>
+<g id="dm-icone-arquivo-82">
+<rect id="dm-icone-fundo-83" x="217" y="1296" width="40" height="40" rx="12.8" fill="#E3ECFD"/>
+<path id="dm-icone-arquivo-84" d="M228.66666666666666 1304.3333333333333H240.33333333333334L246.16666666666666 1310.1666666666667V1327.6666666666667H228.66666666666666Z" fill="none" stroke="#2459E8" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="dm-icone-seta-85" d="M233.66666666666666 1321.0V1312.6666666666667M230.33333333333334 1316.0L233.66666666666666 1312.6666666666667L237.0 1316.0" fill="none" stroke="#2459E8" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text id="dm-celular-prova-titulo-86" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="21" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-0.6"><tspan x="217" y="1372.0">Qualquer</tspan><tspan x="217" y="1394.0">gravação</tspan></text>
+<text id="dm-celular-prova-texto-87" font-family="Inter" font-size="13" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="217" y="1422.0">Do Meet, do Teams,</tspan><tspan x="217" y="1440.2">do Zoom ou um áudio</tspan><tspan x="217" y="1458.4">do celular. É só</tspan><tspan x="217" y="1476.6">enviar o arquivo.</tspan></text>
+<rect id="dm-celular-secao-tag-88" x="16" y="1560" width="90.7" height="30" rx="15.0" fill="none" stroke="#0E1A2B" stroke-width="1.2"/>
+<text id="dm-celular-secao-tag-texto-89" font-family="Inter" font-size="13" font-weight="600" fill="#0E1A2B" text-anchor="middle"><tspan x="61.368" y="1579.7">Recursos</tspan></text>
+<text id="dm-celular-secao-titulo-90" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="30" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-1"><tspan x="16" y="1636.0">Feito para quem passa</tspan><tspan x="16" y="1668.4">o dia em reunião.</tspan></text>
+<rect id="dm-celular-bento-ceu-91" x="16" y="1690" width="358" height="330" rx="26" fill="url(#gCeuDm2)"/>
+<text id="dm-celular-bento-ceu-titulo-92" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="24" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-0.6"><tspan x="36" y="1736.0">Quem falou o quê</tspan></text>
+<text id="dm-celular-bento-ceu-texto-93" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="36" y="1762.0">Cada fala tem nome, cor e horário.</tspan></text>
+<rect id="dm-celular-bento-ceu-painel-94" x="32" y="1786" width="326" height="214" rx="18" fill="#FFFFFF" filter="url(#fSombraD3m)"/>
+<g id="dm-linha-do-tempo-95">
+<rect id="dm-linha-trilho-96" x="48" y="1808" width="294" height="10" rx="5.0" fill="#DCE4EE"/>
+<rect id="dm-linha-trecho-97" x="48" y="1808" width="21.5" height="10" rx="4" fill="#2459E8"/>
+<rect id="dm-linha-trecho-98" x="72.5" y="1808" width="12.7" height="10" rx="4" fill="#0F766E"/>
+<rect id="dm-linha-trecho-99" x="87.2" y="1808" width="18.6" height="10" rx="4" fill="#2459E8"/>
+<rect id="dm-linha-trecho-100" x="107.8" y="1808" width="15.6" height="10" rx="4" fill="#7C3AED"/>
+<rect id="dm-linha-trecho-101" x="125.4" y="1808" width="27.4" height="10" rx="4" fill="#0F766E"/>
+<rect id="dm-linha-trecho-102" x="154.8" y="1808" width="12.7" height="10" rx="4" fill="#2459E8"/>
+<rect id="dm-linha-trecho-103" x="169.5" y="1808" width="24.5" height="10" rx="4" fill="#7C3AED"/>
+<rect id="dm-linha-trecho-104" x="196.0" y="1808" width="15.6" height="10" rx="4" fill="#0F766E"/>
+<rect id="dm-linha-trecho-105" x="213.6" y="1808" width="33.3" height="10" rx="4" fill="#2459E8"/>
+<rect id="dm-linha-trecho-106" x="248.9" y="1808" width="18.6" height="10" rx="4" fill="#7C3AED"/>
+<rect id="dm-linha-trecho-107" x="269.5" y="1808" width="21.5" height="10" rx="4" fill="#0F766E"/>
+<rect id="dm-linha-trecho-108" x="293.0" y="1808" width="24.5" height="10" rx="4" fill="#2459E8"/>
+<rect id="dm-linha-trecho-109" x="319.5" y="1808" width="21.5" height="10" rx="4" fill="#7C3AED"/>
+<circle id="dm-legenda-ponto-110" cx="53" cy="1840" r="5" fill="#2459E8"/>
+<text id="dm-legenda-111" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="64" y="1845.0">Bruna 46%</tspan></text>
+<circle id="dm-legenda-ponto-112" cx="157.9" cy="1840" r="5" fill="#0F766E"/>
+<text id="dm-legenda-113" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="168.924" y="1845.0">Caio 29%</tspan></text>
+<circle id="dm-legenda-ponto-114" cx="255.4" cy="1840" r="5" fill="#7C3AED"/>
+<text id="dm-legenda-115" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="266.41200000000003" y="1845.0">Marcos 25%</tspan></text>
+</g>
+<circle id="dm-avatar-116" cx="64" cy="1876" r="16" fill="#2459E8"/>
+<text id="dm-avatar-iniciais-117" font-family="Inter" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="64" y="1881.8">BR</tspan></text>
+<text id="dm-fala-nome-118" font-family="Inter" font-size="13" font-weight="700" fill="#2459E8" text-anchor="start"><tspan x="92" y="1881.0">Bruna</tspan></text>
+<text id="dm-fala-hora-119" font-family="Inter" font-size="10" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="140.74" y="1881.0">00:03:12</tspan></text>
+<text id="dm-fala-texto-120" font-family="Inter" font-size="13" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="92" y="1901.2">Vamos revisar o prazo do Projeto</tspan><tspan x="92" y="1920.0">X. Hoje a entrega está marcada</tspan><tspan x="92" y="1938.9">para 12 de dezembro.</tspan></text>
+<rect id="dm-celular-bento-azul-121" x="16" y="2036" width="358" height="360" rx="26" fill="#2459E8"/>
+<g id="dm-celular-bento-azul-recorte-122" clip-path="url(#cAzulDm)">
+<text id="dm-celular-bento-azul-titulo-123" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="28" font-weight="800" fill="#FFFFFF" text-anchor="start" letter-spacing="-0.8"><tspan x="36" y="2088.0">Tarefas com</tspan><tspan x="36" y="2117.4">dono e prazo.</tspan></text>
+<g id="dm-celular-bento-azul-tarefas-124" transform="rotate(-4 195 2276)">
+<g id="dm-card-tarefas-125">
+<rect id="dm-card-tarefas-fundo-126" x="34" y="2160" width="322" height="226" rx="22" fill="#FFFFFF" filter="url(#fSombraDm)"/>
+<text id="dm-tarefas-titulo-127" font-family="Inter" font-size="16" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="58" y="2198.0">Tarefas</tspan></text>
+<rect id="dm-tarefas-contagem-128" x="134.8" y="2182" width="29.0" height="22" rx="11.0" fill="#EEF3F9"/>
+<text id="dm-tarefas-contagem-texto-129" font-family="Inter" font-size="12" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="149.256" y="2197.3">4</tspan></text>
+<rect id="dm-tarefa-divisoria-130" x="50" y="2222" width="290" height="1" rx="0" fill="#DCE4EE"/>
+<circle id="dm-check-fundo-131" cx="68" cy="2249" r="9" fill="#2459E8"/>
+<path id="dm-check-132" d="M63.95 2249.18L67.1 2252.42L72.5 2245.94" fill="none" stroke="#FFFFFF" stroke-width="2.5200000000000005" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="dm-tarefa-133" font-family="Inter" font-size="14" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="88" y="2254.0">Confirmar nova dat…</tspan></text>
+<circle id="dm-avatar-134" cx="260" cy="2249" r="12" fill="#7C3AED"/>
+<text id="dm-avatar-iniciais-135" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="260" y="2253.3">MA</tspan></text>
+<rect id="dm-tarefa-prazo-136" x="291.1" y="2237" width="44.9" height="24" rx="12.0" fill="#EEF3F9"/>
+<text id="dm-tarefa-prazo-texto-137" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="313.568" y="2253.1">Hoje</tspan></text>
+<rect id="dm-tarefa-divisoria-138" x="50" y="2274" width="290" height="1" rx="0" fill="#DCE4EE"/>
+<rect id="dm-tarefa-caixa-139" x="59" y="2292" width="18" height="18" rx="6" fill="none" stroke="#4A5A70" stroke-width="1.5"/>
+<text id="dm-tarefa-140" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="88" y="2306.0">Enviar ata para o…</tspan></text>
+<circle id="dm-avatar-141" cx="260" cy="2301" r="12" fill="#2459E8"/>
+<text id="dm-avatar-iniciais-142" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="260" y="2305.3">BR</tspan></text>
+<rect id="dm-tarefa-prazo-143" x="277.7" y="2289" width="58.3" height="24" rx="12.0" fill="#EEF3F9"/>
+<text id="dm-tarefa-prazo-texto-144" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="306.85200000000003" y="2305.1">Amanhã</tspan></text>
+<rect id="dm-tarefa-divisoria-145" x="50" y="2326" width="290" height="1" rx="0" fill="#DCE4EE"/>
+<rect id="dm-tarefa-caixa-146" x="59" y="2344" width="18" height="18" rx="6" fill="none" stroke="#4A5A70" stroke-width="1.5"/>
+<text id="dm-tarefa-147" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="88" y="2358.0">Congelar escopo no…</tspan></text>
+<circle id="dm-avatar-148" cx="260" cy="2353" r="12" fill="#0F766E"/>
+<text id="dm-avatar-iniciais-149" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="260" y="2357.3">CA</tspan></text>
+<rect id="dm-tarefa-prazo-150" x="284.4" y="2341" width="51.6" height="24" rx="12.0" fill="#EEF3F9"/>
+<text id="dm-tarefa-prazo-texto-151" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="310.21000000000004" y="2357.1">5 dez</tspan></text>
+</g>
+</g>
+</g>
 </g></g>
 </svg>

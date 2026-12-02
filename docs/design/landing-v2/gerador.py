@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Landing v2 · três direções visuais (página "Landing v2" no FigCraft).
+"""Landing v2 · direções visuais (página "Landing v2" no FigCraft).
 
 Uso: python3 -I docs/design/landing-v2/gerador.py
 Saída (nesta pasta):
-  direcoes/A.svg, B.svg, C.svg              quadro de marca + hero e bento no computador (1440)
+  direcoes/A.svg ... D.svg                   quadro de marca + hero e bento no computador (1440)
   direcoes/A-mobile.svg, ...                hero e bento no celular (390)
   quadro.svg                                as três direções lado a lado (vai para o FigCraft)
 Os PNGs são renderizados a partir desses SVGs (ver LEIA-ME.md).
@@ -15,6 +15,10 @@ import os
 import textwrap
 from xml.sax.saxutils import escape
 
+# Bricolage Grotesque é variável (Google Fonts) e o FigCraft já a importou leve. Para o peso 800 aparecer igual no
+# Chrome e no FigCraft, a direção D usa uma instância estática (fontes/BricolageGrotesque-ExtraBoldStatic.ttf,
+# família "Bricolage Grotesque ExtraBold"), com a variável como reserva.
+FONTE_PESADA = "Bricolage Grotesque ExtraBold"
 AQUI = os.path.dirname(os.path.abspath(__file__))
 DIR = os.path.join(AQUI, "direcoes")
 
@@ -53,6 +57,17 @@ DIRECOES = {
         cores=[("Tinta", "#0B0B0C", "Texto, card escuro"), ("Cobalto", "#1F3FD1", "CTA, acento, falante 1"),
                ("Papel", "#FFFFFF", "Fundo"), ("Cinza 1", "#F2F2EF", "Superfícies"),
                ("Cinza 2", "#E4E4E1", "Bordas"), ("Grafite", "#5C5C5F", "Texto secundário")],
+    ),
+    "D": dict(
+        nome="A + C", resumo="O céu e o navy da A com a grotesca pesada, os cards flutuando e o menu em pílula da C. Um só azul vivo.",
+        display=FONTE_PESADA, dw=800, dls=-3.0, ui="Inter",
+        ink="#0E1A2B", sec="#4A5A70", bg="#F4F7FB", surface="#FFFFFF", line="#DCE4EE",
+        accent="#2459E8", accent_soft="#E3ECFD", accent_claro="#8FB1F7", sky="#CFE0F2", sky2="#EAF2FB", soft="#EEF3F9",
+        spk=["#2459E8", "#0F766E", "#7C3AED", "#B45309"],
+        acentos=[("#2459E8", "Azul vivo"), ("#1F3FD1", "Cobalto")],
+        cores=[("Navy", "#0E1A2B", "Texto, CTA, card escuro"), ("Azul vivo", "#2459E8", "Acento, card cheio"),
+               ("Céu", "#CFE0F2", "Hero, cards de céu"), ("Névoa", "#F4F7FB", "Cards claros"),
+               ("Ardósia", "#4A5A70", "Texto secundário"), ("Branco", "#FFFFFF", "Fundo, cards")],
     ),
 }
 
@@ -117,7 +132,7 @@ PAL = None  # direção atual
 
 
 def fator(fonte, w):
-    base = {"Inter": .56, "Geist": .55, "Urbanist": .52, "Bricolage Grotesque": .55, "Instrument Serif": .42}.get(fonte, .56)
+    base = {"Inter": .56, "Geist": .55, "Urbanist": .52, "Bricolage Grotesque": .55, "Instrument Serif": .42, FONTE_PESADA: .41}.get(fonte, .56)
     return base + (w - 400) / 1000 * .12
 
 
@@ -132,7 +147,8 @@ def T(x, y, s, size=16, w=400, fill=None, fonte=None, anchor="start", ls=0, lh=1
     o = f' opacity="{op}"' if op is not None else ""
     l = f' letter-spacing="{ls}"' if ls else ""
     sp = "".join(f'<tspan x="{x}" y="{round(y + i * size * lh, 1)}">{escape(t)}</tspan>' for i, t in enumerate(linhas))
-    D.add(f'<text id="{D.id(nome)}" font-family="{fonte}" font-size="{size}" font-weight="{w}" fill="{fill}" '
+    fam = f"{fonte}, Bricolage Grotesque" if fonte == FONTE_PESADA else fonte
+    D.add(f'<text id="{D.id(nome)}" font-family="{fam}" font-size="{size}" font-weight="{w}" fill="{fill}" '
           f'text-anchor="{anchor}"{l}{o}>{sp}</text>')
     return len(linhas)
 
@@ -350,7 +366,7 @@ def tela_meet(x, y, w, h):
     GE()
 
 
-def tela_app(x, y, s, sombra=None):
+def tela_app(x, y, s, sombra=None, menu=("Reuniões", "Tarefas", "Perguntar", "Conta")):
     """Tela da reunião no app (base 1200×760), escalada por `s`."""
     W, H = 1200, 760
     G("tela-app", f"translate({x} {y}) scale({s})")
@@ -359,7 +375,7 @@ def tela_app(x, y, s, sombra=None):
     R(0, 0, 24, H, 0, "none", nome="app-menu-borda")
     simbolo(24, 26, 24, PAL["ink"], PAL["accent"], nome="app-simbolo")
     T(58, 45, "Ouvira", 19, 700, nome="app-nome")
-    for k, it in enumerate(["Reuniões", "Tarefas", "Perguntar", "Conta"]):
+    for k, it in enumerate(menu):
         yy = 92 + k * 44
         if k == 0:
             R(14, yy, 192, 36, 10, PAL["surface"], PAL["line"], nome="app-menu-ativo")
@@ -693,6 +709,317 @@ def desktop_C(oy):
     return 2030
 
 
+# ---------------------------------------------------------------- direção D · A + C
+# Provas só com fatos do produto (docs/ouvira.md, MeetingPipeline.MAX_DURATION_SEC = 2 h, áudio apagado no fim
+# do pipeline). Nada de Perguntar, Compartilhar nem extensão: só o MVP (v0.1).
+MENU_MVP = ("Reuniões", "Conta")
+PROVAS = [("lingua", "Português", "Transcrição, resumo e tarefas feitos para reuniões em português do Brasil."),
+          ("relogio", "Até 2 h", "Por reunião, num arquivo só. Quem falou o quê do começo ao fim."),
+          ("apagado", "Áudio apagado", "Some assim que o processamento termina. Fica só o texto, no seu perfil."),
+          ("arquivo", "Qualquer gravação", "Do Meet, do Teams, do Zoom ou um áudio do celular. É só enviar o arquivo.")]
+ETAPAS = [("Transcrevendo em português", True), ("Separando quem falou", True), ("Escrevendo resumo e tarefas", False),
+          ("Apagando o áudio", False)]
+
+
+def icone(tipo, x, y, tam=48, fundo=None, cor=None):
+    """Ícones simples desenhados em vetor (caixa tam×tam, topo-esquerdo em x, y)."""
+    fundo, cor = fundo or PAL["accent_soft"], cor or PAL["accent"]
+    G("icone-" + tipo)
+    R(x, y, tam, tam, tam * .32, fundo, nome="icone-fundo")
+    cx, cy, u = x + tam / 2, y + tam / 2, tam / 48
+    if tipo == "lingua":
+        R(cx - 14 * u, cy - 11 * u, 28 * u, 20 * u, 7 * u, "none", cor, 2.4 * u, nome="icone-balao")
+        PATH(f"M{cx - 6 * u} {cy + 9 * u}L{cx - 9 * u} {cy + 15 * u}L{cx} {cy + 9 * u}", stroke=cor, sw=2.4 * u, nome="icone-balao-ponta")
+        T(cx, cy + 4 * u, "pt", 12 * u, 800, cor, anchor="middle", nome="icone-pt")
+    elif tipo == "relogio":
+        C(cx, cy, 14 * u, "none", cor, 2.4 * u, nome="icone-relogio")
+        PATH(f"M{cx} {cy - 8 * u}L{cx} {cy}L{cx + 6 * u} {cy + 4 * u}", stroke=cor, sw=2.4 * u, nome="icone-ponteiros")
+    elif tipo == "apagado":
+        for k, hh in enumerate((8, 16, 22, 14, 8)):
+            R(cx - 13 * u + k * 6 * u, cy - hh / 2 * u, 3 * u, hh * u, 1.5 * u, cor, op=.45, nome="icone-onda")
+        PATH(f"M{cx - 15 * u} {cy + 13 * u}L{cx + 15 * u} {cy - 13 * u}", stroke=cor, sw=2.8 * u, nome="icone-risco")
+    elif tipo == "arquivo":
+        PATH(f"M{cx - 10 * u} {cy - 14 * u}H{cx + 4 * u}L{cx + 11 * u} {cy - 7 * u}V{cy + 14 * u}H{cx - 10 * u}Z",
+             stroke=cor, sw=2.4 * u, nome="icone-arquivo")
+        PATH(f"M{cx - 4 * u} {cy + 6 * u}V{cy - 4 * u}M{cx - 8 * u} {cy}L{cx - 4 * u} {cy - 4 * u}L{cx} {cy}",
+             stroke=cor, sw=2.4 * u, nome="icone-seta")
+    GE()
+
+
+def quadro_marca_D(oy):
+    p = PAL
+    G("quadro-marca", f"translate(0 {oy})")
+    R(0, 0, 1440, 920, 0, p["bg"], nome="marca-fundo")
+    T(64, 96, "D · A + C", 56, 800, p["ink"], p["display"], ls=-2, nome="marca-titulo")
+    T(64, 134, p["resumo"], 17, 400, p["sec"], nome="marca-resumo")
+    R(64, 172, 420, 150, 28, p["surface"], p["line"], nome="marca-logo-claro")
+    logo(104, 219, 56, p["ink"], p["accent"])
+    R(500, 172, 420, 150, 28, p["ink"], nome="marca-logo-escuro")
+    logo(540, 219, 56, "#FFFFFF", p["accent_claro"], "#FFFFFF")
+    R(936, 172, 150, 150, 36, p["accent"], nome="marca-icone-app")
+    simbolo(966, 202, 90, "#FFFFFF", nome="marca-icone-simbolo")
+    R(1102, 172, 150, 150, 36, p["surface"], p["line"], nome="marca-icone-claro")
+    simbolo(1132, 202, 90, p["ink"], p["accent"], nome="marca-icone-simbolo-claro")
+    T(1272, 204, "Símbolo", 13, 700, p["ink"], nome="marca-rotulo")
+    P(1272, 226, "“Fala e escuta”: forma mantida, só a cor muda.", 13, 110, 400, p["sec"], nome="marca-nota")
+    # as duas opções de acento
+    T(64, 378, "Acento: um só azul vivo, duas opções", 15, 700, nome="marca-acento-titulo")
+    motivos = {"#2459E8": "Mais luminoso e com 3,0:1 contra o navy: as duas metades do símbolo e o botão azul "
+                          "não se confundem com o navy, que é a cor de ação.",
+               "#1F3FD1": "Mais denso (AAA com branco), mas só 2,2:1 contra o navy: no símbolo a metade azul "
+                          "quase some e o card cheio fica pesado no céu claro."}
+    for i, (hexa, nome) in enumerate(p["acentos"]):
+        x, y = 64 + i * 664, 396
+        escolhida = hexa == p["accent"]
+        R(x, y, 648, 250, 28, p["surface"], p["ink"] if escolhida else p["line"], 2 if escolhida else 1, nome="marca-acento-painel")
+        R(x + 28, y + 28, 112, 112, 24, hexa, nome="marca-acento-cor")
+        T(x + 28, y + 166, nome, 14, 700, nome="marca-acento-nome")
+        T(x + 28, y + 186, hexa, 13, 500, p["sec"], nome="marca-acento-hex")
+        simbolo(x + 168, y + 28, 112, p["ink"], hexa, nome="marca-acento-simbolo")
+        pilula(x + 312, y + 36, "Entrar na lista", 15, 48, hexa, "#FFFFFF", w=600, nome="marca-acento-botao")
+        pilula(x + 620, y + 24, "Usada no layout" if escolhida else "Alternativa", 12, 26,
+               p["ink"] if escolhida else p["soft"], "#FFFFFF" if escolhida else p["sec"], w=600, anchor_dir=True,
+               nome="marca-acento-selo")
+        for k, (rot, a, b) in enumerate((("Branco sobre o azul", "#FFFFFF", hexa), ("Azul sobre névoa", hexa, p["bg"]),
+                                         ("Azul × navy (símbolo)", hexa, p["ink"]))):
+            r = contraste(a, b)
+            nivel = ("AAA" if r >= 7 else "AA" if r >= 4.5 else "AA grande" if r >= 3 else "baixo") if k < 2 else \
+                ("separa bem" if r >= 3 else "pouca separação")
+            T(x + 312, y + 112 + k * 22, f"{rot}: {fmt(r)} {nivel}", 13, 600 if k == 0 else 500,
+              p["ink"] if k == 0 else p["sec"], nome="marca-acento-contraste")
+        P(x + 28, y + 222, motivos.get(hexa, ""), 12.5, 600, 400, p["sec"], lh=1.35, nome="marca-acento-motivo")
+    # paleta
+    T(64, 700, "Paleta", 15, 700, nome="marca-paleta-titulo")
+    for i, (nome, hexa, uso) in enumerate(p["cores"]):
+        cx = 64 + i * 140
+        R(cx, 716, 124, 92, 18, hexa, p["line"], nome="marca-cor")
+        par = "#FFFFFF" if contraste(hexa, "#FFFFFF") >= contraste(hexa, p["ink"]) else p["ink"]
+        r = contraste(hexa, par)
+        T(cx + 14, 796, "Aa", 18, 700, par, nome="marca-cor-amostra")
+        T(cx, 832, nome, 13, 700, nome="marca-cor-nome")
+        T(cx, 850, hexa, 13, 500, p["sec"], nome="marca-cor-hex")
+        T(cx, 868, uso, 11.5, 400, p["sec"], nome="marca-cor-uso")
+        nivel = "AAA" if r >= 7 else ("AA" if r >= 4.5 else "AA grande")
+        T(cx, 886, f"{'branco' if par == '#FFFFFF' else 'texto'} {fmt(r)} {nivel}", 11.5, 600, p["ink"], nome="marca-cor-contraste")
+    # tipografia + botões
+    T(940, 700, "Tipografia (Google Fonts)", 15, 700, nome="marca-tipo-titulo")
+    T(940, 782, "Aa", 76, 800, p["ink"], p["display"], ls=-3, nome="marca-tipo-display")
+    T(1060, 742, "Bricolage Grotesque", 17, 700, nome="marca-tipo-nome")
+    T(1060, 764, "Títulos, peso 800 (instância estática)", 13, 400, p["sec"], nome="marca-tipo-uso")
+    T(1060, 794, "Inter", 17, 700, nome="marca-tipo-nome-ui")
+    T(1060, 816, "Texto e interface, 400–700", 13, 400, p["sec"], nome="marca-tipo-uso-ui")
+    bw = pilula(940, 846, "Entrar na lista", 15, 48, p["ink"], "#FFFFFF", w=600, nome="marca-botao")
+    pilula(940 + bw + 12, 846, "Como funciona", 15, 48, "none", p["ink"], p["line"], w=600, nome="marca-botao-sec")
+    GE()
+
+
+def nav_pilula_D(cx, y, itens, size=15.5):
+    p = PAL
+    nw = 74 + sum(larg(it, size, p["ui"], 500) + 30 for it in itens)
+    nx = cx - nw / 2
+    R(nx, y, nw, 58, 29, "#FFFFFF", filt="fSombraD3", nome="nav-pilula")
+    C(nx + 31, y + 29, 21, p["ink"], nome="nav-simbolo-fundo")
+    simbolo(nx + 19, y + 17, 24, "#FFFFFF", p["accent_claro"], nome="nav-simbolo")
+    xx = nx + 68
+    for it in itens:
+        T(xx, y + 35, it, size, 500, nome="nav-item")
+        xx += larg(it, size, p["ui"], 500) + 30
+
+
+def selo_lista(x, y, size=14.5, h=46):
+    w = larg("Lista de espera aberta", size, PAL["ui"], 600) + 58
+    R(x, y, w, h, h / 2, "#FFFFFF", filt="fSombraD3", nome="nav-selo")
+    C(x + 24, y + h / 2, 5.5, "#16A34A", nome="nav-selo-ponto")
+    C(x + 24, y + h / 2, 10, "#16A34A", op=.18, nome="nav-selo-halo")
+    T(x + 40, y + h / 2 + size * .36, "Lista de espera aberta", size, 600, nome="nav-selo-texto")
+    return w
+
+
+def desktop_D(oy):
+    p = PAL
+    defs_grad("gCeuD", "#B9D2EE", "#EAF2FB")
+    defs_grad("gCeuD2", "#CFE0F2", "#F1F6FC")
+    defs_clip("cHeroD", 24, 16, 1392, 960, 44)
+    defs_clip("cBentoD", 848, 1900, 528, 400, 32)
+    defs_blur("fNuvemD", 18)
+    defs_sombra("fSombraD", 30, 50, .18, p["ink"])
+    defs_sombra("fSombraD2", 14, 26, .14, p["ink"])
+    defs_sombra("fSombraD3", 6, 16, .10, p["ink"])
+    H = 2860
+    G("desktop", f"translate(0 {oy})")
+    R(0, 0, 1440, H, 0, "#FFFFFF", nome="pagina")
+    # hero de céu
+    G("hero", clip="cHeroD")
+    R(24, 16, 1392, 960, 44, "url(#gCeuD)", nome="hero-ceu")
+    nuvens(210, 250, 1.2, "fNuvemD")
+    nuvens(1250, 360, 1.0, "fNuvemD")
+    nuvens(1330, 160, .6, "fNuvemD")
+    nuvens(140, 640, .8, "fNuvemD")
+    nuvens(1300, 760, .9, "fNuvemD")
+    GE()
+    # menu em pílula flutuante (C)
+    selo_lista(48, 44)
+    nav_pilula_D(720, 38, NAV)
+    pilula(1392, 44, "Entrar na lista", 15, 46, p["ink"], "#FFFFFF", w=600, anchor_dir=True, seta=True, nome="nav-cta")
+    # título pesado (C) em navy (A)
+    T(720, 252, H1[0], 92, 800, p["ink"], p["display"], "middle", -3.5, nome="hero-titulo")
+    T(720, 350, H1[1], 92, 800, p["ink"], p["display"], "middle", -3.5, nome="hero-titulo")
+    T(720, 414, SUB, 20, 400, p["sec"], anchor="middle", nome="hero-sub")
+    R(470, 448, 500, 64, 32, "#FFFFFF", filt="fSombraD3", nome="hero-campo")
+    T(500, 486, "seu@email.com", 16, 400, "#7A8799", nome="hero-campo-placeholder")
+    pilula(962, 456, "Entrar na lista", 16, 48, p["ink"], "#FFFFFF", w=600, anchor_dir=True, nome="hero-botao")
+    T(720, 546, NOTA, 13.5, 400, p["sec"], anchor="middle", nome="hero-nota")
+    # produto real, inclinado e flutuando (C)
+    G("hero-app", "rotate(-2 720 900)")
+    tela_app(280, 612, .733, "fSombraD", menu=MENU_MVP)
+    GE()
+    G("hero-resumo", "rotate(-6 260 860)")
+    card_resumo(92, 690, 350, "fSombraD2", borda=False)
+    GE()
+    G("hero-tarefas", "rotate(5 1190 820)")
+    card_tarefas(1010, 676, 350, "fSombraD2", borda=False)
+    GE()
+    # provas: só fatos do produto
+    y = 1250
+    T(64, y, "Fatos, não promessas.", 44, 800, p["ink"], p["display"], ls=-1.6, nome="provas-titulo")
+    T(1376, y, "Tudo aqui já vale para a primeira versão.", 16, 400, p["sec"], anchor="end", nome="provas-sub")
+    for k, (ic, tit, txt) in enumerate(PROVAS):
+        x = 64 + k * 334
+        R(x, y + 40, 310, 236, 28, p["bg"], nome="prova-card")
+        icone(ic, x + 28, y + 68)
+        T(x + 28, y + 166, tit, 30, 800, p["ink"], p["display"], ls=-1, nome="prova-titulo")
+        P(x + 28, y + 198, txt, 14.5, 254, 400, p["sec"], lh=1.45, nome="prova-texto")
+    # bento
+    y = 1650
+    pilula(64, y, "Recursos", 14, 32, "none", p["ink"], p["ink"], 600, nome="secao-tag")
+    T(64, y + 110, ["Feito para quem passa", "o dia em reunião."], 64, 800, p["ink"], p["display"], ls=-2.4, lh=1.02, nome="secao-titulo")
+    P(940, y + 82, "Envie a gravação e receba a conversa separada por falante, com resumo, decisões e tarefas.", 18, 430,
+      400, p["sec"], nome="secao-texto")
+    y = 1900
+    # (a) céu com a linha do tempo de quem falou (A)
+    R(64, y, 760, 400, 32, "url(#gCeuD2)", nome="bento-ceu")
+    T(104, y + 62, "Quem falou o quê", 32, 800, p["ink"], p["display"], ls=-1, nome="bento-ceu-titulo")
+    T(104, y + 92, "Cada fala tem nome, cor e horário. Dá para renomear os falantes.", 15.5, 400, p["sec"], nome="bento-ceu-texto")
+    R(104, y + 122, 680, 246, 22, "#FFFFFF", filt="fSombraD3", nome="bento-ceu-painel")
+    linha_tempo(128, y + 148, 632, 12)
+    yy = y + 216
+    for i in range(2):
+        yy += fala(128, yy, 620, i, 14) + 4
+    # (b) card de cor cheia, azul vivo (C)
+    R(848, y, 528, 400, 32, p["accent"], nome="bento-azul")
+    G("bento-azul-recorte", clip="cBentoD")
+    T(888, y + 66, ["Tarefas com", "dono e prazo."], 36, 800, "#FFFFFF", p["display"], ls=-1.2, lh=1.05, nome="bento-azul-titulo")
+    G("bento-azul-tarefas", "rotate(-4 1110 2170)")
+    card_tarefas(900, y + 156, 430, "fSombraD", borda=False, n=3)
+    GE()
+    GE()
+    # (c) navy com o resumo flutuando
+    y = 2324
+    R(64, y, 620, 460, 32, p["ink"], nome="bento-navy")
+    simbolo(104, y + 40, 34, "#FFFFFF", p["accent_claro"], nome="bento-navy-simbolo")
+    T(104, y + 150, ["Resumo e", "decisões."], 36, 800, "#FFFFFF", p["display"], ls=-1.2, lh=1.05, nome="bento-navy-titulo")
+    P(104, y + 246, "Escritos a partir da transcrição. Tudo editável antes de mandar para o time.", 15.5, 200, 400,
+      "#C3CEDC", nome="bento-navy-texto")
+    G("bento-navy-resumo", "rotate(3 500 2560)")
+    card_resumo(330, y + 34, 318, "fSombraD", borda=False)
+    GE()
+    # (d) do arquivo ao resumo: etapas reais do pipeline
+    R(708, y, 668, 460, 32, p["bg"], nome="bento-etapas")
+    T(748, y + 62, "Do arquivo ao resumo", 32, 800, p["ink"], p["display"], ls=-1, nome="bento-etapas-titulo")
+    T(748, y + 92, "Envie e feche a aba. A Ouvira processa uma reunião por vez.", 15.5, 400, p["sec"], nome="bento-etapas-texto")
+    G("bento-etapas-cartao")
+    R(748, y + 126, 588, 296, 22, "#FFFFFF", filt="fSombraD3", nome="etapas-fundo")
+    icone("arquivo", 772, y + 150, 44)
+    T(830, y + 170, "planejamento-projeto-x.m4a", 15, 600, nome="etapas-arquivo")
+    T(830, y + 190, "1 h 12 min · enviado agora", 13, 500, p["sec"], nome="etapas-arquivo-meta")
+    pilula(1312, y + 158, "Processando", 12, 26, p["accent_soft"], p["accent"], w=600, anchor_dir=True, nome="etapas-status")
+    R(772, y + 214, 540, 1, 0, p["line"], nome="etapas-divisoria")
+    for k, (t, feito) in enumerate(ETAPAS):
+        ey = y + 252 + k * 42
+        if feito:
+            check(785, ey - 5, 10, p["accent"])
+        elif k == 2:
+            C(785, ey - 5, 10, "none", p["line"], 2.4, nome="etapa-anel")
+            PATH(f"M785 {ey - 15}A10 10 0 0 1 795 {ey - 5}", stroke=p["accent"], sw=2.4, nome="etapa-progresso")
+        else:
+            C(785, ey - 5, 10, "none", p["line"], 2, nome="etapa-pendente")
+        T(808, ey, t, 15, 600 if k == 2 else 500, p["ink"] if feito or k == 2 else p["sec"], nome="etapa")
+    GE()
+    GE()
+    return H
+
+
+def mobile_D(oy):
+    p = PAL
+    W = 390
+    defs_grad("gCeuDm", "#B9D2EE", "#EAF2FB")
+    defs_grad("gCeuDm2", "#CFE0F2", "#F1F6FC")
+    defs_clip("cHeroDm", 8, 8, W - 16, 790, 30)
+    defs_clip("cAzulDm", 16, 0, W - 32, 9999, 26)
+    defs_blur("fNuvemDm", 12)
+    defs_sombra("fSombraDm", 16, 30, .18, p["ink"])
+    defs_sombra("fSombraD3m", 6, 16, .10, p["ink"])
+    G("celular", f"translate(0 {oy})")
+    R(0, 0, W, 9999, 0, "#FFFFFF", nome="celular-fundo")
+    i_fundo = len(D.out) - 1
+    G("celular-hero", clip="cHeroDm")
+    R(8, 8, W - 16, 790, 30, "url(#gCeuDm)", nome="celular-hero-ceu")
+    nuvens(70, 110, .5, "fNuvemDm")
+    nuvens(340, 250, .45, "fNuvemDm")
+    nuvens(60, 560, .45, "fNuvemDm")
+    GE()
+    selo_lista(20, 24, 13, 40)
+    R(W - 64, 24, 44, 40, 20, "#FFFFFF", filt="fSombraD3", nome="celular-menu")
+    for k in range(2):
+        R(W - 52, 39 + k * 8, 20, 2, 1, p["ink"], nome="celular-menu-linha")
+    T(W / 2, 148, ["A reunião", "acabou. O resumo", "já está pronto."], 44, 800, p["ink"], p["display"], "middle", -1.8,
+      lh=1.02, nome="celular-titulo")
+    T(W / 2, 302, ["Transcrição em português com quem falou", "o quê, resumo, decisões e tarefas."], 15, 400, p["sec"],
+      anchor="middle", lh=1.45, nome="celular-sub")
+    R(28, 350, W - 56, 52, 26, "#FFFFFF", filt="fSombraD3m", nome="celular-campo")
+    T(50, 382, "seu@email.com", 15, 400, "#7A8799", nome="celular-campo-placeholder")
+    pilula(28, 412, "Entrar na lista", 16, 52, p["ink"], "#FFFFFF", w=600, larg_fixa=W - 56, nome="celular-botao")
+    T(W / 2, 492, NOTA, 12, 400, p["sec"], anchor="middle", nome="celular-nota")
+    G("celular-produto", "rotate(-3 195 740)")
+    hr = card_resumo(34, 534, W - 68, "fSombraDm", borda=False)
+    GE()
+    # provas 2×2
+    y = 534 + hr + 90
+    T(16, y, "Fatos, não promessas.", 28, 800, p["ink"], p["display"], ls=-1, nome="celular-provas-titulo")
+    for k, (ic, tit, txt) in enumerate(PROVAS):
+        x, yy = 16 + (k % 2) * 183, y + 24 + (k // 2) * 232
+        R(x, yy, 175, 220, 24, p["bg"], nome="celular-prova")
+        icone(ic, x + 18, yy + 18, 40)
+        P(x + 18, yy + 94, tit, 21, 140, 800, p["ink"], p["display"], lh=1.05, ls=-.6, nome="celular-prova-titulo")
+        nt = len(textwrap.wrap(tit, max(8, int(140 / (21 * fator(p["display"], 800))))))
+        P(x + 18, yy + 100 + nt * 22, txt, 13, 145, 400, p["sec"], lh=1.4, nome="celular-prova-texto")
+    y += 24 + 2 * 232 + 50
+    pilula(16, y, "Recursos", 13, 30, "none", p["ink"], p["ink"], 600, nome="celular-secao-tag")
+    T(16, y + 76, ["Feito para quem passa", "o dia em reunião."], 30, 800, p["ink"], p["display"], ls=-1, lh=1.08,
+      nome="celular-secao-titulo")
+    y += 130
+    R(16, y, W - 32, 330, 26, "url(#gCeuDm2)", nome="celular-bento-ceu")
+    T(36, y + 46, "Quem falou o quê", 24, 800, p["ink"], p["display"], ls=-.6, nome="celular-bento-ceu-titulo")
+    T(36, y + 72, "Cada fala tem nome, cor e horário.", 14, 400, p["sec"], nome="celular-bento-ceu-texto")
+    R(32, y + 96, W - 64, 214, 18, "#FFFFFF", filt="fSombraD3", nome="celular-bento-ceu-painel")
+    linha_tempo(48, y + 118, W - 96, 10)
+    fala(48, y + 180, W - 100, 0, 13)
+    y += 346
+    D.defs[-4] = D.defs[-4].replace('y="0"', f'y="{y}"').replace('height="9999"', 'height="360"')
+    R(16, y, W - 32, 360, 26, p["accent"], nome="celular-bento-azul")
+    G("celular-bento-azul-recorte", clip="cAzulDm")
+    T(36, y + 52, ["Tarefas com", "dono e prazo."], 28, 800, "#FFFFFF", p["display"], ls=-.8, lh=1.05, nome="celular-bento-azul-titulo")
+    G("celular-bento-azul-tarefas", f"rotate(-4 195 {y + 240})")
+    card_tarefas(34, y + 124, W - 68, "fSombraDm", borda=False, n=3)
+    GE()
+    GE()
+    H = round(y + 360 + 40)
+    D.out = [o.replace("url(#fSombraD3)", "url(#fSombraD3m)") for o in D.out]
+    D.out[i_fundo] = D.out[i_fundo].replace('height="9999"', f'height="{H}"')
+    GE()
+    return H
+
+
 # ---------------------------------------------------------------- celular (390)
 def mobile(oy):
     p, d = PAL, D.p[0]
@@ -805,11 +1132,15 @@ def gerar(letra, pref, so=None):
     global D, PAL
     PAL = dict(DIRECOES[letra])
     D = Doc(pref)
-    quadro_marca(0)
-    h = 640 + {"A": desktop_A, "B": desktop_B, "C": desktop_C}[letra](640)
+    if letra == "D":
+        quadro_marca_D(0)
+        h = 920 + desktop_D(920)
+    else:
+        quadro_marca(0)
+        h = 640 + {"A": desktop_A, "B": desktop_B, "C": desktop_C}[letra](640)
     dd = D
     D = Doc(pref + "m")
-    hm = mobile(0)
+    hm = mobile_D(0) if letra == "D" else mobile(0)
     return dd, h, D, hm
 
 
@@ -818,6 +1149,9 @@ def relatorio(letra):
     pares = [("texto / fundo", p["ink"], p["bg"]), ("secundário / fundo", p["sec"], p["bg"]),
              ("secundário / branco", p["sec"], "#FFFFFF"), ("branco / acento", "#FFFFFF", p["accent"]),
              ("acento / fundo", p["accent"], p["bg"]), ("branco / escuro", "#FFFFFF", p["ink"])]
+    if letra == "D":
+        for hexa, _ in p["acentos"]:
+            pares += [(f"branco / {hexa}", "#FFFFFF", hexa), (f"{hexa} / névoa", hexa, p["bg"])]
     if letra == "B":
         pares += [("branco / ardósia", "#FFFFFF", p["slate"]), ("#DCE3EC / ardósia", "#DCE3EC", p["slate"])]
     for i, c in enumerate(p["spk"]):
@@ -832,7 +1166,7 @@ def relatorio(letra):
 def main():
     os.makedirs(DIR, exist_ok=True)
     col = []
-    for letra in "ABC":
+    for letra in "ABCD":
         dd, h, dm, hm = gerar(letra, letra.lower())
         with open(os.path.join(DIR, f"{letra}.svg"), "w") as f:
             f.write(svg(dd, 1440, h))
@@ -842,7 +1176,7 @@ def main():
         print("\n".join(relatorio(letra)))
     # quadro com as três lado a lado (desktop + celular de cada direção)
     gap, cw = 200, 1440 + 80 + 390
-    W = 3 * cw + 2 * gap + 160
+    W = len(col) * cw + 2 * gap + 160
     H = max(h for _, _, h, _, _ in col) + 200
     partes, defs = [f'<rect id="q-fundo" width="{W}" height="{H}" fill="#E9EBEE"/>'], []
     for i, (letra, dd, h, dm, hm) in enumerate(col):
