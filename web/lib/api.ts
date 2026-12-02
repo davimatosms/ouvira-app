@@ -58,13 +58,16 @@ export function expireSession() {
 }
 
 // ---- formas cruas da API (dto/ em Java) -> tipos do app
-const PALETTE = ["#C2410C", "#0F766E", "#7C3AED", "#B45309", "#2563EB", "#BE185D"];
+/** Ordem igual a SpeakerPalette.java e a spk-1..6 (app/globals.css). LEGADO: a paleta terracota, para reuniões já salvas. */
+const PALETTE = ["#0F766E", "#86198F", "#A16207", "#C2410C", "#4D7C0F", "#BE185D"];
+const LEGADO = ["#C2410C", "#0F766E", "#7C3AED", "#B45309", "#2563EB", "#BE185D"];
 type RawSpeaker = { label: string; name: string; color: string };
 type RawTask = { id: number; meetingId: number; meetingTitle: string; text: string; owner: string | null; due: string | null; done: boolean; startSec: number | null };
 type RawUser = { id: number | string; name: string | null; email: string; avatarUrl: string | null };
 const toUser = (u: RawUser): User => ({ id: String(u.id), name: u.name, email: u.email, avatarUrl: u.avatarUrl });
 const toSpeaker = (s: RawSpeaker, i: number): Speaker => {
-  const k = PALETTE.indexOf(s.color?.toUpperCase());
+  const cor = s.color?.toUpperCase() ?? "";
+  const k = PALETTE.includes(cor) ? PALETTE.indexOf(cor) : LEGADO.indexOf(cor);
   return { label: s.label, name: s.name, color: k >= 0 ? k : i };
 };
 const toTask = (t: RawTask): Task => ({ id: String(t.id), meetingId: String(t.meetingId), meetingTitle: t.meetingTitle, text: t.text, owner: t.owner, due: t.due, done: t.done, startSec: t.startSec ?? 0 });

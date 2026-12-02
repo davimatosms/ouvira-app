@@ -1,71 +1,74 @@
 @import "tailwindcss";
 
 /* ------------------------------------------------------------------
-   Tokens da marca (fonte única). Ver docs/ouvira.md, seção 7.
+   Tokens da marca (fonte única para landing e app). Ver docs/ouvira.md, seção 7.
 ------------------------------------------------------------------- */
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
 
-  --color-bg: #faf7f2;
-  --color-bg-warm: #f4ede2;
-  --color-sand: #f5f0e8;
-  --color-line: #e7e1d8;
-  --color-ink: #1c1917;
-  --color-ink-2: #57534e;
-  --color-mute: #6f6863; /* texto discreto com contraste AA */
-  --color-dot: #a8a29e; /* só ícones e detalhes */
-  --color-terra: #c2410c;
-  --color-terra-dark: #9a3412;
-  --color-terra-soft: #ffedd5;
-  --color-terra-line: #fed7aa;
+  /* Paleta D (docs/ouvira.md, seção 7): navy, azul vivo, céu, névoa, ardósia e branco.
+     Os valores ficam só aqui; os nomes semânticos do app (bg, ink, line...) apontam para eles. */
+  --color-navy: #0e1a2b;
+  --color-navy-2: #1b2b44; /* hover do botão navy */
+  --color-navy-3: #08111d; /* pressionado */
+  --color-azul: #2459e8; /* ação: 5,7:1 com texto branco */
+  --color-azul-2: #1d4ed0; /* hover e links: 6,9:1 no branco */
+  --color-azul-3: #1a43b5; /* pressionado */
+  --color-azul-claro: #8fb1f7; /* destaque sobre o navy */
+  --color-azul-soft: #e3ecfd;
+  --color-azul-line: #bbd3f9;
+  --color-ceu: #cfe0f2;
+  --color-ceu-2: #eaf2fb;
+  --color-nevoa: #f4f7fb;
+  --color-soft: #eef3f9;
+  --color-ardosia: #4a5a70; /* 6,5:1 na névoa */
+  --color-linha: #dce4ee;
+  --color-sobre-navy: #c3cedc;
+  --color-placeholder: #66748a;
+
+  /* Nomes semânticos usados pelas telas do app */
+  --color-bg: var(--color-nevoa);
+  --color-bg-warm: var(--color-ceu-2);
+  --color-sand: var(--color-soft);
+  --color-line: var(--color-linha);
+  --color-ink: var(--color-navy);
+  --color-ink-2: var(--color-ardosia);
+  --color-mute: #5e6e85; /* texto discreto: 4,8:1 na névoa, 4,6:1 no soft */
+  --color-dot: #8fa0b5; /* só ícones e detalhes */
+  --color-track: #c9d3e0; /* trilho do switch desligado */
+
+  /* Estados (docs/design/componentes/ui.py, _STATUS). Texto sobre o fundo suave passa AA. */
   --color-ok: #15803d;
   --color-ok-soft: #dcfce7;
-  /* Selos de status (docs/design/componentes/ui.py, _STATUS) */
   --color-warn: #b45309;
   --color-warn-soft: #fef3c7;
   --color-err: #b91c1c;
+  --color-err-dark: #991b1b;
   --color-err-soft: #fee2e2;
-  --color-neutral-soft: #f1ece3;
+  --color-err-line: #f2b8b8;
+  --color-neutral-soft: #e8eef5;
 
-  /* Cores dos falantes */
-  --color-spk-1: #c2410c;
-  --color-spk-2: #0f766e;
-  --color-spk-3: #7c3aed;
-  --color-spk-4: #b45309;
-  --color-spk-5: #2563eb;
+  /* Cores dos falantes: distintas entre si (ΔE2000 ≥ 16) e do azul de ação (≥ 24), todas ≥ 4,9:1 no branco.
+     O terracota da marca antiga virou o falante 4. */
+  --color-spk-1: #0f766e;
+  --color-spk-2: #86198f;
+  --color-spk-3: #a16207;
+  --color-spk-4: #c2410c;
+  --color-spk-5: #4d7c0f;
   --color-spk-6: #be185d;
 
   --radius-card: 24px;
   --radius-pill: 999px;
 
-  --shadow-card: 0 14px 36px rgba(124, 45, 18, 0.16);
-  --shadow-soft: 0 10px 24px rgba(124, 45, 18, 0.09);
-  --shadow-pill: 0 8px 20px rgba(124, 45, 18, 0.12);
-  --shadow-glow: 0 16px 32px rgba(194, 65, 12, 0.38);
+  --shadow-card: 0 14px 36px rgba(14, 26, 43, 0.12);
+  --shadow-soft: 0 10px 24px rgba(14, 26, 43, 0.07);
+  --shadow-pill: 0 8px 20px rgba(14, 26, 43, 0.1);
+  --shadow-glow: 0 16px 32px rgba(36, 89, 232, 0.32);
 
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
-
-  /* Landing (direção D · A + C, docs/design/landing-v2). Só a landing e as páginas legais usam;
-     as telas do app continuam nos tokens acima até a troca de cor do app. */
-  --color-ld-navy: #0e1a2b;
-  --color-ld-navy-2: #1b2b44; /* hover do botão navy */
-  --color-ld-navy-3: #08111d; /* pressionado */
-  --color-ld-azul: #2459e8;
-  --color-ld-azul-2: #1d4ed0;
-  --color-ld-azul-3: #1a43b5;
-  --color-ld-azul-claro: #8fb1f7;
-  --color-ld-azul-soft: #e3ecfd;
-  --color-ld-ceu: #cfe0f2;
-  --color-ld-ceu-2: #eaf2fb;
-  --color-ld-nevoa: #f4f7fb;
-  --color-ld-soft: #eef3f9;
-  --color-ld-ardosia: #4a5a70;
-  --color-ld-linha: #dce4ee;
-  --color-ld-sobre-navy: #c3cedc;
-  --color-ld-placeholder: #66748a;
 }
 
-/* inline: a variável --font-bricolage só existe dentro de .landing (next/font), então o utilitário usa o valor direto */
+/* inline: a variável --font-bricolage vem do next/font no <html> (app/layout.tsx); o utilitário usa o valor direto */
 @theme inline {
   --font-display: var(--font-bricolage), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
@@ -89,7 +92,7 @@ body {
 ------------------------------------------------------------------- */
 html,
 * {
-  scrollbar-color: #c2410c #faf7f2;
+  scrollbar-color: #0e1a2b #f4f7fb;
   scrollbar-width: thin;
 }
 ::-webkit-scrollbar {
@@ -97,31 +100,31 @@ html,
   height: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: #faf7f2;
+  background: #f4f7fb;
 }
 ::-webkit-scrollbar-thumb {
-  background: #c2410c;
+  background: #0e1a2b;
   border-radius: 999px;
-  border: 2px solid #faf7f2;
+  border: 2px solid #f4f7fb;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #9a3412;
+  background: #1b2b44;
 }
 
 ::selection {
-  background: #fed7aa;
-  color: #1c1917;
+  background: #cfe0f2;
+  color: #0e1a2b;
 }
 
 /* Foco visível na cor da marca */
 :focus-visible {
-  outline: 3px solid var(--color-terra);
+  outline: 3px solid var(--color-azul);
   outline-offset: 3px;
   border-radius: 8px;
 }
 .on-dark:focus-visible,
 .on-dark :focus-visible {
-  outline-color: #fed7aa;
+  outline-color: var(--color-azul-claro);
 }
 
 /* ------------------------------------------------------------------

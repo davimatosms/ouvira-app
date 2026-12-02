@@ -42,7 +42,7 @@ function Highlight({ text, term }: { text: string; term: string }) {
     <>
       {start > 0 && "…"}
       {text.slice(start, i)}
-      <strong className="font-bold text-terra-dark">{text.slice(i, i + term.length)}</strong>
+      <strong className="font-bold text-azul-2">{text.slice(i, i + term.length)}</strong>
       {text.slice(i + term.length, i + term.length + 80)}
     </>
   );
@@ -86,7 +86,7 @@ export function MeetingsView() {
         <>
           <div className="relative mb-4">
             <SearchIcon className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-dot" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Buscar nas reuniões" aria-label="Buscar nas reuniões" className="h-12 w-full rounded-full border border-line bg-white pl-12 pr-5 text-[16px] placeholder:text-dot focus:border-terra focus:outline-none focus:ring-4 focus:ring-terra-soft" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Buscar nas reuniões" aria-label="Buscar nas reuniões" className="h-12 w-full rounded-full border border-line bg-white pl-12 pr-5 text-[16px] placeholder:text-dot focus:border-azul focus:outline-none focus:ring-4 focus:ring-azul-soft" />
           </div>
           <Chips label="Filtrar por situação" items={FILTERS} value={status} onChange={setStatus} />
         </>
@@ -131,7 +131,7 @@ export function MeetingsView() {
             {rows.map((r) => (
               <li key={r.id}>
                 <Link href={`/app/reuniao/?id=${encodeURIComponent(r.id)}`} className="group flex items-start gap-3.5 rounded-[20px] border border-line bg-white p-3.5 shadow-soft transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-card sm:items-center sm:gap-4 sm:p-4">
-                  <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-terra-soft text-terra"><MicIcon className="size-5" /></span>
+                  <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-azul-soft text-azul"><MicIcon className="size-5" /></span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[15px] font-bold tracking-[-0.01em] sm:text-[17px]">{r.title}</p>
                     <p className="mt-0.5 text-[12px] text-mute sm:mt-1 sm:text-[14px]">

@@ -22,7 +22,7 @@ export function Faq() {
           const isOpen = open === i;
           return (
             <Reveal key={f.q} delay={i * 60}>
-              <div className={cx("rounded-[22px] border transition-[background-color,border-color,box-shadow] duration-300 [transition-timing-function:var(--ease-soft)]", isOpen ? "ld-shadow-2 border-ld-linha bg-white" : "border-transparent bg-ld-nevoa hover:bg-ld-soft")}>
+              <div className={cx("rounded-[22px] border transition-[background-color,border-color,box-shadow] duration-300 [transition-timing-function:var(--ease-soft)]", isOpen ? "ld-shadow-2 border-linha bg-white" : "border-transparent bg-nevoa hover:bg-soft")}>
                 <h3>
                   <button
                     type="button"
@@ -33,7 +33,7 @@ export function Faq() {
                     className="flex min-h-[64px] w-full items-center justify-between gap-4 rounded-[22px] px-5 py-4 text-left text-[15.5px] font-bold active:scale-[0.995] sm:px-8 sm:text-[18px] lg:min-h-[72px]"
                   >
                     {f.q}
-                    <span aria-hidden className={cx("relative grid size-8 shrink-0 place-items-center rounded-full border transition-[background-color,border-color,color] duration-300", isOpen ? "border-ld-azul bg-ld-azul text-white" : "border-ld-linha bg-white text-ld-navy")}>
+                    <span aria-hidden className={cx("relative grid size-8 shrink-0 place-items-center rounded-full border transition-[background-color,border-color,color] duration-300", isOpen ? "border-azul bg-azul text-white" : "border-linha bg-white text-navy")}>
                       <i className="absolute h-[2.2px] w-3 rounded-full bg-current" />
                       <i className={cx("absolute h-3 w-[2.2px] rounded-full bg-current transition-transform duration-300 [transition-timing-function:var(--ease-soft)]", isOpen && "scale-y-0")} />
                     </span>
@@ -51,7 +51,7 @@ export function Faq() {
                       transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                       className="overflow-hidden"
                     >
-                      <p className="px-5 pb-6 text-[15px] leading-[1.5] text-ld-ardosia sm:px-8 sm:text-[15.5px]">{f.a}</p>
+                      <p className="px-5 pb-6 text-[15px] leading-[1.5] text-ardosia sm:px-8 sm:text-[15.5px]">{f.a}</p>
                     </m.div>
                   )}
                 </AnimatePresence>

@@ -152,11 +152,11 @@ export function UploadModal() {
           {problem ? (
             <div role="alert">
               {file && (
-                <div className={cx("flex items-center gap-4 rounded-2xl border-[1.5px] p-4", problem.kind === "format" || problem.kind === "size" ? "border-[#F2B8B8] bg-err-soft" : "border-line bg-white")}>
+                <div className={cx("flex items-center gap-4 rounded-2xl border-[1.5px] p-4", problem.kind === "format" || problem.kind === "size" ? "border-err-line bg-err-soft" : "border-line bg-white")}>
                   {problem.kind === "format" || problem.kind === "size" ? (
                     <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white text-err"><AlertIcon className="size-[22px]" /></span>
                   ) : (
-                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-terra-soft text-terra"><MicIcon className="size-[22px]" /></span>
+                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-azul-soft text-azul"><MicIcon className="size-[22px]" /></span>
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[15px] font-semibold">{file.name}</p>
@@ -191,7 +191,7 @@ export function UploadModal() {
                   <ProgressBar value={me.usage.minutesUsed / Math.max(1, me.usage.minutesLimit)} className="mt-2" />
                   {problem.kind === "daily" && (
                     <div className="mt-4 flex items-start gap-3 rounded-[14px] border-[1.5px] border-line bg-bg p-4">
-                      <InfoIcon className="mt-px size-5 shrink-0 text-terra" />
+                      <InfoIcon className="mt-px size-5 shrink-0 text-azul" />
                       <div>
                         <p className="text-[14px] font-semibold">O teto diário vale para cada pessoa</p>
                         <p className="text-[12px] text-ink-2">A cota da IA é dividida entre todos. Ainda sobra no mês.</p>
@@ -206,9 +206,9 @@ export function UploadModal() {
               onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
               onDragLeave={() => setDrag(false)}
               onDrop={(e) => { e.preventDefault(); setDrag(false); void pick(e.dataTransfer.files[0]); }}
-              className={cx("flex flex-col items-center rounded-[20px] border-2 border-dashed px-6 py-10 text-center transition-colors", drag ? "border-terra bg-terra-soft" : "border-terra-line bg-bg")}
+              className={cx("flex flex-col items-center rounded-[20px] border-2 border-dashed px-6 py-10 text-center transition-colors", drag ? "border-azul bg-azul-soft" : "border-azul-line bg-bg")}
             >
-              <span className="grid size-14 place-items-center rounded-full bg-terra-soft text-terra">
+              <span className="grid size-14 place-items-center rounded-full bg-azul-soft text-azul">
                 <UploadIcon className="size-7" />
               </span>
               <p className="mt-4 text-[17px] font-bold">Arraste o áudio para cá</p>
@@ -224,7 +224,7 @@ export function UploadModal() {
       ) : (
         <>
           <div className="flex items-center gap-3 rounded-2xl border border-line bg-bg p-4">
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-terra-soft text-terra"><FileIcon className="size-5" /></span>
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-azul-soft text-azul"><FileIcon className="size-5" /></span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[15px] font-semibold">{file.name}</p>
               <p className="text-[13px] text-mute">{size(file.size)}{dur ? ` · ${duration(dur)}` : ""}</p>

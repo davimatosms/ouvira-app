@@ -203,8 +203,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   if (!ready) {
     return (
-      <div className="grid min-h-dvh place-items-center bg-bg text-terra" role="status" aria-label="Carregando">
-        <LogoLoading className="size-10 text-terra" />
+      <div className="grid min-h-dvh place-items-center bg-bg text-azul" role="status" aria-label="Carregando">
+        <LogoLoading className="size-10 text-ink" />
       </div>
     );
   }
@@ -230,7 +230,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                   {t.sub && <p className="truncate text-[13px] text-mute">{t.sub}</p>}
                 </div>
                 {t.href && (
-                  <Link href={t.href} onClick={() => setToasts((l) => l.filter((x) => x.id !== t.id))} className="shrink-0 rounded-full bg-terra px-4 py-2 text-[13px] font-bold text-white">
+                  <Link href={t.href} onClick={() => setToasts((l) => l.filter((x) => x.id !== t.id))} className="shrink-0 rounded-full bg-azul px-4 py-2 text-[13px] font-bold text-white">
                     Abrir
                   </Link>
                 )}

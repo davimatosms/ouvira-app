@@ -46,14 +46,14 @@ export function WaitlistForm({ inputId, onBlue = false, className }: { inputId: 
             initial={{ opacity: 0, scale: 0.96, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-            className="ld-shadow-3 flex min-h-16 items-center gap-3 rounded-full border border-[#BBD3F9] bg-white px-4 py-2"
+            className="ld-shadow-3 flex min-h-16 items-center gap-3 rounded-full border border-azul-line bg-white px-4 py-2"
           >
-            <span className="grid size-[34px] shrink-0 place-items-center rounded-full bg-[#15803D] text-white">
+            <span className="grid size-[34px] shrink-0 place-items-center rounded-full bg-ok text-white">
               <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <m.path d="M5 12.5l4.5 4.5L19 7.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5, delay: 0.2, ease: "easeOut" }} />
               </svg>
             </span>
-            <span className="text-left text-[15px] font-bold leading-tight text-ld-navy sm:text-[16px]">Pronto! Avisamos quando sua vaga abrir.</span>
+            <span className="text-left text-[15px] font-bold leading-tight text-navy sm:text-[16px]">Pronto! Avisamos quando sua vaga abrir.</span>
           </m.div>
         ) : (
           <m.form key="form" noValidate onSubmit={onSubmit} aria-busy={loading} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2 }} className="flex flex-col gap-2.5 sm:block">
@@ -77,9 +77,9 @@ export function WaitlistForm({ inputId, onBlue = false, className }: { inputId: 
                 aria-describedby={error ? errId : undefined}
                 disabled={loading}
                 className={cx(
-                  "ld-shadow-3 h-[52px] w-full rounded-full border-[1.5px] bg-white px-6 text-[16px] text-ld-navy outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-ld-placeholder disabled:opacity-80 sm:h-16 sm:pl-7 sm:pr-[210px]",
-                  error ? "border-[#B91C1C]" : "border-transparent focus:border-ld-azul",
-                  "focus-visible:!outline-none focus-visible:ring-4 focus-visible:ring-ld-azul/25",
+                  "ld-shadow-3 h-[52px] w-full rounded-full border-[1.5px] bg-white px-6 text-[16px] text-navy outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-placeholder disabled:opacity-80 sm:h-16 sm:pl-7 sm:pr-[210px]",
+                  error ? "border-err" : "border-transparent focus:border-azul",
+                  "focus-visible:!outline-none focus-visible:ring-4 focus-visible:ring-azul/25",
                 )}
               />
               <Submit loading={loading} className="hidden sm:absolute sm:right-2 sm:top-2 sm:flex sm:h-12 sm:w-[190px]" />
@@ -88,7 +88,7 @@ export function WaitlistForm({ inputId, onBlue = false, className }: { inputId: 
             <p
               id={errId}
               role="alert"
-              className={cx("px-6 text-left text-[14px]", onBlue ? "font-semibold text-white" : "font-medium text-[#B91C1C]", error ? "mt-1 sm:mt-2.5" : "sr-only")}
+              className={cx("px-6 text-left text-[14px]", onBlue ? "font-semibold text-white" : "font-medium text-err", error ? "mt-1 sm:mt-2.5" : "sr-only")}
             >
               {error}
             </p>
@@ -105,7 +105,7 @@ function Submit({ loading, className }: { loading: boolean; className?: string }
       type="submit"
       disabled={loading}
       className={cx(
-        "ld-btn items-center justify-center gap-2 rounded-full bg-ld-navy text-[16px] font-semibold text-white hover:bg-ld-navy-2 active:bg-ld-navy-3 disabled:cursor-progress disabled:opacity-75",
+        "ld-btn items-center justify-center gap-2 rounded-full bg-navy text-[16px] font-semibold text-white hover:bg-navy-2 active:bg-navy-3 disabled:cursor-progress disabled:opacity-75",
         className,
       )}
     >
