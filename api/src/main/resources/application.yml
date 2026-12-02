@@ -28,6 +28,12 @@ spring:
       max-file-size: 500MB
       max-request-size: 505MB
 
+logging:
+  pattern:
+    # id da requisição (X-Request-Id) ou "job-<id>" no worker, nos logs legíveis do dev.
+    # Em prod os logs são JSON (application-prod.yml) e levam o MDC inteiro (requestId, jobId, meetingId).
+    correlation: "[%X{requestId:-}] "
+
 ouvira:
   cors-origins: ${CORS_ORIGINS}
   storage:
@@ -83,3 +89,14 @@ ouvira:
     monthly-minutes-limit: ${MONTHLY_MINUTES:600}  # mesmo valor de ouvira.limits.monthly-minutes
   mail:
     from: ${MAIL_FROM:Ouvira <nao-responda@ouvira.app>}
+  beta:
+    invite-only: ${BETA_INVITE_ONLY:false}   # true = só cria conta quem tem convite (etapa 10)
+    invite-days: ${BETA_INVITE_DAYS:14}      # validade do convite
+  admin:
+    emails: ${ADMIN_EMAILS:}                 # quem acessa /api/admin/** (vírgulas); vazio = ADMIN_EMAIL
+    alert-email: ${ADMIN_EMAIL:}             # recebe alertas (job falhou, cota da Groq); vazio = só log
+  alerts:
+    dedup-window: ${ALERT_DEDUP_WINDOW:PT6H}                 # mesmo alerta no máximo 1 vez por janela
+    groq-daily-threshold: ${ALERT_GROQ_DAILY_THRESHOLD:0.8}  # fração da cota diária da Groq que dispara o alerta
+  feedback:
+    rate-limit-per-minute: 10

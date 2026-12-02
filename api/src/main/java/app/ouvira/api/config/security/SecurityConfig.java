@@ -1,5 +1,7 @@
 package app.ouvira.api.config.security;
 
+import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -11,20 +13,29 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
 import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
  * API stateless: rotas públicas (lista de espera, login, health, links compartilhados em /api/public) e o resto exige JWT.
- * O JWT (HS256) vira um principal {@link AuthUser}.
+ * O JWT (HS256) vira um principal {@link AuthUser}. {@code /api/admin/**} exige o papel ADMIN,
+ * dado a quem tem o e-mail em {@code ouvira.admin.emails} (ver {@link AdminAccess}).
  */
 @Configuration
 @Import(JwtConfig.class)
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    AdminAccess adminAccess(@Value("${ouvira.admin.emails:}") String emails,
+                            @Value("${ouvira.admin.alert-email:}") String alertEmail) {
+        // sem ADMIN_EMAILS, quem recebe os alertas (ADMIN_EMAIL) é o admin
+        return new AdminAccess(emails == null || emails.isBlank() ? alertEmail : emails);
+    }
+
+    @Bean
+    SecurityFilterChain securityFilterChain(HttpSecurity http, AdminAccess admins) throws Exception {
         return http
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
@@ -35,10 +46,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/public/**").permitAll()
                         .requestMatchers("/api/waitlist/**", "/api/waitlist", "/api/auth/**", "/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o
                         .bearerTokenResolver(bearerTokenResolver())
-                        .jwt(j -> j.jwtAuthenticationConverter(authUserConverter())))
+                        .jwt(j -> j.jwtAuthenticationConverter(authUserConverter(admins))))
                 .build();
     }
 
@@ -51,10 +63,11 @@ public class SecurityConfig {
         return request -> request.getRequestURI().startsWith("/api/public/") ? null : resolver.resolve(request);
     }
 
-    static Converter<Jwt, AbstractAuthenticationToken> authUserConverter() {
+    static Converter<Jwt, AbstractAuthenticationToken> authUserConverter(AdminAccess admins) {
         return jwt -> {
             AuthUser user = new AuthUser(Long.parseLong(jwt.getSubject()), jwt.getClaimAsString("email"));
-            return UsernamePasswordAuthenticationToken.authenticated(user, jwt, java.util.List.of());
+            var roles = admins.isAdmin(user.email()) ? List.of(new SimpleGrantedAuthority("ROLE_ADMIN")) : List.<SimpleGrantedAuthority>of();
+            return UsernamePasswordAuthenticationToken.authenticated(user, jwt, roles);
         };
     }
 }

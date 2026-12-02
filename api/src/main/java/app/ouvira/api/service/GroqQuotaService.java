@@ -43,6 +43,7 @@ public class GroqQuotaService {
                             OffsetDateTime nextHour, OffsetDateTime nextDay) {}
 
     private final GroqUsageRepository repo;
+    private final GroqQuotaAlert alert;
     private final AudioStorage storage;
     private final AudioConverter converter;
     private final Clock clock;
@@ -52,13 +53,15 @@ public class GroqQuotaService {
     private final double tokensPerAudioSecond;
     private final long overheadTokens;
 
-    public GroqQuotaService(GroqUsageRepository repo, AudioStorage storage, AudioConverter converter, Clock clock,
+    public GroqQuotaService(GroqUsageRepository repo, GroqQuotaAlert alert, AudioStorage storage,
+                            AudioConverter converter, Clock clock,
                             @Value("${ouvira.groq.limits.stt-audio-seconds-per-hour:7200}") long audioPerHour,
                             @Value("${ouvira.groq.limits.stt-audio-seconds-per-day:28800}") long audioPerDay,
                             @Value("${ouvira.groq.limits.llm-tokens-per-day:200000}") long tokensPerDay,
                             @Value("${ouvira.groq.estimate.tokens-per-audio-second:5}") double tokensPerAudioSecond,
                             @Value("${ouvira.groq.estimate.overhead-tokens:3000}") long overheadTokens) {
         this.repo = repo;
+        this.alert = alert;
         this.storage = storage;
         this.converter = converter;
         this.clock = clock;
@@ -85,6 +88,7 @@ public class GroqQuotaService {
             Long remTok = header(headers, "x-ratelimit-remaining-tokens");
             repo.add(kind, HOUR, hourStart(), audioSeconds, 1, tokens, remReq, remTok);
             repo.add(kind, DAY, dayStart(), audioSeconds, 1, tokens, remReq, remTok);
+            if (alert != null) alert.check(kind, repo.find(kind, DAY, dayStart()));
         } catch (RuntimeException e) {
             // o livro nunca derruba a transcrição ou o resumo
             log.warn("Não foi possível registrar o uso da Groq: {}", e.getMessage());

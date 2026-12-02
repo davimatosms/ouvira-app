@@ -1,0 +1,64 @@
+package app.ouvira.api.controller;
+
+import app.ouvira.api.dto.AdminFeedbackResponse;
+import app.ouvira.api.dto.InviteBatchRequest;
+import app.ouvira.api.dto.InviteBatchResponse;
+import app.ouvira.api.dto.InviteResponse;
+import app.ouvira.api.exception.BadRequestException;
+import app.ouvira.api.model.Invite;
+import app.ouvira.api.service.FeedbackService;
+import app.ouvira.api.service.InviteService;
+import jakarta.validation.Valid;
+import java.util.List;
+import java.util.Locale;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+/** Rotas de admin. O acesso (papel ADMIN via {@code ADMIN_EMAILS}) é conferido no {@code SecurityConfig}. */
+@RestController
+@RequestMapping("/api/admin")
+public class AdminController {
+
+    private final InviteService invites;
+    private final FeedbackService feedback;
+
+    public AdminController(InviteService invites, FeedbackService feedback) {
+        this.invites = invites;
+        this.feedback = feedback;
+    }
+
+    @PostMapping("/invites")
+    @ResponseStatus(HttpStatus.CREATED)
+    public InviteBatchResponse invite(@Valid @RequestBody InviteBatchRequest request) {
+        return new InviteBatchResponse(invites.inviteNext(request.count()));
+    }
+
+    @GetMapping("/invites")
+    public List<InviteResponse> list(@RequestParam(value = "status", required = false) String status) {
+        return invites.list(parseStatus(status));
+    }
+
+    @PostMapping("/invites/{id}/resend")
+    public InviteResponse resend(@PathVariable long id) {
+        return invites.resend(id);
+    }
+
+    @PostMapping("/invites/{id}/revoke")
+    public InviteResponse revoke(@PathVariable long id) {
+        return invites.revoke(id);
+    }
+
+    @GetMapping("/feedback")
+    public List<AdminFeedbackResponse> feedback(@RequestParam(value = "limit", required = false) Integer limit) {
+        return feedback.latest(limit);
+    }
+
+    private static Invite.Status parseStatus(String status) {
+        if (status == null || status.isBlank()) return null;
+        try {
+            return Invite.Status.valueOf(status.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException("Status inválido. Use PENDING, USED, EXPIRED ou REVOKED.");
+        }
+    }
+}

@@ -21,18 +21,18 @@ public class AuthController {
 
     @PostMapping("/google")
     public AuthResponse google(@Valid @RequestBody GoogleLoginRequest request) {
-        return service.loginWithGoogle(request.idToken());
+        return service.loginWithGoogle(request.idToken(), request.inviteCode());
     }
 
     @PostMapping("/email/start")
     public ResponseEntity<Void> start(@Valid @RequestBody EmailStartRequest request) {
-        service.startEmail(request.email(), request.turnstileToken());
+        service.startEmail(request.email(), request.turnstileToken(), request.inviteCode());
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/email/verify")
     public AuthResponse verify(@Valid @RequestBody EmailVerifyRequest request) {
-        return service.verifyEmail(request.email(), request.code());
+        return service.verifyEmail(request.email(), request.code(), request.inviteCode());
     }
 
     /** O JWT é stateless: sair é o front apagar o token. */

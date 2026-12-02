@@ -10,9 +10,12 @@ import app.ouvira.api.repository.JobQueueRepository;
 import app.ouvira.api.repository.MeetingRepository;
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -35,18 +38,20 @@ public class JobWorker {
     private final MeetingRepository meetings;
     private final MeetingPipeline pipeline;
     private final GroqQuotaService quota;
+    private final AdminAlertService alerts;
     private final TransactionTemplate tx;
     private final boolean enabled;
     private final Duration stuckAfter;
 
     public JobWorker(JobQueueRepository jobs, MeetingRepository meetings, MeetingPipeline pipeline,
-                     PlatformTransactionManager txManager, GroqQuotaService quota,
+                     PlatformTransactionManager txManager, GroqQuotaService quota, AdminAlertService alerts,
                      @Value("${ouvira.worker.enabled:true}") boolean enabled,
                      @Value("${ouvira.worker.stuck-minutes:30}") long stuckMinutes) {
         this.jobs = jobs;
         this.meetings = meetings;
         this.pipeline = pipeline;
         this.quota = quota;
+        this.alerts = alerts;
         this.tx = new TransactionTemplate(txManager);
         this.enabled = enabled;
         this.stuckAfter = Duration.ofMinutes(stuckMinutes);
@@ -65,12 +70,16 @@ public class JobWorker {
 
     /** Jobs com lock antigo (worker caiu no meio) voltam para a fila, ou falham se as tentativas acabaram. */
     void recoverStuck() {
+        List<Job> failed = new ArrayList<>();
         tx.executeWithoutResult(status -> {
             for (Job job : jobs.lockStuck(OffsetDateTime.now().minus(stuckAfter))) {
                 log.warn("Job {} travado; recuperando", job.getId());
-                retryOrFail(job, "Processamento travado (lock expirou).", MeetingErrorCode.INTERNAL, false);
+                if (retryOrFail(job, "Processamento travado (lock expirou).", MeetingErrorCode.INTERNAL, false)) {
+                    failed.add(job);
+                }
             }
         });
+        failed.forEach(job -> alertFailed(job, MeetingErrorCode.INTERNAL, job.getError()));
     }
 
     /** Pega o próximo job: PROCESSING, lock e uma tentativa a mais. */
@@ -109,6 +118,21 @@ public class JobWorker {
 
     void process(Job job) {
         long id = job.getId();
+        // logs do job levam o id dele (no lugar do id da requisição HTTP)
+        MDC.put("requestId", "job-" + id);
+        MDC.put("jobId", String.valueOf(id));
+        MDC.put("meetingId", String.valueOf(job.getMeetingId()));
+        try {
+            run(job);
+        } finally {
+            MDC.remove("requestId");
+            MDC.remove("jobId");
+            MDC.remove("meetingId");
+        }
+    }
+
+    private void run(Job job) {
+        long id = job.getId();
         try {
             pipeline.run(job);
             log.info("Job {} concluído", id);
@@ -146,12 +170,26 @@ public class JobWorker {
     }
 
     private void failure(long jobId, String message, MeetingErrorCode code, boolean permanent) {
-        tx.executeWithoutResult(status -> jobs.findById(jobId)
-                .ifPresent(job -> retryOrFail(job, message, code, permanent)));
+        Job failed = tx.execute(status -> jobs.findById(jobId)
+                .filter(job -> retryOrFail(job, message, code, permanent))
+                .orElse(null));
+        if (failed != null) alertFailed(failed, code, message);
     }
 
-    /** Até 3 tentativas, com espera crescente (1 min, 2 min); depois FAILED, mantendo o áudio para reprocessar. */
-    private void retryOrFail(Job job, String message, MeetingErrorCode code, boolean permanent) {
+    /** Alerta ao admin quando o job falha de vez. Deduplicado por código de erro (uma vez por janela). */
+    private void alertFailed(Job job, MeetingErrorCode code, String message) {
+        alerts.alert("job-failed:" + code,
+                "Job falhou: " + code,
+                "O job " + job.getId() + " (reunião " + job.getMeetingId() + ") falhou de vez com " + code
+                        + " depois de " + job.getAttempts() + " tentativa(s).\n\nDetalhe técnico: " + message
+                        + "\n\nOutras falhas com o mesmo código na janela de deduplicação não geram novo e-mail; veja os logs.");
+    }
+
+    /**
+     * Até 3 tentativas, com espera crescente (1 min, 2 min); depois FAILED, mantendo o áudio para reprocessar.
+     * Devolve true quando desistiu (FAILED).
+     */
+    private boolean retryOrFail(Job job, String message, MeetingErrorCode code, boolean permanent) {
         String technical = message != null && message.length() > 1000 ? message.substring(0, 1000) : message;
         job.setError(technical);
         job.setLockedAt(null);
@@ -170,5 +208,6 @@ public class JobWorker {
             m.setError(giveUp ? (permanent ? message : GENERIC_ERROR) : null);
             m.setErrorCode(giveUp ? code : null);
         });
+        return giveUp;
     }
 }

@@ -1,0 +1,27 @@
+package app.ouvira.api.controller;
+
+import app.ouvira.api.config.security.AuthUser;
+import app.ouvira.api.dto.FeedbackRequest;
+import app.ouvira.api.dto.FeedbackResponse;
+import app.ouvira.api.service.FeedbackService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/feedback")
+public class FeedbackController {
+
+    private final FeedbackService feedback;
+
+    public FeedbackController(FeedbackService feedback) {
+        this.feedback = feedback;
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public FeedbackResponse create(@AuthenticationPrincipal AuthUser user, @Valid @RequestBody FeedbackRequest request) {
+        return feedback.create(user.id(), request);
+    }
+}

@@ -13,6 +13,7 @@ import app.ouvira.api.dto.AuthResponse;
 import app.ouvira.api.dto.UserResponse;
 import app.ouvira.api.exception.ApiExceptionHandler;
 import app.ouvira.api.exception.BadRequestException;
+import app.ouvira.api.exception.InviteException;
 import app.ouvira.api.exception.TooManyRequestsException;
 import app.ouvira.api.service.AuthService;
 import org.junit.jupiter.api.Test;
@@ -24,7 +25,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(AuthController.class)
-@Import({WebConfig.class, ApiExceptionHandler.class, SecurityConfig.class})
+@Import({WebConfig.class, ApiExceptionHandler.class, SecurityConfig.class, app.ouvira.api.config.RequestIdFilter.class})
 class AuthControllerTest {
 
     @Autowired MockMvc mvc;
@@ -34,7 +35,7 @@ class AuthControllerTest {
 
     @Test
     void googleDevolveTokenEUsuario() throws Exception {
-        when(service.loginWithGoogle("tok")).thenReturn(OK);
+        when(service.loginWithGoogle("tok", null)).thenReturn(OK);
         mvc.perform(post("/api/auth/google").contentType(MediaType.APPLICATION_JSON).content("{\"idToken\":\"tok\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").value("jwt"))
@@ -52,7 +53,7 @@ class AuthControllerTest {
         mvc.perform(post("/api/auth/email/start").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"ana@exemplo.com\",\"turnstileToken\":\"t\"}"))
                 .andExpect(status().isNoContent());
-        verify(service).startEmail("ana@exemplo.com", "t");
+        verify(service).startEmail("ana@exemplo.com", "t", null);
     }
 
     @Test
@@ -65,7 +66,7 @@ class AuthControllerTest {
     @Test
     void startReenvioRapidoDa429() throws Exception {
         doThrow(new TooManyRequestsException("Aguarde 1 minuto para pedir um novo código."))
-                .when(service).startEmail(any(), any());
+                .when(service).startEmail(any(), any(), any());
         mvc.perform(post("/api/auth/email/start").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"ana@exemplo.com\"}"))
                 .andExpect(status().isTooManyRequests())
@@ -74,7 +75,7 @@ class AuthControllerTest {
 
     @Test
     void verifyOk() throws Exception {
-        when(service.verifyEmail("ana@exemplo.com", "123456")).thenReturn(OK);
+        when(service.verifyEmail("ana@exemplo.com", "123456", null)).thenReturn(OK);
         mvc.perform(post("/api/auth/email/verify").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"ana@exemplo.com\",\"code\":\"123456\"}"))
                 .andExpect(status().isOk())
@@ -83,7 +84,7 @@ class AuthControllerTest {
 
     @Test
     void verifyRuimDa400Generico() throws Exception {
-        when(service.verifyEmail(any(), any())).thenThrow(new BadRequestException("Código inválido ou expirado."));
+        when(service.verifyEmail(any(), any(), any())).thenThrow(new BadRequestException("Código inválido ou expirado."));
         mvc.perform(post("/api/auth/email/verify").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"ana@exemplo.com\",\"code\":\"000000\"}"))
                 .andExpect(status().isBadRequest())
@@ -93,5 +94,47 @@ class AuthControllerTest {
     @Test
     void logoutDa204SemToken() throws Exception {
         mvc.perform(post("/api/auth/logout")).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void semConviteNoBetaDa403ComCodigoEstavel() throws Exception {
+        when(service.verifyEmail("ana@exemplo.com", "123456", null))
+                .thenThrow(new InviteException(InviteException.Code.NOT_INVITED_YET));
+        mvc.perform(post("/api/auth/email/verify").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"ana@exemplo.com\",\"code\":\"123456\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value("erro"))
+                .andExpect(jsonPath("$.code").value("NOT_INVITED_YET"))
+                .andExpect(jsonPath("$.message").value("Ainda não é sua vez. Avisaremos por e-mail quando seu convite sair."));
+    }
+
+    @Test
+    void inviteCodeChegaAoServicoNasTresRotas() throws Exception {
+        when(service.loginWithGoogle("tok", "ABCD-EFGH-JKMN-PQRS")).thenReturn(OK);
+        mvc.perform(post("/api/auth/google").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"tok\",\"inviteCode\":\"ABCD-EFGH-JKMN-PQRS\"}"))
+                .andExpect(status().isOk());
+        doThrow(new InviteException(InviteException.Code.INVITE_EXPIRED)).when(service).startEmail("ana@exemplo.com", "t", "X");
+        mvc.perform(post("/api/auth/email/start").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"ana@exemplo.com\",\"turnstileToken\":\"t\",\"inviteCode\":\"X\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("INVITE_EXPIRED"));
+    }
+
+    @Test
+    void erroSemCodigoNaoTrazOCampo() throws Exception {
+        mvc.perform(post("/api/auth/google").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").doesNotExist());
+    }
+
+    @Test
+    void respostaTrazXRequestIdGeradoOuEcoado() throws Exception {
+        mvc.perform(post("/api/auth/logout"))
+                .andExpect(header().string("X-Request-Id", org.hamcrest.Matchers.matchesPattern("[0-9a-f-]{36}")));
+        mvc.perform(post("/api/auth/logout").header("X-Request-Id", "front-abc.123"))
+                .andExpect(header().string("X-Request-Id", "front-abc.123"));
+        mvc.perform(post("/api/auth/logout").header("X-Request-Id", "tem espaço\ne quebra"))
+                .andExpect(header().string("X-Request-Id", org.hamcrest.Matchers.not("tem espaço\ne quebra")));
     }
 }

@@ -22,10 +22,12 @@ public class AuthService {
     private final CaptchaVerifier captcha;
     private final LoginCodeService codes;
     private final JwtService jwt;
+    private final BetaAccessService beta;
     private final Clock clock;
 
     public AuthService(AppUserRepository users, GoogleTokenVerifier google, CaptchaVerifier captcha,
-                       LoginCodeService codes, JwtService jwt, Clock clock) {
+                       LoginCodeService codes, JwtService jwt, BetaAccessService beta, Clock clock) {
+        this.beta = beta;
         this.users = users;
         this.google = google;
         this.captcha = captcha;
@@ -34,8 +36,13 @@ public class AuthService {
         this.clock = clock;
     }
 
-    @Transactional
     public AuthResponse loginWithGoogle(String idToken) {
+        return loginWithGoogle(idToken, null);
+    }
+
+    /** No beta fechado, quem ainda não tem conta precisa de convite (consumido aqui). */
+    @Transactional
+    public AuthResponse loginWithGoogle(String idToken, String inviteCode) {
         GoogleIdentity id;
         try {
             id = google.verify(idToken);
@@ -48,7 +55,10 @@ public class AuthService {
         String email = normalize(id.email());
         AppUser user = users.findByGoogleSub(id.sub())
                 .or(() -> users.findByEmail(email))
-                .orElseGet(() -> new AppUser(email));
+                .orElseGet(() -> {
+                    beta.admit(email, inviteCode);
+                    return new AppUser(email);
+                });
         if (user.getGoogleSub() == null) user.setGoogleSub(id.sub());
         if (user.getName() == null && id.name() != null && !id.name().isBlank()) user.setName(id.name());
         if (user.getAvatarUrl() == null) user.setAvatarUrl(id.picture());
@@ -56,19 +66,35 @@ public class AuthService {
     }
 
     public void startEmail(String rawEmail, String turnstileToken) {
+        startEmail(rawEmail, turnstileToken, null);
+    }
+
+    /** No beta fechado, confere o convite antes de mandar o código (sem consumir). */
+    public void startEmail(String rawEmail, String turnstileToken, String inviteCode) {
         if (!captcha.verify(turnstileToken)) {
             throw new BadRequestException("Não conseguimos confirmar que você é uma pessoa. Tente de novo.");
         }
-        codes.start(normalize(rawEmail));
+        String email = normalize(rawEmail);
+        if (beta.isInviteOnly() && users.findByEmail(email).isEmpty()) {
+            beta.check(email, inviteCode);
+        }
+        codes.start(email);
+    }
+
+    public AuthResponse verifyEmail(String rawEmail, String code) {
+        return verifyEmail(rawEmail, code, null);
     }
 
     @Transactional
-    public AuthResponse verifyEmail(String rawEmail, String code) {
+    public AuthResponse verifyEmail(String rawEmail, String code, String inviteCode) {
         String email = normalize(rawEmail);
         if (!codes.verify(email, code)) {
             throw new BadRequestException("Código inválido ou expirado.");
         }
-        return finish(users.findByEmail(email).orElseGet(() -> new AppUser(email)));
+        return finish(users.findByEmail(email).orElseGet(() -> {
+            beta.admit(email, inviteCode);
+            return new AppUser(email);
+        }));
     }
 
     private AuthResponse finish(AppUser user) {

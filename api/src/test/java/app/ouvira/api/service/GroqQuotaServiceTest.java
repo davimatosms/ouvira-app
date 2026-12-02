@@ -27,11 +27,12 @@ class GroqQuotaServiceTest {
     GroqUsageRepository repo = mock(GroqUsageRepository.class);
     AudioConverter converter = mock(AudioConverter.class);
     AudioStorage storage = mock(AudioStorage.class);
+    GroqQuotaAlert alert = mock(GroqQuotaAlert.class);
     GroqQuotaService quota;
 
     @BeforeEach
     void setUp() {
-        quota = new GroqQuotaService(repo, storage, converter, CLOCK, 7200, 28800, 200000, 5, 3000);
+        quota = new GroqQuotaService(repo, alert, storage, converter, CLOCK, 7200, 28800, 200000, 5, 3000);
         when(repo.find(anyString(), anyString(), any())).thenReturn(GroqUsage.EMPTY);
     }
 
@@ -104,5 +105,13 @@ class GroqQuotaServiceTest {
     void falhaNoLivroNaoPropaga() {
         doThrow(new RuntimeException("banco fora")).when(repo).add(any(), any(), any(), anyInt(), anyInt(), anyLong(), any(), any());
         assertDoesNotThrow(() -> quota.recordAudio(10, new HttpHeaders()));
+    }
+
+    @Test
+    void registroConfereOAlertaComOAcumuladoDoDia() {
+        GroqUsage day = new GroqUsage(25000, 40, 0, null, null);
+        when(repo.find("STT", "DAY", DAY)).thenReturn(day);
+        quota.recordAudio(60, new HttpHeaders());
+        verify(alert).check("STT", day);
     }
 }

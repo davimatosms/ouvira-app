@@ -1,6 +1,8 @@
 package app.ouvira.api.config;
 
 import app.ouvira.api.exception.ShareLinkException;
+import app.ouvira.api.exception.TooManyRequestsException;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
@@ -19,13 +21,16 @@ public class WebConfig implements WebMvcConfigurer {
     private final String[] corsOrigins;
     private final int waitlistLimit;
     private final int publicShareLimit;
+    private final int feedbackLimit;
 
     public WebConfig(@Value("${ouvira.cors-origins}") String[] corsOrigins,
                      @Value("${ouvira.waitlist.rate-limit-per-minute:5}") int waitlistLimit,
-                     @Value("${ouvira.share.rate-limit-per-minute:30}") int publicShareLimit) {
+                     @Value("${ouvira.share.rate-limit-per-minute:30}") int publicShareLimit,
+                     @Value("${ouvira.feedback.rate-limit-per-minute:10}") int feedbackLimit) {
         this.corsOrigins = corsOrigins;
         this.waitlistLimit = waitlistLimit;
         this.publicShareLimit = publicShareLimit;
+        this.feedbackLimit = feedbackLimit;
     }
 
     @Override
@@ -33,7 +38,8 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addMapping("/api/**")
                 .allowedOriginPatterns(corsOrigins)
                 .allowedMethods("GET", "POST", "PATCH", "DELETE", "OPTIONS")
-                .allowedHeaders("Authorization", "Content-Type")
+                .allowedHeaders("Authorization", "Content-Type", RequestIdFilter.HEADER)
+                .exposedHeaders(RequestIdFilter.HEADER)
                 .maxAge(3600);
     }
 
@@ -43,5 +49,13 @@ public class WebConfig implements WebMvcConfigurer {
                 .addPathPatterns("/api/waitlist");
         registry.addInterceptor(new RateLimitInterceptor(publicShareLimit, Clock.systemUTC(), ShareLinkException::rateLimited))
                 .addPathPatterns("/api/public/share/**");
+        // por usuário (o interceptor roda depois da segurança, então o principal já existe)
+        registry.addInterceptor(new RateLimitInterceptor(feedbackLimit, Clock.systemUTC(), WebConfig::userOrIp, TooManyRequestsException::new))
+                .addPathPatterns("/api/feedback");
+    }
+
+    private static String userOrIp(HttpServletRequest request) {
+        var p = request.getUserPrincipal();
+        return p != null ? "u:" + p.getName() : "ip:" + request.getRemoteAddr();
     }
 }
