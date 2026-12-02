@@ -112,20 +112,22 @@ Com `ouvira.beta.invite-only=true` (`BETA_INVITE_ONLY`, padrão `false`), só en
 
 - O convite é de **uso único** e vale por `BETA_INVITE_DAYS` dias (padrão 14). O código tem 16 letras/números em 4 grupos (`ABCD-EFGH-JKMN-PQRS`); maiúsculas, minúsculas, espaços e hífens tanto faz.
 - O e-mail de convite traz o código e o link `APP_URL/entrar?convite=<codigo>`. O front guarda o `convite` da URL e manda como `inviteCode` no `email/start`, no `email/verify` e no `google`.
-- Sem `inviteCode`, vale o convite pendente do próprio e-mail (quem foi convidado pode só entrar com o e-mail convidado). Com `inviteCode`, o código vale para qualquer e-mail (é de uso único).
+- O convite **só vale para o e-mail convidado** (`Invite.email`), no login por e-mail e no Google. Os e-mails são comparados normalizados (sem espaços nas pontas, minúsculas). Com `inviteCode` de um convite pendente e outro e-mail: `403 INVITE_EMAIL_MISMATCH`, o convite **não** é consumido e a resposta não mostra o e-mail convidado.
+- Sem `inviteCode`, vale o convite pendente do próprio e-mail (quem foi convidado pode só entrar com o e-mail convidado).
 - O convite é consumido no primeiro login que cria a conta (`email/verify` ou `google`). O `email/start` só confere, não consome.
+- **Privacidade (LGPD):** a API não revela se um e-mail está na lista de espera ou se já foi convidado. Sem `inviteCode` e sem convite pendente para o e-mail, a resposta é sempre `403 INVITE_REQUIRED` com a mesma mensagem: vale para quem não está na lista, para quem está e ainda não foi convidado e para quem tem convite expirado, usado ou revogado (essas situações só aparecem com o `inviteCode`, que só quem recebeu o e-mail tem). Mesmo status, mesmo corpo e a mesma consulta ao banco nos casos, para não haver diferença de tempo de resposta. A lista de espera não é consultada no login.
 
 Erros de convite: `403 { status: "erro", message, code }`. Lista estável:
 
 | `code` | Quando | Mensagem sugerida |
 |---|---|---|
-| `INVITE_INVALID` | Código inexistente ou revogado | "Este convite não é válido. Confira o link do e-mail." |
-| `INVITE_EXPIRED` | Convite passou da validade | "Este convite expirou. Peça um novo para a equipe." |
-| `INVITE_ALREADY_USED` | Convite já foi usado para criar uma conta | "Este convite já foi usado." |
-| `NOT_INVITED_YET` | O e-mail está na lista de espera, mas ainda não foi convidado | "Ainda não é sua vez. Avisaremos por e-mail quando seu convite sair." |
-| `INVITE_REQUIRED` | Sem convite e fora da lista de espera | "A Ouvira está em beta fechado. Entre na lista de espera." |
+| `INVITE_INVALID` | `inviteCode` inexistente ou revogado | "Este convite não é válido. Confira o link do e-mail." |
+| `INVITE_EXPIRED` | `inviteCode` de convite que passou da validade | "Este convite expirou. Peça um novo para a equipe." |
+| `INVITE_ALREADY_USED` | `inviteCode` de convite já usado para criar uma conta | "Este convite já foi usado." |
+| `INVITE_EMAIL_MISMATCH` | `inviteCode` válido, mas o login é com outro e-mail | "Este convite foi enviado para outro e-mail. Entre com o e-mail que recebeu o convite." |
+| `INVITE_REQUIRED` | Sem `inviteCode` e sem convite pendente para o e-mail (esteja ou não na lista de espera) | "O Ouvira está em beta fechado. Se você estiver na lista, vai receber o convite por e-mail." |
 
-Código desconhecido = tratar como `INVITE_REQUIRED`.
+`NOT_INVITED_YET` foi removido (revelava quem está na lista). Código desconhecido = tratar como `INVITE_REQUIRED`. Com `inviteCode`, a ordem das verificações é: existe/revogado, validade, já usado e, só para convite pendente, o e-mail.
 
 ## Feedback
 | Método | Rota | Corpo | Resposta |
