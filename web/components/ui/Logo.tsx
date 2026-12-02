@@ -18,21 +18,42 @@ type Props = {
   title?: string;
   /** Logotipo completo numa cor só (símbolo e nome em currentColor). */
   mono?: boolean;
+  /** Classe do símbolo no logotipo completo (padrão: text-terra). A landing usa a cor da direção D. */
+  symbolClassName?: string;
+  /** Símbolo em duas cores: a metade "escuta" (anel) recebe esta classe; a "fala" fica em currentColor. */
+  listenClassName?: string;
 };
 
-export function Logo({ variant = "simbolo", className, style, title, mono }: Props) {
+const FALA = "M225.28 1.85A256 256 0 0 0 225.28 510.15Z";
+const ESCUTA = "M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z";
+
+export function Logo({ variant = "simbolo", className, style, title, mono, symbolClassName, listenClassName }: Props) {
   const a11y = title ? { role: "img" as const, "aria-label": title } : { "aria-hidden": true as const };
   if (variant === "completo") {
     return (
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 415.37 90" fill="currentColor" className={className} style={style} {...a11y}>
-        <path d={LOGO_SIMBOLO} fillRule="evenodd" className={mono ? undefined : "text-terra"} />
+        {listenClassName ? (
+          <>
+            <path d={LOGO_SIMBOLO.slice(0, LOGO_SIMBOLO.indexOf("M", 1))} className={symbolClassName} />
+            <path d={LOGO_SIMBOLO.slice(LOGO_SIMBOLO.indexOf("M", 1))} className={listenClassName} />
+          </>
+        ) : (
+          <path d={LOGO_SIMBOLO} fillRule="evenodd" className={mono ? undefined : (symbolClassName ?? "text-terra")} />
+        )}
         <path d={LOGO_NOME} />
       </svg>
     );
   }
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="currentColor" className={className} style={style} {...a11y}>
-      <path d={SIMBOLO} fillRule="evenodd" />
+      {listenClassName ? (
+        <>
+          <path d={FALA} />
+          <path d={ESCUTA} className={listenClassName} fill="currentColor" />
+        </>
+      ) : (
+        <path d={SIMBOLO} fillRule="evenodd" />
+      )}
     </svg>
   );
 }

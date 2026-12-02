@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1134" viewBox="0 0 1440 1134">
+<defs></defs>
+<g id="la-landing-d-animacoes-1">
+<rect id="la-anim-fundo-2" x="0" y="0" width="1440" height="1134" rx="0" fill="#F4F7FB"/>
+<text id="la-anim-titulo-3" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="48" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-1.6"><tspan x="64" y="96.0">Animações · nota</tspan></text>
+<text id="la-anim-sub-4" font-family="Inter" font-size="16" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="64" y="132.0">Implementadas com CSS + IntersectionObserver (web/components/landing). Nenhuma lib nova: motion só no FAQ e no menu.</tspan></text>
+<rect id="la-anim-cabecalho-5" x="40" y="160" width="1360" height="48" rx="14" fill="#0E1A2B"/>
+<text id="la-anim-coluna-6" font-family="Inter" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="start"><tspan x="64" y="190.0">O quê</tspan></text>
+<text id="la-anim-coluna-7" font-family="Inter" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="start"><tspan x="300" y="190.0">Como</tspan></text>
+<text id="la-anim-coluna-8" font-family="Inter" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="start"><tspan x="716" y="190.0">Duração</tspan></text>
+<text id="la-anim-coluna-9" font-family="Inter" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="start"><tspan x="962" y="190.0">Easing</tspan></text>
+<text id="la-anim-coluna-10" font-family="Inter" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="start"><tspan x="1168" y="190.0">Gatilho</tspan></text>
+<rect id="la-anim-linha-11" x="40" y="224" width="1360" height="64" rx="12" fill="#FFFFFF"/>
+<text id="la-anim-celula-12" font-family="Inter" font-size="14" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="246.0">Topo em sequência</tspan></text>
+<text id="la-anim-celula-13" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="300" y="246.0">selo, menu, título (2 linhas), subtítulo,</tspan><tspan x="300" y="266.0">formulário e nota sobem 26 px e aparecem</tspan></text>
+<text id="la-anim-celula-14" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="716" y="246.0">900 ms, +90 ms por item</tspan></text>
+<text id="la-anim-celula-15" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="962" y="246.0">cubic-bezier(.22, 1,</tspan><tspan x="962" y="266.0">.36, 1)</tspan></text>
+<text id="la-anim-celula-16" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="1168" y="246.0">ao carregar a página</tspan></text>
+<rect id="la-anim-linha-17" x="40" y="292" width="1360" height="64" rx="12" fill="#EEF3F9"/>
+<text id="la-anim-celula-18" font-family="Inter" font-size="14" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="314.0">Cards do produto entram</tspan></text>
+<text id="la-anim-celula-19" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="300" y="314.0">tela do app e cards inclinados sobem 40 px com</tspan><tspan x="300" y="334.0">escala 0,94 → 1</tspan></text>
+<text id="la-anim-celula-20" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="716" y="314.0">1100 ms, atraso 450–650 ms</tspan></text>
+<text id="la-anim-celula-21" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="962" y="314.0">cubic-bezier(.22, 1,</tspan><tspan x="962" y="334.0">.36, 1)</tspan></text>
+<text id="la-anim-celula-22" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="1168" y="314.0">ao carregar a página</tspan></text>
+<rect id="la-anim-linha-23" x="40" y="360" width="1360" height="44" rx="12" fill="#FFFFFF"/>
+<text id="la-anim-celula-24" font-family="Inter" font-size="14" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="382.0">Cards flutuando</tspan></text>
+<text id="la-anim-celula-25" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="300" y="382.0">sobe e desce 8 px, cada card num ritmo</tspan></text>
+<text id="la-anim-celula-26" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="716" y="382.0">6 s, 7 s e 8 s, em loop</tspan></text>
+<text id="la-anim-celula-27" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="962" y="382.0">ease-in-out</tspan></text>
+<text id="la-anim-celula-28" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="1168" y="382.0">sempre (depois da entrada)</tspan></text>
+<rect id="la-anim-linha-29" x="40" y="408" width="1360" height="64" rx="12" fill="#EEF3F9"/>
+<text id="la-anim-celula-30" font-family="Inter" font-size="14" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="430.0">Parallax dos cards</tspan></text>
+<text id="la-anim-celula-31" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="300" y="430.0">cards laterais andam até 40 px e a tela do app 16</tspan><tspan x="300" y="450.0">px, contra a rolagem</tspan></text>
+<text id="la-anim-celula-32" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="716" y="430.0">contínuo (rAF)</tspan></text>
+<text id="la-anim-celula-33" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="962" y="430.0">linear</tspan></text>
+<text id="la-anim-celula-34" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="1168" y="430.0">rolagem, só enquanto o</tspan><tspan x="1168" y="450.0">topo está na tela</tspan></text>
+<rect id="la-anim-linha-35" x="40" y="476" width="1360" height="44" rx="12" fill="#FFFFFF"/>
+<text id="la-anim-celula-36" font-family="Inter" font-size="14" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="498.0">Nuvens</tspan></text>
+<text id="la-anim-celula-37" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="300" y="498.0">deslizam de lado, 30–60 px, ida e volta</tspan></text>
+<text id="la-anim-celula-38" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="716" y="498.0">50 s a 80 s, em loop</tspan></text>
+<text id="la-anim-celula-39" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="962" y="498.0">ease-in-out</tspan></text>
+<text id="la-anim-celula-40" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="1168" y="498.0">sempre</tspan></text>
+<rect id="la-anim-linha-41" x="40" y="524" width="1360" height="84" rx="12" fill="#EEF3F9"/>
+<text id="la-anim-celula-42" font-family="Inter" font-size="14" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="546.0">Entrada das seções</tspan></text>
+<text id="la-anim-celula-43" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="300" y="546.0">títulos, cards e itens sobem 24 px e aparecem, em</tspan><tspan x="300" y="566.0">cascata</tspan></text>
+<text id="la-anim-celula-44" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="716" y="546.0">700 ms, +90 ms por item</tspan></text>
+<text id="la-anim-celula-45" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="962" y="546.0">cubic-bezier(.22, 1,</tspan><tspan x="962" y="566.0">.36, 1)</tspan></text>
+<text id="la-anim-celula-46" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="1168" y="546.0">8% do bloco entra na tela</tspan><tspan x="1168" y="566.0">(IntersectionObserver),</tspan><tspan x="1168" y="586.0">uma vez</tspan></text>
+<rect id="la-anim-linha-47" x="40" y="612" width="1360" height="64" rx="12" fill="#FFFFFF"/>
+<text id="la-anim-celula-48" font-family="Inter" font-size="14" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="634.0">Linha do tempo tocando</tspan></text>
+<text id="la-anim-celula-49" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="300" y="634.0">os trechos de cada falante crescem da esquerda e o</tspan><tspan x="300" y="654.0">cursor percorre a barra</tspan></text>
+<text id="la-anim-celula-50" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="716" y="634.0">trechos 900 ms (+50 ms cada);</tspan><tspan x="716" y="654.0">cursor 2,4 s</tspan></text>
+<text id="la-anim-celula-51" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="962" y="634.0">cubic-bezier(.22, 1,</tspan><tspan x="962" y="654.0">.36, 1)</tspan></text>
+<text id="la-anim-celula-52" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="1168" y="634.0">ao entrar na tela, uma vez</tspan></text>
+<rect id="la-anim-linha-53" x="40" y="680" width="1360" height="64" rx="12" fill="#EEF3F9"/>
+<text id="la-anim-celula-54" font-family="Inter" font-size="14" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="702.0">Menu ganha fundo</tspan></text>
+<text id="la-anim-celula-55" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="300" y="702.0">pílula vai de branco 55% sem sombra para branco 92%</tspan><tspan x="300" y="722.0">com desfoque e sombra</tspan></text>
+<text id="la-anim-celula-56" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="716" y="702.0">300 ms</tspan></text>
+<text id="la-anim-celula-57" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="962" y="702.0">cubic-bezier(.22, 1,</tspan><tspan x="962" y="722.0">.36, 1)</tspan></text>
+<text id="la-anim-celula-58" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="1168" y="702.0">scrollY &gt; 24 px</tspan></text>
+<rect id="la-anim-linha-59" x="40" y="748" width="1360" height="64" rx="12" fill="#FFFFFF"/>
+<text id="la-anim-celula-60" font-family="Inter" font-size="14" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="770.0">Botões e links</tspan></text>
+<text id="la-anim-celula-61" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="300" y="770.0">hover sobe 1 px; pressionado escala 0,98; link fica</tspan><tspan x="300" y="790.0">azul e sublinha</tspan></text>
+<text id="la-anim-celula-62" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="716" y="770.0">200 ms</tspan></text>
+<text id="la-anim-celula-63" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="962" y="770.0">cubic-bezier(.22, 1,</tspan><tspan x="962" y="790.0">.36, 1)</tspan></text>
+<text id="la-anim-celula-64" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="1168" y="770.0">hover, pointerdown, foco</tspan></text>
+<rect id="la-anim-linha-65" x="40" y="816" width="1360" height="64" rx="12" fill="#EEF3F9"/>
+<text id="la-anim-celula-66" font-family="Inter" font-size="14" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="838.0">FAQ</tspan></text>
+<text id="la-anim-celula-67" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="300" y="838.0">abre com altura e opacidade; o + vira − e o fundo</tspan><tspan x="300" y="858.0">fica azul</tspan></text>
+<text id="la-anim-celula-68" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="716" y="838.0">450 ms</tspan></text>
+<text id="la-anim-celula-69" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="962" y="838.0">cubic-bezier(.22, 1,</tspan><tspan x="962" y="858.0">.36, 1)</tspan></text>
+<text id="la-anim-celula-70" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="1168" y="838.0">clique ou Enter</tspan></text>
+<rect id="la-anim-linha-71" x="40" y="884" width="1360" height="64" rx="12" fill="#FFFFFF"/>
+<text id="la-anim-celula-72" font-family="Inter" font-size="14" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="906.0">Formulário</tspan></text>
+<text id="la-anim-celula-73" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="300" y="906.0">spinner gira; no sucesso o check se desenha</tspan></text>
+<text id="la-anim-celula-74" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="716" y="906.0">spinner 800 ms em loop; check</tspan><tspan x="716" y="926.0">500 ms</tspan></text>
+<text id="la-anim-celula-75" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="962" y="906.0">linear; ease-out</tspan></text>
+<text id="la-anim-celula-76" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="1168" y="906.0">envio; resposta 2xx</tspan></text>
+<rect id="la-anim-linha-77" x="40" y="952" width="1360" height="44" rx="12" fill="#EEF3F9"/>
+<text id="la-anim-celula-78" font-family="Inter" font-size="14" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="974.0">Rolagem para âncoras</tspan></text>
+<text id="la-anim-celula-79" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="300" y="974.0">rolagem suave até a seção, 100 px abaixo do menu</tspan></text>
+<text id="la-anim-celula-80" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="716" y="974.0">1,1 s</tspan></text>
+<text id="la-anim-celula-81" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="962" y="974.0">easeOutQuart (Lenis)</tspan></text>
+<text id="la-anim-celula-82" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="1168" y="974.0">clique no menu</tspan></text>
+<rect id="la-anim-linha-83" x="40" y="1000" width="1360" height="64" rx="12" fill="#FFFFFF"/>
+<text id="la-anim-celula-84" font-family="Inter" font-size="14" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="1022.0">Menos movimento</tspan></text>
+<text id="la-anim-celula-85" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="300" y="1022.0">prefers-reduced-motion: tudo aparece parado, sem</tspan><tspan x="300" y="1042.0">nuvens, flutuação, parallax nem rolagem suave</tspan></text>
+<text id="la-anim-celula-86" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="716" y="1022.0">0</tspan></text>
+<text id="la-anim-celula-87" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="962" y="1022.0">—</tspan></text>
+<text id="la-anim-celula-88" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="1168" y="1022.0">preferência do sistema</tspan></text>
+</g>
+</svg>

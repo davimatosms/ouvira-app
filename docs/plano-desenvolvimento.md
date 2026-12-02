@@ -15,6 +15,8 @@ FigCraft em dia com os PRs #1, #2, #5 e #6 (01/12/2026, PR #11) ✅: quadros 35 
 
 Divergências do PR #11 corrigidas (01/12/2026, PR #12) ✅: toast com tons sucesso, aviso e erro (ícone e cor dos tokens; 409 do reprocessar como aviso), selo "Em breve" compacto em uma linha no menu do celular, `ShareModal` sem o aviso inalcançável, modal de erro de envio igual aos quadros 07/40, quadros 02/42 com o campo do nome (o código mantém o pedido, usado nos resumos) e quadro 17 com a marca Fala e escuta. FigCraft: variantes do toast na pág. 03 e quadros 02, 07, 15, 17, 37, 39 e 42 na pág. 08. Testado no demo em 1440 e 390.
 
+Landing na direção D (02/12/2026) ✅: a landing de `web/` trocou o terracota pela direção D aprovada (céu, navy `#0E1A2B`, azul vivo `#2459E8`, Bricolage Grotesque 800 + Inter). Todas as seções foram mantidas, menos o "antes e depois", que virou a faixa "Fatos, não promessas". Perguntar e Compartilhar saíram da landing, e a extensão aparece só no FAQ, como próxima versão. Animações em CSS + IntersectionObserver: topo em sequência, nuvens, cards flutuando com parallax, linha do tempo tocando e menu em pílula que ganha fundo ao rolar. Com prefers-reduced-motion, nada se move. Formulário com estados de carregando, sucesso e erro, ligado ao `POST /api/waitlist`. As páginas legais usam o mesmo topo e rodapé. Tokens `ld-*` só na landing: as telas do app e os ícones continuam em terracota até a etapa própria. `og.png` regerado na D. Lighthouse mobile: performance 93 → 100 e acessibilidade 96 → 100. FigCraft: quadro "Landing D · completa" na página "Landing v2", com 1440, 390, estados, animações e og.png.
+
 ## MVP (v0.1)
 | # | Etapa | Status |
 |---|---|---|

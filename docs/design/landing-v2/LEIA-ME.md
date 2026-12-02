@@ -31,3 +31,23 @@ python3 -I docs/design/landing-v2/gerador.py   # SVGs + relatório de contraste 
 ```
 PNGs: abrir cada SVG de `direcoes/` no Chrome headless no tamanho do SVG (as fontes precisam estar instaladas).
 No FigCraft: página nova, `file.import` de `quadro.svg` (a D foi importada sozinha, ao lado do quadro A–C, como "Direção D · A + C").
+
+## Fase 2 · Landing D completa (aprovada)
+Quadro **"Landing D · completa (1440, 390, estados, animações, og.png)"** na página "Landing v2", à direita da direção D.
+Gerado por `landing_d.py` (reaproveita as peças de `gerador.py`), saída em `landing-d/`:
+
+| Arquivo | O quê |
+|---|---|
+| `desktop.svg` / `.png` | landing inteira em 1440: topo, fatos, como funciona, recursos, português, privacidade, dúvidas, CTA final e rodapé |
+| `mobile.svg` / `.png` | a mesma landing em 390 |
+| `estados.svg` / `.png` | botões (navy, azul, contorno), links, menu em pílula (topo × rolado), item do FAQ e formulário da lista de espera (normal, foco, preenchido, carregando, sucesso, erro; sobre o azul e no celular), menu do celular aberto |
+| `animacoes.svg` / `.png` | quadro-nota das animações: o quê, como, duração, easing e gatilho |
+| `og.svg` / `.png` | prévia de link (`web/public/og.png`, gerada por `docs/design/compartilhamento/gerador.py --og`) |
+| `quadro.svg` | os cinco juntos, importado no FigCraft |
+
+Só o MVP (v0.1): sem Perguntar nem Compartilhar; a extensão aparece só como "próxima versão" no FAQ. A faixa de fatos é a da direção D (português, até 2 h, áudio apagado, qualquer gravação).
+Código: `web/components/landing/` (tokens `ld-*` em `web/app/globals.css`, animações em `landing.css`).
+
+```sh
+python3 -I docs/design/landing-v2/landing_d.py   # SVGs da fase 2
+```

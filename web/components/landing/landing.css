@@ -1,0 +1,195 @@
+/* ------------------------------------------------------------------
+   Landing · direção D (docs/design/landing-v2, quadro "Landing D · animações").
+   Escopo .landing: as telas do app não são afetadas.
+------------------------------------------------------------------- */
+.landing {
+  --color-spk-1: #2459e8;
+  --color-spk-2: #0f766e;
+  --color-spk-3: #7c3aed;
+  --color-spk-4: #b45309;
+  background: #fff;
+  color: var(--color-ld-navy);
+}
+html:has(.landing),
+html:has(.landing) body {
+  background: #fff;
+  scrollbar-color: #0e1a2b #f4f7fb;
+}
+html:has(.landing) ::-webkit-scrollbar-track {
+  background: #f4f7fb;
+}
+html:has(.landing) ::-webkit-scrollbar-thumb {
+  background: #0e1a2b;
+  border-color: #f4f7fb;
+}
+.landing ::selection {
+  background: #cfe0f2;
+  color: #0e1a2b;
+}
+
+/* Foco visível: anel azul vivo; navy sobre o azul; azul claro sobre o navy */
+.landing :focus-visible {
+  outline: 3px solid var(--color-ld-azul);
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+.landing .on-blue :focus-visible {
+  outline-color: var(--color-ld-navy);
+}
+.landing .on-navy :focus-visible {
+  outline-color: var(--color-ld-azul-claro);
+}
+
+/* Botões: hover sobe 1 px, pressionado 0,98 (200 ms) */
+.ld-btn {
+  transition:
+    transform 0.2s var(--ease-soft),
+    background-color 0.2s var(--ease-soft),
+    box-shadow 0.2s var(--ease-soft),
+    color 0.2s var(--ease-soft);
+}
+.ld-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(14, 26, 43, 0.16);
+}
+.ld-btn:active:not(:disabled) {
+  transform: scale(0.98);
+  box-shadow: none;
+}
+
+/* Links: ficam azuis e sublinham */
+.ld-link {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+  transition:
+    color 0.2s var(--ease-soft),
+    text-decoration-color 0.2s var(--ease-soft);
+}
+.ld-link:hover,
+.ld-link:active {
+  color: var(--color-ld-azul);
+  text-decoration-color: currentColor;
+}
+
+/* Menu em pílula: ganha fundo depois de rolar 24 px */
+.ld-pill {
+  background: rgb(255 255 255 / 0.55);
+  transition:
+    background-color 0.3s var(--ease-soft),
+    box-shadow 0.3s var(--ease-soft);
+}
+[data-scrolled="true"] .ld-pill {
+  background: rgb(255 255 255 / 0.92);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 6px 16px rgba(14, 26, 43, 0.1);
+}
+.ld-chip {
+  box-shadow: 0 6px 16px rgba(14, 26, 43, 0.1);
+}
+
+/* Céu */
+.ld-sky {
+  background: linear-gradient(180deg, #b9d2ee, #eaf2fb);
+}
+.ld-sky-2 {
+  background: linear-gradient(180deg, #cfe0f2, #f1f6fc);
+}
+
+/* Nuvens: elipses brancas que deslizam devagar */
+.ld-cloud {
+  position: absolute;
+  width: calc(var(--s, 1) * 300px);
+  height: calc(var(--s, 1) * 120px);
+  pointer-events: none;
+  animation: ld-drift var(--dur, 60s) ease-in-out var(--del, 0s) infinite alternate;
+}
+.ld-cloud i {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / var(--o, 0.8)), rgb(255 255 255 / 0));
+}
+@keyframes ld-drift {
+  to {
+    transform: translate3d(var(--dx, 48px), 0, 0);
+  }
+}
+
+/* Cards do produto flutuando (±8 px) */
+.ld-float {
+  animation: ld-float var(--fd, 7s) ease-in-out var(--fdel, 1.6s) infinite;
+}
+@keyframes ld-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+.ld-shadow {
+  box-shadow: 0 30px 50px -10px rgba(14, 26, 43, 0.22);
+}
+.ld-shadow-2 {
+  box-shadow: 0 14px 30px -6px rgba(14, 26, 43, 0.18);
+}
+.ld-shadow-3 {
+  box-shadow: 0 6px 16px rgba(14, 26, 43, 0.1);
+}
+
+/* Linha do tempo "tocando" ao entrar na tela (dentro de .reveal) */
+.ld-tl-seg {
+  transform-origin: left center;
+}
+.ld-tl-cursor {
+  left: 62%;
+}
+.js .reveal .ld-tl-seg {
+  transform: scaleX(0);
+  transition: transform 0.9s var(--ease-soft);
+  transition-delay: calc(var(--i, 0) * 50ms + 200ms);
+}
+.js .reveal.in .ld-tl-seg {
+  transform: none;
+}
+.js .reveal .ld-tl-cursor {
+  opacity: 0;
+}
+.js .reveal.in .ld-tl-cursor {
+  animation: ld-play 2.4s var(--ease-soft) 0.3s both;
+}
+@keyframes ld-play {
+  from {
+    left: 0;
+    opacity: 1;
+  }
+  to {
+    left: 62%;
+    opacity: 1;
+  }
+}
+
+/* Etapa em andamento */
+.ld-spin {
+  animation: ld-spin 0.8s linear infinite;
+}
+@keyframes ld-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js .reveal .ld-tl-seg {
+    transform: none;
+  }
+  .js .reveal .ld-tl-cursor {
+    opacity: 1;
+  }
+  [data-px] {
+    translate: none !important;
+  }
+}

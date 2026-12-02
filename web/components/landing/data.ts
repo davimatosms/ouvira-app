@@ -1,0 +1,86 @@
+/** Textos e exemplos da landing (direção D). Mesmos dados do design: docs/design/landing-v2/landing_d.py. */
+
+export const NAV_LINKS = [
+  { href: "#como-funciona", label: "Como funciona" },
+  { href: "#recursos", label: "Recursos" },
+  { href: "#privacidade", label: "Privacidade" },
+  { href: "#duvidas", label: "Dúvidas" },
+];
+
+export const MEETING = "Planejamento do Projeto X";
+export const META = "Terça, 24 de novembro · 1 h 12 min · 3 falantes";
+export const SPEAKER_NAMES = ["Bruna", "Caio", "Marcos"];
+
+export const LINES = [
+  { s: 0, t: "00:03:12", text: "Vamos revisar o prazo do Projeto X. Hoje a entrega está marcada para 12 de dezembro." },
+  { s: 1, t: "00:03:20", text: "Acho difícil. A integração ainda depende da homologação do cliente." },
+  { s: 2, t: "00:03:29", text: "Então a gente move para 26 de dezembro e congela o escopo no dia 5." },
+];
+
+/** Trechos da linha do tempo: [falante, peso]. */
+export const PARTS: [number, number][] = [
+  [0, 8], [1, 5], [0, 7], [2, 6], [1, 10], [0, 5], [2, 9], [1, 6], [0, 12], [2, 7], [1, 8], [0, 9], [2, 8],
+];
+export const SHARE = [46, 29, 25];
+
+export const SUMMARY = [
+  "Homologação do cliente prevista para a próxima semana.",
+  "Escopo congelado a partir de 5 de dezembro.",
+  "Marcos avisa o cliente ainda hoje.",
+];
+export const DECISIONS = ["Entrega movida de 12 para 26 de dezembro.", "Escopo congelado a partir de 5 de dezembro."];
+export const TASKS = [
+  { t: "Confirmar nova data com o cliente", owner: 2, due: "Hoje", done: true },
+  { t: "Enviar ata para o time", owner: 0, due: "Amanhã", done: false },
+  { t: "Congelar escopo no backlog", owner: 1, due: "5 dez", done: false },
+  { t: "Revisar plano de testes", owner: 0, due: "8 dez", done: false },
+];
+
+/** Faixa de fatos: só o que já vale no MVP (v0.1). */
+export const FACTS = [
+  { icon: "lingua", t: "Português", d: "Transcrição, resumo e tarefas feitos para reuniões em português do Brasil." },
+  { icon: "relogio", t: "Até 2 h", d: "Por reunião, num arquivo só. Quem falou o quê do começo ao fim." },
+  { icon: "apagado", t: "Áudio apagado", d: "Some assim que o processamento termina. Fica só o texto, no seu perfil." },
+  { icon: "arquivo", t: "Qualquer gravação", d: "Do Meet, do Teams, do Zoom ou um áudio do celular. É só enviar o arquivo." },
+] as const;
+
+export const STEPS = [
+  { t: "Envie a gravação", d: "O áudio ou vídeo da reunião, do Meet, do Teams, do Zoom ou do celular. Até 2 h por arquivo." },
+  { t: "A Ouvira escuta", d: "Transcreve em português e separa quem falou, com horário em cada fala." },
+  { t: "Receba o resumo", d: "Decisões e tarefas prontas, com aviso por e-mail quando terminar." },
+];
+
+export const PIPELINE = [
+  { t: "Transcrevendo em português", state: "done" },
+  { t: "Separando quem falou", state: "done" },
+  { t: "Escrevendo resumo e tarefas", state: "doing" },
+  { t: "Apagando o áudio", state: "todo" },
+] as const;
+
+export const PRIVACY = [
+  { t: "O áudio é apagado", d: "Depois do processamento, o arquivo some dos nossos servidores." },
+  { t: "Só no seu perfil", d: "Transcrição e resumo ficam com quem gravou, ninguém mais." },
+  { t: "Sem treinar IA", d: "Nada do que você grava é usado para treinar modelos." },
+  { t: "Conforme a LGPD", d: "Você pode exportar ou apagar seus dados quando quiser." },
+];
+
+export const FAQ = [
+  {
+    q: "É de graça?",
+    a: "Sim, durante o beta. A capacidade é limitada, então as vagas entram aos poucos: deixe seu e-mail na lista de espera e avisamos quando abrir.",
+  },
+  {
+    q: "Precisa de bot na reunião?",
+    a: "Não. Você grava a reunião como já faz e envia o arquivo depois: ninguém novo entra na sua call. A extensão do Chrome para gravar o Meet e o Teams chega numa próxima versão.",
+  },
+  { q: "Funciona com Zoom?", a: "Sim, por arquivo. Grave a reunião no Zoom e envie o áudio ou o vídeo para a Ouvira, como de qualquer outra plataforma." },
+  {
+    q: "Quanto tempo leva?",
+    a: "Alguns minutos. Se a cota diária de processamento já tiver acabado, sua reunião entra na fila e sai no dia seguinte. Pode fechar a aba: avisamos por e-mail quando o resumo estiver pronto.",
+  },
+  {
+    q: "Meus dados estão seguros?",
+    a: "O áudio é apagado depois do processamento e a transcrição fica só no seu perfil. Nada é usado para treinar IA, e você pode pedir exportação ou exclusão dos dados, como manda a LGPD.",
+  },
+  { q: "Preciso avisar os participantes?", a: "Sim. Quem grava precisa avisar quem está na reunião (e, em muitos casos, é uma obrigação)." },
+];

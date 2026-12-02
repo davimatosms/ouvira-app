@@ -1,0 +1,200 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="2400" viewBox="0 0 1440 2400">
+<defs><linearGradient id="gCeuE" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9D2EE"/><stop offset="1" stop-color="#EAF2FB"/></linearGradient><linearGradient id="gCeu2E" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CFE0F2"/><stop offset="1" stop-color="#F1F6FC"/></linearGradient><filter id="fNuvemE" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="18"/></filter><filter id="fSombraE" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="30" stdDeviation="25.0" flood-color="#0E1A2B" flood-opacity="0.18"/></filter><filter id="fSombra2E" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="13.0" flood-color="#0E1A2B" flood-opacity="0.14"/></filter><filter id="fSombraD3" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="8.0" flood-color="#0E1A2B" flood-opacity="0.1"/></filter></defs>
+<g id="le-landing-d-estados-1">
+<rect id="le-estados-fundo-2" x="0" y="0" width="1440" height="2400" rx="0" fill="#FFFFFF"/>
+<text id="le-estados-titulo-3" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="48" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-1.6"><tspan x="64" y="96.0">Estados · botões, links e formulário</tspan></text>
+<text id="le-estados-sub-4" font-family="Inter" font-size="16" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="64" y="132.0">Transições de 200 ms em cubic-bezier(.22, 1, .36, 1). Foco visível em tudo: anel de 3 px em azul vivo (navy sobre o azul, #8FB1F7 sobre o navy), 3 px afastado.</tspan></text>
+<text id="le-estados-coluna-5" font-family="Inter" font-size="14" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="300" y="200.0">Normal</tspan></text>
+<text id="le-estados-coluna-regra-6" font-family="Inter" font-size="12" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="300" y="220.0"></tspan></text>
+<text id="le-estados-coluna-7" font-family="Inter" font-size="14" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="520" y="200.0">Hover</tspan></text>
+<text id="le-estados-coluna-regra-8" font-family="Inter" font-size="12" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="520" y="220.0">sobe 1 px, fundo mais claro, sombra</tspan></text>
+<text id="le-estados-coluna-9" font-family="Inter" font-size="14" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="740" y="200.0">Pressionado</tspan></text>
+<text id="le-estados-coluna-regra-10" font-family="Inter" font-size="12" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="740" y="220.0">escala 0,98, fundo mais escuro</tspan></text>
+<text id="le-estados-coluna-11" font-family="Inter" font-size="14" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="960" y="200.0">Foco (teclado)</tspan></text>
+<text id="le-estados-coluna-regra-12" font-family="Inter" font-size="12" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="960" y="220.0">anel 3 px, offset 3 px</tspan></text>
+<text id="le-estados-coluna-13" font-family="Inter" font-size="14" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="1180" y="200.0">Desabilitado</tspan></text>
+<text id="le-estados-coluna-regra-14" font-family="Inter" font-size="12" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="1180" y="220.0">opacidade do texto</tspan></text>
+<text id="le-estados-linha-15" font-family="Inter" font-size="16" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="292.0">Botão principal</tspan></text>
+<text id="le-estados-linha-uso-16" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="64" y="314.0">navy · CTA do menu, formulário</tspan></text>
+<rect id="le-botao-fundo-17" x="300.0" y="270.0" width="180" height="48" rx="24.0" fill="#0E1A2B"/>
+<text id="le-botao-texto-18" font-family="Inter" font-size="15" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="390.0" y="299.4">Entrar na lista</tspan></text>
+<rect id="le-botao-fundo-19" x="520.0" y="269.0" width="180" height="48" rx="24.0" fill="#1B2B44" filter="url(#fSombraD3)"/>
+<text id="le-botao-texto-20" font-family="Inter" font-size="15" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="610.0" y="298.4">Entrar na lista</tspan></text>
+<rect id="le-botao-fundo-21" x="741.8" y="270.5" width="176.4" height="47.0" rx="23.52" fill="#08111D"/>
+<text id="le-botao-texto-22" font-family="Inter" font-size="15" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="830.0" y="299.4">Entrar na lista</tspan></text>
+<rect id="le-botao-foco-23" x="956" y="266" width="188" height="56" rx="28.0" fill="none" stroke="#2459E8" stroke-width="3"/>
+<rect id="le-botao-fundo-24" x="960.0" y="270.0" width="180" height="48" rx="24.0" fill="#0E1A2B"/>
+<text id="le-botao-texto-25" font-family="Inter" font-size="15" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="1050.0" y="299.4">Entrar na lista</tspan></text>
+<rect id="le-botao-fundo-26" x="1180.0" y="270.0" width="180" height="48" rx="24.0" fill="#8794A6"/>
+<text id="le-botao-texto-27" font-family="Inter" font-size="15" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="1270.0" y="299.4">Entrar na lista</tspan></text>
+<text id="le-estados-linha-28" font-family="Inter" font-size="16" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="392.0">Botão azul</tspan></text>
+<text id="le-estados-linha-uso-29" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="64" y="414.0">acento · selo, ação secundária forte</tspan></text>
+<rect id="le-botao-fundo-30" x="300.0" y="370.0" width="180" height="48" rx="24.0" fill="#2459E8"/>
+<text id="le-botao-texto-31" font-family="Inter" font-size="15" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="390.0" y="399.4">Entrar na lista</tspan></text>
+<rect id="le-botao-fundo-32" x="520.0" y="369.0" width="180" height="48" rx="24.0" fill="#1D4ED0" filter="url(#fSombraD3)"/>
+<text id="le-botao-texto-33" font-family="Inter" font-size="15" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="610.0" y="398.4">Entrar na lista</tspan></text>
+<rect id="le-botao-fundo-34" x="741.8" y="370.5" width="176.4" height="47.0" rx="23.52" fill="#1A43B5"/>
+<text id="le-botao-texto-35" font-family="Inter" font-size="15" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="830.0" y="399.4">Entrar na lista</tspan></text>
+<rect id="le-botao-foco-36" x="956" y="366" width="188" height="56" rx="28.0" fill="none" stroke="#0E1A2B" stroke-width="3"/>
+<rect id="le-botao-fundo-37" x="960.0" y="370.0" width="180" height="48" rx="24.0" fill="#2459E8"/>
+<text id="le-botao-texto-38" font-family="Inter" font-size="15" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="1050.0" y="399.4">Entrar na lista</tspan></text>
+<rect id="le-botao-fundo-39" x="1180.0" y="370.0" width="180" height="48" rx="24.0" fill="#9DB5F2"/>
+<text id="le-botao-texto-40" font-family="Inter" font-size="15" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="1270.0" y="399.4">Entrar na lista</tspan></text>
+<text id="le-estados-linha-41" font-family="Inter" font-size="16" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="492.0">Botão de contorno</tspan></text>
+<text id="le-estados-linha-uso-42" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="64" y="514.0">branco · menu do celular</tspan></text>
+<rect id="le-botao-fundo-43" x="300.0" y="470.0" width="180" height="48" rx="24.0" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1"/>
+<text id="le-botao-texto-44" font-family="Inter" font-size="15" font-weight="600" fill="#0E1A2B" text-anchor="middle"><tspan x="390.0" y="499.4">Como funciona</tspan></text>
+<rect id="le-botao-fundo-45" x="520.0" y="469.0" width="180" height="48" rx="24.0" fill="#EEF3F9" stroke="#DCE4EE" stroke-width="1" filter="url(#fSombraD3)"/>
+<text id="le-botao-texto-46" font-family="Inter" font-size="15" font-weight="600" fill="#0E1A2B" text-anchor="middle"><tspan x="610.0" y="498.4">Como funciona</tspan></text>
+<rect id="le-botao-fundo-47" x="741.8" y="470.5" width="176.4" height="47.0" rx="23.52" fill="#E1E9F3" stroke="#DCE4EE" stroke-width="1"/>
+<text id="le-botao-texto-48" font-family="Inter" font-size="15" font-weight="600" fill="#0E1A2B" text-anchor="middle"><tspan x="830.0" y="499.4">Como funciona</tspan></text>
+<rect id="le-botao-foco-49" x="956" y="466" width="188" height="56" rx="28.0" fill="none" stroke="#2459E8" stroke-width="3"/>
+<rect id="le-botao-fundo-50" x="960.0" y="470.0" width="180" height="48" rx="24.0" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1"/>
+<text id="le-botao-texto-51" font-family="Inter" font-size="15" font-weight="600" fill="#0E1A2B" text-anchor="middle"><tspan x="1050.0" y="499.4">Como funciona</tspan></text>
+<rect id="le-botao-fundo-52" x="1180.0" y="470.0" width="180" height="48" rx="24.0" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1"/>
+<text id="le-botao-texto-53" font-family="Inter" font-size="15" font-weight="600" fill="#8794A6" text-anchor="middle"><tspan x="1270.0" y="499.4">Como funciona</tspan></text>
+<text id="le-estados-linha-54" font-family="Inter" font-size="16" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="592.0">Links</tspan></text>
+<text id="le-estados-linha-uso-55" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="64" y="614.0">menu, rodapé</tspan></text>
+<text id="le-link-texto-56" font-family="Inter" font-size="15.5" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="300" y="600.0">Como funciona</tspan></text>
+<text id="le-link-texto-57" font-family="Inter" font-size="15.5" font-weight="500" fill="#2459E8" text-anchor="start"><tspan x="520" y="600.0">Como funciona</tspan></text>
+<rect id="le-link-sublinhado-58" x="520" y="606" width="115.3" height="2" rx="1" fill="#2459E8"/>
+<text id="le-link-texto-59" font-family="Inter" font-size="15.5" font-weight="500" fill="#2459E8" text-anchor="start"><tspan x="740" y="600.0">Como funciona</tspan></text>
+<rect id="le-link-sublinhado-60" x="740" y="606" width="115.3" height="2" rx="1" fill="#2459E8"/>
+<text id="le-link-texto-61" font-family="Inter" font-size="15.5" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="960" y="600.0">Como funciona</tspan></text>
+<rect id="le-link-foco-62" x="952" y="576" width="131.3" height="36" rx="10" fill="none" stroke="#2459E8" stroke-width="3"/>
+<text id="le-estados-linha-63" font-family="Inter" font-size="16" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="702.0">Menu em pílula</tspan></text>
+<text id="le-estados-linha-uso-64" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="64" y="724.0">topo × depois de rolar 24 px</tspan></text>
+<rect id="le-estados-menu-ceu-65" x="284" y="664" width="1100" height="104" rx="24" fill="url(#gCeuE)"/>
+<rect id="le-menu-topo-66" x="300" y="680" width="539.8" height="58" rx="29" fill="#FFFFFF" opacity="0.55"/>
+<circle id="le-menu-topo-simbolo-fundo-67" cx="331" cy="709" r="21" fill="#0E1A2B"/>
+<g id="le-menu-topo-simbolo-68" transform="translate(319 697) scale(0.04688)">
+<path id="le-simbolo-fala-69" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#FFFFFF"/>
+<path id="le-simbolo-escuta-70" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#8FB1F7"/>
+</g>
+<text id="le-menu-topo-item-71" font-family="Inter" font-size="15.5" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="368" y="715.0">Como funciona</tspan></text>
+<text id="le-menu-topo-item-72" font-family="Inter" font-size="15.5" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="513.258" y="715.0">Recursos</tspan></text>
+<text id="le-menu-topo-item-73" font-family="Inter" font-size="15.5" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="614.186" y="715.0">Privacidade</tspan></text>
+<text id="le-menu-topo-item-74" font-family="Inter" font-size="15.5" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="741.712" y="715.0">Dúvidas</tspan></text>
+<text id="le-menu-legenda-75" font-family="Inter" font-size="12" font-weight="600" fill="#4A5A70" text-anchor="start"><tspan x="300" y="762.0">Topo: branco 55%, sem sombra</tspan></text>
+<rect id="le-nav-pilula-76" x="840.0" y="680" width="539.8" height="58" rx="29" fill="#FFFFFF" filter="url(#fSombraD3)"/>
+<circle id="le-nav-simbolo-fundo-77" cx="871.0" cy="709" r="21" fill="#0E1A2B"/>
+<g id="le-nav-simbolo-78" transform="translate(859.0000000000001 697) scale(0.04688)">
+<path id="le-simbolo-fala-79" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#FFFFFF"/>
+<path id="le-simbolo-escuta-80" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#8FB1F7"/>
+</g>
+<text id="le-nav-item-81" font-family="Inter" font-size="15.5" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="908.0000000000001" y="715.0">Como funciona</tspan></text>
+<text id="le-nav-item-82" font-family="Inter" font-size="15.5" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="1053.258" y="715.0">Recursos</tspan></text>
+<text id="le-nav-item-83" font-family="Inter" font-size="15.5" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="1154.1860000000001" y="715.0">Privacidade</tspan></text>
+<text id="le-nav-item-84" font-family="Inter" font-size="15.5" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="1281.7120000000002" y="715.0">Dúvidas</tspan></text>
+<text id="le-menu-legenda-85" font-family="Inter" font-size="12" font-weight="600" fill="#4A5A70" text-anchor="start"><tspan x="840" y="762.0">Rolado: branco 92% + desfoque + sombra (300 ms)</tspan></text>
+<text id="le-estados-linha-86" font-family="Inter" font-size="16" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="852.0">Item do FAQ</tspan></text>
+<text id="le-estados-linha-uso-87" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="64" y="874.0">fechado, hover, foco, aberto</tspan></text>
+<rect id="le-faq-item-88" x="300" y="830" width="520" height="72" rx="22" fill="#F4F7FB"/>
+<text id="le-faq-pergunta-89" font-family="Inter" font-size="16" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="332" y="873.0">Funciona com Zoom?</tspan></text>
+<circle id="le-faq-icone-fundo-90" cx="780" cy="866" r="16" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1"/>
+<path id="le-faq-icone-91" d="M774 866H786M780 860V872" fill="none" stroke="#0E1A2B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect id="le-faq-item-92" x="860" y="830" width="520" height="72" rx="22" fill="#EEF3F9"/>
+<text id="le-faq-pergunta-93" font-family="Inter" font-size="16" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="892" y="873.0">Funciona com Zoom?</tspan></text>
+<circle id="le-faq-icone-fundo-94" cx="1340" cy="866" r="16" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1"/>
+<path id="le-faq-icone-95" d="M1334 866H1346M1340 860V872" fill="none" stroke="#0E1A2B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect id="le-faq-item-96" x="300" y="926" width="520" height="72" rx="22" fill="#F4F7FB"/>
+<rect id="le-faq-foco-97" x="296" y="922" width="528" height="80" rx="26" fill="none" stroke="#2459E8" stroke-width="3"/>
+<text id="le-faq-pergunta-98" font-family="Inter" font-size="16" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="332" y="969.0">Funciona com Zoom?</tspan></text>
+<circle id="le-faq-icone-fundo-99" cx="780" cy="962" r="16" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1"/>
+<path id="le-faq-icone-100" d="M774 962H786M780 956V968" fill="none" stroke="#0E1A2B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect id="le-faq-item-101" x="860" y="926" width="520" height="158.5" rx="22" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" filter="url(#fSombra2E)"/>
+<text id="le-faq-pergunta-102" font-family="Inter" font-size="16" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="892" y="969.0">É de graça?</tspan></text>
+<circle id="le-faq-icone-fundo-103" cx="1340" cy="962" r="16" fill="#2459E8"/>
+<path id="le-faq-icone-104" d="M1334 962H1346" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="le-faq-resposta-105" font-family="Inter" font-size="15.5" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="892" y="1010.0">Sim, durante o beta. A capacidade é limitada,</tspan><tspan x="892" y="1033.2">então as vagas entram aos poucos: deixe seu e-mail</tspan><tspan x="892" y="1056.5">na lista de espera e avisamos quando abrir.</tspan></text>
+<text id="le-estados-form-titulo-106" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="28" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-0.8"><tspan x="64" y="1130.0">Formulário da lista de espera</tspan></text>
+<text id="le-estados-form-sub-107" font-family="Inter" font-size="14" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="64" y="1158.0">POST /api/waitlist. Valida no cliente; o servidor tem a palavra final (400, 429, rede).</tspan></text>
+<text id="le-estados-form-rotulo-108" font-family="Inter" font-size="15" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="1200.0">Normal</tspan></text>
+<text id="le-estados-form-nota-109" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="129.64000000000001" y="1200.0">placeholder #66748A (4,6:1)</tspan></text>
+<rect id="le-form-campo-110" x="64" y="1218" width="600" height="64" rx="32.0" fill="#FFFFFF" filter="url(#fSombraD3)"/>
+<text id="le-form-texto-111" font-family="Inter" font-size="16" font-weight="400" fill="#66748A" text-anchor="start"><tspan x="92" y="1256.0">seu@email.com</tspan></text>
+<rect id="le-form-botao-112" x="466" y="1226" width="190" height="48" rx="24.0" fill="#0E1A2B"/>
+<text id="le-form-botao-texto-113" font-family="Inter" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="553.0" y="1255.5">Entrar na lista</tspan></text>
+<path id="le-form-botao-seta-114" d="M611.0 1250.0H623.0M618.0 1245.0L623.0 1250.0L618.0 1255.0" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="le-estados-form-rotulo-115" font-family="Inter" font-size="15" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="744" y="1200.0">Foco</tspan></text>
+<text id="le-estados-form-nota-116" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="791.76" y="1200.0">borda azul + anel 4 px a 25%</tspan></text>
+<rect id="le-form-anel-117" x="740" y="1214" width="608" height="72" rx="36.0" fill="none" stroke="#2459E8" stroke-width="4" opacity="0.25"/>
+<rect id="le-form-campo-118" x="744" y="1218" width="600" height="64" rx="32.0" fill="#FFFFFF" stroke="#2459E8" stroke-width="1.5" filter="url(#fSombraD3)"/>
+<text id="le-form-texto-119" font-family="Inter" font-size="16" font-weight="400" fill="#66748A" text-anchor="start"><tspan x="772" y="1256.0">seu@email.com</tspan></text>
+<rect id="le-form-cursor-120" x="772.0" y="1239.0" width="1.6" height="22" rx="0" fill="#0E1A2B"/>
+<rect id="le-form-botao-121" x="1146" y="1226" width="190" height="48" rx="24.0" fill="#0E1A2B"/>
+<text id="le-form-botao-texto-122" font-family="Inter" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="1233.0" y="1255.5">Entrar na lista</tspan></text>
+<path id="le-form-botao-seta-123" d="M1291.0 1250.0H1303.0M1298.0 1245.0L1303.0 1250.0L1298.0 1255.0" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="le-estados-form-rotulo-124" font-family="Inter" font-size="15" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="1350.0">Preenchido</tspan></text>
+<text id="le-estados-form-nota-125" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="165.4" y="1350.0">texto navy</tspan></text>
+<rect id="le-form-campo-126" x="64" y="1368" width="600" height="64" rx="32.0" fill="#FFFFFF" filter="url(#fSombraD3)"/>
+<text id="le-form-texto-127" font-family="Inter" font-size="16" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="92" y="1406.0">bruna@empresa.com.br</tspan></text>
+<rect id="le-form-botao-128" x="466" y="1376" width="190" height="48" rx="24.0" fill="#0E1A2B"/>
+<text id="le-form-botao-texto-129" font-family="Inter" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="553.0" y="1405.5">Entrar na lista</tspan></text>
+<path id="le-form-botao-seta-130" d="M611.0 1400.0H623.0M618.0 1395.0L623.0 1400.0L618.0 1405.0" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="le-estados-form-rotulo-131" font-family="Inter" font-size="15" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="744" y="1350.0">Carregando</tspan></text>
+<text id="le-estados-form-nota-132" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="845.4" y="1350.0">campo e botão desabilitados, spinner</tspan></text>
+<rect id="le-form-campo-133" x="744" y="1368" width="600" height="64" rx="32.0" fill="#FFFFFF" filter="url(#fSombraD3)"/>
+<text id="le-form-texto-134" font-family="Inter" font-size="16" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="772" y="1406.0">bruna@empresa.com.br</tspan></text>
+<rect id="le-form-botao-135" x="1146" y="1376" width="190" height="48" rx="24.0" fill="#0E1A2B" opacity="0.75"/>
+<circle id="le-form-spinner-trilho-136" cx="1241.0" cy="1400.0" r="9" fill="none" stroke="#FFFFFF" stroke-width="2.4" opacity="0.35"/>
+<path id="le-form-spinner-137" d="M1241.0 1391.0A9 9 0 0 1 1250.0 1400.0" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="le-estados-form-rotulo-138" font-family="Inter" font-size="15" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="1500.0">Sucesso</tspan></text>
+<text id="le-estados-form-nota-139" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="138.58" y="1500.0">check desenha em 500 ms, role=status</tspan></text>
+<rect id="le-form-sucesso-140" x="64" y="1518" width="600" height="64" rx="32.0" fill="#FFFFFF" stroke="#BBD3F9" stroke-width="1" filter="url(#fSombraD3)"/>
+<circle id="le-form-sucesso-check-fundo-141" cx="98" cy="1550.0" r="17" fill="#15803D"/>
+<path id="le-form-sucesso-check-142" d="M90 1550.0L96 1556.0L107 1544.0" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="le-form-sucesso-texto-143" font-family="Inter" font-size="16" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="126" y="1556.0">Pronto! Avisamos quando sua vaga abrir.</tspan></text>
+<text id="le-estados-form-rotulo-144" font-family="Inter" font-size="15" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="744" y="1500.0">Erro</tspan></text>
+<text id="le-estados-form-nota-145" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="791.76" y="1500.0">borda #B91C1C, mensagem role=alert</tspan></text>
+<rect id="le-form-campo-146" x="744" y="1518" width="600" height="64" rx="32.0" fill="#FFFFFF" stroke="#B91C1C" stroke-width="1.5" filter="url(#fSombraD3)"/>
+<text id="le-form-texto-147" font-family="Inter" font-size="16" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="772" y="1556.0">bruna@empresa</tspan></text>
+<rect id="le-form-botao-148" x="1146" y="1526" width="190" height="48" rx="24.0" fill="#0E1A2B"/>
+<text id="le-form-botao-texto-149" font-family="Inter" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="1233.0" y="1555.5">Entrar na lista</tspan></text>
+<path id="le-form-botao-seta-150" d="M1291.0 1550.0H1303.0M1298.0 1545.0L1303.0 1550.0L1298.0 1555.0" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="le-form-erro-151" font-family="Inter" font-size="14" font-weight="500" fill="#B91C1C" text-anchor="start"><tspan x="768" y="1608.0">Digite um e-mail válido, como nome@empresa.com.</tspan></text>
+<rect id="le-estados-cta-fundo-152" x="64" y="1660" width="600" height="270" rx="28" fill="#2459E8"/>
+<text id="le-estados-cta-rotulo-153" font-family="Inter" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="start"><tspan x="92" y="1700.0">Sobre o azul (CTA final)</tspan></text>
+<rect id="le-form-anel-154" x="88" y="1720" width="552" height="72" rx="36.0" fill="none" stroke="#2459E8" stroke-width="4" opacity="0.25"/>
+<rect id="le-form-campo-155" x="92" y="1724" width="544" height="64" rx="32.0" fill="#FFFFFF" stroke="#2459E8" stroke-width="1.5" filter="url(#fSombraD3)"/>
+<text id="le-form-texto-156" font-family="Inter" font-size="16" font-weight="400" fill="#66748A" text-anchor="start"><tspan x="120" y="1762.0">seu@email.com</tspan></text>
+<rect id="le-form-cursor-157" x="120.0" y="1745.0" width="1.6" height="22" rx="0" fill="#0E1A2B"/>
+<rect id="le-form-botao-158" x="438" y="1732" width="190" height="48" rx="24.0" fill="#0E1A2B"/>
+<text id="le-form-botao-texto-159" font-family="Inter" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="525.0" y="1761.5">Entrar na lista</tspan></text>
+<path id="le-form-botao-seta-160" d="M583.0 1756.0H595.0M590.0 1751.0L595.0 1756.0L590.0 1761.0" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect id="le-form-campo-161" x="92" y="1810" width="544" height="64" rx="32.0" fill="#FFFFFF" stroke="#B91C1C" stroke-width="1.5" filter="url(#fSombraD3)"/>
+<text id="le-form-texto-162" font-family="Inter" font-size="16" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="120" y="1848.0">bruna@empresa</tspan></text>
+<rect id="le-form-botao-163" x="438" y="1818" width="190" height="48" rx="24.0" fill="#0E1A2B"/>
+<text id="le-form-botao-texto-164" font-family="Inter" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="525.0" y="1847.5">Entrar na lista</tspan></text>
+<path id="le-form-botao-seta-165" d="M583.0 1842.0H595.0M590.0 1837.0L595.0 1842.0L590.0 1847.0" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="le-form-erro-166" font-family="Inter" font-size="14" font-weight="500" fill="#FFFFFF" text-anchor="start"><tspan x="116" y="1900.0">Digite um e-mail válido, como nome@empresa.com.</tspan></text>
+<text id="le-estados-celular-rotulo-167" font-family="Inter" font-size="14" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="704" y="1678.0">Celular (empilhado)</tspan></text>
+<rect id="le-form-campo-168" x="704" y="1696" width="320" height="52" rx="26.0" fill="#FFFFFF" filter="url(#fSombraD3)"/>
+<text id="le-form-texto-169" font-family="Inter" font-size="16" font-weight="400" fill="#66748A" text-anchor="start"><tspan x="732" y="1728.0">seu@email.com</tspan></text>
+<rect id="le-form-botao-170" x="704" y="1758" width="320" height="52" rx="26.0" fill="#0E1A2B"/>
+<text id="le-form-botao-texto-171" font-family="Inter" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="856.0" y="1789.5">Entrar na lista</tspan></text>
+<path id="le-form-botao-seta-172" d="M914.0 1784.0H926.0M921.0 1779.0L926.0 1784.0L921.0 1789.0" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect id="le-form-campo-173" x="1048" y="1696" width="320" height="52" rx="26.0" fill="#FFFFFF" filter="url(#fSombraD3)"/>
+<text id="le-form-texto-174" font-family="Inter" font-size="16" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="1076" y="1728.0">bruna@empresa.com.br</tspan></text>
+<rect id="le-form-botao-175" x="1048" y="1758" width="320" height="52" rx="26.0" fill="#0E1A2B" opacity="0.75"/>
+<circle id="le-form-spinner-trilho-176" cx="1208.0" cy="1784.0" r="9" fill="none" stroke="#FFFFFF" stroke-width="2.4" opacity="0.35"/>
+<path id="le-form-spinner-177" d="M1208.0 1775.0A9 9 0 0 1 1217.0 1784.0" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect id="le-form-campo-178" x="704" y="1830" width="320" height="52" rx="26.0" fill="#FFFFFF" stroke="#B91C1C" stroke-width="1.5" filter="url(#fSombraD3)"/>
+<text id="le-form-texto-179" font-family="Inter" font-size="16" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="732" y="1862.0">bruna@empresa</tspan></text>
+<rect id="le-form-botao-180" x="704" y="1892" width="320" height="52" rx="26.0" fill="#0E1A2B"/>
+<text id="le-form-botao-texto-181" font-family="Inter" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="856.0" y="1923.5">Entrar na lista</tspan></text>
+<path id="le-form-botao-seta-182" d="M914.0 1918.0H926.0M921.0 1913.0L926.0 1918.0L921.0 1923.0" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="le-form-erro-183" font-family="Inter" font-size="14" font-weight="500" fill="#B91C1C" text-anchor="start"><tspan x="728" y="1970.0">Digite um e-mail válido, como nome@empresa.com.</tspan></text>
+<text id="le-estados-menu-celular-184" font-family="Inter" font-size="15" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="64" y="1980.0">Menu do celular aberto</tspan></text>
+<text id="le-estados-menu-celular-nota-185" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="64" y="2000.0">entra de cima (-12 px, escala 0,97 → 1) em 350 ms; Esc fecha</tspan></text>
+<rect id="le-menu-celular-fundo-186" x="64" y="2020" width="360" height="330" rx="28" fill="#F4F7FB"/>
+<rect id="le-menu-celular-cartao-187" x="80" y="2036" width="328" height="290" rx="26" fill="#FFFFFF" filter="url(#fSombra2E)"/>
+<text id="le-menu-celular-item-188" font-family="Inter" font-size="17" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="110" y="2079.0">Como funciona</tspan></text>
+<rect id="le-menu-celular-hover-189" x="92" y="2100" width="304" height="48" rx="16" fill="#EEF3F9"/>
+<text id="le-menu-celular-item-190" font-family="Inter" font-size="17" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="110" y="2131.0">Recursos</tspan></text>
+<text id="le-menu-celular-item-191" font-family="Inter" font-size="17" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="110" y="2183.0">Privacidade</tspan></text>
+<text id="le-menu-celular-item-192" font-family="Inter" font-size="17" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="110" y="2235.0">Dúvidas</tspan></text>
+<rect id="le-menu-celular-cta-193" x="92" y="2262" width="304" height="52" rx="26.0" fill="#0E1A2B"/>
+<text id="le-menu-celular-cta-texto-194" font-family="Inter" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="244.0" y="2293.8">Entrar na lista ↗</tspan></text>
+</g>
+</svg>
