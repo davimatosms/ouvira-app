@@ -25,6 +25,7 @@ g = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(g)
 
 OUT = os.path.join(AQUI, "landing-d")
+SPK = ["#0F766E", "#86198F", "#A16207", "#C2410C"]  # docs/ouvira.md, seção 7
 T, P, R, C, PATH, G, GE = g.T, g.P, g.R, g.C, g.PATH, g.G, g.GE
 larg, fator, pilula, simbolo, check = g.larg, g.fator, g.pilula, g.simbolo, g.check
 DISPLAY = g.FONTE_PESADA
@@ -835,6 +836,9 @@ def og():
 # ---------------------------------------------------------------- montagem
 def novo(pref):
     g.PAL = dict(g.DIRECOES["D"])
+    # Cores de falante do produto (spk-1..4 de web/app/globals.css): sem azul, para não confundir com a ação.
+    # O quadro de exploração "Direção D · A + C" (gerador.py) fica com as cores da época.
+    g.PAL["spk"] = SPK
     g.D = g.Doc(pref)
     return g.D
 

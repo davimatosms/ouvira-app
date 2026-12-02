@@ -46,7 +46,7 @@ Gerado por `landing_d.py` (reaproveita as peças de `gerador.py`), saída em `la
 | `quadro.svg` | os cinco juntos, importado no FigCraft |
 
 Só o MVP (v0.1): sem Perguntar nem Compartilhar; a extensão aparece só como "próxima versão" no FAQ. A faixa de fatos é a da direção D (português, até 2 h, áudio apagado, qualquer gravação).
-Código: `web/components/landing/` (tokens `ld-*` em `web/app/globals.css`, animações em `landing.css`).
+Código: `web/components/landing/` (tokens únicos do produto em `web/app/globals.css`, animações em `landing.css`). Cores de falante iguais às do app (spk-1..4, sem azul; PR #16); o quadro de exploração "Direção D · A + C" mantém as da época.
 
 ```sh
 python3 -I docs/design/landing-v2/landing_d.py   # SVGs da fase 2

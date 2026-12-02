@@ -72,24 +72,24 @@
 <text id="ld-app-meta-65" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="252" y="122.0">Terça, 24 de novembro · 1 h 12 min · 3 falantes</tspan></text>
 <g id="ld-linha-do-tempo-66">
 <rect id="ld-linha-trilho-67" x="252" y="146" width="916" height="12" rx="6.0" fill="#DCE4EE"/>
-<rect id="ld-linha-trecho-68" x="252" y="146" width="71.3" height="12" rx="4" fill="#2459E8"/>
-<rect id="ld-linha-trecho-69" x="326.3" y="146" width="43.8" height="12" rx="4" fill="#0F766E"/>
-<rect id="ld-linha-trecho-70" x="372.1" y="146" width="62.1" height="12" rx="4" fill="#2459E8"/>
-<rect id="ld-linha-trecho-71" x="436.2" y="146" width="53.0" height="12" rx="4" fill="#7C3AED"/>
-<rect id="ld-linha-trecho-72" x="491.2" y="146" width="89.6" height="12" rx="4" fill="#0F766E"/>
-<rect id="ld-linha-trecho-73" x="582.8" y="146" width="43.8" height="12" rx="4" fill="#2459E8"/>
-<rect id="ld-linha-trecho-74" x="628.6" y="146" width="80.4" height="12" rx="4" fill="#7C3AED"/>
-<rect id="ld-linha-trecho-75" x="711.0" y="146" width="53.0" height="12" rx="4" fill="#0F766E"/>
-<rect id="ld-linha-trecho-76" x="766.0" y="146" width="107.9" height="12" rx="4" fill="#2459E8"/>
-<rect id="ld-linha-trecho-77" x="875.9" y="146" width="62.1" height="12" rx="4" fill="#7C3AED"/>
-<rect id="ld-linha-trecho-78" x="940.0" y="146" width="71.3" height="12" rx="4" fill="#0F766E"/>
-<rect id="ld-linha-trecho-79" x="1013.3" y="146" width="80.4" height="12" rx="4" fill="#2459E8"/>
-<rect id="ld-linha-trecho-80" x="1095.7" y="146" width="71.3" height="12" rx="4" fill="#7C3AED"/>
-<circle id="ld-legenda-ponto-81" cx="257" cy="180" r="5" fill="#2459E8"/>
+<rect id="ld-linha-trecho-68" x="252" y="146" width="71.3" height="12" rx="4" fill="#0F766E"/>
+<rect id="ld-linha-trecho-69" x="326.3" y="146" width="43.8" height="12" rx="4" fill="#86198F"/>
+<rect id="ld-linha-trecho-70" x="372.1" y="146" width="62.1" height="12" rx="4" fill="#0F766E"/>
+<rect id="ld-linha-trecho-71" x="436.2" y="146" width="53.0" height="12" rx="4" fill="#A16207"/>
+<rect id="ld-linha-trecho-72" x="491.2" y="146" width="89.6" height="12" rx="4" fill="#86198F"/>
+<rect id="ld-linha-trecho-73" x="582.8" y="146" width="43.8" height="12" rx="4" fill="#0F766E"/>
+<rect id="ld-linha-trecho-74" x="628.6" y="146" width="80.4" height="12" rx="4" fill="#A16207"/>
+<rect id="ld-linha-trecho-75" x="711.0" y="146" width="53.0" height="12" rx="4" fill="#86198F"/>
+<rect id="ld-linha-trecho-76" x="766.0" y="146" width="107.9" height="12" rx="4" fill="#0F766E"/>
+<rect id="ld-linha-trecho-77" x="875.9" y="146" width="62.1" height="12" rx="4" fill="#A16207"/>
+<rect id="ld-linha-trecho-78" x="940.0" y="146" width="71.3" height="12" rx="4" fill="#86198F"/>
+<rect id="ld-linha-trecho-79" x="1013.3" y="146" width="80.4" height="12" rx="4" fill="#0F766E"/>
+<rect id="ld-linha-trecho-80" x="1095.7" y="146" width="71.3" height="12" rx="4" fill="#A16207"/>
+<circle id="ld-legenda-ponto-81" cx="257" cy="180" r="5" fill="#0F766E"/>
 <text id="ld-legenda-82" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="268" y="185.0">Bruna 46%</tspan></text>
-<circle id="ld-legenda-ponto-83" cx="361.9" cy="180" r="5" fill="#0F766E"/>
+<circle id="ld-legenda-ponto-83" cx="361.9" cy="180" r="5" fill="#86198F"/>
 <text id="ld-legenda-84" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="372.924" y="185.0">Caio 29%</tspan></text>
-<circle id="ld-legenda-ponto-85" cx="459.4" cy="180" r="5" fill="#7C3AED"/>
+<circle id="ld-legenda-ponto-85" cx="459.4" cy="180" r="5" fill="#A16207"/>
 <text id="ld-legenda-86" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="470.412" y="185.0">Marcos 25%</tspan></text>
 </g>
 <text id="ld-app-aba-87" font-family="Inter" font-size="15" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="252" y="230.0">Resumo</tspan></text>
@@ -97,19 +97,19 @@
 <text id="ld-app-aba-89" font-family="Inter" font-size="15" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="348" y="230.0">Transcrição</tspan></text>
 <text id="ld-app-aba-90" font-family="Inter" font-size="15" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="474" y="230.0">Tarefas 4</tspan></text>
 <rect id="ld-app-abas-linha-91" x="252" y="244" width="916" height="1" rx="0" fill="#DCE4EE"/>
-<circle id="ld-avatar-92" cx="268" cy="282" r="16" fill="#2459E8"/>
+<circle id="ld-avatar-92" cx="268" cy="282" r="16" fill="#0F766E"/>
 <text id="ld-avatar-iniciais-93" font-family="Inter" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="268" y="287.8">BR</tspan></text>
-<text id="ld-fala-nome-94" font-family="Inter" font-size="15" font-weight="700" fill="#2459E8" text-anchor="start"><tspan x="296" y="287.0">Bruna</tspan></text>
+<text id="ld-fala-nome-94" font-family="Inter" font-size="15" font-weight="700" fill="#0F766E" text-anchor="start"><tspan x="296" y="287.0">Bruna</tspan></text>
 <text id="ld-fala-hora-95" font-family="Inter" font-size="12" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="350.7" y="287.0">00:03:12</tspan></text>
 <text id="ld-fala-texto-96" font-family="Inter" font-size="15" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="296" y="310.2">Vamos revisar o prazo do Projeto X. Hoje a entrega</tspan><tspan x="296" y="332.0">está marcada para 12 de dezembro.</tspan></text>
-<circle id="ld-avatar-97" cx="268" cy="369.0" r="16" fill="#0F766E"/>
+<circle id="ld-avatar-97" cx="268" cy="369.0" r="16" fill="#86198F"/>
 <text id="ld-avatar-iniciais-98" font-family="Inter" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="268" y="374.8">CA</tspan></text>
-<text id="ld-fala-nome-99" font-family="Inter" font-size="15" font-weight="700" fill="#0F766E" text-anchor="start"><tspan x="296" y="374.0">Caio</tspan></text>
+<text id="ld-fala-nome-99" font-family="Inter" font-size="15" font-weight="700" fill="#86198F" text-anchor="start"><tspan x="296" y="374.0">Caio</tspan></text>
 <text id="ld-fala-hora-100" font-family="Inter" font-size="12" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="341.76" y="374.0">00:03:20</tspan></text>
 <text id="ld-fala-texto-101" font-family="Inter" font-size="15" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="296" y="397.2">Acho difícil. A integração ainda depende da</tspan><tspan x="296" y="419.0">homologação do cliente.</tspan></text>
-<circle id="ld-avatar-102" cx="268" cy="456.0" r="16" fill="#7C3AED"/>
+<circle id="ld-avatar-102" cx="268" cy="456.0" r="16" fill="#A16207"/>
 <text id="ld-avatar-iniciais-103" font-family="Inter" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="268" y="461.8">MA</tspan></text>
-<text id="ld-fala-nome-104" font-family="Inter" font-size="15" font-weight="700" fill="#7C3AED" text-anchor="start"><tspan x="296" y="461.0">Marcos</tspan></text>
+<text id="ld-fala-nome-104" font-family="Inter" font-size="15" font-weight="700" fill="#A16207" text-anchor="start"><tspan x="296" y="461.0">Marcos</tspan></text>
 <text id="ld-fala-hora-105" font-family="Inter" font-size="12" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="359.64" y="461.0">00:03:29</tspan></text>
 <text id="ld-fala-texto-106" font-family="Inter" font-size="15" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="296" y="484.2">Então a gente move para 26 de dezembro e congela o</tspan><tspan x="296" y="506.0">escopo no dia 5.</tspan></text>
 <rect id="ld-app-painel-107" x="780" y="268" width="388" height="460" rx="16" fill="#EEF3F9"/>
@@ -130,15 +130,15 @@
 <text id="ld-app-tarefas-122" font-family="Inter" font-size="13" font-weight="700" fill="#4A5A70" text-anchor="start"><tspan x="804" y="602.0">Tarefas</tspan></text>
 <rect id="ld-app-tarefa-caixa-123" x="804" y="613" width="15" height="15" rx="5" fill="none" stroke="#4A5A70" stroke-width="1.4"/>
 <text id="ld-app-tarefa-124" font-family="Inter" font-size="13.5" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="830" y="626.0">Confirmar nova data com o cliente</tspan></text>
-<circle id="ld-avatar-125" cx="1140" cy="621" r="10" fill="#7C3AED"/>
+<circle id="ld-avatar-125" cx="1140" cy="621" r="10" fill="#A16207"/>
 <text id="ld-avatar-iniciais-126" font-family="Inter" font-size="9.0" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="1140" y="624.6">MA</tspan></text>
 <rect id="ld-app-tarefa-caixa-127" x="804" y="643" width="15" height="15" rx="5" fill="none" stroke="#4A5A70" stroke-width="1.4"/>
 <text id="ld-app-tarefa-128" font-family="Inter" font-size="13.5" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="830" y="656.0">Enviar ata para o time</tspan></text>
-<circle id="ld-avatar-129" cx="1140" cy="651" r="10" fill="#2459E8"/>
+<circle id="ld-avatar-129" cx="1140" cy="651" r="10" fill="#0F766E"/>
 <text id="ld-avatar-iniciais-130" font-family="Inter" font-size="9.0" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="1140" y="654.6">BR</tspan></text>
 <rect id="ld-app-tarefa-caixa-131" x="804" y="673" width="15" height="15" rx="5" fill="none" stroke="#4A5A70" stroke-width="1.4"/>
 <text id="ld-app-tarefa-132" font-family="Inter" font-size="13.5" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="830" y="686.0">Congelar escopo no backlog</tspan></text>
-<circle id="ld-avatar-133" cx="1140" cy="681" r="10" fill="#0F766E"/>
+<circle id="ld-avatar-133" cx="1140" cy="681" r="10" fill="#86198F"/>
 <text id="ld-avatar-iniciais-134" font-family="Inter" font-size="9.0" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="1140" y="684.6">CA</tspan></text>
 </g>
 </g>
@@ -178,28 +178,28 @@
 <circle id="ld-check-fundo-165" cx="1044" cy="765" r="9" fill="#2459E8"/>
 <path id="ld-check-166" d="M1039.95 765.18L1043.1 768.42L1048.5 761.94" fill="none" stroke="#FFFFFF" stroke-width="2.5200000000000005" stroke-linecap="round" stroke-linejoin="round"/>
 <text id="ld-tarefa-167" font-family="Inter" font-size="14" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="1064" y="770.0">Confirmar nova data c…</tspan></text>
-<circle id="ld-avatar-168" cx="1264" cy="765" r="12" fill="#7C3AED"/>
+<circle id="ld-avatar-168" cx="1264" cy="765" r="12" fill="#A16207"/>
 <text id="ld-avatar-iniciais-169" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="1264" y="769.3">MA</tspan></text>
 <rect id="ld-tarefa-prazo-170" x="1295.1" y="753" width="44.9" height="24" rx="12.0" fill="#EEF3F9"/>
 <text id="ld-tarefa-prazo-texto-171" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="1317.568" y="769.1">Hoje</tspan></text>
 <rect id="ld-tarefa-divisoria-172" x="1026" y="790" width="318" height="1" rx="0" fill="#DCE4EE"/>
 <rect id="ld-tarefa-caixa-173" x="1035" y="808" width="18" height="18" rx="6" fill="none" stroke="#4A5A70" stroke-width="1.5"/>
 <text id="ld-tarefa-174" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="1064" y="822.0">Enviar ata para o time</tspan></text>
-<circle id="ld-avatar-175" cx="1264" cy="817" r="12" fill="#2459E8"/>
+<circle id="ld-avatar-175" cx="1264" cy="817" r="12" fill="#0F766E"/>
 <text id="ld-avatar-iniciais-176" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="1264" y="821.3">BR</tspan></text>
 <rect id="ld-tarefa-prazo-177" x="1281.7" y="805" width="58.3" height="24" rx="12.0" fill="#EEF3F9"/>
 <text id="ld-tarefa-prazo-texto-178" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="1310.8519999999999" y="821.1">Amanhã</tspan></text>
 <rect id="ld-tarefa-divisoria-179" x="1026" y="842" width="318" height="1" rx="0" fill="#DCE4EE"/>
 <rect id="ld-tarefa-caixa-180" x="1035" y="860" width="18" height="18" rx="6" fill="none" stroke="#4A5A70" stroke-width="1.5"/>
 <text id="ld-tarefa-181" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="1064" y="874.0">Congelar escopo no ba…</tspan></text>
-<circle id="ld-avatar-182" cx="1264" cy="869" r="12" fill="#0F766E"/>
+<circle id="ld-avatar-182" cx="1264" cy="869" r="12" fill="#86198F"/>
 <text id="ld-avatar-iniciais-183" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="1264" y="873.3">CA</tspan></text>
 <rect id="ld-tarefa-prazo-184" x="1288.4" y="857" width="51.6" height="24" rx="12.0" fill="#EEF3F9"/>
 <text id="ld-tarefa-prazo-texto-185" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="1314.21" y="873.1">5 dez</tspan></text>
 <rect id="ld-tarefa-divisoria-186" x="1026" y="894" width="318" height="1" rx="0" fill="#DCE4EE"/>
 <rect id="ld-tarefa-caixa-187" x="1035" y="912" width="18" height="18" rx="6" fill="none" stroke="#4A5A70" stroke-width="1.5"/>
 <text id="ld-tarefa-188" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="1064" y="926.0">Revisar plano de test…</tspan></text>
-<circle id="ld-avatar-189" cx="1264" cy="921" r="12" fill="#2459E8"/>
+<circle id="ld-avatar-189" cx="1264" cy="921" r="12" fill="#0F766E"/>
 <text id="ld-avatar-iniciais-190" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="1264" y="925.3">BR</tspan></text>
 <rect id="ld-tarefa-prazo-191" x="1288.4" y="909" width="51.6" height="24" rx="12.0" fill="#EEF3F9"/>
 <text id="ld-tarefa-prazo-texto-192" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="1314.21" y="925.1">8 dez</tspan></text>
@@ -269,35 +269,35 @@
 <rect id="ld-passo-card-248" x="509" y="1870" width="422" height="372" rx="28" fill="#F4F7FB"/>
 <rect id="ld-passo-ilustracao-249" x="529" y="1890" width="382" height="160" rx="20" fill="#EAF2FB"/>
 <g id="ld-passo-onda-250">
-<rect id="ld-passo-onda-barra-251" x="600.0" y="1965.0" width="4" height="10" rx="2" fill="#2459E8" opacity="0.9"/>
-<rect id="ld-passo-onda-barra-252" x="607.6" y="1960.0" width="4" height="20" rx="2" fill="#2459E8" opacity="0.9"/>
-<rect id="ld-passo-onda-barra-253" x="615.2" y="1953.0" width="4" height="34" rx="2" fill="#2459E8" opacity="0.9"/>
-<rect id="ld-passo-onda-barra-254" x="622.8" y="1947.0" width="4" height="46" rx="2" fill="#2459E8" opacity="0.9"/>
-<rect id="ld-passo-onda-barra-255" x="630.4" y="1957.0" width="4" height="26" rx="2" fill="#2459E8" opacity="0.9"/>
-<rect id="ld-passo-onda-barra-256" x="638.0" y="1963.0" width="4" height="14" rx="2" fill="#2459E8" opacity="0.9"/>
-<rect id="ld-passo-onda-barra-257" x="645.6" y="1955.0" width="4" height="30" rx="2" fill="#2459E8" opacity="0.9"/>
-<rect id="ld-passo-onda-barra-258" x="653.2" y="1950.0" width="4" height="40" rx="2" fill="#2459E8" opacity="0.9"/>
-<rect id="ld-passo-onda-barra-259" x="660.8" y="1961.0" width="4" height="18" rx="2" fill="#0F766E" opacity="0.9"/>
-<rect id="ld-passo-onda-barra-260" x="668.4" y="1964.0" width="4" height="12" rx="2" fill="#0F766E" opacity="0.9"/>
-<rect id="ld-passo-onda-barra-261" x="676.0" y="1956.0" width="4" height="28" rx="2" fill="#0F766E" opacity="0.9"/>
-<rect id="ld-passo-onda-barra-262" x="683.6" y="1948.0" width="4" height="44" rx="2" fill="#0F766E" opacity="0.9"/>
-<rect id="ld-passo-onda-barra-263" x="691.2" y="1954.0" width="4" height="32" rx="2" fill="#0F766E" opacity="0.9"/>
-<rect id="ld-passo-onda-barra-264" x="698.8" y="1962.0" width="4" height="16" rx="2" fill="#0F766E" opacity="0.9"/>
-<rect id="ld-passo-onda-barra-265" x="706.4" y="1959.0" width="4" height="22" rx="2" fill="#0F766E" opacity="0.9"/>
-<rect id="ld-passo-onda-barra-266" x="714.0" y="1951.0" width="4" height="38" rx="2" fill="#0F766E" opacity="0.9"/>
-<rect id="ld-passo-onda-barra-267" x="721.6" y="1958.0" width="4" height="24" rx="2" fill="#7C3AED" opacity="0.9"/>
-<rect id="ld-passo-onda-barra-268" x="729.2" y="1964.0" width="4" height="12" rx="2" fill="#7C3AED" opacity="0.9"/>
-<rect id="ld-passo-onda-barra-269" x="736.8" y="1955.0" width="4" height="30" rx="2" fill="#7C3AED" opacity="0.9"/>
-<rect id="ld-passo-onda-barra-270" x="744.4" y="1949.0" width="4" height="42" rx="2" fill="#7C3AED" opacity="0.9"/>
-<rect id="ld-passo-onda-barra-271" x="752.0" y="1960.0" width="4" height="20" rx="2" fill="#7C3AED" opacity="0.9"/>
-<rect id="ld-passo-onda-barra-272" x="759.6" y="1963.0" width="4" height="14" rx="2" fill="#7C3AED" opacity="0.9"/>
+<rect id="ld-passo-onda-barra-251" x="600.0" y="1965.0" width="4" height="10" rx="2" fill="#0F766E" opacity="0.9"/>
+<rect id="ld-passo-onda-barra-252" x="607.6" y="1960.0" width="4" height="20" rx="2" fill="#0F766E" opacity="0.9"/>
+<rect id="ld-passo-onda-barra-253" x="615.2" y="1953.0" width="4" height="34" rx="2" fill="#0F766E" opacity="0.9"/>
+<rect id="ld-passo-onda-barra-254" x="622.8" y="1947.0" width="4" height="46" rx="2" fill="#0F766E" opacity="0.9"/>
+<rect id="ld-passo-onda-barra-255" x="630.4" y="1957.0" width="4" height="26" rx="2" fill="#0F766E" opacity="0.9"/>
+<rect id="ld-passo-onda-barra-256" x="638.0" y="1963.0" width="4" height="14" rx="2" fill="#0F766E" opacity="0.9"/>
+<rect id="ld-passo-onda-barra-257" x="645.6" y="1955.0" width="4" height="30" rx="2" fill="#0F766E" opacity="0.9"/>
+<rect id="ld-passo-onda-barra-258" x="653.2" y="1950.0" width="4" height="40" rx="2" fill="#0F766E" opacity="0.9"/>
+<rect id="ld-passo-onda-barra-259" x="660.8" y="1961.0" width="4" height="18" rx="2" fill="#86198F" opacity="0.9"/>
+<rect id="ld-passo-onda-barra-260" x="668.4" y="1964.0" width="4" height="12" rx="2" fill="#86198F" opacity="0.9"/>
+<rect id="ld-passo-onda-barra-261" x="676.0" y="1956.0" width="4" height="28" rx="2" fill="#86198F" opacity="0.9"/>
+<rect id="ld-passo-onda-barra-262" x="683.6" y="1948.0" width="4" height="44" rx="2" fill="#86198F" opacity="0.9"/>
+<rect id="ld-passo-onda-barra-263" x="691.2" y="1954.0" width="4" height="32" rx="2" fill="#86198F" opacity="0.9"/>
+<rect id="ld-passo-onda-barra-264" x="698.8" y="1962.0" width="4" height="16" rx="2" fill="#86198F" opacity="0.9"/>
+<rect id="ld-passo-onda-barra-265" x="706.4" y="1959.0" width="4" height="22" rx="2" fill="#86198F" opacity="0.9"/>
+<rect id="ld-passo-onda-barra-266" x="714.0" y="1951.0" width="4" height="38" rx="2" fill="#86198F" opacity="0.9"/>
+<rect id="ld-passo-onda-barra-267" x="721.6" y="1958.0" width="4" height="24" rx="2" fill="#A16207" opacity="0.9"/>
+<rect id="ld-passo-onda-barra-268" x="729.2" y="1964.0" width="4" height="12" rx="2" fill="#A16207" opacity="0.9"/>
+<rect id="ld-passo-onda-barra-269" x="736.8" y="1955.0" width="4" height="30" rx="2" fill="#A16207" opacity="0.9"/>
+<rect id="ld-passo-onda-barra-270" x="744.4" y="1949.0" width="4" height="42" rx="2" fill="#A16207" opacity="0.9"/>
+<rect id="ld-passo-onda-barra-271" x="752.0" y="1960.0" width="4" height="20" rx="2" fill="#A16207" opacity="0.9"/>
+<rect id="ld-passo-onda-barra-272" x="759.6" y="1963.0" width="4" height="14" rx="2" fill="#A16207" opacity="0.9"/>
 </g>
-<rect id="ld-passo-falante-273" x="780.0" y="1932.0" width="74" height="22" rx="11" fill="#2459E8" opacity="0.16"/>
-<circle id="ld-passo-falante-ponto-274" cx="792.0" cy="1943.0" r="6" fill="#2459E8"/>
-<rect id="ld-passo-falante-275" x="780.0" y="1960.0" width="74" height="22" rx="11" fill="#0F766E" opacity="0.16"/>
-<circle id="ld-passo-falante-ponto-276" cx="792.0" cy="1971.0" r="6" fill="#0F766E"/>
-<rect id="ld-passo-falante-277" x="780.0" y="1988.0" width="74" height="22" rx="11" fill="#7C3AED" opacity="0.16"/>
-<circle id="ld-passo-falante-ponto-278" cx="792.0" cy="1999.0" r="6" fill="#7C3AED"/>
+<rect id="ld-passo-falante-273" x="780.0" y="1932.0" width="74" height="22" rx="11" fill="#0F766E" opacity="0.16"/>
+<circle id="ld-passo-falante-ponto-274" cx="792.0" cy="1943.0" r="6" fill="#0F766E"/>
+<rect id="ld-passo-falante-275" x="780.0" y="1960.0" width="74" height="22" rx="11" fill="#86198F" opacity="0.16"/>
+<circle id="ld-passo-falante-ponto-276" cx="792.0" cy="1971.0" r="6" fill="#86198F"/>
+<rect id="ld-passo-falante-277" x="780.0" y="1988.0" width="74" height="22" rx="11" fill="#A16207" opacity="0.16"/>
+<circle id="ld-passo-falante-ponto-278" cx="792.0" cy="1999.0" r="6" fill="#A16207"/>
 <circle id="ld-passo-numero-fundo-279" cx="557" cy="2106" r="24" fill="#0E1A2B"/>
 <text id="ld-passo-numero-280" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="24" font-weight="800" fill="#FFFFFF" text-anchor="middle"><tspan x="557" y="2115.0">2</tspan></text>
 <text id="ld-passo-titulo-281" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="28" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-0.9"><tspan x="595" y="2117.0">A Ouvira escuta</tspan></text>
@@ -330,36 +330,36 @@
 <rect id="ld-bento-ceu-painel-306" x="104" y="2712" width="680" height="246" rx="22" fill="#FFFFFF" filter="url(#fSombraD3)"/>
 <g id="ld-linha-do-tempo-307">
 <rect id="ld-linha-trilho-308" x="128" y="2738" width="632" height="12" rx="6.0" fill="#DCE4EE"/>
-<rect id="ld-linha-trecho-309" x="128" y="2738" width="48.6" height="12" rx="4" fill="#2459E8"/>
-<rect id="ld-linha-trecho-310" x="179.6" y="2738" width="29.6" height="12" rx="4" fill="#0F766E"/>
-<rect id="ld-linha-trecho-311" x="211.2" y="2738" width="42.2" height="12" rx="4" fill="#2459E8"/>
-<rect id="ld-linha-trecho-312" x="255.4" y="2738" width="35.9" height="12" rx="4" fill="#7C3AED"/>
-<rect id="ld-linha-trecho-313" x="293.3" y="2738" width="61.2" height="12" rx="4" fill="#0F766E"/>
-<rect id="ld-linha-trecho-314" x="356.5" y="2738" width="29.6" height="12" rx="4" fill="#2459E8"/>
-<rect id="ld-linha-trecho-315" x="388.1" y="2738" width="54.9" height="12" rx="4" fill="#7C3AED"/>
-<rect id="ld-linha-trecho-316" x="445.0" y="2738" width="35.9" height="12" rx="4" fill="#0F766E"/>
-<rect id="ld-linha-trecho-317" x="482.9" y="2738" width="73.8" height="12" rx="4" fill="#2459E8"/>
-<rect id="ld-linha-trecho-318" x="558.8" y="2738" width="42.2" height="12" rx="4" fill="#7C3AED"/>
-<rect id="ld-linha-trecho-319" x="603.0" y="2738" width="48.6" height="12" rx="4" fill="#0F766E"/>
-<rect id="ld-linha-trecho-320" x="653.6" y="2738" width="54.9" height="12" rx="4" fill="#2459E8"/>
-<rect id="ld-linha-trecho-321" x="710.4" y="2738" width="48.6" height="12" rx="4" fill="#7C3AED"/>
-<circle id="ld-legenda-ponto-322" cx="133" cy="2772" r="5" fill="#2459E8"/>
+<rect id="ld-linha-trecho-309" x="128" y="2738" width="48.6" height="12" rx="4" fill="#0F766E"/>
+<rect id="ld-linha-trecho-310" x="179.6" y="2738" width="29.6" height="12" rx="4" fill="#86198F"/>
+<rect id="ld-linha-trecho-311" x="211.2" y="2738" width="42.2" height="12" rx="4" fill="#0F766E"/>
+<rect id="ld-linha-trecho-312" x="255.4" y="2738" width="35.9" height="12" rx="4" fill="#A16207"/>
+<rect id="ld-linha-trecho-313" x="293.3" y="2738" width="61.2" height="12" rx="4" fill="#86198F"/>
+<rect id="ld-linha-trecho-314" x="356.5" y="2738" width="29.6" height="12" rx="4" fill="#0F766E"/>
+<rect id="ld-linha-trecho-315" x="388.1" y="2738" width="54.9" height="12" rx="4" fill="#A16207"/>
+<rect id="ld-linha-trecho-316" x="445.0" y="2738" width="35.9" height="12" rx="4" fill="#86198F"/>
+<rect id="ld-linha-trecho-317" x="482.9" y="2738" width="73.8" height="12" rx="4" fill="#0F766E"/>
+<rect id="ld-linha-trecho-318" x="558.8" y="2738" width="42.2" height="12" rx="4" fill="#A16207"/>
+<rect id="ld-linha-trecho-319" x="603.0" y="2738" width="48.6" height="12" rx="4" fill="#86198F"/>
+<rect id="ld-linha-trecho-320" x="653.6" y="2738" width="54.9" height="12" rx="4" fill="#0F766E"/>
+<rect id="ld-linha-trecho-321" x="710.4" y="2738" width="48.6" height="12" rx="4" fill="#A16207"/>
+<circle id="ld-legenda-ponto-322" cx="133" cy="2772" r="5" fill="#0F766E"/>
 <text id="ld-legenda-323" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="144" y="2777.0">Bruna 46%</tspan></text>
-<circle id="ld-legenda-ponto-324" cx="237.9" cy="2772" r="5" fill="#0F766E"/>
+<circle id="ld-legenda-ponto-324" cx="237.9" cy="2772" r="5" fill="#86198F"/>
 <text id="ld-legenda-325" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="248.924" y="2777.0">Caio 29%</tspan></text>
-<circle id="ld-legenda-ponto-326" cx="335.4" cy="2772" r="5" fill="#7C3AED"/>
+<circle id="ld-legenda-ponto-326" cx="335.4" cy="2772" r="5" fill="#A16207"/>
 <text id="ld-legenda-327" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="346.41200000000003" y="2777.0">Marcos 25%</tspan></text>
 </g>
 <rect id="ld-linha-cursor-328" x="519.8" y="2730" width="2.5" height="28" rx="1" fill="#0E1A2B"/>
 <circle id="ld-linha-cursor-ponta-329" cx="521.1" cy="2728" r="5" fill="#0E1A2B"/>
-<circle id="ld-avatar-330" cx="144" cy="2812" r="16" fill="#2459E8"/>
+<circle id="ld-avatar-330" cx="144" cy="2812" r="16" fill="#0F766E"/>
 <text id="ld-avatar-iniciais-331" font-family="Inter" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="144" y="2817.8">BR</tspan></text>
-<text id="ld-fala-nome-332" font-family="Inter" font-size="14" font-weight="700" fill="#2459E8" text-anchor="start"><tspan x="172" y="2817.0">Bruna</tspan></text>
+<text id="ld-fala-nome-332" font-family="Inter" font-size="14" font-weight="700" fill="#0F766E" text-anchor="start"><tspan x="172" y="2817.0">Bruna</tspan></text>
 <text id="ld-fala-hora-333" font-family="Inter" font-size="11" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="223.72" y="2817.0">00:03:12</tspan></text>
 <text id="ld-fala-texto-334" font-family="Inter" font-size="14" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="172" y="2838.7">Vamos revisar o prazo do Projeto X. Hoje a entrega está marcada para 12</tspan><tspan x="172" y="2859.0">de dezembro.</tspan></text>
-<circle id="ld-avatar-335" cx="144" cy="2888.6" r="16" fill="#0F766E"/>
+<circle id="ld-avatar-335" cx="144" cy="2888.6" r="16" fill="#86198F"/>
 <text id="ld-avatar-iniciais-336" font-family="Inter" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="144" y="2894.4">CA</tspan></text>
-<text id="ld-fala-nome-337" font-family="Inter" font-size="14" font-weight="700" fill="#0F766E" text-anchor="start"><tspan x="172" y="2893.6">Caio</tspan></text>
+<text id="ld-fala-nome-337" font-family="Inter" font-size="14" font-weight="700" fill="#86198F" text-anchor="start"><tspan x="172" y="2893.6">Caio</tspan></text>
 <text id="ld-fala-hora-338" font-family="Inter" font-size="11" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="215.376" y="2893.6">00:03:20</tspan></text>
 <text id="ld-fala-texto-339" font-family="Inter" font-size="14" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="172" y="2915.3">Acho difícil. A integração ainda depende da homologação do cliente.</tspan></text>
 <rect id="ld-bento-azul-340" x="848" y="2590" width="528" height="400" rx="32" fill="#2459E8"/>
@@ -375,21 +375,21 @@
 <circle id="ld-check-fundo-350" cx="934" cy="2835" r="9" fill="#2459E8"/>
 <path id="ld-check-351" d="M929.95 2835.18L933.1 2838.42L938.5 2831.94" fill="none" stroke="#FFFFFF" stroke-width="2.5200000000000005" stroke-linecap="round" stroke-linejoin="round"/>
 <text id="ld-tarefa-352" font-family="Inter" font-size="14" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="954" y="2840.0">Confirmar nova data com o clien…</tspan></text>
-<circle id="ld-avatar-353" cx="1234" cy="2835" r="12" fill="#7C3AED"/>
+<circle id="ld-avatar-353" cx="1234" cy="2835" r="12" fill="#A16207"/>
 <text id="ld-avatar-iniciais-354" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="1234" y="2839.3">MA</tspan></text>
 <rect id="ld-tarefa-prazo-355" x="1265.1" y="2823" width="44.9" height="24" rx="12.0" fill="#EEF3F9"/>
 <text id="ld-tarefa-prazo-texto-356" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="1287.568" y="2839.1">Hoje</tspan></text>
 <rect id="ld-tarefa-divisoria-357" x="916" y="2860" width="398" height="1" rx="0" fill="#DCE4EE"/>
 <rect id="ld-tarefa-caixa-358" x="925" y="2878" width="18" height="18" rx="6" fill="none" stroke="#4A5A70" stroke-width="1.5"/>
 <text id="ld-tarefa-359" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="954" y="2892.0">Enviar ata para o time</tspan></text>
-<circle id="ld-avatar-360" cx="1234" cy="2887" r="12" fill="#2459E8"/>
+<circle id="ld-avatar-360" cx="1234" cy="2887" r="12" fill="#0F766E"/>
 <text id="ld-avatar-iniciais-361" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="1234" y="2891.3">BR</tspan></text>
 <rect id="ld-tarefa-prazo-362" x="1251.7" y="2875" width="58.3" height="24" rx="12.0" fill="#EEF3F9"/>
 <text id="ld-tarefa-prazo-texto-363" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="1280.8519999999999" y="2891.1">Amanhã</tspan></text>
 <rect id="ld-tarefa-divisoria-364" x="916" y="2912" width="398" height="1" rx="0" fill="#DCE4EE"/>
 <rect id="ld-tarefa-caixa-365" x="925" y="2930" width="18" height="18" rx="6" fill="none" stroke="#4A5A70" stroke-width="1.5"/>
 <text id="ld-tarefa-366" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="954" y="2944.0">Congelar escopo no backlog</tspan></text>
-<circle id="ld-avatar-367" cx="1234" cy="2939" r="12" fill="#0F766E"/>
+<circle id="ld-avatar-367" cx="1234" cy="2939" r="12" fill="#86198F"/>
 <text id="ld-avatar-iniciais-368" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="1234" y="2943.3">CA</tspan></text>
 <rect id="ld-tarefa-prazo-369" x="1258.4" y="2927" width="51.6" height="24" rx="12.0" fill="#EEF3F9"/>
 <text id="ld-tarefa-prazo-texto-370" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="1284.21" y="2943.1">5 dez</tspan></text>
@@ -480,21 +480,21 @@
 <circle id="ld-daily-gravando-446" cx="750" cy="3732" r="5" fill="#DC2626"/>
 <text id="ld-daily-titulo-447" font-family="Inter" font-size="15" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="766" y="3737.0">Daily do time de produto</tspan></text>
 <rect id="ld-daily-divisoria-448" x="720" y="3766" width="600" height="1" rx="0" fill="#DCE4EE"/>
-<circle id="ld-avatar-449" cx="762" cy="3804" r="16" fill="#2459E8"/>
+<circle id="ld-avatar-449" cx="762" cy="3804" r="16" fill="#0F766E"/>
 <text id="ld-avatar-iniciais-450" font-family="Inter" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="762" y="3809.8">BR</tspan></text>
-<text id="ld-daily-nome-451" font-family="Inter" font-size="14" font-weight="700" fill="#2459E8" text-anchor="start"><tspan x="790" y="3809.0">Bruna</tspan></text>
+<text id="ld-daily-nome-451" font-family="Inter" font-size="14" font-weight="700" fill="#0F766E" text-anchor="start"><tspan x="790" y="3809.0">Bruna</tspan></text>
 <text id="ld-daily-hora-452" font-family="Inter" font-size="12" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="841.72" y="3809.0">00:03:12</tspan></text>
 <text id="ld-fala-linha-453" x="790" y="3834.0" font-family="Inter" font-size="15.5" xml:space="preserve"><tspan font-weight="400" fill="#0E1A2B">Bora fechar a sprint hoje, gente. O </tspan><tspan font-weight="700" fill="#2459E8">OKR</tspan><tspan font-weight="400" fill="#0E1A2B">de vendas tá no </tspan></text>
 <text id="ld-fala-linha-454" x="790" y="3857.2" font-family="Inter" font-size="15.5" xml:space="preserve"><tspan font-weight="400" fill="#0E1A2B">vermelho.</tspan></text>
-<circle id="ld-avatar-455" cx="762" cy="3906.5" r="16" fill="#0F766E"/>
+<circle id="ld-avatar-455" cx="762" cy="3906.5" r="16" fill="#86198F"/>
 <text id="ld-avatar-iniciais-456" font-family="Inter" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="762" y="3912.3">CA</tspan></text>
-<text id="ld-daily-nome-457" font-family="Inter" font-size="14" font-weight="700" fill="#0F766E" text-anchor="start"><tspan x="790" y="3911.5">Caio</tspan></text>
+<text id="ld-daily-nome-457" font-family="Inter" font-size="14" font-weight="700" fill="#86198F" text-anchor="start"><tspan x="790" y="3911.5">Caio</tspan></text>
 <text id="ld-daily-hora-458" font-family="Inter" font-size="12" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="833.376" y="3911.5">00:03:20</tspan></text>
 <text id="ld-fala-linha-459" x="790" y="3936.5" font-family="Inter" font-size="15.5" xml:space="preserve"><tspan font-weight="400" fill="#0E1A2B">Tô com o deploy travado, mas </tspan><tspan font-weight="700" fill="#2459E8">daqui a pouco</tspan><tspan font-weight="400" fill="#0E1A2B">eu destravo, </tspan></text>
 <text id="ld-fala-linha-460" x="790" y="3959.8" font-family="Inter" font-size="15.5" xml:space="preserve"><tspan font-weight="400" fill="#0E1A2B">fica tranquilo.</tspan></text>
-<circle id="ld-avatar-461" cx="762" cy="4009.0" r="16" fill="#2459E8"/>
+<circle id="ld-avatar-461" cx="762" cy="4009.0" r="16" fill="#0F766E"/>
 <text id="ld-avatar-iniciais-462" font-family="Inter" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="762" y="4014.8">BR</tspan></text>
-<text id="ld-daily-nome-463" font-family="Inter" font-size="14" font-weight="700" fill="#2459E8" text-anchor="start"><tspan x="790" y="4014.0">Bruna</tspan></text>
+<text id="ld-daily-nome-463" font-family="Inter" font-size="14" font-weight="700" fill="#0F766E" text-anchor="start"><tspan x="790" y="4014.0">Bruna</tspan></text>
 <text id="ld-daily-hora-464" font-family="Inter" font-size="12" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="841.72" y="4014.0">00:03:29</tspan></text>
 <text id="ld-fala-linha-465" x="790" y="4039.0" font-family="Inter" font-size="15.5" xml:space="preserve"><tspan font-weight="400" fill="#0E1A2B">Beleza! Qualquer coisa </tspan><tspan font-weight="700" fill="#2459E8">me dá um toque</tspan><tspan font-weight="400" fill="#0E1A2B">no Slack que a gente </tspan></text>
 <text id="ld-fala-linha-466" x="790" y="4062.2" font-family="Inter" font-size="15.5" xml:space="preserve"><tspan font-weight="400" fill="#0E1A2B">resolve.</tspan></text>
@@ -718,35 +718,35 @@
 <rect id="lm-passo-card-106" x="16" y="2094" width="358" height="380" rx="28" fill="#F4F7FB"/>
 <rect id="lm-passo-ilustracao-107" x="36" y="2114" width="318" height="160" rx="20" fill="#EAF2FB"/>
 <g id="lm-passo-onda-108">
-<rect id="lm-passo-onda-barra-109" x="75.0" y="2189.0" width="4" height="10" rx="2" fill="#2459E8" opacity="0.9"/>
-<rect id="lm-passo-onda-barra-110" x="82.6" y="2184.0" width="4" height="20" rx="2" fill="#2459E8" opacity="0.9"/>
-<rect id="lm-passo-onda-barra-111" x="90.2" y="2177.0" width="4" height="34" rx="2" fill="#2459E8" opacity="0.9"/>
-<rect id="lm-passo-onda-barra-112" x="97.8" y="2171.0" width="4" height="46" rx="2" fill="#2459E8" opacity="0.9"/>
-<rect id="lm-passo-onda-barra-113" x="105.4" y="2181.0" width="4" height="26" rx="2" fill="#2459E8" opacity="0.9"/>
-<rect id="lm-passo-onda-barra-114" x="113.0" y="2187.0" width="4" height="14" rx="2" fill="#2459E8" opacity="0.9"/>
-<rect id="lm-passo-onda-barra-115" x="120.6" y="2179.0" width="4" height="30" rx="2" fill="#2459E8" opacity="0.9"/>
-<rect id="lm-passo-onda-barra-116" x="128.2" y="2174.0" width="4" height="40" rx="2" fill="#2459E8" opacity="0.9"/>
-<rect id="lm-passo-onda-barra-117" x="135.8" y="2185.0" width="4" height="18" rx="2" fill="#0F766E" opacity="0.9"/>
-<rect id="lm-passo-onda-barra-118" x="143.4" y="2188.0" width="4" height="12" rx="2" fill="#0F766E" opacity="0.9"/>
-<rect id="lm-passo-onda-barra-119" x="151.0" y="2180.0" width="4" height="28" rx="2" fill="#0F766E" opacity="0.9"/>
-<rect id="lm-passo-onda-barra-120" x="158.6" y="2172.0" width="4" height="44" rx="2" fill="#0F766E" opacity="0.9"/>
-<rect id="lm-passo-onda-barra-121" x="166.2" y="2178.0" width="4" height="32" rx="2" fill="#0F766E" opacity="0.9"/>
-<rect id="lm-passo-onda-barra-122" x="173.8" y="2186.0" width="4" height="16" rx="2" fill="#0F766E" opacity="0.9"/>
-<rect id="lm-passo-onda-barra-123" x="181.4" y="2183.0" width="4" height="22" rx="2" fill="#0F766E" opacity="0.9"/>
-<rect id="lm-passo-onda-barra-124" x="189.0" y="2175.0" width="4" height="38" rx="2" fill="#0F766E" opacity="0.9"/>
-<rect id="lm-passo-onda-barra-125" x="196.6" y="2182.0" width="4" height="24" rx="2" fill="#7C3AED" opacity="0.9"/>
-<rect id="lm-passo-onda-barra-126" x="204.2" y="2188.0" width="4" height="12" rx="2" fill="#7C3AED" opacity="0.9"/>
-<rect id="lm-passo-onda-barra-127" x="211.8" y="2179.0" width="4" height="30" rx="2" fill="#7C3AED" opacity="0.9"/>
-<rect id="lm-passo-onda-barra-128" x="219.4" y="2173.0" width="4" height="42" rx="2" fill="#7C3AED" opacity="0.9"/>
-<rect id="lm-passo-onda-barra-129" x="227.0" y="2184.0" width="4" height="20" rx="2" fill="#7C3AED" opacity="0.9"/>
-<rect id="lm-passo-onda-barra-130" x="234.6" y="2187.0" width="4" height="14" rx="2" fill="#7C3AED" opacity="0.9"/>
+<rect id="lm-passo-onda-barra-109" x="75.0" y="2189.0" width="4" height="10" rx="2" fill="#0F766E" opacity="0.9"/>
+<rect id="lm-passo-onda-barra-110" x="82.6" y="2184.0" width="4" height="20" rx="2" fill="#0F766E" opacity="0.9"/>
+<rect id="lm-passo-onda-barra-111" x="90.2" y="2177.0" width="4" height="34" rx="2" fill="#0F766E" opacity="0.9"/>
+<rect id="lm-passo-onda-barra-112" x="97.8" y="2171.0" width="4" height="46" rx="2" fill="#0F766E" opacity="0.9"/>
+<rect id="lm-passo-onda-barra-113" x="105.4" y="2181.0" width="4" height="26" rx="2" fill="#0F766E" opacity="0.9"/>
+<rect id="lm-passo-onda-barra-114" x="113.0" y="2187.0" width="4" height="14" rx="2" fill="#0F766E" opacity="0.9"/>
+<rect id="lm-passo-onda-barra-115" x="120.6" y="2179.0" width="4" height="30" rx="2" fill="#0F766E" opacity="0.9"/>
+<rect id="lm-passo-onda-barra-116" x="128.2" y="2174.0" width="4" height="40" rx="2" fill="#0F766E" opacity="0.9"/>
+<rect id="lm-passo-onda-barra-117" x="135.8" y="2185.0" width="4" height="18" rx="2" fill="#86198F" opacity="0.9"/>
+<rect id="lm-passo-onda-barra-118" x="143.4" y="2188.0" width="4" height="12" rx="2" fill="#86198F" opacity="0.9"/>
+<rect id="lm-passo-onda-barra-119" x="151.0" y="2180.0" width="4" height="28" rx="2" fill="#86198F" opacity="0.9"/>
+<rect id="lm-passo-onda-barra-120" x="158.6" y="2172.0" width="4" height="44" rx="2" fill="#86198F" opacity="0.9"/>
+<rect id="lm-passo-onda-barra-121" x="166.2" y="2178.0" width="4" height="32" rx="2" fill="#86198F" opacity="0.9"/>
+<rect id="lm-passo-onda-barra-122" x="173.8" y="2186.0" width="4" height="16" rx="2" fill="#86198F" opacity="0.9"/>
+<rect id="lm-passo-onda-barra-123" x="181.4" y="2183.0" width="4" height="22" rx="2" fill="#86198F" opacity="0.9"/>
+<rect id="lm-passo-onda-barra-124" x="189.0" y="2175.0" width="4" height="38" rx="2" fill="#86198F" opacity="0.9"/>
+<rect id="lm-passo-onda-barra-125" x="196.6" y="2182.0" width="4" height="24" rx="2" fill="#A16207" opacity="0.9"/>
+<rect id="lm-passo-onda-barra-126" x="204.2" y="2188.0" width="4" height="12" rx="2" fill="#A16207" opacity="0.9"/>
+<rect id="lm-passo-onda-barra-127" x="211.8" y="2179.0" width="4" height="30" rx="2" fill="#A16207" opacity="0.9"/>
+<rect id="lm-passo-onda-barra-128" x="219.4" y="2173.0" width="4" height="42" rx="2" fill="#A16207" opacity="0.9"/>
+<rect id="lm-passo-onda-barra-129" x="227.0" y="2184.0" width="4" height="20" rx="2" fill="#A16207" opacity="0.9"/>
+<rect id="lm-passo-onda-barra-130" x="234.6" y="2187.0" width="4" height="14" rx="2" fill="#A16207" opacity="0.9"/>
 </g>
-<rect id="lm-passo-falante-131" x="255.0" y="2156.0" width="74" height="22" rx="11" fill="#2459E8" opacity="0.16"/>
-<circle id="lm-passo-falante-ponto-132" cx="267.0" cy="2167.0" r="6" fill="#2459E8"/>
-<rect id="lm-passo-falante-133" x="255.0" y="2184.0" width="74" height="22" rx="11" fill="#0F766E" opacity="0.16"/>
-<circle id="lm-passo-falante-ponto-134" cx="267.0" cy="2195.0" r="6" fill="#0F766E"/>
-<rect id="lm-passo-falante-135" x="255.0" y="2212.0" width="74" height="22" rx="11" fill="#7C3AED" opacity="0.16"/>
-<circle id="lm-passo-falante-ponto-136" cx="267.0" cy="2223.0" r="6" fill="#7C3AED"/>
+<rect id="lm-passo-falante-131" x="255.0" y="2156.0" width="74" height="22" rx="11" fill="#0F766E" opacity="0.16"/>
+<circle id="lm-passo-falante-ponto-132" cx="267.0" cy="2167.0" r="6" fill="#0F766E"/>
+<rect id="lm-passo-falante-133" x="255.0" y="2184.0" width="74" height="22" rx="11" fill="#86198F" opacity="0.16"/>
+<circle id="lm-passo-falante-ponto-134" cx="267.0" cy="2195.0" r="6" fill="#86198F"/>
+<rect id="lm-passo-falante-135" x="255.0" y="2212.0" width="74" height="22" rx="11" fill="#A16207" opacity="0.16"/>
+<circle id="lm-passo-falante-ponto-136" cx="267.0" cy="2223.0" r="6" fill="#A16207"/>
 <circle id="lm-passo-numero-fundo-137" cx="64" cy="2330" r="24" fill="#0E1A2B"/>
 <text id="lm-passo-numero-138" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="24" font-weight="800" fill="#FFFFFF" text-anchor="middle"><tspan x="64" y="2339.0">2</tspan></text>
 <text id="lm-passo-titulo-139" font-family="Bricolage Grotesque ExtraBold, Bricolage Grotesque" font-size="28" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-0.9"><tspan x="102" y="2341.0">A Ouvira escuta</tspan></text>
@@ -776,29 +776,29 @@
 <rect id="lm-celular-bento-ceu-painel-162" x="32" y="3162" width="326" height="214" rx="18" fill="#FFFFFF" filter="url(#fSombraD3)"/>
 <g id="lm-linha-do-tempo-163">
 <rect id="lm-linha-trilho-164" x="48" y="3184" width="294" height="10" rx="5.0" fill="#DCE4EE"/>
-<rect id="lm-linha-trecho-165" x="48" y="3184" width="21.5" height="10" rx="4" fill="#2459E8"/>
-<rect id="lm-linha-trecho-166" x="72.5" y="3184" width="12.7" height="10" rx="4" fill="#0F766E"/>
-<rect id="lm-linha-trecho-167" x="87.2" y="3184" width="18.6" height="10" rx="4" fill="#2459E8"/>
-<rect id="lm-linha-trecho-168" x="107.8" y="3184" width="15.6" height="10" rx="4" fill="#7C3AED"/>
-<rect id="lm-linha-trecho-169" x="125.4" y="3184" width="27.4" height="10" rx="4" fill="#0F766E"/>
-<rect id="lm-linha-trecho-170" x="154.8" y="3184" width="12.7" height="10" rx="4" fill="#2459E8"/>
-<rect id="lm-linha-trecho-171" x="169.5" y="3184" width="24.5" height="10" rx="4" fill="#7C3AED"/>
-<rect id="lm-linha-trecho-172" x="196.0" y="3184" width="15.6" height="10" rx="4" fill="#0F766E"/>
-<rect id="lm-linha-trecho-173" x="213.6" y="3184" width="33.3" height="10" rx="4" fill="#2459E8"/>
-<rect id="lm-linha-trecho-174" x="248.9" y="3184" width="18.6" height="10" rx="4" fill="#7C3AED"/>
-<rect id="lm-linha-trecho-175" x="269.5" y="3184" width="21.5" height="10" rx="4" fill="#0F766E"/>
-<rect id="lm-linha-trecho-176" x="293.0" y="3184" width="24.5" height="10" rx="4" fill="#2459E8"/>
-<rect id="lm-linha-trecho-177" x="319.5" y="3184" width="21.5" height="10" rx="4" fill="#7C3AED"/>
-<circle id="lm-legenda-ponto-178" cx="53" cy="3216" r="5" fill="#2459E8"/>
+<rect id="lm-linha-trecho-165" x="48" y="3184" width="21.5" height="10" rx="4" fill="#0F766E"/>
+<rect id="lm-linha-trecho-166" x="72.5" y="3184" width="12.7" height="10" rx="4" fill="#86198F"/>
+<rect id="lm-linha-trecho-167" x="87.2" y="3184" width="18.6" height="10" rx="4" fill="#0F766E"/>
+<rect id="lm-linha-trecho-168" x="107.8" y="3184" width="15.6" height="10" rx="4" fill="#A16207"/>
+<rect id="lm-linha-trecho-169" x="125.4" y="3184" width="27.4" height="10" rx="4" fill="#86198F"/>
+<rect id="lm-linha-trecho-170" x="154.8" y="3184" width="12.7" height="10" rx="4" fill="#0F766E"/>
+<rect id="lm-linha-trecho-171" x="169.5" y="3184" width="24.5" height="10" rx="4" fill="#A16207"/>
+<rect id="lm-linha-trecho-172" x="196.0" y="3184" width="15.6" height="10" rx="4" fill="#86198F"/>
+<rect id="lm-linha-trecho-173" x="213.6" y="3184" width="33.3" height="10" rx="4" fill="#0F766E"/>
+<rect id="lm-linha-trecho-174" x="248.9" y="3184" width="18.6" height="10" rx="4" fill="#A16207"/>
+<rect id="lm-linha-trecho-175" x="269.5" y="3184" width="21.5" height="10" rx="4" fill="#86198F"/>
+<rect id="lm-linha-trecho-176" x="293.0" y="3184" width="24.5" height="10" rx="4" fill="#0F766E"/>
+<rect id="lm-linha-trecho-177" x="319.5" y="3184" width="21.5" height="10" rx="4" fill="#A16207"/>
+<circle id="lm-legenda-ponto-178" cx="53" cy="3216" r="5" fill="#0F766E"/>
 <text id="lm-legenda-179" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="64" y="3221.0">Bruna 46%</tspan></text>
-<circle id="lm-legenda-ponto-180" cx="157.9" cy="3216" r="5" fill="#0F766E"/>
+<circle id="lm-legenda-ponto-180" cx="157.9" cy="3216" r="5" fill="#86198F"/>
 <text id="lm-legenda-181" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="168.924" y="3221.0">Caio 29%</tspan></text>
-<circle id="lm-legenda-ponto-182" cx="255.4" cy="3216" r="5" fill="#7C3AED"/>
+<circle id="lm-legenda-ponto-182" cx="255.4" cy="3216" r="5" fill="#A16207"/>
 <text id="lm-legenda-183" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="266.41200000000003" y="3221.0">Marcos 25%</tspan></text>
 </g>
-<circle id="lm-avatar-184" cx="64" cy="3252" r="16" fill="#2459E8"/>
+<circle id="lm-avatar-184" cx="64" cy="3252" r="16" fill="#0F766E"/>
 <text id="lm-avatar-iniciais-185" font-family="Inter" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="64" y="3257.8">BR</tspan></text>
-<text id="lm-fala-nome-186" font-family="Inter" font-size="13" font-weight="700" fill="#2459E8" text-anchor="start"><tspan x="92" y="3257.0">Bruna</tspan></text>
+<text id="lm-fala-nome-186" font-family="Inter" font-size="13" font-weight="700" fill="#0F766E" text-anchor="start"><tspan x="92" y="3257.0">Bruna</tspan></text>
 <text id="lm-fala-hora-187" font-family="Inter" font-size="10" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="140.74" y="3257.0">00:03:12</tspan></text>
 <text id="lm-fala-texto-188" font-family="Inter" font-size="13" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="92" y="3277.2">Vamos revisar o prazo do Projeto</tspan><tspan x="92" y="3296.0">X. Hoje a entrega está marcada</tspan><tspan x="92" y="3314.8">para 12 de dezembro.</tspan></text>
 <rect id="lm-celular-bento-azul-189" x="16" y="3412" width="358" height="360" rx="26" fill="#2459E8"/>
@@ -814,21 +814,21 @@
 <circle id="lm-check-fundo-199" cx="68" cy="3625" r="9" fill="#2459E8"/>
 <path id="lm-check-200" d="M63.95 3625.18L67.1 3628.42L72.5 3621.94" fill="none" stroke="#FFFFFF" stroke-width="2.5200000000000005" stroke-linecap="round" stroke-linejoin="round"/>
 <text id="lm-tarefa-201" font-family="Inter" font-size="14" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="88" y="3630.0">Confirmar nova dat…</tspan></text>
-<circle id="lm-avatar-202" cx="260" cy="3625" r="12" fill="#7C3AED"/>
+<circle id="lm-avatar-202" cx="260" cy="3625" r="12" fill="#A16207"/>
 <text id="lm-avatar-iniciais-203" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="260" y="3629.3">MA</tspan></text>
 <rect id="lm-tarefa-prazo-204" x="291.1" y="3613" width="44.9" height="24" rx="12.0" fill="#EEF3F9"/>
 <text id="lm-tarefa-prazo-texto-205" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="313.568" y="3629.1">Hoje</tspan></text>
 <rect id="lm-tarefa-divisoria-206" x="50" y="3650" width="290" height="1" rx="0" fill="#DCE4EE"/>
 <rect id="lm-tarefa-caixa-207" x="59" y="3668" width="18" height="18" rx="6" fill="none" stroke="#4A5A70" stroke-width="1.5"/>
 <text id="lm-tarefa-208" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="88" y="3682.0">Enviar ata para o…</tspan></text>
-<circle id="lm-avatar-209" cx="260" cy="3677" r="12" fill="#2459E8"/>
+<circle id="lm-avatar-209" cx="260" cy="3677" r="12" fill="#0F766E"/>
 <text id="lm-avatar-iniciais-210" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="260" y="3681.3">BR</tspan></text>
 <rect id="lm-tarefa-prazo-211" x="277.7" y="3665" width="58.3" height="24" rx="12.0" fill="#EEF3F9"/>
 <text id="lm-tarefa-prazo-texto-212" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="306.85200000000003" y="3681.1">Amanhã</tspan></text>
 <rect id="lm-tarefa-divisoria-213" x="50" y="3702" width="290" height="1" rx="0" fill="#DCE4EE"/>
 <rect id="lm-tarefa-caixa-214" x="59" y="3720" width="18" height="18" rx="6" fill="none" stroke="#4A5A70" stroke-width="1.5"/>
 <text id="lm-tarefa-215" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="88" y="3734.0">Congelar escopo no…</tspan></text>
-<circle id="lm-avatar-216" cx="260" cy="3729" r="12" fill="#0F766E"/>
+<circle id="lm-avatar-216" cx="260" cy="3729" r="12" fill="#86198F"/>
 <text id="lm-avatar-iniciais-217" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="260" y="3733.3">CA</tspan></text>
 <rect id="lm-tarefa-prazo-218" x="284.4" y="3717" width="51.6" height="24" rx="12.0" fill="#EEF3F9"/>
 <text id="lm-tarefa-prazo-texto-219" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="310.21000000000004" y="3733.1">5 dez</tspan></text>
@@ -890,23 +890,23 @@
 <circle id="lm-daily-gravando-269" cx="54" cy="5270" r="5" fill="#DC2626"/>
 <text id="lm-daily-titulo-270" font-family="Inter" font-size="15" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="70" y="5275.0">Daily do time de produto</tspan></text>
 <rect id="lm-daily-divisoria-271" x="24" y="5304" width="342" height="1" rx="0" fill="#DCE4EE"/>
-<circle id="lm-avatar-272" cx="66" cy="5342" r="16" fill="#2459E8"/>
+<circle id="lm-avatar-272" cx="66" cy="5342" r="16" fill="#0F766E"/>
 <text id="lm-avatar-iniciais-273" font-family="Inter" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="66" y="5347.8">BR</tspan></text>
-<text id="lm-daily-nome-274" font-family="Inter" font-size="14" font-weight="700" fill="#2459E8" text-anchor="start"><tspan x="94" y="5347.0">Bruna</tspan></text>
+<text id="lm-daily-nome-274" font-family="Inter" font-size="14" font-weight="700" fill="#0F766E" text-anchor="start"><tspan x="94" y="5347.0">Bruna</tspan></text>
 <text id="lm-daily-hora-275" font-family="Inter" font-size="12" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="145.72" y="5347.0">00:03:12</tspan></text>
 <text id="lm-fala-linha-276" x="94" y="5372.0" font-family="Inter" font-size="14" xml:space="preserve"><tspan font-weight="400" fill="#0E1A2B">Bora fechar a sprint hoje, </tspan></text>
 <text id="lm-fala-linha-277" x="94" y="5393.0" font-family="Inter" font-size="14" xml:space="preserve"><tspan font-weight="400" fill="#0E1A2B">gente. O </tspan><tspan font-weight="700" fill="#2459E8">OKR</tspan><tspan font-weight="400" fill="#0E1A2B">de vendas tá no </tspan></text>
 <text id="lm-fala-linha-278" x="94" y="5414.0" font-family="Inter" font-size="14" xml:space="preserve"><tspan font-weight="400" fill="#0E1A2B">vermelho.</tspan></text>
-<circle id="lm-avatar-279" cx="66" cy="5461.0" r="16" fill="#0F766E"/>
+<circle id="lm-avatar-279" cx="66" cy="5461.0" r="16" fill="#86198F"/>
 <text id="lm-avatar-iniciais-280" font-family="Inter" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="66" y="5466.8">CA</tspan></text>
-<text id="lm-daily-nome-281" font-family="Inter" font-size="14" font-weight="700" fill="#0F766E" text-anchor="start"><tspan x="94" y="5466.0">Caio</tspan></text>
+<text id="lm-daily-nome-281" font-family="Inter" font-size="14" font-weight="700" fill="#86198F" text-anchor="start"><tspan x="94" y="5466.0">Caio</tspan></text>
 <text id="lm-daily-hora-282" font-family="Inter" font-size="12" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="137.376" y="5466.0">00:03:20</tspan></text>
 <text id="lm-fala-linha-283" x="94" y="5491.0" font-family="Inter" font-size="14" xml:space="preserve"><tspan font-weight="400" fill="#0E1A2B">Tô com o deploy travado, mas </tspan></text>
 <text id="lm-fala-linha-284" x="94" y="5512.0" font-family="Inter" font-size="14" xml:space="preserve"><tspan font-weight="700" fill="#2459E8">daqui a pouco</tspan><tspan font-weight="400" fill="#0E1A2B">eu destravo, fica </tspan></text>
 <text id="lm-fala-linha-285" x="94" y="5533.0" font-family="Inter" font-size="14" xml:space="preserve"><tspan font-weight="400" fill="#0E1A2B">tranquilo.</tspan></text>
-<circle id="lm-avatar-286" cx="66" cy="5580.0" r="16" fill="#2459E8"/>
+<circle id="lm-avatar-286" cx="66" cy="5580.0" r="16" fill="#0F766E"/>
 <text id="lm-avatar-iniciais-287" font-family="Inter" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="66" y="5585.8">BR</tspan></text>
-<text id="lm-daily-nome-288" font-family="Inter" font-size="14" font-weight="700" fill="#2459E8" text-anchor="start"><tspan x="94" y="5585.0">Bruna</tspan></text>
+<text id="lm-daily-nome-288" font-family="Inter" font-size="14" font-weight="700" fill="#0F766E" text-anchor="start"><tspan x="94" y="5585.0">Bruna</tspan></text>
 <text id="lm-daily-hora-289" font-family="Inter" font-size="12" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="145.72" y="5585.0">00:03:29</tspan></text>
 <text id="lm-fala-linha-290" x="94" y="5610.0" font-family="Inter" font-size="14" xml:space="preserve"><tspan font-weight="400" fill="#0E1A2B">Beleza! Qualquer coisa </tspan><tspan font-weight="700" fill="#2459E8">me dá </tspan></text>
 <text id="lm-fala-linha-291" x="94" y="5631.0" font-family="Inter" font-size="14" xml:space="preserve"><tspan font-weight="700" fill="#2459E8">um toque</tspan><tspan font-weight="400" fill="#0E1A2B">no Slack que a gente </tspan></text>
