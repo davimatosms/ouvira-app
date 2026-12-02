@@ -56,7 +56,7 @@ export function CodeInput({ value, onChange, onComplete, invalid, disabled }: { 
           onKeyDown={(e) => onKey(i, e)}
           onPaste={onPaste}
           onFocus={(e) => e.target.select()}
-          className={cx("h-14 w-full min-w-0 rounded-2xl border bg-white text-center text-[24px] font-bold tabular-nums transition-colors focus:outline-none focus:ring-4 sm:h-16", invalid ? "border-[#B91C1C] focus:ring-[#FEE2E2]" : "border-line focus:border-terra focus:ring-terra-soft")}
+          className={cx("h-14 w-full min-w-0 rounded-2xl border bg-white text-center text-[24px] font-bold tabular-nums transition-colors focus:outline-none focus:ring-4 sm:h-16", invalid ? "border-err focus:ring-[#FEE2E2]" : "border-line focus:border-azul focus:ring-azul-soft")}
         />
       ))}
     </div>

@@ -65,7 +65,7 @@ function MeetingLoader({ id, tab: initialTab, at }: { id: string; tab: Tab; at: 
   if (!data) {
     return (
       <EmptyState title="Não encontramos esta reunião" text="Ela pode ter sido excluída ou o link está errado. Se alguém compartilhou com você, peça um link novo.">
-        <Link href="/app/" className="inline-flex h-11 items-center rounded-full bg-terra px-6 font-bold text-white">Voltar para minhas reuniões</Link>
+        <Link href="/app/" className="inline-flex h-11 items-center rounded-full bg-azul px-6 font-bold text-white">Voltar para minhas reuniões</Link>
       </EmptyState>
     );
   }
@@ -99,7 +99,7 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
   const done = m.status === "DONE";
   return (
     <div>
-      <Link href="/app/" className="mb-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink-2 hover:text-terra">
+      <Link href="/app/" className="mb-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink-2 hover:text-azul">
         <ChevronIcon className="size-4 rotate-180" /> Minhas reuniões
       </Link>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
@@ -108,7 +108,7 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
             <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => void saveTitle()} onKeyDown={(e) => { if (e.key === "Enter") void saveTitle(); if (e.key === "Escape") { setTitle(m.title); setEditTitle(false); } }} aria-label="Título da reunião" className={cx(inputClass, "text-[24px] font-extrabold")} />
           ) : (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <h1 className="flex items-center gap-2 text-[26px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[32px]">
+              <h1 className="font-display flex items-center gap-2 text-[26px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[32px]">
                 {m.title}
                 <button type="button" onClick={() => setEditTitle(true)} aria-label="Renomear reunião" className="grid size-8 shrink-0 place-items-center rounded-full text-mute hover:bg-sand"><EditIcon className="size-4" /></button>
               </h1>
@@ -150,7 +150,7 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
           <AudioTimeline m={m} pos={seekTo ?? pos} onSeek={(s) => { setPos(s); setSeekTo(s); setTab("transcricao"); }} />
           <div role="tablist" aria-label="Seções da reunião" className="mb-6 flex gap-1 border-b border-line">
             {TABS.map((t) => (
-              <button key={t.id} role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`painel-${t.id}`} onClick={() => setTab(t.id)} className={cx("-mb-px h-12 rounded-t-xl border-b-2 px-5 text-[15px] font-bold transition-colors", tab === t.id ? "border-terra text-terra" : "border-transparent text-ink-2 hover:text-ink")}>
+              <button key={t.id} role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`painel-${t.id}`} onClick={() => setTab(t.id)} className={cx("-mb-px h-12 rounded-t-xl border-b-2 px-5 text-[15px] font-bold transition-colors", tab === t.id ? "border-azul text-azul" : "border-transparent text-ink-2 hover:text-ink")}>
                 {t.label}
                 {t.id === "tarefas" && <span className="ml-1.5 text-[12px] text-mute">{m.tasks.length}</span>}
               </button>
@@ -189,7 +189,7 @@ function sentAt(iso: string) {
 
 /** Andamento horizontal: 4 etapas (STEPS) ligadas por uma trilha. Etapa e progresso chegam pelo SSE (live) ou pela consulta do demo. */
 function Stepper({ step, pct, queued }: { step: number; pct: number; queued: boolean }) {
-  // Trilha: verde até a etapa atual; dali, terracota proporcional ao progresso dentro da etapa (progresso total 0..1 dividido em 4).
+  // Trilha: verde até a etapa atual; dali, azul proporcional ao progresso dentro da etapa (progresso total 0..1 dividido em 4).
   const at = queued ? 1 : step;
   const done = (at - 1) / (STEPS.length - 1);
   const within = queued ? 0 : Math.min(1, Math.max(0, pct * STEPS.length - (step - 1)));
@@ -198,14 +198,14 @@ function Stepper({ step, pct, queued }: { step: number; pct: number; queued: boo
     <div className="relative">
       <div aria-hidden className="absolute left-[12.5%] right-[12.5%] top-[13px] h-[3px] rounded-full bg-line">
         <div className="absolute inset-y-0 left-0 rounded-full bg-ok transition-[width] duration-700 ease-out" style={{ width: `${done * 100}%` }} />
-        <div className="absolute inset-y-0 rounded-full bg-terra transition-[width,left] duration-700 ease-out" style={{ left: `${done * 100}%`, width: `${partial * 100}%` }} />
+        <div className="absolute inset-y-0 rounded-full bg-azul transition-[width,left] duration-700 ease-out" style={{ left: `${done * 100}%`, width: `${partial * 100}%` }} />
       </div>
       <ol className="relative grid grid-cols-4">
         {STEPS.map((s, i) => {
           const state = i + 1 < at || (queued && i === 0) ? "ok" : i + 1 === at && !queued ? "now" : "todo";
           return (
             <li key={s} className="flex flex-col items-center gap-2 text-center" aria-current={state === "now" ? "step" : undefined}>
-              <span className={cx("grid size-7 place-items-center rounded-full", state === "ok" && "bg-ok text-white", state === "now" && "bg-terra ring-4 ring-terra-line", state === "todo" && "border-2 border-line bg-white")}>
+              <span className={cx("grid size-7 place-items-center rounded-full", state === "ok" && "bg-ok text-white", state === "now" && "bg-azul ring-4 ring-azul-line", state === "todo" && "border-2 border-line bg-white")}>
                 {state === "ok" ? <CheckIcon className="size-4" /> : state === "now" ? <span className="size-2.5 rounded-full bg-white" /> : null}
               </span>
               <span className={cx("text-[12px] leading-tight sm:text-[13px]", state === "todo" ? "text-mute" : "font-bold text-ink")}>
@@ -230,7 +230,7 @@ function Processing({ m }: { m: Meeting }) {
       <section className="rounded-[24px] border border-line bg-white p-5 shadow-soft sm:px-8 sm:py-7" aria-labelledby="andamento-t">
         <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 id="andamento-t" className="text-[18px] font-bold tracking-[-0.01em]">Andamento</h2>
-          <p className="text-[13px] font-semibold text-terra-dark sm:text-[14px]" aria-live="polite">{queued ? queueText(m) : `Etapa ${step} de 4 · faltam cerca de ${eta} min`}</p>
+          <p className="text-[13px] font-semibold text-azul-2 sm:text-[14px]" aria-live="polite">{queued ? queueText(m) : `Etapa ${step} de 4 · faltam cerca de ${eta} min`}</p>
         </div>
         <div role="progressbar" aria-label="Andamento do processamento" aria-valuemin={0} aria-valuemax={100} aria-valuenow={queued ? 0 : Math.round(pct * 100)} aria-valuetext={queued ? "Na fila" : `Etapa ${step} de 4: ${STEPS[Math.min(3, Math.max(0, step - 1))]}`}>
           <Stepper step={step} pct={pct} queued={queued} />
@@ -239,9 +239,9 @@ function Processing({ m }: { m: Meeting }) {
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
         <section className="flex flex-col items-center justify-center rounded-[24px] border border-line bg-white p-6 text-center shadow-soft sm:p-8" aria-live="polite">
           <div className="relative grid h-24 w-64 place-items-center" aria-hidden>
-            <span className="absolute left-1/2 top-1/2 size-48 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(253,186,116,0.45),transparent_68%)]" />
+            <span className="absolute left-1/2 top-1/2 size-48 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(143,177,247,0.45),transparent_68%)]" />
             {!queued && (
-              <svg viewBox="0 0 256 96" className="logo-pulse absolute inset-0 size-full text-terra" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round">
+              <svg viewBox="0 0 256 96" className="logo-pulse absolute inset-0 size-full text-azul" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round">
                 <path d="M62 30a40 40 0 0 0 0 36" />
                 <path d="M46 20a56 56 0 0 0 0 56" opacity=".7" />
                 <path d="M30 10a72 72 0 0 0 0 76" opacity=".45" />
@@ -250,9 +250,9 @@ function Processing({ m }: { m: Meeting }) {
                 <path d="M226 10a72 72 0 0 1 0 76" opacity=".45" />
               </svg>
             )}
-            <Logo className={cx("relative size-[88px] text-terra", queued && "logo-pulse")} />
+            <Logo className={cx("relative size-[88px] text-ink", queued && "logo-pulse")} listenClassName="text-azul" />
           </div>
-          <h2 className="mt-4 text-[22px] font-extrabold tracking-[-0.02em]">{queued ? "Na fila para processar" : "Ouvindo sua reunião…"}</h2>
+          <h2 className="font-display mt-4 text-[22px] font-extrabold tracking-[-0.035em]">{queued ? "Na fila para processar" : "Ouvindo sua reunião…"}</h2>
           <p className="mx-auto mt-1 max-w-[440px] text-[14px] leading-[1.5] text-ink-2">{queued ? queueText(m) : "Estamos transcrevendo o áudio em português."} Pode fechar a página: avisamos por e-mail quando estiver pronta.</p>
           {!queued && <ProgressBar value={pct} className="mt-6 w-full max-w-[240px]" />}
         </section>
@@ -262,7 +262,7 @@ function Processing({ m }: { m: Meeting }) {
             {([["Resumo", MeetingsIcon, 3], ["Decisões", FlagIcon, 1], ["Tarefas", TasksIcon, 1]] as const).map(([t, Icon, lines]) => (
               <li key={t} className="rounded-2xl border border-line bg-bg p-4">
                 <p className="flex items-center gap-2.5 text-[15px] font-bold">
-                  <span className="grid size-8 place-items-center rounded-xl bg-terra-soft text-terra" aria-hidden><Icon className="size-4" /></span>
+                  <span className="grid size-8 place-items-center rounded-xl bg-azul-soft text-azul" aria-hidden><Icon className="size-4" /></span>
                   {t}
                 </p>
                 <div className="mt-3 flex flex-col gap-2 pl-[42px]" aria-hidden>
@@ -382,9 +382,9 @@ function Failed({ m, onRetry, onUpload, onDelete }: { m: Meeting; onRetry: () =>
   }
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-6">
-      <section className="flex flex-col justify-center rounded-[24px] border border-[#F2B8B8] bg-white p-6 shadow-soft sm:p-7" role="alert" aria-labelledby="falha-titulo">
+      <section className="flex flex-col justify-center rounded-[24px] border border-err-line bg-white p-6 shadow-soft sm:p-7" role="alert" aria-labelledby="falha-titulo">
         <span aria-hidden className="grid size-[52px] place-items-center rounded-2xl bg-err-soft text-err"><ActionIcon className="size-[26px]" /></span>
-        <h2 id="falha-titulo" className="mt-6 text-[22px] font-extrabold leading-[1.3] tracking-[-0.02em]">{f.title}</h2>
+        <h2 id="falha-titulo" className="font-display mt-6 text-[22px] font-extrabold leading-[1.3] tracking-[-0.02em]">{f.title}</h2>
         <p className="mt-2 text-[15px] leading-[1.5] text-ink-2">{f.text}</p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <Button variant={f.action === "wait" ? "secondary" : "primary"} disabled={busy} onClick={() => void act()}>
@@ -403,11 +403,11 @@ function Failed({ m, onRetry, onUpload, onDelete }: { m: Meeting; onRetry: () =>
             return (
               <li key={t} className="relative flex gap-3 pb-4 last:pb-0">
                 {i < FAILURE_STEPS.length - 1 && <span aria-hidden className="absolute left-[13px] top-8 h-[calc(100%-36px)] w-0.5 rounded-full bg-line" />}
-                <span aria-hidden className={cx("grid size-7 shrink-0 place-items-center rounded-full", st === "ok" && "bg-ok text-white", st === "err" && "bg-[#B91C1C] text-white", st === "wait" && "border-2 border-[#D6CFC4] bg-white")}>
+                <span aria-hidden className={cx("grid size-7 shrink-0 place-items-center rounded-full", st === "ok" && "bg-ok text-white", st === "err" && "bg-err text-white", st === "wait" && "border-2 border-track bg-white")}>
                   {st === "ok" ? <CheckIcon className="size-3.5" /> : st === "err" ? <CloseIcon className="size-3.5" /> : null}
                 </span>
                 <div>
-                  <p className={cx("text-[15px] font-bold", st === "err" && "text-[#B91C1C]", st === "wait" && "text-mute")}>{t}</p>
+                  <p className={cx("text-[15px] font-bold", st === "err" && "text-err", st === "wait" && "text-mute")}>{t}</p>
                   <p className="text-[13px] text-ink-2"><span className="sr-only">{st === "ok" ? "Concluída: " : st === "err" ? "Com falha: " : ""}</span>{d}</p>
                 </div>
               </li>
@@ -418,7 +418,7 @@ function Failed({ m, onRetry, onUpload, onDelete }: { m: Meeting; onRetry: () =>
           <p className="text-[12px] font-semibold text-ink-2">Código do erro</p>
           <p className="break-all text-[13px] font-bold">{f.code}</p>
         </div>
-        <a href="mailto:suporte@ouvira.app" className="mt-4 inline-flex rounded-full px-1 py-2 text-[14px] font-bold text-terra-dark hover:underline">Falar com o suporte</a>
+        <a href="mailto:suporte@ouvira.app" className="mt-4 inline-flex rounded-full px-1 py-2 text-[14px] font-bold text-azul-2 hover:underline">Falar com o suporte</a>
       </section>
     </div>
   );
@@ -435,10 +435,10 @@ function Turn({ seg, m, term = "", active }: { seg: Segment; m: Meeting; term?: 
   let body: React.ReactNode = seg.text;
   if (term) {
     const i = seg.text.toLowerCase().indexOf(term.toLowerCase());
-    if (i >= 0) body = (<>{seg.text.slice(0, i)}<mark className="rounded bg-terra-line px-0.5">{seg.text.slice(i, i + term.length)}</mark>{seg.text.slice(i + term.length)}</>);
+    if (i >= 0) body = (<>{seg.text.slice(0, i)}<mark className="rounded bg-azul-line px-0.5">{seg.text.slice(i, i + term.length)}</mark>{seg.text.slice(i + term.length)}</>);
   }
   return (
-    <div ref={ref} className={cx("flex gap-3 rounded-2xl p-3 transition-colors duration-700", active && "bg-terra-soft")}>
+    <div ref={ref} className={cx("flex gap-3 rounded-2xl p-3 transition-colors duration-700", active && "bg-azul-soft")}>
       <Avatar letter={initials(name)} speaker={(sp?.color ?? 0) % 6} size={32} />
       <div className="min-w-0">
         <p className="text-[13px] font-bold" style={{ color: SPEAKERS[(sp?.color ?? 0) % 6] }}>
@@ -498,7 +498,7 @@ function SummaryTab({ m, onChange, goTranscript, goTasks }: { m: Meeting; onChan
         <section className="rounded-[24px] border border-line bg-white p-5 shadow-soft sm:p-6" aria-labelledby="trecho-t">
           <div className="mb-2 flex items-center justify-between">
             <h2 id="trecho-t" className="text-[18px] font-extrabold tracking-[-0.02em]">Transcrição</h2>
-            <button type="button" onClick={goTranscript} className="text-[14px] font-bold text-terra-dark hover:underline">Ver completa</button>
+            <button type="button" onClick={goTranscript} className="text-[14px] font-bold text-azul-2 hover:underline">Ver completa</button>
           </div>
           <div className="flex flex-col">
             {m.segments.slice(0, 4).map((s, i) => <Turn key={i} seg={s} m={m} />)}
@@ -514,7 +514,7 @@ function SummaryTab({ m, onChange, goTranscript, goTasks }: { m: Meeting; onChan
           </div>
           {editing ? (
             <>
-              <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={9} aria-label="Editar resumo" className="w-full rounded-2xl border border-line p-4 text-[15px] leading-[1.6] focus:border-terra focus:outline-none focus:ring-4 focus:ring-terra-soft" />
+              <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={9} aria-label="Editar resumo" className="w-full rounded-2xl border border-line p-4 text-[15px] leading-[1.6] focus:border-azul focus:outline-none focus:ring-4 focus:ring-azul-soft" />
               <p className="mt-2 text-[13px] text-mute">Comece uma linha com “- ” para virar tópico.</p>
               <div className="mt-4 flex justify-end gap-3">
                 <Button variant="ghost" onClick={() => setEditing(false)}>Cancelar</Button>
@@ -525,7 +525,7 @@ function SummaryTab({ m, onChange, goTranscript, goTasks }: { m: Meeting; onChan
             <>
               <p className="text-[15px] leading-[1.65]">{para}</p>
               {bullets.length > 0 && (
-                <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[15px] leading-[1.55] marker:text-terra">
+                <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[15px] leading-[1.55] marker:text-azul">
                   {bullets.map((b, i) => <li key={i}>{b}</li>)}
                 </ul>
               )}
@@ -537,7 +537,7 @@ function SummaryTab({ m, onChange, goTranscript, goTasks }: { m: Meeting; onChan
           {m.decisions.length ? (
             <ul className="flex flex-col gap-2.5">
               {m.decisions.map((d, i) => (
-                <li key={i} className="flex gap-3 rounded-2xl bg-terra-soft/60 p-3.5 text-[15px] font-medium"><span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-terra" />{d}</li>
+                <li key={i} className="flex gap-3 rounded-2xl bg-azul-soft/60 p-3.5 text-[15px] font-medium"><span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-azul" />{d}</li>
               ))}
             </ul>
           ) : <p className="text-[14px] text-mute">Nenhuma decisão encontrada nesta conversa.</p>}
@@ -545,7 +545,7 @@ function SummaryTab({ m, onChange, goTranscript, goTasks }: { m: Meeting; onChan
         <section className="rounded-[24px] border border-line bg-white p-5 shadow-soft sm:p-6" aria-labelledby="tar-t">
           <div className="mb-3 flex items-center justify-between">
             <h2 id="tar-t" className="text-[18px] font-extrabold tracking-[-0.02em]">Tarefas</h2>
-            <button type="button" onClick={goTasks} className="text-[14px] font-bold text-terra-dark hover:underline">Ver e adicionar</button>
+            <button type="button" onClick={goTasks} className="text-[14px] font-bold text-azul-2 hover:underline">Ver e adicionar</button>
           </div>
           {m.tasks.length ? <TaskList tasks={m.tasks} m={m} onChange={onChange} /> : <p className="text-[14px] text-mute">Nenhuma tarefa por aqui.</p>}
         </section>
@@ -570,14 +570,14 @@ function TaskList({ tasks, m, onChange, seek }: { tasks: Task[]; m: Meeting; onC
     <ul className="flex flex-col gap-2">
       {tasks.map((t) => (
         <li key={t.id} className="flex items-start gap-3 rounded-2xl border border-line p-3.5">
-          <input type="checkbox" checked={t.done} onChange={() => void toggle(t)} aria-label={`Concluir: ${t.text}`} className="mt-1 size-5 shrink-0 accent-[#C2410C]" />
+          <input type="checkbox" checked={t.done} onChange={() => void toggle(t)} aria-label={`Concluir: ${t.text}`} className="mt-1 size-5 shrink-0 accent-azul" />
           <div className="min-w-0 flex-1">
             <p className={cx("text-[15px] font-semibold", t.done && "text-mute line-through")}>{t.text}</p>
             <p className="mt-0.5 text-[13px] text-mute">
               {t.owner ? `${/^SPEAKER_/.test(t.owner) ? m.speakers.find((s) => s.label === t.owner)?.name ?? t.owner : t.owner}` : "Sem responsável"}
               {t.due ? ` · ${t.due}` : ""}
             </p>
-            {seek && <button type="button" onClick={() => seek(t.startSec)} className="mt-1 inline-flex items-center gap-1 text-[13px] font-bold text-terra-dark hover:underline"><ClockIcon className="size-3.5" /> Ver no trecho · {clock(t.startSec)}</button>}
+            {seek && <button type="button" onClick={() => seek(t.startSec)} className="mt-1 inline-flex items-center gap-1 text-[13px] font-bold text-azul-2 hover:underline"><ClockIcon className="size-3.5" /> Ver no trecho · {clock(t.startSec)}</button>}
           </div>
         </li>
       ))}

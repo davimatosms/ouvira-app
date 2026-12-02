@@ -104,11 +104,11 @@ class MeetingControllerTest {
     void listaComFiltros() throws Exception {
         when(meetings.list(1L, "daily", "DONE")).thenReturn(List.of(new MeetingSummaryResponse(
                 3L, "Daily", "daily", 90, OffsetDateTime.parse("2026-01-01T10:00:00Z"), "DONE",
-                List.of(new SpeakerResponse("SPEAKER_00", "Falante 1", "#C2410C")))));
+                List.of(new SpeakerResponse("SPEAKER_00", "Falante 1", "#0F766E")))));
         mvc.perform(get("/api/meetings").param("q", "daily").param("status", "DONE").with(ana()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].durationSec").value(90))
-                .andExpect(jsonPath("$[0].speakers[0].color").value("#C2410C"));
+                .andExpect(jsonPath("$[0].speakers[0].color").value("#0F766E"));
     }
 
     @Test

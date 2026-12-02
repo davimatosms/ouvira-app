@@ -56,7 +56,7 @@ export function Shell({ children }: { children: ReactNode }) {
           {NAV.map(({ href, label, Icon, match, soon }) => {
             const on = match(path);
             return (
-              <Link key={href} href={href} aria-current={on ? "page" : undefined} className={cx("flex h-11 items-center gap-3 rounded-2xl px-3.5 text-[15px] font-semibold transition-colors", on ? "bg-terra-soft text-terra-dark" : "text-ink-2 hover:bg-sand")}>
+              <Link key={href} href={href} aria-current={on ? "page" : undefined} className={cx("flex h-11 items-center gap-3 rounded-2xl px-3.5 text-[15px] font-semibold transition-colors", on ? "bg-azul-soft text-azul-2" : "text-ink-2 hover:bg-sand")}>
                 <Icon className="size-5" /> {label}
                 {soon && <SoonBadge className="ml-auto" />}
               </Link>
@@ -88,7 +88,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <AppLogo />
         <Link href="/app/" onClick={clearUnread} aria-label={unread ? `${unread} reunião pronta` : "Notificações"} className="relative grid size-10 place-items-center rounded-full text-ink-2">
           <BellIcon className="size-5" />
-          {unread > 0 && <span className="absolute right-2 top-2 size-2.5 rounded-full bg-terra ring-2 ring-bg" />}
+          {unread > 0 && <span className="absolute right-2 top-2 size-2.5 rounded-full bg-azul ring-2 ring-bg" />}
         </Link>
       </header>
 
@@ -98,14 +98,14 @@ export function Shell({ children }: { children: ReactNode }) {
         {NAV.map(({ href, label, Icon, match, soon }) => {
           const on = match(path);
           return (
-            <Link key={href} href={href} aria-current={on ? "page" : undefined} className={cx("relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold", on ? "text-terra" : "text-mute")}>
+            <Link key={href} href={href} aria-current={on ? "page" : undefined} className={cx("relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold", on ? "text-azul" : "text-mute")}>
               {soon && <SoonBadge className="absolute top-1.5 left-[calc(50%+2px)] !px-1 !py-[3px] !text-[9px]" />}
               <Icon className="size-[22px]" /> {label}
             </Link>
           );
         })}
       </nav>
-      <button type="button" onClick={openUpload} aria-label="Enviar áudio" className="fixed bottom-24 right-4 z-40 grid size-14 place-items-center rounded-full bg-[linear-gradient(180deg,#CE4C15,#B53A08)] text-white shadow-glow transition-transform active:scale-95 lg:hidden">
+      <button type="button" onClick={openUpload} aria-label="Enviar áudio" className="fixed bottom-24 right-4 z-40 grid size-14 place-items-center rounded-full bg-azul hover:bg-azul-2 text-white shadow-glow transition-transform active:scale-95 lg:hidden">
         <PlusIcon className="size-6" />
       </button>
 

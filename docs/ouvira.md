@@ -188,39 +188,47 @@ groq_usage(window_start, audio_seconds, requests)
 - Os mais recentes (Granola, Tactiq) fogem disso com fundo off-white quente e um ar mais humano.
 - Nenhum usa laranja ou terracota, então esse espaço está livre.
 
-### Paleta da Ouvira: terracota brasileira
+### Paleta da Ouvira: direção D (02/12/2026)
 
-| Papel | Cor | Uso |
-|---|---|---|
-| Primária | `#C2410C` | Botões principais, links, marca |
-| Primária escura | `#9A3412` | Hover, texto de destaque sobre o fundo |
-| Fundo | `#FAF7F2` | Fundo das páginas (off-white quente) |
-| Superfície | `#FFFFFF` | Cards, painéis |
-| Texto | `#1C1917` | Texto principal |
-| Texto secundário | `#57534E` | Legendas, metadados |
-| Borda | `#E7E1D8` | Divisórias, contornos |
-| Sucesso / tarefa feita | `#15803D` | Check de tarefas, confirmações |
+> Até 02/12/2026 a marca era terracota `#C2410C` sobre off-white quente `#FAF7F2`. A direção D (céu, navy e azul vivo), aprovada na landing (PR #15), passou para o app inteiro, os ícones e a extensão. A tabela antiga fica no histórico do git.
 
-**Por quê:** diferencia de todos os concorrentes, é brasileira e humana (barro, tijolo), combina com "ouvir", e o fundo off-white cansa menos em transcrições longas.
+| Papel | Cor | Token (`web/app/globals.css`) | Uso |
+|---|---|---|---|
+| Navy | `#0E1A2B` | `navy` = `ink` | Texto principal, metade "fala" do símbolo, fundo do ícone |
+| Azul vivo | `#2459E8` | `azul` | Ação: botões, links, foco, metade "escuta" |
+| Azul hover / pressionado | `#1D4ED0` / `#1A43B5` | `azul-2` / `azul-3` | Hover, links pequenos |
+| Azul suave / borda | `#E3ECFD` / `#BBD3F9` | `azul-soft` / `azul-line` | Item selecionado, chips ativos |
+| Céu | `#CFE0F2` (`#EAF2FB`) | `ceu` / `ceu-2` | Fundos de destaque, seleção de texto |
+| Névoa | `#F4F7FB` | `nevoa` = `bg` | Fundo das páginas |
+| Ardósia | `#4A5A70` | `ardosia` = `ink-2` | Texto secundário |
+| Texto discreto | `#5E6E85` | `mute` | Metadados |
+| Linha | `#DCE4EE` | `linha` = `line` | Divisórias, contornos |
+| Branco | `#FFFFFF` | — | Cards, painéis |
+| Estados | `#15803D` / `#B45309` / `#B91C1C` | `ok` / `warn` / `err` (+ `-soft`) | Pronta, processando, falhou |
 
-**Contraste (WCAG):**
-- Texto branco sobre a primária: 5,18:1 (AA)
-- Texto sobre o fundo: 16,37:1 · texto secundário sobre o fundo: 7,14:1
-- Primária escura sobre o fundo: 6,84:1 (usar esta, e não a primária, pra texto pequeno colorido)
+**Fonte única de tokens:** os valores existem só em `web/app/globals.css`. Os nomes semânticos do app (`bg`, `ink`, `line`...) apontam para a paleta, e a landing usa os mesmos tokens (os `ld-*` saíram). `web/lib/tokens.ts` lê as cores dos falantes de lá. A extensão (`extension/src/popup.css`) e os geradores de design (`docs/design/componentes/ui.py`) repetem os mesmos hex.
+
+**Tipografia:** títulos de tela (h1 e títulos de estado e de modal, 22 px ou mais) em Bricolage Grotesque 800, como na landing; texto e interface em Inter. A grotesca pesada dá a voz da marca na entrada de cada tela, e a Inter mantém listas, transcrição e cards densos fáceis de ler.
+
+**Contraste (WCAG, conferido em 02/12/2026):**
+- Branco sobre o azul: 5,72:1 (AA) · branco sobre o azul hover: 6,88:1
+- Navy sobre a névoa: 16,3:1 · ardósia sobre a névoa: 6,5:1 · texto discreto: 4,8:1 (4,6:1 sobre `soft`)
+- Azul como texto no branco: 5,7:1 · no azul suave: 4,8:1
+- Selos: verde 4,6:1, âmbar 4,5:1, vermelho 5,3:1 e cinza (ardósia) 6,0:1 sobre os fundos suaves
 
 ### Cores dos falantes (transcrição)
-Seis cores pra diferenciar quem fala, todas com contraste ≥ 4,5:1 sobre o fundo:
+Seis cores, todas com contraste ≥ 4,9:1 sobre o branco e ≥ 4,5:1 sobre a névoa. A distância entre elas é ≥ 16 (CIEDE2000), e de pelo menos 24 do azul de ação e do navy: nenhuma é azul, para não confundir falante com link ou botão. O terracota da marca antiga virou o falante 4.
 
 | Falante | Cor |
 |---|---|
-| 1 | `#C2410C` terracota |
-| 2 | `#0F766E` verde-petróleo |
-| 3 | `#7C3AED` violeta |
-| 4 | `#B45309` âmbar |
-| 5 | `#2563EB` azul |
+| 1 | `#0F766E` verde-petróleo |
+| 2 | `#86198F` ameixa |
+| 3 | `#A16207` mostarda |
+| 4 | `#C2410C` terracota |
+| 5 | `#4D7C0F` oliva |
 | 6 | `#BE185D` magenta |
 
-A partir do 7º falante, repetir a sequência com um marcador extra (ícone ou inicial).
+A partir do 7º falante, repetir a sequência com um marcador extra (ícone ou inicial). A API devolve esses hex (`SpeakerPalette.java`); o web também reconhece a sequência antiga.
 
 ### Marca: "Fala e escuta" (01/12/2026)
 
@@ -237,7 +245,7 @@ A partir do 7º falante, repetir a sequência com um marcador extra (ícone ou i
 | Eixo da fresta | 0,04R à esquerda do centro |
 | Pontas | retas |
 
-**Cores:** terracota `#C2410C` sobre off-white `#FAF7F2`, preto `#1C1917` ou branco. A paleta da seção acima não muda.
+**Cores (paleta D):** fala em navy `#0E1A2B` e escuta em azul vivo `#2459E8`. Sobre navy: fala branca e escuta `#8FB1F7`. Numa cor só (`mono`): navy ou branco.
 
 **Logotipo:**
 
@@ -251,18 +259,18 @@ A partir do 7º falante, repetir a sequência com um marcador extra (ícone ou i
 
 | Versão | Fundo | Símbolo |
 |---|---|---|
-| Terracota (principal) | `#C2410C` | `#FAF7F2` |
-| Clara | `#FAF7F2` | `#C2410C` |
-| Escura | `#1C1917` | `#FAF7F2` |
+| Navy (principal) | `#0E1A2B` | fala `#FFFFFF`, escuta `#2459E8` |
+| Clara | `#F4F7FB` | fala `#0E1A2B`, escuta `#2459E8` |
 
-**Tamanhos pequenos:** as variantes de 32 px (`favicon.svg`) e 16 px (`favicon-16.svg`) usam fresta de 2 px, pra não fechar na renderização. Extensão do Chrome: 16, 48 e 128 px.
+**Tamanhos pequenos:** as variantes de 32 px e 16 px usam fresta de 2 px, pra não fechar na renderização. O `web/public/icon.svg` deixa a fala branca em abas escuras (`prefers-color-scheme`). Extensão do Chrome: 16 px solto (navy + azul), 48 e 128 px em squircle navy.
 
-**Arquivos:** `icone/marca/` (símbolo e logotipo em terracota, preto e branco; ícones de app em SVG e PNG de 192 a 1024 px; favicons; ícones da extensão). Os SVGs são só paths, sem dependência de fonte.
+**Arquivos:** `icone/marca/*-d.svg` (símbolo, logotipo navy + azul e branco, ícone de app navy e claro, favicons de 32 e 16). Os arquivos terracota da mesma pasta ficam como histórico. Os SVGs são só paths, sem dependência de fonte.
 
-**Regenerar:** `python3 -I docs/design/logo-abstrato/gerador.py --marca`. A imagem de compartilhamento (`web/public/og.png`, 1200x630), o ícone maskable (512, símbolo a 50% dentro da área segura) e o apple-touch-icon (180) saem de `python3 -I docs/design/compartilhamento/gerador.py` (usa o Chrome headless). O quadro do FigCraft ("00 · Marca") sai de `python3 -I docs/design/marca/gerador.py`. Na página "09 · Logo" ficam o histórico (lobo e 6 conceitos) e o quadro "Marca final".
+**Regenerar:** `python3 -I docs/icone/gerador/icones_d.py` grava os mestres em `icone/marca/` e os PNGs de `web/public` (favicons, 192, 512, maskable com símbolo a 50% dentro da área segura, apple-touch 180) e de `extension/public/icons`. Usa a geometria de `docs/design/logo-abstrato/gerador.py` e o Chrome headless. A imagem de compartilhamento (`web/public/og.png`, 1200x630) sai de `python3 -I docs/design/compartilhamento/gerador.py`. O quadro do FigCraft ("00 · Marca") sai de `python3 -I docs/design/marca/gerador.py`. Na página "09 · Logo" ficam o histórico (lobo e 6 conceitos) e o quadro "Marca final".
 
 **Uso:**
-- Fundo claro (`#FAF7F2`) ou escuro (`#1C1917`), com respiro em volta.
+- Fundo névoa (`#F4F7FB`), branco ou navy (`#0E1A2B`), com respiro em volta.
+- Não usar o azul de ação como cor de falante.
 - Não distorcer, girar, nem mudar a proporção da fresta.
 
 **Histórico (descartado):** de 28/11 a 01/12/2026 foram exploradas referências de ícone com mascote (3 imagens em `referencias/icone-referencia*.png`, só inspiração), variações v1 a v4 e um lobo-guará 3D gerado por IA (`icone/ouvira-icone-guara-gemini.png`, `icone/exportado/`). Nada disso é usado no produto.
@@ -270,7 +278,6 @@ A partir do 7º falante, repetir a sequência com um marcador extra (ícone ou i
 ### Pendências
 - Definir a versão de modo escuro da paleta.
 - Ver se o Arara tem paleta própria pra aproximar as duas marcas.
-- Trocar favicon, ícones da extensão e da landing pelos arquivos de `icone/marca/` (feito nos docs; falta o código em `web/` e `extension/`).
 
 ---
 

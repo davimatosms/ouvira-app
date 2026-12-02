@@ -4,7 +4,7 @@ import { cx } from "../ui/primitives";
 /** Etiqueta de seção em pílula com contorno (direção D). */
 export function Tag({ children, className, dark }: { children: ReactNode; className?: string; dark?: boolean }) {
   return (
-    <p className={cx("inline-flex h-8 items-center rounded-full border-[1.2px] px-4 text-[13px] font-semibold lg:text-[14px]", dark ? "border-white text-white" : "border-ld-navy text-ld-navy", className)}>
+    <p className={cx("inline-flex h-8 items-center rounded-full border-[1.2px] px-4 text-[13px] font-semibold lg:text-[14px]", dark ? "border-white text-white" : "border-navy text-navy", className)}>
       {children}
     </p>
   );
@@ -13,7 +13,7 @@ export function Tag({ children, className, dark }: { children: ReactNode; classN
 /** Título de seção em Bricolage 800. */
 export function H2({ id, children, className }: { id: string; children: ReactNode; className?: string }) {
   return (
-    <h2 id={id} className={cx("text-balance font-display text-[32px] font-extrabold leading-[1.05] tracking-[-0.035em] text-ld-navy sm:text-[48px] lg:text-[64px] lg:leading-[1.02] lg:tracking-[-0.04em]", className)}>
+    <h2 id={id} className={cx("text-balance font-display text-[32px] font-extrabold leading-[1.05] tracking-[-0.035em] text-navy sm:text-[48px] lg:text-[64px] lg:leading-[1.02] lg:tracking-[-0.04em]", className)}>
       {children}
     </h2>
   );
@@ -22,7 +22,7 @@ export function H2({ id, children, className }: { id: string; children: ReactNod
 /** Ícones da faixa de fatos e das etapas (traço 2,4 px, caixa 48). */
 export function FactIcon({ name, className }: { name: string; className?: string }) {
   return (
-    <span aria-hidden className={cx("grid size-12 place-items-center rounded-[15px] bg-ld-azul-soft text-ld-azul", className)}>
+    <span aria-hidden className={cx("grid size-12 place-items-center rounded-[15px] bg-azul-soft text-azul", className)}>
       <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" className="size-full">
         {name === "lingua" && (
           <>

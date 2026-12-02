@@ -3,12 +3,8 @@
    Escopo .landing: as telas do app não são afetadas.
 ------------------------------------------------------------------- */
 .landing {
-  --color-spk-1: #2459e8;
-  --color-spk-2: #0f766e;
-  --color-spk-3: #7c3aed;
-  --color-spk-4: #b45309;
   background: #fff;
-  color: var(--color-ld-navy);
+  color: var(--color-navy);
 }
 html:has(.landing),
 html:has(.landing) body {
@@ -29,15 +25,15 @@ html:has(.landing) ::-webkit-scrollbar-thumb {
 
 /* Foco visível: anel azul vivo; navy sobre o azul; azul claro sobre o navy */
 .landing :focus-visible {
-  outline: 3px solid var(--color-ld-azul);
+  outline: 3px solid var(--color-azul);
   outline-offset: 3px;
   border-radius: 10px;
 }
 .landing .on-blue :focus-visible {
-  outline-color: var(--color-ld-navy);
+  outline-color: var(--color-navy);
 }
 .landing .on-navy :focus-visible {
-  outline-color: var(--color-ld-azul-claro);
+  outline-color: var(--color-azul-claro);
 }
 
 /* Botões: hover sobe 1 px, pressionado 0,98 (200 ms) */
@@ -69,7 +65,7 @@ html:has(.landing) ::-webkit-scrollbar-thumb {
 }
 .ld-link:hover,
 .ld-link:active {
-  color: var(--color-ld-azul);
+  color: var(--color-azul);
   text-decoration-color: currentColor;
 }
 

@@ -133,8 +133,8 @@ export function AccountView() {
             <ProgressBar value={limit ? used / limit : 0} className="mt-4" />
             <p className="mt-3 text-[14px] text-ink-2">Restam {hoursText(Math.max(0, limit - used))} neste mês. O contador zera no dia 1º.</p>
           </section>
-          <section className="rounded-[24px] border border-[#F2B8B8] bg-white p-6 shadow-soft" aria-labelledby="perigo-t">
-            <h2 id="perigo-t" className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em] text-[#B91C1C]"><AlertIcon className="size-5" /> Zona de perigo</h2>
+          <section className="rounded-[24px] border border-err-line bg-white p-6 shadow-soft" aria-labelledby="perigo-t">
+            <h2 id="perigo-t" className="flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em] text-err"><AlertIcon className="size-5" /> Zona de perigo</h2>
             <p className="mt-1 text-[14px] text-ink-2">Seus dados são seus (LGPD). Exporte tudo ou apague quando quiser.</p>
             <div className="mt-5 flex items-center justify-between gap-4 border-t border-line pt-5">
               <div>
@@ -145,7 +145,7 @@ export function AccountView() {
             </div>
             <div className="mt-5 flex items-center justify-between gap-4 border-t border-line pt-5">
               <div>
-                <p className="text-[15px] font-semibold text-[#B91C1C]">Excluir conta</p>
+                <p className="text-[15px] font-semibold text-err">Excluir conta</p>
                 <p className="text-[13px] text-mute">Apaga reuniões, transcrições, resumos e tarefas em até 30 dias. Não dá para desfazer.</p>
               </div>
               <Button variant="dangerOutline" size="sm" onClick={() => { setConfirm(""); setError(""); setDelOpen(true); }}>Excluir conta</Button>
@@ -156,16 +156,16 @@ export function AccountView() {
       </div>
 
       <Modal open={delOpen} onClose={() => setDelOpen(false)} title="Excluir sua conta?" width={500} closable={busy !== "delete"}>
-        <p className="-mt-3 mb-4 text-[14px] font-semibold text-[#B91C1C]">Isso não pode ser desfeito.</p>
+        <p className="-mt-3 mb-4 text-[14px] font-semibold text-err">Isso não pode ser desfeito.</p>
         <p className="text-[12px] font-bold uppercase tracking-[0.1em] text-mute">O que será apagado</p>
         <ul className="mt-3 flex flex-col gap-3 text-[14px]">
           {[["Todas as suas reuniões", "com transcrições, resumos e falantes nomeados"], ["Tarefas e decisões", "de todas as suas reuniões"], ["Links compartilhados", "deixam de funcionar na hora"], ["Preferências e seu perfil", "o login é desconectado"]].map(([t, d]) => (
-            <li key={t} className="flex gap-3"><span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-[#B91C1C]" /><span><strong>{t}</strong> <span className="text-ink-2">· {d}</span></span></li>
+            <li key={t} className="flex gap-3"><span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-err" /><span><strong>{t}</strong> <span className="text-ink-2">· {d}</span></span></li>
           ))}
         </ul>
-        <p className="mt-4 text-[14px] text-ink-2">Quer guardar uma cópia antes? <button type="button" className="font-bold text-terra-dark underline" onClick={() => void exportData()}>Exportar meus dados</button></p>
+        <p className="mt-4 text-[14px] text-ink-2">Quer guardar uma cópia antes? <button type="button" className="font-bold text-azul-2 underline" onClick={() => void exportData()}>Exportar meus dados</button></p>
         <label className="mt-5 block">
-          <span className="mb-2 block text-[14px] font-bold">Digite <span className="text-[#B91C1C]">excluir</span> para confirmar</span>
+          <span className="mb-2 block text-[14px] font-bold">Digite <span className="text-err">excluir</span> para confirmar</span>
           <input value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" className={inputClass} />
         </label>
         <p className="mt-2 text-[13px] text-mute" aria-live="polite">{ok ? "Pronto, o botão foi liberado." : confirm && left > 0 ? `Faltam ${left} ${left === 1 ? "letra" : "letras"} para liberar o botão.` : "O botão só libera depois de digitar."}</p>

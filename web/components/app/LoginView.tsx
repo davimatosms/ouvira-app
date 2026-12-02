@@ -178,16 +178,16 @@ export function LoginView() {
 
   return (
     <main className="grid min-h-dvh bg-bg lg:grid-cols-[1fr_1fr]">
-      <section className="relative hidden flex-col items-center justify-center overflow-hidden bg-terra-soft/50 p-12 text-center lg:flex" aria-hidden>
-        <div className="pointer-events-none absolute left-1/2 top-[42%] size-[560px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(253,186,116,0.55),rgba(254,215,170,0.25)_45%,transparent_70%)]" />
+      <section className="relative hidden flex-col items-center justify-center overflow-hidden bg-azul-soft/50 p-12 text-center lg:flex" aria-hidden>
+        <div className="pointer-events-none absolute left-1/2 top-[42%] size-[560px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(143,177,247,0.5),rgba(207,224,242,0.35)_45%,transparent_70%)]" />
         <div className="relative flex flex-col items-center">
-          <Logo className="size-24 text-terra" />
-          <h2 className="mt-24 max-w-[360px] text-[44px] font-extrabold leading-[1.1] tracking-[-0.03em] text-ink">Suas reuniões, resumidas.</h2>
+          <Logo className="size-24 text-ink" listenClassName="text-azul" />
+          <h2 className="font-display mt-24 max-w-[360px] text-[44px] font-extrabold leading-[1.1] tracking-[-0.03em] text-ink">Suas reuniões, resumidas.</h2>
           <p className="mt-5 max-w-[400px] text-[17px] leading-[1.55] text-ink-2">Transcrição em português, quem falou o quê, decisões e tarefas. Sem ninguém tomando nota.</p>
           <ul className="mt-16 flex flex-wrap justify-center gap-2">
             {["Separa cada falante", "Resume e lista tarefas", "Responde sobre o histórico"].map((t) => (
-              <li key={t} className="flex items-center gap-1.5 rounded-full border border-terra-line bg-white px-3.5 py-1.5 text-[13px] font-bold text-terra-dark">
-                <span className="text-terra">✓</span> {t}
+              <li key={t} className="flex items-center gap-1.5 rounded-full border border-azul-line bg-white px-3.5 py-1.5 text-[13px] font-bold text-azul-2">
+                <span className="text-azul">✓</span> {t}
               </li>
             ))}
           </ul>
@@ -203,7 +203,7 @@ export function LoginView() {
           {step === "start" ? (
             <>
               <div className="text-center">
-                <h1 className="text-[26px] font-extrabold tracking-[-0.03em] sm:text-[28px]">Entrar na Ouvira</h1>
+                <h1 className="font-display text-[26px] font-extrabold tracking-[-0.035em] sm:text-[28px]">Entrar na Ouvira</h1>
                 <p className="mx-auto mt-2 max-w-[340px] text-[15px] leading-[1.5] text-ink-2">Sem senha: entre com Google ou com um código no seu e-mail.</p>
               </div>
 
@@ -244,7 +244,7 @@ export function LoginView() {
           ) : (
             <>
               <div className="text-center">
-                <h1 className="text-[26px] font-extrabold tracking-[-0.03em] sm:text-[28px]">Digite o código</h1>
+                <h1 className="font-display text-[26px] font-extrabold tracking-[-0.035em] sm:text-[28px]">Digite o código</h1>
                 <p className="mx-auto mt-2 max-w-[360px] text-[15px] leading-[1.5] text-ink-2">
                   Enviamos um código de 6 dígitos para <strong className="break-all text-ink">{email}</strong>. Ele vale por 10 minutos.
                 </p>
@@ -258,7 +258,7 @@ export function LoginView() {
                 {busy === "code" ? <><Spinner /> Verificando…</> : "Entrar"}
               </Button>
               <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-[14px]">
-                <button type="button" disabled={wait > 0 || busy === "email"} onClick={() => void sendEmail()} className="rounded-md font-semibold text-terra-dark hover:underline disabled:text-mute disabled:no-underline">
+                <button type="button" disabled={wait > 0 || busy === "email"} onClick={() => void sendEmail()} className="rounded-md font-semibold text-azul-2 hover:underline disabled:text-mute disabled:no-underline">
                   {wait > 0 ? `Reenviar código em ${wait} s` : "Reenviar código"}
                 </button>
                 <button type="button" onClick={() => { setStep("start"); setError(""); setCode(""); }} className="rounded-md font-semibold text-ink-2 hover:underline">
@@ -268,7 +268,7 @@ export function LoginView() {
             </>
           )}
           <div className="mt-8 rounded-2xl border border-line bg-bg p-4 text-[13px] leading-[1.5] text-ink-2 sm:p-5">
-            <p className="mb-1 flex items-center gap-2 text-[14px] font-bold text-ink"><LockIcon className="size-4 shrink-0 text-terra" /> Seus dados, sob seu controle (LGPD)</p>
+            <p className="mb-1 flex items-center gap-2 text-[14px] font-bold text-ink"><LockIcon className="size-4 shrink-0 text-azul" /> Seus dados, sob seu controle (LGPD)</p>
             O áudio é apagado assim que o processamento termina. Transcrições e resumos ficam só no seu perfil, e você pode exportar ou excluir tudo quando quiser.
           </div>
         </div>

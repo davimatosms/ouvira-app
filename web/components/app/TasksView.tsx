@@ -54,7 +54,7 @@ export function TasksView() {
       {loading && !data && <Skeleton className="h-64" />}
       {data && all.length === 0 && (
         <EmptyState title="Nenhuma tarefa por aqui" text="As tarefas aparecem sozinhas quando a Ouvira encontra combinados na conversa, como “eu envio a ata até amanhã”.">
-          <Link href="/app/" className="inline-flex h-11 items-center rounded-full bg-terra px-6 font-bold text-white">Ver minhas reuniões</Link>
+          <Link href="/app/" className="inline-flex h-11 items-center rounded-full bg-azul px-6 font-bold text-white">Ver minhas reuniões</Link>
           <p className="text-[13px] text-mute">Você também pode adicionar tarefas à mão, dentro de cada reunião.</p>
         </EmptyState>
       )}
@@ -62,7 +62,7 @@ export function TasksView() {
         <>
           <div className="relative mb-4">
             <SearchIcon className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-dot" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Buscar tarefas" aria-label="Buscar tarefas" className="h-12 w-full rounded-full border border-line bg-white pl-12 pr-5 text-[16px] placeholder:text-dot focus:border-terra focus:outline-none focus:ring-4 focus:ring-terra-soft" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Buscar tarefas" aria-label="Buscar tarefas" className="h-12 w-full rounded-full border border-line bg-white pl-12 pr-5 text-[16px] placeholder:text-dot focus:border-azul focus:outline-none focus:ring-4 focus:ring-azul-soft" />
           </div>
           <Chips label="Filtrar tarefas" items={items} value={f} onChange={setF} />
           {groups.length === 0 && (
@@ -78,10 +78,10 @@ export function TasksView() {
               <ul className="flex flex-col gap-3">
                 {list.map((t) => (
                   <li key={t.id} className="flex items-start gap-4 rounded-[20px] border border-line bg-white p-4 shadow-soft">
-                    <input type="checkbox" checked={t.done} onChange={() => void toggle(t)} aria-label={`Concluir: ${t.text}`} className="mt-1 size-5 shrink-0 accent-[#C2410C]" />
+                    <input type="checkbox" checked={t.done} onChange={() => void toggle(t)} aria-label={`Concluir: ${t.text}`} className="mt-1 size-5 shrink-0 accent-azul" />
                     <div className="min-w-0 flex-1">
                       <p className={cx("text-[16px] font-semibold", t.done && "text-mute line-through")}>{t.text}</p>
-                      <Link href={`/app/reuniao/?id=${encodeURIComponent(t.meetingId)}&t=${t.startSec}`} className="mt-1 inline-flex items-center gap-1.5 text-[13px] font-semibold text-terra-dark hover:underline">
+                      <Link href={`/app/reuniao/?id=${encodeURIComponent(t.meetingId)}&t=${t.startSec}`} className="mt-1 inline-flex items-center gap-1.5 text-[13px] font-semibold text-azul-2 hover:underline">
                         <ClockIcon className="size-3.5" /> {t.meetingTitle} · {clock(t.startSec)}
                       </Link>
                     </div>

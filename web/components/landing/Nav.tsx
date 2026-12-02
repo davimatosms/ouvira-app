@@ -52,13 +52,13 @@ export function Nav({ base = "" }: { base?: string }) {
         </a>
 
         <nav aria-label="Principal" className="ld-pill absolute left-1/2 hidden h-[58px] -translate-x-1/2 items-center gap-1 rounded-full pl-2 pr-4 lg:flex">
-          <a href={`${base}#topo`} aria-label="Ouvira, início" className="ld-btn mr-3 grid size-[42px] place-items-center rounded-full bg-ld-navy">
-            <Logo className="size-6 text-white" listenClassName="text-ld-azul-claro" />
+          <a href={`${base}#topo`} aria-label="Ouvira, início" className="ld-btn mr-3 grid size-[42px] place-items-center rounded-full bg-navy">
+            <Logo className="size-6 text-white" listenClassName="text-azul-claro" />
           </a>
           <ul className="flex items-center gap-7">
             {NAV_LINKS.map((l) => (
               <li key={l.href}>
-                <a href={`${base}${l.href}`} className="ld-link rounded-md text-[15.5px] font-medium text-ld-navy">
+                <a href={`${base}${l.href}`} className="ld-link rounded-md text-[15.5px] font-medium text-navy">
                   {l.label}
                 </a>
               </li>
@@ -69,14 +69,14 @@ export function Nav({ base = "" }: { base?: string }) {
         <a
           href={`${base}#lista`}
           onClick={focusWaitlist}
-          className="ld-btn hidden h-[46px] items-center gap-1.5 rounded-full bg-ld-navy px-6 text-[15px] font-semibold text-white hover:bg-ld-navy-2 active:bg-ld-navy-3 lg:inline-flex"
+          className="ld-btn hidden h-[46px] items-center gap-1.5 rounded-full bg-navy px-6 text-[15px] font-semibold text-white hover:bg-navy-2 active:bg-navy-3 lg:inline-flex"
         >
           Entrar na lista <Arrow />
         </a>
 
         <button
           type="button"
-          className="ld-btn ld-chip grid size-11 place-items-center rounded-full bg-white text-ld-navy hover:bg-ld-soft lg:hidden"
+          className="ld-btn ld-chip grid size-11 place-items-center rounded-full bg-white text-navy hover:bg-soft lg:hidden"
           aria-expanded={open}
           aria-controls="menu-celular"
           aria-label={open ? "Fechar menu" : "Abrir menu"}
@@ -100,7 +100,7 @@ export function Nav({ base = "" }: { base?: string }) {
             <ul>
               {NAV_LINKS.map((l) => (
                 <li key={l.href}>
-                  <a href={`${base}${l.href}`} onClick={() => setOpen(false)} className="flex h-12 items-center rounded-2xl px-4 text-[17px] font-semibold transition-colors hover:bg-ld-soft active:bg-ld-ceu-2">
+                  <a href={`${base}${l.href}`} onClick={() => setOpen(false)} className="flex h-12 items-center rounded-2xl px-4 text-[17px] font-semibold transition-colors hover:bg-soft active:bg-ceu-2">
                     {l.label}
                   </a>
                 </li>
@@ -112,7 +112,7 @@ export function Nav({ base = "" }: { base?: string }) {
                 setOpen(false);
                 focusWaitlist();
               }}
-              className="ld-btn mt-2 flex h-[52px] items-center justify-center gap-2 rounded-full bg-ld-navy text-[16px] font-semibold text-white hover:bg-ld-navy-2 active:bg-ld-navy-3"
+              className="ld-btn mt-2 flex h-[52px] items-center justify-center gap-2 rounded-full bg-navy text-[16px] font-semibold text-white hover:bg-navy-2 active:bg-navy-3"
             >
               Entrar na lista <Arrow />
             </a>

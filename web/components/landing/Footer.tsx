@@ -11,14 +11,14 @@ const LINKS = [
 export function Footer() {
   return (
     <footer className="px-4 pb-10 pt-16 lg:px-16 lg:pt-20">
-      <div className="mx-auto max-w-[1312px] border-t border-ld-linha pt-6 lg:pt-7">
+      <div className="mx-auto max-w-[1312px] border-t border-linha pt-6 lg:pt-7">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <Link href="/" className="ld-btn w-fit rounded-lg lg:w-1/3" aria-label="Ouvira, página inicial">
-            <Logo variant="completo" className="h-[30px] w-auto text-ld-navy" symbolClassName="text-ld-navy" listenClassName="text-ld-azul" />
+            <Logo variant="completo" className="h-[30px] w-auto text-navy" symbolClassName="text-navy" listenClassName="text-azul" />
           </Link>
-          <p className="order-last text-[14px] font-semibold text-ld-ardosia lg:order-none lg:text-center">Feito no Brasil</p>
+          <p className="order-last text-[14px] font-semibold text-ardosia lg:order-none lg:text-center">Feito no Brasil</p>
           <nav aria-label="Rodapé" className="lg:flex lg:w-1/3 lg:justify-end">
-            <ul className="flex gap-8 text-[15px] font-medium text-ld-ardosia lg:text-[14px]">
+            <ul className="flex gap-8 text-[15px] font-medium text-ardosia lg:text-[14px]">
               {LINKS.map(({ l, h }) => (
                 <li key={l}>
                   <a href={h} className="ld-link rounded-md">
@@ -29,7 +29,7 @@ export function Footer() {
             </ul>
           </nav>
         </div>
-        <p className="mt-4 text-[13px] text-ld-ardosia lg:mt-3">© 2026 Ouvira</p>
+        <p className="mt-4 text-[13px] text-ardosia lg:mt-3">© 2026 Ouvira</p>
       </div>
     </footer>
   );

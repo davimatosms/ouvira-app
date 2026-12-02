@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 
 /**
  * Marca Ouvira: símbolo "Fala e escuta" (metade cheia + anel aberto) e logotipo horizontal.
- * Usa currentColor: a cor vem da classe Tailwind (text-terra, text-ink, text-white...).
+ * Usa currentColor: a cor vem da classe Tailwind (text-azul, text-ink, text-white...).
  * No logotipo completo o símbolo fica em terracota e o nome na cor atual (docs/ouvira.md, seção 7);
  * `mono` deixa tudo numa cor só (fundos escuros ou coloridos).
  */
@@ -18,7 +18,7 @@ type Props = {
   title?: string;
   /** Logotipo completo numa cor só (símbolo e nome em currentColor). */
   mono?: boolean;
-  /** Classe do símbolo no logotipo completo (padrão: text-terra). A landing usa a cor da direção D. */
+  /** Classe do símbolo no logotipo completo (padrão: text-azul). A landing usa a cor da direção D. */
   symbolClassName?: string;
   /** Símbolo em duas cores: a metade "escuta" (anel) recebe esta classe; a "fala" fica em currentColor. */
   listenClassName?: string;
@@ -30,6 +30,7 @@ const ESCUTA = "M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.
 export function Logo({ variant = "simbolo", className, style, title, mono, symbolClassName, listenClassName }: Props) {
   const a11y = title ? { role: "img" as const, "aria-label": title } : { "aria-hidden": true as const };
   if (variant === "completo") {
+    if (!mono) listenClassName ??= "text-azul";
     return (
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 415.37 90" fill="currentColor" className={className} style={style} {...a11y}>
         {listenClassName ? (
@@ -38,7 +39,7 @@ export function Logo({ variant = "simbolo", className, style, title, mono, symbo
             <path d={LOGO_SIMBOLO.slice(LOGO_SIMBOLO.indexOf("M", 1))} className={listenClassName} />
           </>
         ) : (
-          <path d={LOGO_SIMBOLO} fillRule="evenodd" className={mono ? undefined : (symbolClassName ?? "text-terra")} />
+          <path d={LOGO_SIMBOLO} fillRule="evenodd" className={mono ? undefined : (symbolClassName ?? "text-azul")} />
         )}
         <path d={LOGO_NOME} />
       </svg>
@@ -60,14 +61,14 @@ export function Logo({ variant = "simbolo", className, style, title, mono, symbo
 
 /** Símbolo com pulso sutil de opacidade, para estados de carregamento. Respeita prefers-reduced-motion. */
 export function LogoLoading({ className }: { className?: string }) {
-  return <Logo className={`logo-pulse ${className ?? "size-10 text-terra"}`} />;
+  return <Logo className={`logo-pulse ${className ?? "size-10 text-ink"}`} listenClassName="text-azul" />;
 }
 
-/** Ícone de app: squircle terracota com o símbolo em off-white ocupando 56% da largura. */
+/** Ícone de app: squircle navy com a fala em branco e a escuta em azul, ocupando 56% da largura. */
 export function AppIcon({ className }: { className?: string }) {
   return (
-    <span aria-hidden className={`grid place-items-center rounded-[28%] bg-terra text-bg ${className ?? "size-14"}`}>
-      <Logo className="size-[56%]" />
+    <span aria-hidden className={`grid place-items-center rounded-[28%] bg-navy text-white ${className ?? "size-14"}`}>
+      <Logo className="size-[56%]" listenClassName="text-azul" />
     </span>
   );
 }

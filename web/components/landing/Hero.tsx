@@ -34,7 +34,7 @@ export function Hero() {
       </div>
 
       <div className="relative mx-auto max-w-[1180px] px-5 pt-[104px] text-center lg:pt-[178px]">
-        <h1 id="hero-titulo" className="text-balance font-display text-[44px] font-extrabold leading-[1.02] tracking-[-0.045em] text-ld-navy sm:text-[64px] lg:text-[92px] lg:leading-[1.065] lg:tracking-[-0.04em]">
+        <h1 id="hero-titulo" className="text-balance font-display text-[44px] font-extrabold leading-[1.02] tracking-[-0.045em] text-navy sm:text-[64px] lg:text-[92px] lg:leading-[1.065] lg:tracking-[-0.04em]">
           <span className="hero-in inline-block lg:block" style={d(80)}>
             A reunião acabou.
           </span>{" "}
@@ -42,13 +42,13 @@ export function Hero() {
             O resumo já está pronto.
           </span>
         </h1>
-        <p className="hero-in mx-auto mt-5 max-w-[340px] text-[15px] leading-[1.45] text-ld-ardosia sm:max-w-none sm:text-[18px] lg:mt-6 lg:text-[20px]" style={d(260)}>
+        <p className="hero-in mx-auto mt-5 max-w-[340px] text-[15px] leading-[1.45] text-ardosia sm:max-w-none sm:text-[18px] lg:mt-6 lg:text-[20px]" style={d(260)}>
           Transcrição em português com quem falou o quê, resumo, decisões e tarefas.
         </p>
         <div id="lista" className="hero-in mx-auto mt-7 max-w-[500px] scroll-mt-40 lg:mt-8" style={d(350)}>
           <WaitlistForm inputId="email-hero" />
         </div>
-        <p className="hero-in mt-4 text-[12px] text-ld-ardosia lg:text-[13.5px]" style={d(440)}>
+        <p className="hero-in mt-4 text-[12px] text-ardosia lg:text-[13.5px]" style={d(440)}>
           Sem cartão de crédito. Avisamos quando sua vaga abrir.
         </p>
       </div>

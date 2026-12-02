@@ -16,13 +16,13 @@ const fmt = (ms: number) => {
 const PILL_CSS = `
 :host{all:initial}
 .pill{position:fixed;top:64px;right:16px;z-index:2147483647;display:flex;align-items:center;gap:10px;
- padding:8px 10px 8px 12px;border-radius:22px;background:#1C1917;border:1px solid #44403C;color:#fff;
+ padding:8px 10px 8px 12px;border-radius:22px;background:#0E1A2B;border:1px solid #2A3B55;color:#fff;
  font:600 14px/1 Inter,system-ui,sans-serif;box-shadow:0 10px 24px rgba(0,0,0,.35);user-select:none}
 .dot{width:10px;height:10px;border-radius:50%;background:#DC2626;box-shadow:0 0 0 4px rgba(220,38,38,.3);animation:p 1.4s infinite}
-.paused .dot{animation:none;background:#A8A29E;box-shadow:none}
-.t{color:#D6CFC4;font-variant-numeric:tabular-nums}
+.paused .dot{animation:none;background:#8FA0B5;box-shadow:none}
+.t{color:#C3CEDC;font-variant-numeric:tabular-nums}
 button{all:unset;cursor:pointer;width:28px;height:28px;border-radius:50%;background:#DC2626;display:grid;place-items:center}
-button:focus-visible{outline:2px solid #FDBA74}
+button:focus-visible{outline:2px solid #8FB1F7}
 button i{width:10px;height:10px;background:#fff;border-radius:2px}
 @keyframes p{50%{opacity:.5}}`;
 

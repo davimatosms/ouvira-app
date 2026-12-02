@@ -23,8 +23,8 @@ export function Avatar({ letter, speaker, size = 28, className }: { letter: stri
 export function Chip({ children, className = "", style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
   // Cores padrão só entram quando quem usa não define as suas (evita briga de utilitários).
   const bg = /(^|\s)bg-/.test(className) ? "" : "bg-white";
-  const border = /(^|\s)border-(ink|line|sand|terra|\[#|ok)/.test(className) ? "" : "border-line";
-  const color = /(^|\s)text-(ink|white|ok|terra|mute)/.test(className) ? "" : "text-ink";
+  const border = /(^|\s)border-(ink|line|sand|azul|\[#|ok)/.test(className) ? "" : "border-line";
+  const color = /(^|\s)text-(ink|white|ok|azul|mute)/.test(className) ? "" : "text-ink";
   return (
     <span
       className={cx("inline-flex items-center justify-center whitespace-nowrap rounded-full border font-semibold", bg, border, color, className)}
@@ -45,7 +45,7 @@ export function OkDot({ size = 20 }: { size?: number }) {
 }
 
 export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cx("text-[13px] font-bold uppercase tracking-[0.14em] text-terra-dark", className)}>{children}</p>;
+  return <p className={cx("text-[13px] font-bold uppercase tracking-[0.14em] text-azul-2", className)}>{children}</p>;
 }
 
 export function SectionTitle({ children, className, as: Tag = "h2" }: { children: ReactNode; className?: string; as?: "h1" | "h2" }) {
