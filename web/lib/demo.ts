@@ -1,4 +1,4 @@
-import type { Answer, Meeting, MeetingSummary, MeetingType, Me, ShareInfo, Segment, Speaker, Task, User } from "./types";
+import type { Answer, Meeting, MeetingSummary, MeetingType, Me, PublicShare, ShareInfo, Segment, Speaker, Task, User } from "./types";
 
 /** Modo demo: dados simulados em memória (mesmas formas do contrato da API). */
 export const DEMO_CODE = "123456";
@@ -199,7 +199,10 @@ export const demo = {
   },
   async share(id: string, include: boolean, days: number | null): Promise<ShareInfo> {
     await delay(300);
-    const info = { url: `https://ouvira.app/c/${id}-k3p9x2`, includeTranscript: include, expiresAt: days ? new Date(Date.now() + days * 86400000).toISOString() : null };
+    // Token de demonstração: guarda o id da reunião e se inclui transcrição, para a página /c/ abrir em outra aba.
+    const token = `demo-${id}-${include ? "t" : "s"}-${Math.random().toString(36).slice(2, 8)}`;
+    const origin = typeof window === "undefined" ? "https://ouvira.app" : window.location.origin;
+    const info = { url: `${origin}/c/#${token}`, includeTranscript: include, expiresAt: days ? new Date(Date.now() + days * 86400000).toISOString() : null };
     const r = db.find((x) => x.id === id);
     if (r) r.share = info;
     return info;
@@ -211,6 +214,28 @@ export const demo = {
     await delay(200);
     const r = db.find((x) => x.id === id);
     if (r) r.share = null;
+  },
+  /**
+   * Página pública no modo demo. Exemplos fixos de cada estado (ver DEMO_SHARE_TOKENS);
+   * tokens gerados pelo ShareModal (`demo-<id>-t|s-xxxx`) abrem a reunião de exemplo.
+   * Devolve o `code` de erro do contrato em vez de lançar, para não depender de ApiError aqui.
+   */
+  async publicShare(token: string): Promise<PublicShare | { code: "SHARE_EXPIRED" | "SHARE_NOT_FOUND" | "SHARE_RATE_LIMITED" } | "loading"> {
+    await delay(500);
+    if (token === "demo-expirado") return { code: "SHARE_EXPIRED" };
+    if (token === "demo-limite") return { code: "SHARE_RATE_LIMITED" };
+    if (token === "demo-carregando") return "loading";
+    const m = token.match(/^demo-(.+)-([ts])(?:-[a-z0-9]+)?$/);
+    const id = token === "demo" || token === "demo-sem" ? "planejamento-x" : m?.[1];
+    const include = token === "demo" ? true : token === "demo-sem" ? false : m?.[2] === "t";
+    const r = id ? db.find((x) => x.id === id) : undefined;
+    if (!r || view(r).status !== "DONE") return { code: "SHARE_NOT_FOUND" };
+    const v = view(r);
+    return structuredClone({
+      title: v.title, type: v.type, createdAt: v.createdAt, durationSec: v.durationSec, speakers: v.speakers, summary: v.summary, decisions: v.decisions,
+      tasks: v.tasks.map((t) => ({ text: t.text, owner: t.owner, due: t.due, done: t.done, startSec: t.startSec })),
+      includeTranscript: include, segments: include ? v.segments : null, expiresAt: new Date(Date.now() + 7 * 86400000).toISOString(),
+    });
   },
   async tasks(done?: boolean): Promise<Task[]> {
     await delay(250);

@@ -164,7 +164,7 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
         </>
       )}
 
-      <ShareModal open={shareOpen} onClose={() => setShareOpen(false)} meetingId={m.id} title={m.title} />
+      <ShareModal open={shareOpen} onClose={() => setShareOpen(false)} meetingId={m.id} title={m.title} status={m.status} />
       <Modal open={delOpen} onClose={() => setDelOpen(false)} title="Excluir esta reunião?" width={460}>
         <p className="text-[15px] leading-[1.5] text-ink-2">Transcrição, resumo e tarefas serão apagados, e os links compartilhados deixam de funcionar. Não dá para desfazer.</p>
         <div className="mt-6 flex justify-end gap-3">
