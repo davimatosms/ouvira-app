@@ -1,12 +1,13 @@
 # Perfil local: valores padrão para desenvolvimento (banco do docker-compose).
-# Nenhum segredo real aqui; o ambiente pode sobrescrever tudo.
+# Sem segredo padrão: DB_PASSWORD e JWT_SECRET vêm do ambiente (mesmos valores de infra/.env).
+# Sem elas a subida falha com "Could not resolve placeholder 'DB_PASSWORD'" (ou 'JWT_SECRET').
 spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/ouvira}
     username: ${DB_USER:ouvira}
-    password: ${DB_PASSWORD:ouvira_dev}
+    password: ${DB_PASSWORD}
 ouvira:
   cors-origins: ${CORS_ORIGINS:http://localhost:3000}
   auth:
-    # Só para desenvolvimento local. NUNCA usar em produção.
-    jwt-secret: ${JWT_SECRET:DEV-ONLY-INSECURE-jwt-secret-do-not-use-in-prod-0000}
+    # Gere com: openssl rand -hex 32
+    jwt-secret: ${JWT_SECRET}

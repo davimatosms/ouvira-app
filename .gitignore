@@ -15,8 +15,9 @@ spikes/diarizacao/out/
 *.onnx
 
 # segredos locais
-.env
-.env.local
+.env*
+!.env.example
+!.env.*.example
 spikes/diarizacao/audio2/
 
 # extensão Chrome

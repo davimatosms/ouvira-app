@@ -45,7 +45,7 @@ jobs:
         working-directory: infra
         run: |
           cp .env.prod.example .env
-          printf 'POSTGRES_PASSWORD=x\nJWT_SECRET=x\n' >> .env
+          printf 'POSTGRES_PASSWORD=%s\nJWT_SECRET=%s\n' "$(openssl rand -hex 24)" "$(openssl rand -hex 32)" >> .env
           docker compose -f docker-compose.prod.yml --env-file .env config --quiet
           docker compose -f docker-compose.yml config --quiet
 

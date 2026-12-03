@@ -1,3 +1,4 @@
+# POSTGRES_PASSWORD e JWT_SECRET são obrigatórios: defina em infra/.env (ver .env.example).
 services:
   db:
     image: pgvector/pgvector:0.8.0-pg16
@@ -5,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-ouvira}
       POSTGRES_USER: ${POSTGRES_USER:-ouvira}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ouvira_dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
     ports:
       - "5432:5432"
     volumes:
@@ -27,7 +28,8 @@ services:
       SPRING_PROFILES_ACTIVE: prod
       DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-ouvira}
       DB_USER: ${POSTGRES_USER:-ouvira}
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-ouvira_dev}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?}
+      JWT_SECRET: ${JWT_SECRET:?}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
       PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8080}
     ports:
