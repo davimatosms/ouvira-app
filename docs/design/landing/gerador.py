@@ -1,22 +1,20 @@
 #!/usr/bin/env python3
 """Gera landing-v1-desktop.svg (1440 px). Uso: python3 -I docs/design/landing/gerador.py"""
-import base64, os, random, textwrap
+import os, random, sys, textwrap
 from xml.sax.saxutils import escape
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "componentes"))
+import ui  # noqa: E402  (símbolo da marca "Fala e escuta")
+
 AQUI = os.path.dirname(os.path.abspath(__file__))
-ICONES = os.path.join(AQUI, "..", "..", "icone", "exportado")
 SAIDA = os.path.join(AQUI, "landing-v1-desktop.svg")
 
 W = 1440
-BG, PONTO, BORDA = "#FAF7F2", "#E7E1D8", "#E7E1D8"
-TERRA, TERRA_ESC, INK, SEC, OK = "#C2410C", "#9A3412", "#1C1917", "#57534E", "#15803D"
-FALANTES = ["#C2410C", "#0F766E", "#7C3AED", "#B45309", "#2563EB", "#BE185D"]
+BG, PONTO, BORDA = "#F4F7FB", "#DCE4EE", "#DCE4EE"
+TERRA, TERRA_ESC, INK, SEC, OK = "#2459E8", "#1D4ED0", "#0E1A2B", "#4A5A70", "#15803D"
+FALANTES = ["#0F766E", "#86198F", "#A16207", "#C2410C", "#4D7C0F", "#BE185D"]
 FONTE = "Inter, Helvetica, sans-serif"
 
-
-def b64(nome):
-    with open(os.path.join(ICONES, nome), "rb") as f:
-        return "data:image/png;base64," + base64.b64encode(f.read()).decode()
 
 
 out = []
@@ -90,7 +88,7 @@ def chip(id, x, y, w, h, texto, fill="#fff", cor=INK, stroke=BORDA, size=14, wt=
 def card(id, x, y, w, h, rot, corpo, sombra="fSombra", rx=20, fill="#fff"):
     cx, cy = x + w / 2, y + h / 2
     G(id, f"rotate({rot} {cx} {cy})" if rot else None)
-    R(x, y + 14, w, h, rx, "#7C2D12", op=0.16, filt=sombra, id=id + "-sombra")
+    R(x, y + 14, w, h, rx, "#1D4ED0", op=0.16, filt=sombra, id=id + "-sombra")
     R(x, y, w, h, rx, fill, BORDA, id=id + "-fundo")
     corpo(x, y, w, h)
     E()
@@ -109,14 +107,14 @@ def formulario(id, x, y, escuro=False, brilho=True, w=570):
     G(id)
     if brilho:
         R(x + w - 190, y + 18, 176, h - 8, 28, TERRA, op=0.4, filt="fBrilho", id=id + "-brilho")
-    R(x, y + 8, w, h, 32, "#7C2D12", op=0.10, filt="fSombraP", id=id + "-sombra")
+    R(x, y + 8, w, h, 32, "#1D4ED0", op=0.10, filt="fSombraP", id=id + "-sombra")
     R(x, y, w, h, 32, "#fff", BORDA, 1.5, id=id + "-campo")
-    PATH(f"M{x+30} {y+24} h20 v16 h-20 z M{x+30} {y+24} l10 8 l10 -8", stroke="#A8A29E", sw=1.8, id=id + "-icone-email")
-    T(x + 64, y + h / 2 + 6, "seu@email.com", size=18, w=400, fill="#A8A29E", id=id + "-placeholder")
+    PATH(f"M{x+30} {y+24} h20 v16 h-20 z M{x+30} {y+24} l10 8 l10 -8", stroke="#8FA0B5", sw=1.8, id=id + "-icone-email")
+    T(x + 64, y + h / 2 + 6, "seu@email.com", size=18, w=400, fill="#8FA0B5", id=id + "-placeholder")
     bx, bw = x + w - 196, 188
-    R(bx, y + 8, bw, h - 16, 24, "#1C1917" if escuro else "url(#gBotao)", id=id + "-botao")
-    T(bx + bw / 2 - 10, y + h / 2 + 6, "Entrar na lista", size=17, w=700, fill="#FAF7F2" if escuro else "#fff", anchor="middle")
-    cor = "#FAF7F2" if escuro else "#fff"
+    R(bx, y + 8, bw, h - 16, 24, "#0E1A2B" if escuro else "url(#gBotao)", id=id + "-botao")
+    T(bx + bw / 2 - 10, y + h / 2 + 6, "Entrar na lista", size=17, w=700, fill="#F4F7FB" if escuro else "#fff", anchor="middle")
+    cor = "#F4F7FB" if escuro else "#fff"
     x2 = bx + bw - 28
     PATH(f"M{x2} {y+h/2} h14 M{x2+8} {y+h/2-6} l6 6 l-6 6", stroke=cor, sw=2.4)
     E()
@@ -137,12 +135,12 @@ def botao(id, cx, y, w, h, texto, fill="url(#gBotao)", cor="#fff", brilho=True):
 H_TOTAL = 5990
 add(f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{W}" height="{H_TOTAL}" viewBox="0 0 {W} {H_TOTAL}">')
 add(f'''<defs>
-<linearGradient id="gBotao" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9531A"/><stop offset="1" stop-color="#B53A08"/></linearGradient>
-<linearGradient id="gHero" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1E6"/><stop offset="0.55" stop-color="#FCF6EE"/><stop offset="1" stop-color="#F7EEE3"/></linearGradient>
-<linearGradient id="gCta" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D9531A"/><stop offset="1" stop-color="#8F300A"/></linearGradient>
-<radialGradient id="gHalo" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FDBA74" stop-opacity="0.55"/><stop offset="1" stop-color="#FDBA74" stop-opacity="0"/></radialGradient>
-<radialGradient id="gHaloCta" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFEDD5" stop-opacity="0.45"/><stop offset="1" stop-color="#FFEDD5" stop-opacity="0"/></radialGradient>
-<linearGradient id="gFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FAF7F2" stop-opacity="0"/><stop offset="1" stop-color="#FAF7F2" stop-opacity="1"/></linearGradient>
+<linearGradient id="gBotao" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2459E8"/><stop offset="1" stop-color="#1D4ED0"/></linearGradient>
+<linearGradient id="gHero" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E3ECFD"/><stop offset="0.55" stop-color="#F4F7FB"/><stop offset="1" stop-color="#EEF3F9"/></linearGradient>
+<linearGradient id="gCta" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2459E8"/><stop offset="1" stop-color="#1A43B5"/></linearGradient>
+<radialGradient id="gHalo" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#8FB1F7" stop-opacity="0.55"/><stop offset="1" stop-color="#8FB1F7" stop-opacity="0"/></radialGradient>
+<radialGradient id="gHaloCta" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#E3ECFD" stop-opacity="0.45"/><stop offset="1" stop-color="#E3ECFD" stop-opacity="0"/></radialGradient>
+<linearGradient id="gFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F7FB" stop-opacity="0"/><stop offset="1" stop-color="#F4F7FB" stop-opacity="1"/></linearGradient>
 <filter id="fSombra" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="20"/></filter>
 <filter id="fSombraP" x="-40%" y="-40%" width="180%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
 <filter id="fBrilho" x="-40%" y="-80%" width="180%" height="280%"><feGaussianBlur stdDeviation="14"/></filter>
@@ -163,13 +161,13 @@ C(720, 300, 330, "url(#gHalo)", id="hero-halo")
 # linhas pontilhadas saindo do centro
 G("linhas-pontilhadas")
 for i, (x2, y2) in enumerate([(170, 215), (1270, 215), (330, 520), (1110, 520), (720, 140), (480, 800), (960, 800)]):
-    PATH(f"M720 330 L{x2} {y2}", stroke="#D6A77E", sw=2.2, dash="1 9", op=0.8, id=f"linha-{i+1}")
+    PATH(f"M720 330 L{x2} {y2}", stroke="#BBD3F9", sw=2.2, dash="1 9", op=0.8, id=f"linha-{i+1}")
 E()
 
 # selo
 G("selo-beta")
-R(560, 160, 320, 38, 19, "#fff", "#F3C9A8")
-C(584, 179, 5, "#16A34A", id="selo-ponto")
+R(560, 160, 320, 38, 19, "#fff", "#BBD3F9")
+C(584, 179, 5, "#15803D", id="selo-ponto")
 T(730, 184.5, "Beta gratuito · vagas limitadas", size=14, w=600, fill=TERRA_ESC, anchor="middle")
 E()
 
@@ -184,9 +182,9 @@ T(720, 626, "Sem cartão de crédito. Avisamos quando sua vaga abrir.", size=14,
 
 # --- card transcrição
 def corpo_transc(x, y, w, h):
-    C(x + 28, y + 30, 5, "#EF4444")
+    C(x + 28, y + 30, 5, "#B91C1C")
     T(x + 44, y + 35, "Reunião de planejamento", size=14, w=700)
-    chip("chip-duracao", x + w - 112, y + 16, 92, 28, "00:42:10", fill="#F5F0E8", cor=SEC, stroke="#F5F0E8", size=12)
+    chip("chip-duracao", x + w - 112, y + 16, 92, 28, "00:42:10", fill="#EEF3F9", cor=SEC, stroke="#EEF3F9", size=12)
     R(x + 20, y + 56, w - 40, 1, 0, BORDA)
     linhas = [("Ana", "00:12:04", "Fechamos o lançamento pra dia 15?", 0, "A"),
               ("Marcos", "00:12:11", "Dá, só preciso revisar o contrato antes.", 1, "M"),
@@ -196,7 +194,7 @@ def corpo_transc(x, y, w, h):
         yy = y + 90 + i * 62
         avatar(x + 38, yy + 4, 14, FALANTES[c], l)
         T(x + 62, yy, n, size=13, w=700, fill=FALANTES[c])
-        T(x + 62 + len(n) * 8 + 10, yy, t, size=12, w=500, fill="#A8A29E")
+        T(x + 62 + len(n) * 8 + 10, yy, t, size=12, w=500, fill="#8FA0B5")
         T(x + 62, yy + 22, tx, size=14.5, w=400)
 card("card-transcricao", 38, 536, 420, 312, -3, corpo_transc)
 
@@ -214,7 +212,7 @@ card("card-decisoes", 992, 540, 410, 176, 3, corpo_dec)
 
 # --- card tarefas
 def corpo_tar(x, y, w, h):
-    R(x + 22, y + 22, 30, 30, 9, "#FFEDD5")
+    R(x + 22, y + 22, 30, 30, 9, "#E3ECFD")
     R(x + 31, y + 31, 12, 12, 3, "none", TERRA, 2)
     T(x + 64, y + 43, "Tarefas", size=17, w=800)
     for i, (n, l, t, c, p) in enumerate([("Marcos", "revisar contrato", "sex", 1, "M"), ("Júlia", "avisar o suporte", "hoje", 2, "J")]):
@@ -222,16 +220,16 @@ def corpo_tar(x, y, w, h):
         avatar(x + 36, yy - 5, 13, FALANTES[c], p)
         T(x + 58, yy, n, size=15, w=700, fill=FALANTES[c])
         T(x + 58 + len(n) * 8.6 + 8, yy, "· " + l, size=15, w=400, fill=SEC)
-        chip("chip-prazo-" + str(i + 1), x + w - 78, yy - 24, 56, 28, t, fill="#FFEDD5", cor=TERRA_ESC, stroke="#FED7AA", size=13)
+        chip("chip-prazo-" + str(i + 1), x + w - 78, yy - 24, 56, 28, t, fill="#E3ECFD", cor=TERRA_ESC, stroke="#BBD3F9", size=13)
 card("card-tarefas", 1012, 740, 390, 176, -2, corpo_tar)
 
 # --- card upload (topo esquerdo)
 def corpo_up(x, y, w, h):
-    R(x + 18, y + 20, 36, 44, 8, "#FFEDD5")
+    R(x + 18, y + 20, 36, 44, 8, "#E3ECFD")
     PATH(f"M{x+27} {y+36} v14 M{x+36} {y+31} v24 M{x+45} {y+39} v8", stroke=TERRA, sw=3)
     T(x + 68, y + 34, "reuniao-planejamento.m4a", size=13.5, w=700)
     T(x + 68, y + 54, "processando…  68%", size=12.5, w=500, fill=SEC)
-    R(x + 68, y + 68, w - 90, 8, 4, "#F0E9DF")
+    R(x + 68, y + 68, w - 90, 8, 4, "#EEF3F9")
     R(x + 68, y + 68, (w - 90) * 0.68, 8, 4, TERRA)
 card("card-upload", 54, 146, 300, 100, -3, corpo_up, sombra="fSombraP", rx=18)
 
@@ -244,11 +242,11 @@ def corpo_pronto(x, y, w, h):
 card("card-pronto", 1086, 146, 300, 100, 3, corpo_pronto, sombra="fSombraP", rx=18)
 
 # --- plataformas
-T(720, 822, "FUNCIONA COM", size=12, w=700, fill="#A8A29E", anchor="middle", ls=1.6)
+T(720, 822, "FUNCIONA COM", size=12, w=700, fill="#8FA0B5", anchor="middle", ls=1.6)
 G("chips-plataformas")
 xs = 456
 for nome, wd, ic in [("Google Meet", 132, 0), ("Teams", 98, 1), ("Zoom", 92, 2), ("Arquivo de áudio", 168, 3)]:
-    R(xs, 842 + 4, wd, 44, 22, "#7C2D12", op=0.1, filt="fSombraP")
+    R(xs, 842 + 4, wd, 44, 22, "#1D4ED0", op=0.1, filt="fSombraP")
     chip("chip-" + nome.lower().replace(" ", "-").replace("á", "a"), xs, 842, wd, 44, nome, size=14.5)
     xs += wd + 14
 E()
@@ -256,9 +254,9 @@ E()  # secao-hero
 
 # ============ 1. MENU
 G("secao-menu")
-R(200, 32, 1040, 66, 33, "#7C2D12", op=0.12, filt="fSombraP", id="menu-sombra")
+R(200, 32, 1040, 66, 33, "#1D4ED0", op=0.12, filt="fSombraP", id="menu-sombra")
 R(200, 28, 1040, 66, 33, "#fff", BORDA, id="menu-pilula")
-add(f'<image id="logo-menu" x="222" y="40" width="42" height="42" href="{b64("icon-128.png")}"/>')
+add(ui.simbolo(222, 40, 42, "logo-menu"))
 T(274, 67, "Ouvira", size=22, w=800, ls=-0.6, id="logo-nome")
 for i, (s, x) in enumerate([("Como funciona", 520), ("Recursos", 662), ("Privacidade", 764), ("Dúvidas", 876)]):
     T(x, 66, s, size=15, w=500, fill=SEC, id=f"menu-link-{i+1}")
@@ -279,15 +277,15 @@ def corpo_antes(x, y, w, h):
     rnd = random.Random(7)
     for i in range(52):
         hh = rnd.choice([8, 14, 22, 36, 54, 68, 30, 10, 46])
-        R(x + 30 + i * 8.6, y + 170 - hh / 2, 4.6, hh, 2.3, "#A8A29E", op=0.85)
-    R(x + 28, y + 100, w - 56, 140, 14, "none", "#EFE8DC", 1.5)
-    T(x + 30, y + 266, "00:00", size=12, w=500, fill="#A8A29E")
-    T(x + w - 30, y + 266, "1:02:14", size=12, w=500, fill="#A8A29E", anchor="end")
+        R(x + 30 + i * 8.6, y + 170 - hh / 2, 4.6, hh, 2.3, "#8FA0B5", op=0.85)
+    R(x + 28, y + 100, w - 56, 140, 14, "none", "#EEF3F9", 1.5)
+    T(x + 30, y + 266, "00:00", size=12, w=500, fill="#8FA0B5")
+    T(x + w - 30, y + 266, "1:02:14", size=12, w=500, fill="#8FA0B5", anchor="end")
     # anotações soltas
     for (nx, ny, rt, tx) in [(x + 30, y + 296, -3, "quem ia fazer\nisso mesmo?"), (x + 190, y + 322, 4, "ficou pra\nquando?"), (x + 322, y + 292, -4, "já decidimos\nisso?")]:
         G("anotacao-solta", f"rotate({rt} {nx+60} {ny+30})")
-        R(nx, ny, 130, 62, 6, "#FEF3C7", "#FDE68A")
-        T(nx + 14, ny + 26, tx, size=14, w=600, fill="#78350F", lh=1.3)
+        R(nx, ny, 130, 62, 6, "#FEF3C7", "#FEF3C7")
+        T(nx + 14, ny + 26, tx, size=14, w=600, fill="#B45309", lh=1.3)
         E()
 card("card-antes", 150, 1240, 500, 440, -2, corpo_antes)
 chip("selo-antes", 190, 1214, 128, 36, "Antes · 1 h", fill="#fff", cor=SEC)
@@ -296,7 +294,7 @@ def corpo_depois(x, y, w, h):
     avatar(x + 42, y + 42, 16, TERRA, "O")
     T(x + 68, y + 38, "Resumo da reunião", size=17, w=800)
     T(x + 68, y + 58, "Planejamento · 28 nov", size=13, w=500, fill=SEC)
-    chip("selo-pronto", x + w - 108, y + 26, 82, 28, "Pronto", fill="#DCFCE7", cor=OK, stroke="#BBF7D0", size=13)
+    chip("selo-pronto", x + w - 108, y + 26, 82, 28, "Pronto", fill="#DCFCE7", cor=OK, stroke="#15803D", size=13)
     T(x + 30, y + 108, "RESUMO", size=11.5, w=700, fill=TERRA_ESC, ls=1.4)
     T(x + 30, y + 132, "O time alinhou o lançamento para o dia 15. O contrato\nprecisa de revisão antes, e o suporte será avisado.", size=14, w=400, fill=INK, lh=1.5)
     R(x + 30, y + 186, w - 60, 1, 0, BORDA)
@@ -312,7 +310,7 @@ def corpo_depois(x, y, w, h):
         T(x + 58, yy + 5, f"{n} · {s}", size=14.5, w=500)
         T(x + w - 30, yy + 5, p, size=13, w=700, fill=TERRA_ESC, anchor="end")
 card("card-depois", 790, 1240, 500, 450, 2, corpo_depois)
-chip("selo-depois", 1140, 1214, 138, 36, "Depois · 2 min", fill="#DCFCE7", cor=OK, stroke="#BBF7D0")
+chip("selo-depois", 1140, 1214, 138, 36, "Depois · 2 min", fill="#DCFCE7", cor=OK, stroke="#15803D")
 # seta curva
 PATH("M668 1500 C 705 1400, 745 1400, 778 1462", stroke=TERRA, sw=4, op=0.75, id="seta-curva")
 PATH("M761 1450 L779 1466 L756 1470", stroke=TERRA, sw=4, op=0.75, id="seta-ponta")
@@ -328,17 +326,17 @@ passos = [("Grave ou envie", "Use a extensão do Chrome no Meet ou no Teams, ou 
 for i, (t, d_) in enumerate(passos):
     x = 100 + i * 424
     G(f"passo-{i+1}")
-    R(x, 2000 + 12, 392, 330, 24, "#7C2D12", op=0.08, filt="fSombraP")
+    R(x, 2000 + 12, 392, 330, 24, "#1D4ED0", op=0.08, filt="fSombraP")
     R(x, 2000, 392, 330, 24, "#fff", BORDA)
     # miniatura
-    R(x + 24, 2024, 344, 130, 16, "#FBF3EA")
+    R(x + 24, 2024, 344, 130, 16, "#F4F7FB")
     if i == 0:
         R(x + 56, 2044, 160, 90, 10, "#fff", BORDA)
-        C(x + 72, 2060, 4, "#EF4444"); C(x + 86, 2060, 4, "#F59E0B"); C(x + 100, 2060, 4, "#16A34A")
-        R(x + 72, 2078, 128, 42, 6, "#F3EBDF")
-        R(x + 236, 2056, 104, 66, 12, "#fff", "#F3C9A8", 1.5)
+        C(x + 72, 2060, 4, "#B91C1C"); C(x + 86, 2060, 4, "#B45309"); C(x + 100, 2060, 4, "#15803D")
+        R(x + 72, 2078, 128, 42, 6, "#EEF3F9")
+        R(x + 236, 2056, 104, 66, 12, "#fff", "#BBD3F9", 1.5)
         PATH(f"M{x+262} {2095} v-16 M{x+262} {2079} l-8 8 M{x+262} {2079} l8 8", stroke=TERRA, sw=3)
-        R(x + 256, 2106, 44, 6, 3, "#FED7AA")
+        R(x + 256, 2106, 44, 6, 3, "#BBD3F9")
     elif i == 1:
         rnd = random.Random(3)
         for k in range(30):
@@ -350,9 +348,9 @@ for i, (t, d_) in enumerate(passos):
     else:
         R(x + 56, 2040, 280, 98, 12, "#fff", BORDA)
         T(x + 74, 2066, "Resumo da reunião", size=13, w=800)
-        R(x + 74, 2078, 220, 6, 3, "#EFE8DC"); R(x + 74, 2092, 180, 6, 3, "#EFE8DC")
+        R(x + 74, 2078, 220, 6, 3, "#EEF3F9"); R(x + 74, 2092, 180, 6, 3, "#EEF3F9")
         C(x + 80, 2118, 7, "#DCFCE7"); check(x + 80, 2118, OK, 0.5, 1.8)
-        R(x + 94, 2115, 100, 6, 3, "#EFE8DC")
+        R(x + 94, 2115, 100, 6, 3, "#EEF3F9")
     C(x + 44, 2200, 22, TERRA)
     T(x + 44, 2208, str(i + 1), size=22, w=800, fill="#fff", anchor="middle")
     T(x + 82, 2208, t, size=24, w=800, ls=-0.5)
@@ -371,7 +369,7 @@ def card_rec(id, x, y, w, h, titulo_, texto, corpo=None):
         P(x + 28, y + 80, texto, size=15, width=w - 56, fill=SEC, lh=1.5)
         if corpo: corpo(x, y, w, h)
     G(id)
-    R(x, y + 10, w, h, 24, "#7C2D12", op=0.07, filt="fSombraP")
+    R(x, y + 10, w, h, 24, "#1D4ED0", op=0.07, filt="fSombraP")
     R(x, y, w, h, 24, "#fff", BORDA)
     c(x, y, w, h)
     E()
@@ -389,25 +387,25 @@ card_rec("recurso-falantes", 100, 2610, 660, 290, "Quem falou o quê",
 def c_res(x, y, w, h):
     for i, (s, ic) in enumerate([("Resumo em poucas linhas", 0), ("Decisões com ✓", 1), ("Tarefas com dono e prazo", 2)]):
         yy = y + 140 + i * 38
-        R(x + 28, yy - 6, 26, 26, 8, ["#FFEDD5", "#DCFCE7", "#EDE9FE"][i])
+        R(x + 28, yy - 6, 26, 26, 8, ["#E3ECFD", "#DCFCE7", "#FAE8FF"][i])
         if ic == 1: check(x + 41, yy + 8, OK, 0.7, 2)
         elif ic == 0: PATH(f"M{x+34} {yy+3} h14 M{x+34} {yy+8} h14 M{x+34} {yy+13} h8", stroke=TERRA, sw=1.8)
-        else: R(x + 35, yy + 2, 12, 12, 3, "none", "#7C3AED", 1.8)
+        else: R(x + 35, yy + 2, 12, 12, 3, "none", "#86198F", 1.8)
         T(x + 66, yy + 13, s, size=15, w=600)
 card_rec("recurso-resumo", 780, 2610, 560, 290, "Resumo, decisões e tarefas",
          "O que importa, separado do que foi só conversa.", c_res)
 
 def c_ask(x, y, w, h):
-    R(x + 28, y + 140, 300, 38, 19, "#F5F0E8")
+    R(x + 28, y + 140, 300, 38, 19, "#EEF3F9")
     T(x + 46, y + 164, "O que decidimos sobre o prazo?", size=14, w=500)
-    R(x + 120, y + 190, w - 148, 94, 18, "#FFF1E6", "#FED7AA")
+    R(x + 120, y + 190, w - 148, 94, 18, "#E3ECFD", "#BBD3F9")
     T(x + 140, y + 216, "Lançamento no dia 15, com revisão do\ncontrato antes.", size=14, w=500, fill=INK, lh=1.4)
-    chip("citacao", x + 140, y + 252, 170, 20, "Planejamento · 00:12:04", fill="#fff", cor=TERRA_ESC, stroke="#FED7AA", size=11, wt=700)
+    chip("citacao", x + 140, y + 252, 170, 20, "Planejamento · 00:12:04", fill="#fff", cor=TERRA_ESC, stroke="#BBD3F9", size=11, wt=700)
 card_rec("recurso-perguntas", 100, 2920, 510, 340, "Pergunte às suas reuniões",
          "Pergunte em português e receba a resposta com o trecho original.", c_ask)
 
 def c_link(x, y, w, h):
-    R(x + 28, y + 164, w - 56, 44, 22, "#F5F0E8")
+    R(x + 28, y + 164, w - 56, 44, 22, "#EEF3F9")
     R(x + 44, y + 185, 14, 10, 5, "none", TERRA, 2.2); R(x + 53, y + 185, 14, 10, 5, "none", TERRA, 2.2)
     T(x + 76, y + 191, "ouvira.app/r/8fK2m", size=13.5, w=600, fill=SEC)
     R(x + 28, y + 224, 96, 34, 17, "url(#gBotao)")
@@ -421,14 +419,14 @@ def c_mod(x, y, w, h):
     pos = [(0, 0, 70), (82, 0, 56), (0, 44, 106), (118, 44, 62), (0, 88, 84)]
     for i, s in enumerate(["Daily", "1:1", "Entrevista", "Aula", "Cliente"]):
         px, py, pw = pos[i]
-        chip("modelo-" + str(i + 1), x + 28 + px, y + 150 + py, pw, 34, s, fill=["#FFEDD5", "#CCFBF1", "#EDE9FE", "#FEF3C7", "#DBEAFE"][i], cor=INK, stroke="#E7E1D8", size=13.5)
+        chip("modelo-" + str(i + 1), x + 28 + px, y + 150 + py, pw, 34, s, fill=["#E3ECFD", "#CCFBF1", "#FAE8FF", "#FEF3C7", "#E3ECFD"][i], cor=INK, stroke="#DCE4EE", size=13.5)
 card_rec("recurso-modelos", 995, 2920, 345, 340, "Modelos por reunião",
          "Resumo sob medida para cada tipo.", c_mod)
 E()
 
 # ============ 6. FEITA PARA O PORTUGUÊS
 G("secao-portugues")
-R(0, 3380, W, 560, 0, "#F4EDE2", id="faixa-portugues")
+R(0, 3380, W, 560, 0, "#EEF3F9", id="faixa-portugues")
 eyebrow(3470, "Feita para o português", x=100, anchor="start")
 titulo(3540, "Entende o jeito\nque a gente fala.", 50, x=100, anchor="start")
 P(100, 3680, "Sotaques de cada canto do Brasil, gírias, termos de trabalho e palavras em inglês no meio da frase. A transcrição sai como foi dita.", size=18, width=470, fill=SEC, lh=1.55)
@@ -437,7 +435,7 @@ for i, (s, x) in enumerate([("Sotaques", 100), ("Gírias", 206), ("Termos de tra
     chip("etiqueta-" + str(i + 1), x, 3800, wd, 38, s, size=14)
 
 def corpo_pt(x, y, w, h):
-    C(x + 30, y + 34, 5, "#EF4444")
+    C(x + 30, y + 34, 5, "#B91C1C")
     T(x + 46, y + 39, "Daily do time de produto", size=15, w=700)
     R(x + 24, y + 62, w - 48, 1, 0, BORDA)
     linhas = [("Bruna", 1, "00:03:12", [("Bora ", INK), ("fechar", INK), (" a sprint hoje, gente. O ", INK)], "OKR", " de vendas tá no vermelho."),
@@ -447,7 +445,7 @@ def corpo_pt(x, y, w, h):
         yy = y + 106 + i * 86
         avatar(x + 42, yy - 2, 16, FALANTES[c], n[0])
         T(x + 70, yy - 4, n, size=14, w=700, fill=FALANTES[c])
-        T(x + 70 + len(n) * 8.4 + 12, yy - 4, t, size=12, w=500, fill="#A8A29E")
+        T(x + 70 + len(n) * 8.4 + 12, yy - 4, t, size=12, w=500, fill="#8FA0B5")
         ini_t = "".join(s for s, _ in ini)
         add(f'<text font-family="{FONTE}" font-size="15.5" fill="{INK}"><tspan x="{x+70}" y="{yy+22}">{escape(ini_t)}</tspan>'
             f'<tspan font-weight="700" fill="{TERRA}" text-decoration="underline">{escape(hl)}</tspan><tspan>{escape(fim)}</tspan></text>')
@@ -466,7 +464,7 @@ PATH("M176 4124 v-8 a12 12 0 0 1 24 0 v8", stroke="#fff", sw=4)
 C(188, 4138, 3.5, TERRA)
 E()
 T(152, 4232, "Sua reunião é sua.", size=46, w=800, fill="#fff", ls=-1.4, lh=1.15, id="privacidade-titulo")
-P(152, 4278, "Tratamos o áudio como o que ele é: conversa privada. Tudo de acordo com a LGPD.", size=18, width=380, fill="#D6D3D1", lh=1.55)
+P(152, 4278, "Tratamos o áudio como o que ele é: conversa privada. Tudo de acordo com a LGPD.", size=18, width=380, fill="#C9D3E0", lh=1.55)
 itens = [("O áudio é apagado", "Depois do processamento, o arquivo some dos nossos servidores."),
          ("Só no seu perfil", "Transcrição e resumo ficam com quem gravou, ninguém mais."),
          ("Sem treinar IA", "Nada do que você grava é usado para treinar modelos."),
@@ -474,17 +472,17 @@ itens = [("O áudio é apagado", "Depois do processamento, o arquivo some dos no
 for i, (t, d_) in enumerate(itens):
     x, y = 680 + (i % 2) * 330, 4100 + (i // 2) * 176
     G(f"privacidade-item-{i+1}")
-    R(x, y, 306, 150, 20, "#292524", "#3A3532")
-    C(x + 36, y + 38, 14, "#14532D")
-    check(x + 36, y + 39, "#4ADE80", 0.8, 2.4)
+    R(x, y, 306, 150, 20, "#1B2B44", "#1B2B44")
+    C(x + 36, y + 38, 14, "#15803D")
+    check(x + 36, y + 39, "#15803D", 0.8, 2.4)
     T(x + 60, y + 44, t, size=16.5, w=800, fill="#fff", ls=-0.2)
-    P(x + 24, y + 80, d_, size=14.5, width=262, fill="#D6D3D1", lh=1.5)
+    P(x + 24, y + 80, d_, size=14.5, width=262, fill="#C9D3E0", lh=1.5)
     E()
 E()
 
 # ============ 8. FAQ
 G("secao-faq")
-add(f'<image id="mascote-sentado-faq" x="100" y="4770" width="190" height="278" href="{b64("mascote-guara-sentado.png")}"/>')
+add(ui.simbolo(135, 4849, 120, "faq-simbolo"))
 eyebrow(4590, "Dúvidas")
 titulo(4660, "Perguntas frequentes", 48)
 faq = [("É de graça?", "Sim, durante o beta. A capacidade é limitada, então as vagas entram aos poucos: deixe seu e-mail na lista de espera e avisamos quando abrir."),
@@ -494,9 +492,9 @@ y = 4730
 for i, (q, a) in enumerate(faq):
     G(f"faq-{i+1}")
     h = 118 if a else 68
-    R(330, y, 780, h, 18, "#fff", "#F3C9A8" if a else BORDA, 1.5 if a else 1)
+    R(330, y, 780, h, 18, "#fff", "#BBD3F9" if a else BORDA, 1.5 if a else 1)
     T(362, y + 41, q, size=18, w=700)
-    C(1070, y + 34, 15, "#FFEDD5" if a else "#F5F0E8")
+    C(1070, y + 34, 15, "#E3ECFD" if a else "#EEF3F9")
     PATH(f"M1062 {y+34} h16" + ("" if a else f" M1070 {y+26} v16"), stroke=TERRA if a else SEC, sw=2.2)
     if a: P(362, y + 76, a, size=15.5, width=680, fill=SEC, lh=1.5)
     E()
@@ -506,10 +504,9 @@ E()
 # ============ 9. CTA FINAL
 G("secao-cta-final")
 R(100, 5400, 1240, 420, 40, "url(#gCta)", id="cta-painel")
-# recorte (proporção ~0,92) sem tile: orelhas passam do topo do painel, pescoço rente à borda de baixo
-add(f'<image id="mascote-lobo" x="130" y="5310" width="460" height="510" preserveAspectRatio="xMidYMax meet" href="{b64("mascote-guara-recortado.png")}"/>')
+add(ui.simbolo(190, 5445, 340, "cta-simbolo", fala="#FFFFFF", escuta="#CFE0F2"))
 T(620, 5548, "Sua próxima reunião\nmerece um resumo.", size=52, w=800, fill="#fff", ls=-1.6, lh=1.12, id="cta-titulo")
-P(620, 5660, "Deixe seu e-mail e a gente avisa quando sua vaga abrir.", size=18, width=600, fill="#FFEDD5")
+P(620, 5660, "Deixe seu e-mail e a gente avisa quando sua vaga abrir.", size=18, width=600, fill="#E3ECFD")
 formulario("formulario-lista-final", 620, 5694, escuro=True, brilho=False)
 E()
 
@@ -517,12 +514,12 @@ E()
 G("secao-rodape")
 R(100, 5880, 1240, 1, 0, BORDA)
 H_FOOT = 5880
-add(f'<image id="logo-rodape" x="100" y="{H_FOOT+22}" width="34" height="34" href="{b64("icon-128.png")}"/>')
+add(ui.simbolo(100, H_FOOT + 22, 34, "logo-rodape"))
 T(144, H_FOOT + 46, "Ouvira", size=19, w=800, ls=-0.5)
 T(720, H_FOOT + 45, "Feito no Brasil", size=14, w=600, fill=SEC, anchor="middle")
 for _x, _t in [(1340, "Contato"), (1262, "Termos"), (1176, "Privacidade")]:
     T(_x, H_FOOT + 45, _t, size=14, w=500, fill=SEC, anchor="end", id="rodape-link-" + _t.lower())
-T(100, H_FOOT + 84, "© 2026 Ouvira", size=13, w=400, fill="#A8A29E")
+T(100, H_FOOT + 84, "© 2026 Ouvira", size=13, w=400, fill="#8FA0B5")
 E()
 
 add("</svg>")

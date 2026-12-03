@@ -80,7 +80,7 @@
 <rect id="c-pagina-73" x="0" y="0" width="1440" height="2030" rx="0" fill="#FFFFFF"/>
 <rect id="c-hero-fundo-74" x="0" y="0" width="1440" height="1000" rx="0" fill="#F2F2EF"/>
 <rect id="c-nav-selo-75" x="40" y="26" width="236" height="44" rx="22" fill="#FFFFFF" stroke="#E4E4E1" stroke-width="1"/>
-<circle id="c-nav-selo-ponto-76" cx="64" cy="48" r="6" fill="#16A34A"/>
+<circle id="c-nav-selo-ponto-76" cx="64" cy="48" r="6" fill="#15803D"/>
 <text id="c-nav-selo-texto-77" font-family="Inter" font-size="14.5" font-weight="500" fill="#0B0B0C" text-anchor="start"><tspan x="80" y="53.0">Lista de espera aberta</tspan></text>
 <rect id="c-nav-pilula-78" x="452.5" y="20" width="535.0" height="56" rx="28" fill="#FFFFFF" stroke="#E4E4E1" stroke-width="1"/>
 <circle id="c-nav-simbolo-fundo-79" cx="482.5" cy="48" r="20" fill="#0B0B0C"/>

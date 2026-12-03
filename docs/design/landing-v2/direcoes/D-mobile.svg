@@ -18,8 +18,8 @@
 <ellipse id="dm-nuvem-16" cx="69.0" cy="548.3" rx="36.0" ry="18.0" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemDm)"/>
 </g>
 <rect id="dm-nav-selo-17" x="20" y="24" width="225.0" height="40" rx="20.0" fill="#FFFFFF" filter="url(#fSombraD3m)"/>
-<circle id="dm-nav-selo-ponto-18" cx="44" cy="44.0" r="5.5" fill="#16A34A"/>
-<circle id="dm-nav-selo-halo-19" cx="44" cy="44.0" r="10" fill="#16A34A" opacity="0.18"/>
+<circle id="dm-nav-selo-ponto-18" cx="44" cy="44.0" r="5.5" fill="#15803D"/>
+<circle id="dm-nav-selo-halo-19" cx="44" cy="44.0" r="10" fill="#15803D" opacity="0.18"/>
 <text id="dm-nav-selo-texto-20" font-family="Inter" font-size="13" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="60" y="48.7">Lista de espera aberta</tspan></text>
 <rect id="dm-celular-menu-21" x="326" y="24" width="44" height="40" rx="20" fill="#FFFFFF" filter="url(#fSombraD3m)"/>
 <rect id="dm-celular-menu-linha-22" x="338" y="39" width="20" height="2" rx="1" fill="#0E1A2B"/>
@@ -104,29 +104,29 @@
 <rect id="dm-celular-bento-ceu-painel-94" x="32" y="1786" width="326" height="214" rx="18" fill="#FFFFFF" filter="url(#fSombraD3m)"/>
 <g id="dm-linha-do-tempo-95">
 <rect id="dm-linha-trilho-96" x="48" y="1808" width="294" height="10" rx="5.0" fill="#DCE4EE"/>
-<rect id="dm-linha-trecho-97" x="48" y="1808" width="21.5" height="10" rx="4" fill="#2459E8"/>
-<rect id="dm-linha-trecho-98" x="72.5" y="1808" width="12.7" height="10" rx="4" fill="#0F766E"/>
-<rect id="dm-linha-trecho-99" x="87.2" y="1808" width="18.6" height="10" rx="4" fill="#2459E8"/>
-<rect id="dm-linha-trecho-100" x="107.8" y="1808" width="15.6" height="10" rx="4" fill="#7C3AED"/>
-<rect id="dm-linha-trecho-101" x="125.4" y="1808" width="27.4" height="10" rx="4" fill="#0F766E"/>
-<rect id="dm-linha-trecho-102" x="154.8" y="1808" width="12.7" height="10" rx="4" fill="#2459E8"/>
-<rect id="dm-linha-trecho-103" x="169.5" y="1808" width="24.5" height="10" rx="4" fill="#7C3AED"/>
-<rect id="dm-linha-trecho-104" x="196.0" y="1808" width="15.6" height="10" rx="4" fill="#0F766E"/>
-<rect id="dm-linha-trecho-105" x="213.6" y="1808" width="33.3" height="10" rx="4" fill="#2459E8"/>
-<rect id="dm-linha-trecho-106" x="248.9" y="1808" width="18.6" height="10" rx="4" fill="#7C3AED"/>
-<rect id="dm-linha-trecho-107" x="269.5" y="1808" width="21.5" height="10" rx="4" fill="#0F766E"/>
-<rect id="dm-linha-trecho-108" x="293.0" y="1808" width="24.5" height="10" rx="4" fill="#2459E8"/>
-<rect id="dm-linha-trecho-109" x="319.5" y="1808" width="21.5" height="10" rx="4" fill="#7C3AED"/>
-<circle id="dm-legenda-ponto-110" cx="53" cy="1840" r="5" fill="#2459E8"/>
+<rect id="dm-linha-trecho-97" x="48" y="1808" width="21.5" height="10" rx="4" fill="#0F766E"/>
+<rect id="dm-linha-trecho-98" x="72.5" y="1808" width="12.7" height="10" rx="4" fill="#86198F"/>
+<rect id="dm-linha-trecho-99" x="87.2" y="1808" width="18.6" height="10" rx="4" fill="#0F766E"/>
+<rect id="dm-linha-trecho-100" x="107.8" y="1808" width="15.6" height="10" rx="4" fill="#A16207"/>
+<rect id="dm-linha-trecho-101" x="125.4" y="1808" width="27.4" height="10" rx="4" fill="#86198F"/>
+<rect id="dm-linha-trecho-102" x="154.8" y="1808" width="12.7" height="10" rx="4" fill="#0F766E"/>
+<rect id="dm-linha-trecho-103" x="169.5" y="1808" width="24.5" height="10" rx="4" fill="#A16207"/>
+<rect id="dm-linha-trecho-104" x="196.0" y="1808" width="15.6" height="10" rx="4" fill="#86198F"/>
+<rect id="dm-linha-trecho-105" x="213.6" y="1808" width="33.3" height="10" rx="4" fill="#0F766E"/>
+<rect id="dm-linha-trecho-106" x="248.9" y="1808" width="18.6" height="10" rx="4" fill="#A16207"/>
+<rect id="dm-linha-trecho-107" x="269.5" y="1808" width="21.5" height="10" rx="4" fill="#86198F"/>
+<rect id="dm-linha-trecho-108" x="293.0" y="1808" width="24.5" height="10" rx="4" fill="#0F766E"/>
+<rect id="dm-linha-trecho-109" x="319.5" y="1808" width="21.5" height="10" rx="4" fill="#A16207"/>
+<circle id="dm-legenda-ponto-110" cx="53" cy="1840" r="5" fill="#0F766E"/>
 <text id="dm-legenda-111" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="64" y="1845.0">Bruna 46%</tspan></text>
-<circle id="dm-legenda-ponto-112" cx="157.9" cy="1840" r="5" fill="#0F766E"/>
+<circle id="dm-legenda-ponto-112" cx="157.9" cy="1840" r="5" fill="#86198F"/>
 <text id="dm-legenda-113" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="168.924" y="1845.0">Caio 29%</tspan></text>
-<circle id="dm-legenda-ponto-114" cx="255.4" cy="1840" r="5" fill="#7C3AED"/>
+<circle id="dm-legenda-ponto-114" cx="255.4" cy="1840" r="5" fill="#A16207"/>
 <text id="dm-legenda-115" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="266.41200000000003" y="1845.0">Marcos 25%</tspan></text>
 </g>
-<circle id="dm-avatar-116" cx="64" cy="1876" r="16" fill="#2459E8"/>
+<circle id="dm-avatar-116" cx="64" cy="1876" r="16" fill="#0F766E"/>
 <text id="dm-avatar-iniciais-117" font-family="Inter" font-size="14.4" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="64" y="1881.8">BR</tspan></text>
-<text id="dm-fala-nome-118" font-family="Inter" font-size="13" font-weight="700" fill="#2459E8" text-anchor="start"><tspan x="92" y="1881.0">Bruna</tspan></text>
+<text id="dm-fala-nome-118" font-family="Inter" font-size="13" font-weight="700" fill="#0F766E" text-anchor="start"><tspan x="92" y="1881.0">Bruna</tspan></text>
 <text id="dm-fala-hora-119" font-family="Inter" font-size="10" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="140.74" y="1881.0">00:03:12</tspan></text>
 <text id="dm-fala-texto-120" font-family="Inter" font-size="13" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="92" y="1901.2">Vamos revisar o prazo do Projeto</tspan><tspan x="92" y="1920.0">X. Hoje a entrega está marcada</tspan><tspan x="92" y="1938.9">para 12 de dezembro.</tspan></text>
 <rect id="dm-celular-bento-azul-121" x="16" y="2036" width="358" height="360" rx="26" fill="#2459E8"/>
@@ -142,21 +142,21 @@
 <circle id="dm-check-fundo-131" cx="68" cy="2249" r="9" fill="#2459E8"/>
 <path id="dm-check-132" d="M63.95 2249.18L67.1 2252.42L72.5 2245.94" fill="none" stroke="#FFFFFF" stroke-width="2.5200000000000005" stroke-linecap="round" stroke-linejoin="round"/>
 <text id="dm-tarefa-133" font-family="Inter" font-size="14" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="88" y="2254.0">Confirmar nova dat…</tspan></text>
-<circle id="dm-avatar-134" cx="260" cy="2249" r="12" fill="#7C3AED"/>
+<circle id="dm-avatar-134" cx="260" cy="2249" r="12" fill="#A16207"/>
 <text id="dm-avatar-iniciais-135" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="260" y="2253.3">MA</tspan></text>
 <rect id="dm-tarefa-prazo-136" x="291.1" y="2237" width="44.9" height="24" rx="12.0" fill="#EEF3F9"/>
 <text id="dm-tarefa-prazo-texto-137" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="313.568" y="2253.1">Hoje</tspan></text>
 <rect id="dm-tarefa-divisoria-138" x="50" y="2274" width="290" height="1" rx="0" fill="#DCE4EE"/>
 <rect id="dm-tarefa-caixa-139" x="59" y="2292" width="18" height="18" rx="6" fill="none" stroke="#4A5A70" stroke-width="1.5"/>
 <text id="dm-tarefa-140" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="88" y="2306.0">Enviar ata para o…</tspan></text>
-<circle id="dm-avatar-141" cx="260" cy="2301" r="12" fill="#2459E8"/>
+<circle id="dm-avatar-141" cx="260" cy="2301" r="12" fill="#0F766E"/>
 <text id="dm-avatar-iniciais-142" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="260" y="2305.3">BR</tspan></text>
 <rect id="dm-tarefa-prazo-143" x="277.7" y="2289" width="58.3" height="24" rx="12.0" fill="#EEF3F9"/>
 <text id="dm-tarefa-prazo-texto-144" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="306.85200000000003" y="2305.1">Amanhã</tspan></text>
 <rect id="dm-tarefa-divisoria-145" x="50" y="2326" width="290" height="1" rx="0" fill="#DCE4EE"/>
 <rect id="dm-tarefa-caixa-146" x="59" y="2344" width="18" height="18" rx="6" fill="none" stroke="#4A5A70" stroke-width="1.5"/>
 <text id="dm-tarefa-147" font-family="Inter" font-size="14" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="88" y="2358.0">Congelar escopo no…</tspan></text>
-<circle id="dm-avatar-148" cx="260" cy="2353" r="12" fill="#0F766E"/>
+<circle id="dm-avatar-148" cx="260" cy="2353" r="12" fill="#86198F"/>
 <text id="dm-avatar-iniciais-149" font-family="Inter" font-size="10.8" font-weight="700" fill="#FFFFFF" text-anchor="middle"><tspan x="260" y="2357.3">CA</tspan></text>
 <rect id="dm-tarefa-prazo-150" x="284.4" y="2341" width="51.6" height="24" rx="12.0" fill="#EEF3F9"/>
 <text id="dm-tarefa-prazo-texto-151" font-family="Inter" font-size="11.5" font-weight="600" fill="#4A5A70" text-anchor="middle"><tspan x="310.21000000000004" y="2357.1">5 dez</tspan></text>

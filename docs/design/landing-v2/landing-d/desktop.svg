@@ -26,8 +26,8 @@
 <ellipse id="ld-nuvem-24" cx="1318.0" cy="736.6" rx="72.0" ry="36.0" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemL)"/>
 </g>
 <rect id="ld-nav-selo-25" x="48" y="44" width="244.3" height="46" rx="23.0" fill="#FFFFFF" filter="url(#fSombraD3)"/>
-<circle id="ld-nav-selo-ponto-26" cx="72" cy="67.0" r="5.5" fill="#16A34A"/>
-<circle id="ld-nav-selo-halo-27" cx="72" cy="67.0" r="10" fill="#16A34A" opacity="0.18"/>
+<circle id="ld-nav-selo-ponto-26" cx="72" cy="67.0" r="5.5" fill="#15803D"/>
+<circle id="ld-nav-selo-halo-27" cx="72" cy="67.0" r="10" fill="#15803D" opacity="0.18"/>
 <text id="ld-nav-selo-texto-28" font-family="Inter" font-size="14.5" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="88" y="72.2">Lista de espera aberta</tspan></text>
 <rect id="ld-nav-pilula-29" x="450.1" y="38" width="539.8" height="58" rx="29" fill="#FFFFFF" filter="url(#fSombraD3)"/>
 <circle id="ld-nav-simbolo-fundo-30" cx="481.1" cy="67" r="21" fill="#0E1A2B"/>

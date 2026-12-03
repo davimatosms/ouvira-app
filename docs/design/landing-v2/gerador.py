@@ -33,7 +33,7 @@ DIRECOES = {
         display="Urbanist", dw=500, dls=-1.6, ui="Inter",
         ink="#0E1A2B", sec="#4A5A70", bg="#F4F7FB", surface="#FFFFFF", line="#DCE4EE",
         accent="#2459E8", accent_soft="#E3ECFD", sky="#CFE0F2", sky2="#EAF2FB", soft="#EEF3F9",
-        spk=["#2459E8", "#0F766E", "#7C3AED", "#B45309"],
+        spk=["#0F766E", "#86198F", "#A16207", "#C2410C"],
         cores=[("Navy", "#0E1A2B", "Texto, CTA, card escuro"), ("Azul vivo", "#2459E8", "Acento, links, falante 1"),
                ("Céu", "#CFE0F2", "Fundo do hero"), ("Névoa", "#F4F7FB", "Fundo da página"),
                ("Ardósia", "#4A5A70", "Texto secundário"), ("Branco", "#FFFFFF", "Cards")],
@@ -63,7 +63,7 @@ DIRECOES = {
         display=FONTE_PESADA, dw=800, dls=-3.0, ui="Inter",
         ink="#0E1A2B", sec="#4A5A70", bg="#F4F7FB", surface="#FFFFFF", line="#DCE4EE",
         accent="#2459E8", accent_soft="#E3ECFD", accent_claro="#8FB1F7", sky="#CFE0F2", sky2="#EAF2FB", soft="#EEF3F9",
-        spk=["#2459E8", "#0F766E", "#7C3AED", "#B45309"],
+        spk=["#0F766E", "#86198F", "#A16207", "#C2410C"],
         acentos=[("#2459E8", "Azul vivo"), ("#1F3FD1", "Cobalto")],
         cores=[("Navy", "#0E1A2B", "Texto, CTA, card escuro"), ("Azul vivo", "#2459E8", "Acento, card cheio"),
                ("Céu", "#CFE0F2", "Hero, cards de céu"), ("Névoa", "#F4F7FB", "Cards claros"),
@@ -649,7 +649,7 @@ def desktop_C(oy):
     R(0, 0, 1440, 1000, 0, p["gray"], nome="hero-fundo")
     # nav flutuante
     R(40, 26, 236, 44, 22, "#FFFFFF", p["line"], nome="nav-selo")
-    C(64, 48, 6, "#16A34A", nome="nav-selo-ponto")
+    C(64, 48, 6, "#15803D", nome="nav-selo-ponto")
     T(80, 53, "Lista de espera aberta", 14.5, 500, nome="nav-selo-texto")
     nw = 70 + sum(larg(it, 15.5, p["ui"], 600) + 28 for it in NAV)
     nx = 720 - nw / 2
@@ -829,8 +829,8 @@ def nav_pilula_D(cx, y, itens, size=15.5):
 def selo_lista(x, y, size=14.5, h=46):
     w = larg("Lista de espera aberta", size, PAL["ui"], 600) + 58
     R(x, y, w, h, h / 2, "#FFFFFF", filt="fSombraD3", nome="nav-selo")
-    C(x + 24, y + h / 2, 5.5, "#16A34A", nome="nav-selo-ponto")
-    C(x + 24, y + h / 2, 10, "#16A34A", op=.18, nome="nav-selo-halo")
+    C(x + 24, y + h / 2, 5.5, "#15803D", nome="nav-selo-ponto")
+    C(x + 24, y + h / 2, 10, "#15803D", op=.18, nome="nav-selo-halo")
     T(x + 40, y + h / 2 + size * .36, "Lista de espera aberta", size, 600, nome="nav-selo-texto")
     return w
 
