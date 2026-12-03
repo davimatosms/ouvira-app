@@ -74,6 +74,13 @@ ouvira:
     models-dir: ${OUVIRA_DIARIZATION_MODELS_DIR:/opt/sherpa/models}
     libs-dir: ${OUVIRA_DIARIZATION_LIBS_DIR:/opt/sherpa/libs}
     threads: ${OUVIRA_DIARIZATION_THREADS:1}   # 2 ou 4 não aceleram (ver spikes/diarizacao/RESULTADO.md), só gastam CPU
+  embedding:
+    enabled: ${OUVIRA_EMBEDDING_ENABLED:false}   # true usa o modelo ONNX (model.onnx + tokenizer.json); false = embedder falso
+    models-dir: ${OUVIRA_EMBEDDING_MODELS_DIR:/opt/embeddings}
+    model-name: ${OUVIRA_EMBEDDING_MODEL_NAME:paraphrase-multilingual-MiniLM-L12-v2}   # 384 dimensões
+  ask:
+    rate-limit-per-minute: ${ASK_RATE_LIMIT_PER_MINUTE:6}   # POST /api/ask, por usuário
+    max-day-fraction: ${ASK_MAX_DAY_FRACTION:0.8}           # Perguntar para ao usar 80% dos tokens diários da Groq (o resto é do resumo)
   share:
     rate-limit-per-minute: ${SHARE_RATE_LIMIT_PER_MINUTE:30}   # GET /api/public/share/{token}, por IP
   waitlist:

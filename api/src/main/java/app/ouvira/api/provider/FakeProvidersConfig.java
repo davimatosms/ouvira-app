@@ -1,5 +1,6 @@
 package app.ouvira.api.provider;
 
+import app.ouvira.api.dto.AskLlmAnswer;
 import app.ouvira.api.dto.MeetingSummary;
 import java.nio.file.Path;
 import java.util.List;
@@ -67,6 +68,10 @@ public class FakeProvidersConfig {
         return new LlmClient() {
             @Override
             public <T> T structured(String prompt, Class<T> schema) {
+                if (schema == AskLlmAnswer.class) {
+                    return schema.cast(new AskLlmAnswer(
+                            "Resposta de exemplo (modo de desenvolvimento, sem Groq), com base no primeiro trecho.", List.of(1)));
+                }
                 MeetingSummary result = new MeetingSummary(
                         "Reunião de alinhamento sobre o lançamento da versão nova. O time confirmou a data e "
                                 + "concordou em priorizar os testes.",
@@ -76,5 +81,12 @@ public class FakeProvidersConfig {
                 return schema.cast(result);
             }
         };
+    }
+
+    /** Sem o modelo ONNX (desenvolvimento e testes): vetores determinísticos por palavras em comum. */
+    @Bean
+    @ConditionalOnMissingBean(Embedder.class)
+    Embedder fakeEmbedder() {
+        return new FakeEmbedder();
     }
 }

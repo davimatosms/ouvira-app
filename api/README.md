@@ -60,6 +60,9 @@ Sem `SMTP_HOST`, os e-mails (confirmação e código de login) são só escritos
   - `POST /api/meetings/{id}/reprocess`: `202`, só se `FAILED` e o áudio ainda existir.
   - `GET /api/meetings/{id}/events`: SSE `{status, step, progress}` (consulta a cada 2 s, fecha em `DONE` ou `FAILED`).
 - Tarefas: `POST /api/meetings/{id}/tasks`, `GET /api/tasks?done=`, `PATCH /api/tasks/{id}`.
+- Perguntar (RAG, exige login): `POST /api/ask` `{ "question": "..." }` (até 500 caracteres) responde `200 {answer, citations: [{meetingId, meetingTitle, startSec, quote}]}`. Só busca nas reuniões de quem pergunta (`chunk.owner_id`). Busca híbrida (pgvector + `tsvector` 'portuguese', Reciprocal Rank Fusion), resposta da Groq via `LlmClient`; as citações vêm dos trechos encontrados, nunca do modelo. Sem trechos, responde "Não encontrei nada..." sem gastar cota. `400` pergunta vazia ou grande, `429` mais de 6 por minuto por usuário (`ASK_RATE_LIMIT_PER_MINUTE`) ou limite da Groq, `503` quando as perguntas já usaram 80% dos tokens diários (`ASK_MAX_DAY_FRACTION`; o resto é do resumo), `502` falha do LLM.
+  - Indexação: ao fim do pipeline (`ChunkIndexer`), os trechos da transcrição viram `chunk` (~600 caracteres) com embedding de 384 dimensões; falhar ao indexar não derruba a reunião. Reuniões antigas não são indexadas sozinhas.
+  - Embeddings: `Embedder`. Com `OUVIRA_EMBEDDING_ENABLED=true` e `model.onnx` + `tokenizer.json` (paraphrase-multilingual-MiniLM-L12-v2 exportado para ONNX) em `OUVIRA_EMBEDDING_MODELS_DIR` (`/opt/embeddings`), usa ONNX Runtime na JVM (`OnnxEmbedder`). Sem isso vale o `FakeEmbedder` (palavras em comum, só para dev e testes).
 - `GET /actuator/health`.
 
 ## Fila e worker

@@ -43,6 +43,13 @@ class GroqQuotaServiceTest {
     }
 
     @Test
+    void perguntarReservaParteDaCotaDiariaParaOsResumos() {
+        assertTrue(quota.llmDeferUntil(3000, 0.8).isEmpty());
+        when(repo.find("LLM", "DAY", DAY)).thenReturn(new GroqUsage(0, 50, 158000, null, null)); // 158k + 3k > 160k
+        assertEquals(Optional.of(DAY.plusDays(1)), quota.llmDeferUntil(3000, 0.8));
+    }
+
+    @Test
     void cabeNaJanelaNaoAdia() {
         assertTrue(quota.deferUntil(job(3600)).isEmpty());
     }

@@ -151,6 +151,18 @@ public class GroqQuotaService {
         return Optional.ofNullable(until);
     }
 
+    /**
+     * Para usos interativos do LLM (Perguntar): se {@code tokens} extras passariam de {@code maxDayFraction}
+     * da cota diária de tokens (ou a Groq já zerou os pedidos), devolve quando tentar de novo (próximo dia UTC).
+     * O resto da cota fica reservado para o resumo das reuniões.
+     */
+    public Optional<OffsetDateTime> llmDeferUntil(long tokens, double maxDayFraction) {
+        OffsetDateTime day = dayStart();
+        GroqUsage llmDay = repo.find(LLM, DAY, day);
+        boolean full = exhausted(llmDay) || llmDay.tokens() + tokens > tokensPerDay * maxDayFraction;
+        return full ? Optional.of(day.plusDays(1)) : Optional.empty();
+    }
+
     private static boolean fits(long used, long need, long limit) {
         return used + Math.min(need, limit) <= limit;
     }

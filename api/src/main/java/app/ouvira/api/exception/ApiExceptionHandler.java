@@ -68,6 +68,23 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(ErrorResponse.of(e.getMessage()));
     }
 
+    @ExceptionHandler(AskUnavailableException.class)
+    public ResponseEntity<ErrorResponse> askUnavailable(AskUnavailableException e) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(ErrorResponse.of(e.getMessage()));
+    }
+
+    @ExceptionHandler(LlmRateLimitException.class)
+    public ResponseEntity<ErrorResponse> llmRateLimit(LlmRateLimitException e) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .body(ErrorResponse.of("O limite gratuito de IA foi atingido. Tente de novo em instantes."));
+    }
+
+    @ExceptionHandler(LlmException.class)
+    public ResponseEntity<ErrorResponse> llm(LlmException e) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(ErrorResponse.of("Não consegui gerar a resposta agora. Tente de novo em instantes."));
+    }
+
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<ErrorResponse> badRequest(BadRequestException e) {
         return ResponseEntity.badRequest().body(ErrorResponse.of(e.getMessage()));
