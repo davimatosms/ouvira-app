@@ -49,3 +49,18 @@ export type Meeting = {
 export type Citation = { meetingId: string; meetingTitle: string; startSec: number; quote: string };
 export type Answer = { answer: string; citations: Citation[] };
 export type ShareInfo = { url: string; includeTranscript: boolean; expiresAt: string | null };
+/** GET /api/public/share/{token}: o que a página pública /c/ mostra. Sem ids nem dados da conta do dono. */
+export type PublicShare = {
+  title: string;
+  type: MeetingType;
+  createdAt: string;
+  durationSec: number;
+  speakers: Speaker[];
+  summary: string;
+  decisions: string[];
+  tasks: { text: string; owner: string | null; due: string | null; done: boolean; startSec: number }[];
+  includeTranscript: boolean;
+  /** null quando o dono não incluiu a transcrição. */
+  segments: Segment[] | null;
+  expiresAt: string | null;
+};

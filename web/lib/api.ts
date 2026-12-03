@@ -1,5 +1,5 @@
 import { DEMO_CODE, demo, demoInviteCheck, demoUser, demoUserFor } from "./demo";
-import type { Answer, Me, Meeting, MeetingSummary, MeetingType, QueueInfo, Segment, ShareInfo, Speaker, Status, Task, User } from "./types";
+import type { Answer, Me, Meeting, MeetingSummary, MeetingType, PublicShare, QueueInfo, Segment, ShareInfo, Speaker, Status, Task, User } from "./types";
 
 export const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
 export const IS_DEMO = !BASE;
@@ -283,22 +283,60 @@ export const api = {
     }
     return toQueue(await req<{ id: number; queuePosition: number; etaText: string }>(`/api/meetings/${encodeURIComponent(id)}/reprocess`, { method: "POST" }));
   },
-  /** Ainda sem rota na API: `GET/POST/DELETE /api/meetings/{id}/share` só existem no modo demo. */
+  /** Link ativo da reunião (`GET /share`): `null` quando não há link ou ele expirou (404). */
   async getShare(id: string): Promise<ShareInfo | null> {
     if (IS_DEMO) return demo.shareInfo(id);
     try {
       return await req<ShareInfo>(`/api/meetings/${encodeURIComponent(id)}/share`);
-    } catch {
-      return null;
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
     }
   },
-  async createShare(id: string, includeTranscript: boolean, expiresInDays: number | null): Promise<ShareInfo> {
-    if (IS_DEMO) return demo.share(id, includeTranscript, expiresInDays);
+  /** Cria ou substitui o link (token novo: o anterior para de abrir). `409` se a reunião não está DONE. */
+  async createShare(id: string, includeTranscript: boolean, expiresInDays: number | null, status: Status = "DONE"): Promise<ShareInfo> {
+    if (IS_DEMO) {
+      if (status !== "DONE") throw new ApiError("A reunião ainda não está pronta.", 409);
+      return demo.share(id, includeTranscript, expiresInDays);
+    }
     return req<ShareInfo>(`/api/meetings/${encodeURIComponent(id)}/share`, { method: "POST", json: { includeTranscript, expiresInDays } });
   },
   async revokeShare(id: string): Promise<void> {
     if (IS_DEMO) return demo.unshare(id);
     await req<void>(`/api/meetings/${encodeURIComponent(id)}/share`, { method: "DELETE" });
+  },
+  /**
+   * Página pública (`GET /api/public/share/{token}`): sem Authorization e sem cookies, mesmo com sessão aberta.
+   * Erros com `code`: SHARE_EXPIRED (410), SHARE_NOT_FOUND (404), SHARE_RATE_LIMITED (429).
+   * No modo demo, `demo-carregando` nunca resolve (para ver o estado de carregamento).
+   */
+  async getPublicShare(token: string): Promise<PublicShare> {
+    if (IS_DEMO) {
+      const r = await demo.publicShare(token);
+      if (r === "loading") return new Promise<PublicShare>(() => {});
+      if ("code" in r) throw new ApiError("", r.code === "SHARE_EXPIRED" ? 410 : r.code === "SHARE_RATE_LIMITED" ? 429 : 404, r.code, "demo-0042");
+      return r;
+    }
+    let res: Response;
+    try {
+      res = await fetch(`${BASE}/api/public/share/${encodeURIComponent(token)}`, { credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer" });
+    } catch {
+      throw new ApiError("Sem conexão com o servidor. Confira sua internet e tente de novo.", 0);
+    }
+    const rid = res.headers.get("X-Request-Id") ?? undefined;
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      throw new ApiError(body?.message ?? "", res.status, body?.code ?? undefined, rid);
+    }
+    const raw = (await res.json()) as Omit<PublicShare, "speakers" | "tasks"> & { speakers: RawSpeaker[]; tasks: (Omit<PublicShare["tasks"][number], "startSec"> & { startSec: number | null })[] };
+    return {
+      ...raw,
+      summary: raw.summary ?? "",
+      decisions: raw.decisions ?? [],
+      speakers: (raw.speakers ?? []).map(toSpeaker),
+      tasks: (raw.tasks ?? []).map((t) => ({ ...t, startSec: t.startSec ?? 0 })),
+      segments: raw.includeTranscript ? raw.segments ?? [] : null,
+    };
   },
 
   // ---- tarefas e perguntas
