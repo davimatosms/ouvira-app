@@ -27,6 +27,18 @@ Backend do beta fechado (02/12/2026, etapa 10) 🟡: contrato em `docs/api-contr
 - **Observabilidade**: logs JSON (logstash) no perfil `prod` e legíveis no dev; `X-Request-Id` aceito ou gerado, devolvido no header e no MDC (`requestId`); no worker, `requestId=job-<id>`, `jobId` e `meetingId`. Alertas por e-mail ao `ADMIN_EMAIL` quando um job falha de vez (chave por `errorCode`) e quando a cota diária da Groq passa de `ALERT_GROQ_DAILY_THRESHOLD` (chave por limite e dia), com deduplicação em memória por `ALERT_DEDUP_WINDOW` (6 h).
 - Testes unitários e de integração (`BetaFechadoPostgresIT`, Postgres real no CI). Falta: telas do convite e do feedback no front (Product Designer), áudios de teste PT-BR e ligar na VM.
 
+Beta fechado no front (02/12/2026, PR #20) ✅:
+- **Convite:** a entrada aceita código ou link (`/entrar?convite=CODIGO`). O código vai como `inviteCode` no `email/start`, no `email/verify` e no `google`.
+- **Erros de convite** no login viram telas próprias: `INVITE_INVALID` (erro no campo), `INVITE_EXPIRED`, `INVITE_ALREADY_USED`, `INVITE_EMAIL_MISMATCH` ("entrar com o e-mail certo") e `INVITE_REQUIRED`. Este último tem uma mensagem genérica, que não revela quem está na lista, e oferece entrar na lista de espera. `NOT_INVITED_YET` e códigos desconhecidos são tratados como `INVITE_REQUIRED`.
+- **Suporte:** o `X-Request-Id` aparece discreto nas telas de erro.
+- **Onboarding** em 3 passos: o que a Ouvira faz, como enviar a primeira reunião e áudio apagado depois do processamento.
+- **Feedback:** botão "Enviar feedback" no menu e no topo do celular. Usa `POST /api/feedback` com nota opcional e a reunião anexada; estados enviando, sucesso, erro e 429.
+- **Termos e privacidade** com marcadores `[A DEFINIR PELO DONO: ...]`: razão social/CNPJ, endereço, e-mail de contato, DPO e foro.
+- **Flags** `NEXT_PUBLIC_FEATURE_INVITES` e `NEXT_PUBLIC_FEATURE_FEEDBACK` ficam ligadas por padrão; `false` desliga.
+- **Template HTML** do e-mail de convite em `api/src/main/resources/templates/email/` (o envio atual é só texto).
+- **FigCraft:** página "10 · Beta fechado", com 28 quadros em 1440 e 390, gerados por `docs/design/beta/gerador.py`.
+- **Testes:** feito no demo em 1440 e 390. Sem teste contra a API local, porque não há Docker nem Postgres na máquina.
+
 ## MVP (v0.1)
 | # | Etapa | Status |
 |---|---|---|
@@ -39,7 +51,7 @@ Backend do beta fechado (02/12/2026, etapa 10) 🟡: contrato em `docs/api-contr
 | 7 | Controle de cota da Groq (hora/dia, previsão na fila, limite por usuário) | ✅ código e testes (livro `groq_usage`, adiamento no worker, previsão, teto diário, reset mensal, e-mail "reunião pronta"); sem chamada real à Groq |
 | 8 | App web: telas do MVP em código (front começou em 29/11/2026 com API simulada) + SSE + e-mail "reunião pronta" | ✅ telas ligadas à API real (01/12/2026): login por e-mail, upload, fila e SSE até o resumo, tarefas e conta testados com API + Postgres locais (PR #5). Perguntar e Compartilhar ficam "em breve". Falta testar o login Google e o Turnstile com chaves reais |
 | 9 | Infra: VM Oracle Always Free, Caddy, GitHub Actions, backup, Cloudflare Pages | 🟡 CI pronto (`.github/workflows/ci.yml`: api com `./mvnw verify` + Postgres `pgvector/pgvector:0.8.0-pg16`; web com lint e build). Infra pronta para a VM (01/12/2026): Dockerfile multi-arch, `infra/docker-compose.prod.yml` + Caddy, deploy com rollback (`infra/scripts/`), backup/restore com Object Storage, workflows `deploy.yml` (inativo sem secrets) e `infra.yml` (testa a stack no runner). Passo a passo em `docs/deploy.md`. Falta criar a VM, DNS, secrets e o projeto no Cloudflare Pages |
-| 10 | Beta fechado: convites da lista de espera e áudios de teste PT-BR | 🟡 backend pronto para ligar (02/12/2026): convites de uso único a partir da lista de espera (rotas de admin para convidar N por ordem de inscrição, reenviar e revogar), cadastro só por convite com `BETA_INVITE_ONLY`, `POST /api/feedback`, logs JSON com `X-Request-Id` e alertas ao admin (job falhou, cota da Groq ≥ 80%). Falta: telas do convite e do feedback no front, áudios de teste PT-BR e ligar na VM |
+| 10 | Beta fechado: convites da lista de espera e áudios de teste PT-BR | 🟡 front pronto (PR #20: convite, onboarding, feedback, legais). backend pronto para ligar (02/12/2026): convites de uso único a partir da lista de espera (rotas de admin para convidar N por ordem de inscrição, reenviar e revogar), cadastro só por convite com `BETA_INVITE_ONLY`, `POST /api/feedback`, logs JSON com `X-Request-Id` e alertas ao admin (job falhou, cota da Groq ≥ 80%). Falta: telas do convite e do feedback no front, áudios de teste PT-BR e ligar na VM |
 
 ## v0.2
 Link compartilhável · extensão do Chrome (código começou em 29/11/2026, em `extension/`) · Perguntar (RAG com citações) · tela de tarefas · modelos de reunião.
