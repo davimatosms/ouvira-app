@@ -5,16 +5,12 @@ Convenções: x, y = canto superior esquerdo (exceto txt, onde y = linha de base
 Todas as funções devolvem strings SVG; nada é escrito em disco no import.
 Coloque ui.defs() uma única vez dentro de <defs> do SVG final.
 """
-import base64
 import itertools
 import math
-import os
 from xml.sax.saxutils import escape
 
 FONTE = "Inter, Helvetica, sans-serif"
 FONTE_TITULO = "Bricolage Grotesque, Inter, Helvetica, sans-serif"  # títulos de tela (800, 22 px ou mais)
-_AQUI = os.path.dirname(os.path.abspath(__file__))
-ICONES_DIR = os.path.normpath(os.path.join(_AQUI, "..", "..", "icone", "exportado"))
 
 # ----------------------------------------------------------------- tokens
 COR = {
@@ -45,8 +41,6 @@ SOMBRAS = {"p": (4, 0.10, "fSombraP"), "m": (10, 0.14, "fSombra"), "g": (24, 0.2
 ALTURA = {"botao_sm": 32, "botao_md": 40, "botao_lg": 48, "campo": 66, "campo_com_msg": 84,
           "item_reuniao": 76, "item_tarefa": 56, "barra_topo": 64, "status": 28, "chip": 32,
           "toast": 56, "tab": 40}
-ASPECTO_MASCOTE = 903 / 835
-ASPECTO_SENTADO = 1859 / 1269  # mascote-guara-sentado.png (altura / largura)
 
 _cont = itertools.count(1)
 
@@ -67,7 +61,7 @@ def defs():
     return (
         '<linearGradient id="gBotao" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2459E8"/><stop offset="1" stop-color="#2459E8"/></linearGradient>'
         '<linearGradient id="gBotaoHover" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D4ED0"/><stop offset="1" stop-color="#1D4ED0"/></linearGradient>'
-        '<linearGradient id="gBotaoPerigo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DC2626"/><stop offset="1" stop-color="#B91C1C"/></linearGradient>'
+        '<linearGradient id="gBotaoPerigo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B91C1C"/><stop offset="1" stop-color="#B91C1C"/></linearGradient>'
         '<linearGradient id="gProgresso" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2459E8"/><stop offset="1" stop-color="#2459E8"/></linearGradient>'
         '<radialGradient id="gHalo" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#8FB1F7" stop-opacity="0.45"/><stop offset="1" stop-color="#8FB1F7" stop-opacity="0"/></radialGradient>'
         '<filter id="fSombraP" x="-40%" y="-40%" width="180%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>'
@@ -77,23 +71,39 @@ def defs():
     )
 
 
-def b64(nome):
-    """Lê um PNG de docs/icone/exportado (ou caminho absoluto) e devolve data URI base64."""
-    caminho = nome if os.path.isabs(nome) else os.path.join(ICONES_DIR, nome)
-    with open(caminho, "rb") as f:
-        return "data:image/png;base64," + base64.b64encode(f.read()).decode()
+# ----------------------------------------------------------------- marca "Fala e escuta" (paleta D)
+# Geometria de docs/design/logo-abstrato/gerador.py (círculo de raio 256 em caixa 512): fala cheia à esquerda, escuta em anel à direita.
+FALA = "M225.28 1.85A256 256 0 0 0 225.28 510.15Z"
+ESCUTA = "M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z"
+SIMBOLO = FALA + ESCUTA
 
 
-def imagem(x, y, w, h, nome, id=None):
-    """<image> embutida em base64 a partir de um PNG de docs/icone/exportado."""
-    return f'<image id="{_id("imagem", id)}" x="{x}" y="{y}" width="{w}" height="{h}" href="{b64(nome)}"/>'
+def simbolo(x, y, tam, id=None, fala=None, escuta=None):
+    """Símbolo da marca (tam = lado da caixa). Padrão: fala em navy e escuta em azul; sobre navy use fala="#FFFFFF"."""
+    id = _id("simbolo", id)
+    t = f'transform="translate({round(x, 2)} {round(y, 2)}) scale({round(tam / 512, 5)})"'
+    return (f'<g id="{id}"><path id="{id}-fala" {t} d="{FALA}" fill="{fala or COR["texto"]}"/>'
+            f'<path id="{id}-escuta" {t} d="{ESCUTA}" fill="{escuta or COR["primaria"]}"/></g>')
 
 
-def mascote(x, y, w, id=None, pose="busto"):
-    """Mascote lobo-guará recortado (largura w). pose "busto" (altura w*1.081) ou "sentado" (corpo inteiro, altura w*1.465)."""
-    if pose == "sentado":
-        return imagem(x, y, w, round(w * ASPECTO_SENTADO, 1), "mascote-guara-sentado.png", id or _id("mascote"))
-    return imagem(x, y, w, round(w * ASPECTO_MASCOTE, 1), "mascote-guara-recortado.png", id or _id("mascote"))
+def icone_app(x, y, tam, id=None):
+    """Ícone de app: squircle navy com fala branca e escuta azul (símbolo a 56% da largura)."""
+    id = _id("icone-app", id)
+    return grupo(id, retangulo(x, y, tam, tam, round(tam * 0.28), COR["escuro"], id=id + "-fundo"),
+                 simbolo(x + tam * 0.22, y + tam * 0.22, tam * 0.56, id + "-simbolo", fala="#FFFFFF"))
+
+
+def marca_icone(x, y, tam, id=None):
+    """Ícone da marca em tamanho tam: 16 px solto (navy + azul); a partir de 32 px, squircle navy."""
+    return simbolo(x, y, tam, id) if tam <= 16 else icone_app(x, y, tam, id)
+
+
+def ilustracao(x, y, w, h, id=None):
+    """Ilustração de estado vazio: símbolo da marca sobre um halo, centrado na caixa w x h."""
+    id = _id("ilustracao", id)
+    lado = round(min(w, h) * 0.72)
+    return grupo(id, circulo(x + w / 2, y + h / 2, min(w, h) * 0.62, "url(#gHalo)", id=id + "-halo"),
+                 simbolo(x + (w - lado) / 2, y + (h - lado) / 2, lado, id + "-simbolo"))
 
 
 _ESTREITOS = set("iljtfIr.,;:!|'`()[]/ ")
@@ -589,7 +599,7 @@ def menu_lateral(x, y, w, h, itens=_MENU_PADRAO, ativo=0, usuario="Davi Matos", 
     id = _id("menu-lateral", id)
     p = [retangulo(x, y, w, h, 0, "#FFFFFF", id=id + "-fundo"),
          f'<rect id="{id}-divisor" x="{x + w - 1}" y="{y}" width="1" height="{h}" fill="{COR["borda"]}"/>',
-         imagem(x + 20, y + 20, 36, 36, "icon-48.png", id + "-logo"),
+         simbolo(x + 20, y + 20, 36, id + "-logo"),
          txt(x + 66, y + 46, "Ouvira", 22, 800, COR["texto"], ls=-0.6, id=id + "-nome")]
     p.append(botao(x + 20, y + 80, "Nova reunião", "primario", "md", "mais", w=w - 40, id=id + "-nova"))
     iy = y + 140
@@ -875,16 +885,15 @@ def tooltip(x, y, texto, seta="baixo", id=None):
 
 # ----------------------------------------------------------------- estados vazios, chat
 def estado_vazio(x, y, w, h, titulo, texto, acao=None, variante="vazio", id=None, pose=None):
-    """Card de estado vazio com o guará (pose busto|sentado; padrão: sentado em "vazio", busto nos demais): variante vazio|ouvindo (ondas sonoras, barra indeterminada)|erro (selo de alerta)."""
+    """Card de estado vazio com o símbolo da marca (pose busto|sentado só muda a altura da ilustração; padrão: sentado em "vazio", busto nos demais): variante vazio|ouvindo (ondas sonoras, barra indeterminada)|erro (selo de alerta)."""
     id = _id("estado-vazio", id)
     cx = x + w / 2
     pose = pose or ("sentado" if variante == "vazio" else "busto")
     mw = 112 if pose == "sentado" else 150
-    mh = round(mw * (ASPECTO_SENTADO if pose == "sentado" else ASPECTO_MASCOTE))
+    mh = round(mw * (1.465 if pose == "sentado" else 1.081))
     my = y + 30
     p = [card(x, y, w, h, 28, "p", id=id + "-card"),
-         circulo(cx, my + mh * 0.55, 120 if pose == "busto" else 130, "url(#gHalo)", id=id + "-halo"),
-         mascote(cx - mw / 2, my, mw, id + "-guara", pose)]
+         ilustracao(cx - mw / 2, my, mw, mh, id + "-simbolo")]
     if variante == "ouvindo":
         for k, (dx, r) in enumerate(((98, 1), (122, 2), (146, 3))):
             op = 1 - k * 0.28
@@ -914,7 +923,7 @@ def bolha_chat_h(w, texto, autor="ouvira", citacoes=()):
 
 
 def bolha_chat(x, y, w, texto, autor="ouvira", citacoes=(), id=None):
-    """Bolha do chat Perguntar: autor usuario (azul, à direita) ou ouvira (branca, com guará e citações)."""
+    """Bolha do chat Perguntar: autor usuario (azul, à direita) ou ouvira (branca, com o ícone da marca e citações)."""
     id = _id("bolha", id)
     larg = min(w * 0.78, 520)
     linhas = quebrar(texto, 15, larg - 40)
@@ -926,7 +935,7 @@ def bolha_chat(x, y, w, texto, autor="ouvira", citacoes=(), id=None):
         p.append(retangulo(bx, y, bw, h, 20, "url(#gBotao)", id=id + "-fundo"))
         p.append(txt(bx + 20, y + 28, "\n".join(linhas), 15, 500, "#FFFFFF", lh=1.6, id=id + "-texto"))
         return grupo(id, *p)
-    p.append(imagem(x, y, 32, 32, "icon-48.png", id + "-avatar"))
+    p.append(icone_app(x, y, 32, id + "-avatar"))
     bx = x + 44
     bw = round(min(larg, max(larg_texto(l, 15) for l in linhas) + 40))
     p.append(retangulo(bx, y, bw, h, 20, "#FFFFFF", COR["borda"], 1.5, id=id + "-fundo"))

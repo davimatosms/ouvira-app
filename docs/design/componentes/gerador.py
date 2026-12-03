@@ -38,7 +38,7 @@ def secao_fim():
 # ------------------------------------------------------------ cabeçalho
 add(ui.retangulo(0, 0, W, 99999, 0, C["fundo"], id="fundo-pagina"))  # altura ajustada no fim
 add('<g id="cabecalho">')
-add(ui.imagem(L, 64, 72, 72, "icon-128.png", "cabecalho-logo"))
+add(ui.icone_app(L, 64, 72, "cabecalho-logo"))
 add(ui.txt(L + 96, 112, "Ouvira · Componentes", 48, 800, C["texto"], ls=-1.5, id="cabecalho-titulo"))
 add(ui.txt(L + 96, 148, "Biblioteca de UI: tokens, botões, campos, listas, transcrição, feedback e estados vazios. Código: docs/design/componentes/ui.py", 16, 400, C["texto_sec"], id="cabecalho-subtitulo"))
 add("</g>")
@@ -314,7 +314,7 @@ y += 740
 secao_fim()
 
 # ------------------------------------------------------------ 9. estados vazios e upload
-y = secao_inicio("secao-estados-vazios", "09", "Estados vazios e upload", "O guará aparece nas telas vazias, no processamento e nos erros. Upload com quatro estados.", y + 20)
+y = secao_inicio("secao-estados-vazios", "09", "Estados vazios e upload", "O símbolo da marca aparece nas telas vazias, no processamento e nos erros. Upload com quatro estados.", y + 20)
 ew, eh = 400, 430
 add(ui.estado_vazio(L, y, ew, eh, "Nenhuma reunião ainda", "Envie seu primeiro áudio e a Ouvira transcreve, separa quem falou e resume.", "Enviar áudio", "vazio", id="estado-vazio-sem-reunioes"))
 add(ui.estado_vazio(L + 440, y, ew, eh, "Ouvindo sua reunião…", "Isso leva alguns minutos. Pode fechar a página: avisamos quando estiver pronta.", None, "ouvindo", id="estado-vazio-ouvindo"))
