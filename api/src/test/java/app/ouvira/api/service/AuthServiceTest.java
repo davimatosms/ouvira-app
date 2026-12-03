@@ -141,11 +141,11 @@ class AuthServiceTest {
         when(google.verify("tok")).thenReturn(new GoogleIdentity("sub1", "ana@exemplo.com", true, "Ana", null));
         when(users.findByGoogleSub("sub1")).thenReturn(Optional.empty());
         when(users.findByEmail("ana@exemplo.com")).thenReturn(Optional.empty());
-        doThrow(new InviteException(InviteException.Code.NOT_INVITED_YET)).when(beta).admit("ana@exemplo.com", null);
+        doThrow(new InviteException(InviteException.Code.INVITE_REQUIRED)).when(beta).admit("ana@exemplo.com", null);
 
         assertThatThrownBy(() -> service.loginWithGoogle("tok", null))
                 .isInstanceOf(InviteException.class)
-                .extracting("code").isEqualTo(InviteException.Code.NOT_INVITED_YET);
+                .extracting("code").isEqualTo(InviteException.Code.INVITE_REQUIRED);
         verify(users, never()).save(any());
     }
 

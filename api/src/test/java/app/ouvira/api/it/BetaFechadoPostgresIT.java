@@ -8,6 +8,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import app.ouvira.api.model.AppUser;
+import app.ouvira.api.provider.GoogleIdentity;
+import app.ouvira.api.provider.GoogleTokenVerifier;
 import app.ouvira.api.repository.AppUserRepository;
 import app.ouvira.api.service.EmailSender;
 import app.ouvira.api.service.GroqQuotaService;
@@ -49,6 +51,7 @@ class BetaFechadoPostgresIT extends PostgresIT {
     @Autowired JwtService jwt;
     @Autowired GroqQuotaService quota;
     @MockitoBean EmailSender email;
+    @MockitoBean GoogleTokenVerifier google;
 
     String admin;
 
@@ -135,10 +138,13 @@ class BetaFechadoPostgresIT extends PostgresIT {
                 .contentType(MediaType.APPLICATION_JSON).content("{\"count\":2}")).andExpect(status().isCreated());
         String codigoAna = codigoDoConvite("ana@x.com");
 
-        // fora da lista e sem convite
-        start("zeca@x.com", null).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("INVITE_REQUIRED"));
-        // na lista, mas não convidada ainda
-        start("bia@x.com", null).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("NOT_INVITED_YET"));
+        // fora da lista e na lista sem convite: mesma resposta (LGPD)
+        String foraDaLista = start("zeca@x.com", null).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("INVITE_REQUIRED"))
+                .andReturn().getResponse().getContentAsString();
+        String naLista = start("bia@x.com", null).andExpect(status().isForbidden())
+                .andReturn().getResponse().getContentAsString();
+        assertEquals(foraDaLista, naLista);
         // código que não existe
         start("zeca@x.com", "AAAA-BBBB-CCCC-DDDD").andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("INVITE_INVALID"));
@@ -172,7 +178,9 @@ class BetaFechadoPostgresIT extends PostgresIT {
 
         // expira e reenvia: código novo, o antigo deixa de valer
         jdbc.update("UPDATE invite SET expires_at = now() - interval '1 minute' WHERE id = ?", idAna);
-        start("ana@x.com", null).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("INVITE_EXPIRED"));
+        start("ana@x.com", antigo).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("INVITE_EXPIRED"));
+        // sem o código, convite expirado não se distingue de quem não foi convidado
+        start("ana@x.com", null).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("INVITE_REQUIRED"));
         JsonNode reenviado = body(mvc.perform(post("/api/admin/invites/" + idAna + "/resend")
                         .header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isOk())
@@ -187,11 +195,47 @@ class BetaFechadoPostgresIT extends PostgresIT {
         // revogado não entra e não pode ser reenviado
         mvc.perform(post("/api/admin/invites/" + idCaio + "/revoke").header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("REVOKED"));
-        start("caio@x.com", null).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("INVITE_INVALID"));
+        start("caio@x.com", null).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("INVITE_REQUIRED"));
         mvc.perform(post("/api/admin/invites/" + idCaio + "/resend").header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isConflict());
         mvc.perform(post("/api/admin/invites/999999/revoke").header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void conviteSoValeParaOEmailConvidado() throws Exception {
+        naLista("ana@x.com", true, "2026-11-01T10:00:00Z");
+        mvc.perform(post("/api/admin/invites").header(HttpHeaders.AUTHORIZATION, admin)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"count\":1}")).andExpect(status().isCreated());
+        String codigo = codigoDoConvite("ana@x.com");
+
+        // login por e-mail com outro e-mail: 403 antes de mandar o código, sem mostrar o e-mail convidado
+        String corpo = start("zeca@x.com", codigo).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("INVITE_EMAIL_MISMATCH"))
+                .andExpect(jsonPath("$.message").value(
+                        "Este convite foi enviado para outro e-mail. Entre com o e-mail que recebeu o convite."))
+                .andReturn().getResponse().getContentAsString();
+        assertFalse(corpo.contains("ana"));
+        verify(email, never()).sendLoginCode(eq("zeca@x.com"), any());
+
+        // Google com outro e-mail: 403, sem criar conta
+        when(google.verify("tok-zeca")).thenReturn(new GoogleIdentity("sub-zeca", "zeca@x.com", true, "Zeca", null));
+        mvc.perform(post("/api/auth/google").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"tok-zeca\",\"inviteCode\":\"" + codigo + "\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("INVITE_EMAIL_MISMATCH"));
+        assertTrue(users.findByEmail("zeca@x.com").isEmpty());
+
+        // o convite segue pendente
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM invite WHERE used_at IS NOT NULL", Integer.class));
+
+        // Google com o e-mail convidado (maiúsculas não importam) entra e consome
+        when(google.verify("tok-ana")).thenReturn(new GoogleIdentity("sub-ana", "Ana@X.com", true, "Ana", null));
+        mvc.perform(post("/api/auth/google").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"tok-ana\",\"inviteCode\":\"" + codigo + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.email").value("ana@x.com"));
+        assertEquals("ana@x.com", jdbc.queryForObject("SELECT used_by_email FROM invite WHERE email = 'ana@x.com'", String.class));
     }
 
     @Test
