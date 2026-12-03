@@ -12,6 +12,12 @@ public class LoggingEmailSender implements EmailSender {
 
     private static final Logger log = LoggerFactory.getLogger(LoggingEmailSender.class);
 
+    private final EmailComposer composer;
+
+    public LoggingEmailSender(EmailComposer composer) {
+        this.composer = composer;
+    }
+
     @Override
     public void sendWaitlistConfirmation(String to, String confirmUrl) {
         log.info("[e-mail simulado] confirmação da lista de espera para {}: {}", to, confirmUrl);
@@ -29,11 +35,19 @@ public class LoggingEmailSender implements EmailSender {
 
     @Override
     public void sendInvite(String to, String code, String link, java.time.Instant expiresAt) {
-        log.info("[e-mail simulado] convite do beta para {}: código {} ({}), vale até {}", to, code, link, expiresAt);
+        // Monta o e-mail de verdade (valida o modelo em dev), mas só registra que houve HTML.
+        EmailMessage msg = composer.invite(to, code, link, expiresAt);
+        log.info("[e-mail simulado] convite do beta para {}: código {} ({}), vale até {}{}",
+                to, code, link, expiresAt, htmlNote(msg));
     }
 
     @Override
     public void sendAdminAlert(String to, String subject, String body) {
         log.warn("[e-mail simulado] alerta para {}: {} | {}", to, subject, body);
+    }
+
+    /** Resumo da parte HTML para o log, sem despejar o conteúdo. */
+    static String htmlNote(EmailMessage msg) {
+        return msg.hasHtml() ? " [+ HTML, " + msg.html().length() + " caracteres]" : "";
     }
 }

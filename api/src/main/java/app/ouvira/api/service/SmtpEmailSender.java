@@ -1,7 +1,15 @@
 package app.ouvira.api.service;
 
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeBodyPart;
+import jakarta.mail.internet.MimeMessage;
+import jakarta.mail.internet.MimeMultipart;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
+import org.springframework.mail.MailPreparationException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
@@ -12,59 +20,76 @@ import org.springframework.stereotype.Component;
 public class SmtpEmailSender implements EmailSender {
 
     private final JavaMailSender mailSender;
+    private final EmailComposer composer;
     private final String from;
 
-    public SmtpEmailSender(JavaMailSender mailSender,
+    public SmtpEmailSender(JavaMailSender mailSender, EmailComposer composer,
                            @Value("${ouvira.mail.from:Ouvira <nao-responda@ouvira.app>}") String from) {
         this.mailSender = mailSender;
+        this.composer = composer;
         this.from = from;
     }
 
     @Override
     public void sendWaitlistConfirmation(String to, String confirmUrl) {
-        send(to, "Confirme seu e-mail na lista de espera da Ouvira",
-                "Olá!\n\nPara confirmar sua vaga na lista de espera da Ouvira, abra o link:\n"
-                        + confirmUrl + "\n\nSe você não pediu isso, é só ignorar este e-mail.\n\nEquipe Ouvira");
+        send(composer.waitlistConfirmation(to, confirmUrl));
     }
 
     @Override
     public void sendLoginCode(String to, String code) {
-        send(to, "Seu código de acesso à Ouvira: " + code,
-                "Seu código para entrar na Ouvira é:\n\n    " + code
-                        + "\n\nEle vale por 10 minutos e só pode ser usado uma vez."
-                        + "\nSe você não tentou entrar, ignore este e-mail.\n\nEquipe Ouvira");
+        send(composer.loginCode(to, code));
     }
 
     @Override
     public void sendMeetingReady(String to, String title, String link) {
-        send(to, "Sua reunião está pronta: " + title,
-                "Olá!\n\nA transcrição e o resumo da reunião \"" + title + "\" ficaram prontos.\n\nAbra aqui:\n"
-                        + link + "\n\nPara não receber mais estes avisos, desligue as notificações por e-mail no seu perfil."
-                        + "\n\nEquipe Ouvira");
+        send(composer.meetingReady(to, title, link));
     }
 
     @Override
-    public void sendInvite(String to, String code, String link, java.time.Instant expiresAt) {
-        String until = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")
-                .withZone(java.time.ZoneId.of("America/Sao_Paulo")).format(expiresAt);
-        send(to, "Seu convite para o beta da Ouvira chegou",
-                "Olá!\n\nChegou a sua vez no beta fechado da Ouvira. Para criar sua conta, abra o link:\n"
-                        + link + "\n\nSe preferir, use o código " + code + " na tela de entrar."
-                        + "\nO convite vale até " + until + " e só pode ser usado uma vez."
-                        + "\n\nEquipe Ouvira");
+    public void sendInvite(String to, String code, String link, Instant expiresAt) {
+        send(composer.invite(to, code, link, expiresAt));
     }
 
     @Override
     public void sendAdminAlert(String to, String subject, String body) {
-        send(to, "[Ouvira] " + subject, body);
+        send(composer.adminAlert(to, subject, body));
     }
 
-    private void send(String to, String subject, String text) {
-        SimpleMailMessage m = new SimpleMailMessage();
-        m.setFrom(from);
-        m.setTo(to);
-        m.setSubject(subject);
-        m.setText(text);
-        mailSender.send(m);
+    /** Só texto: mensagem simples. Com HTML: multipart/alternative (texto primeiro, HTML por último). */
+    void send(EmailMessage msg) {
+        if (!msg.hasHtml()) {
+            SimpleMailMessage m = new SimpleMailMessage();
+            m.setFrom(from);
+            m.setTo(msg.to());
+            m.setSubject(msg.subject());
+            m.setText(msg.text());
+            mailSender.send(m);
+            return;
+        }
+        mailSender.send(toMime(msg));
+    }
+
+    MimeMessage toMime(EmailMessage msg) {
+        String utf8 = StandardCharsets.UTF_8.name();
+        try {
+            MimeMessage mime = mailSender.createMimeMessage();
+            mime.setFrom(new InternetAddress(from, true));
+            mime.setRecipients(MimeMessage.RecipientType.TO, InternetAddress.parse(msg.to(), true));
+            mime.setSubject(msg.subject(), utf8);
+
+            MimeBodyPart text = new MimeBodyPart();
+            text.setText(msg.text(), utf8, "plain");
+            MimeBodyPart html = new MimeBodyPart();
+            html.setText(msg.html(), utf8, "html");
+
+            MimeMultipart alternative = new MimeMultipart("alternative");
+            alternative.addBodyPart(text);
+            alternative.addBodyPart(html);
+            mime.setContent(alternative);
+            mime.saveChanges();
+            return mime;
+        } catch (MessagingException e) {
+            throw new MailPreparationException("Não deu para montar o e-mail para " + msg.to(), e);
+        }
     }
 }

@@ -11,6 +11,8 @@ Os placeholders `{{...}}` são trocados por substituição simples de texto, sem
 | `{{validade}}` | `expiresAt` em America/Sao_Paulo, por extenso (ex.: "16 de dezembro") |
 | `{{nome}}` | vazio, ou `", Ana"` se um dia houver nome |
 | `{{assetsBase}}` | `APP_URL` (o logo é `/icon-192.png`) |
-| `{{contato}}` | e-mail de contato, **[A DEFINIR PELO DONO]** |
+| `{{contato}}` | `ouvira.mail.contact` (`MAIL_CONTACT`, padrão `contato@ouvira.app`) |
 
-Hoje o `SmtpEmailSender.sendInvite` envia só texto. Para usar o template, envie em multipart: HTML mais o texto puro. Escape os valores em HTML antes da troca.
+O `EmailComposer` monta cada e-mail (`EmailMessage`: assunto, texto e HTML opcional) e o `EmailTemplate` faz a troca: no HTML os valores são escapados e os comentários `<!-- -->` são removidos; um placeholder sem valor é erro. Com HTML, o `SmtpEmailSender` envia `multipart/alternative` (texto primeiro, HTML por último); sem HTML, texto puro como antes. O `LoggingEmailSender` (dev, sem SMTP) só registra o tamanho do HTML.
+
+Para dar HTML a outro e-mail (código de login, reunião pronta): crie `<nome>.html` e `<nome>.txt` aqui e use `EmailTemplate` no método correspondente do `EmailComposer`. Imagens só por URL absoluta (`{{assetsBase}}`), sem anexo inline.
