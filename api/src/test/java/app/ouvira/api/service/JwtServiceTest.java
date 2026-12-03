@@ -16,7 +16,7 @@ class JwtServiceTest {
 
     @Test
     void emiteHs256ComSubEEmailEValidade30Dias() throws Exception {
-        JwtConfig cfg = new JwtConfig("test-only-jwt-secret-with-at-least-32-chars");
+        JwtConfig cfg = new JwtConfig(java.util.UUID.randomUUID() + "-" + java.util.UUID.randomUUID());
         Clock clock = Clock.systemUTC();
         JwtService service = new JwtService(cfg.jwtEncoder(), clock);
         AppUser user = new AppUser("ana@exemplo.com");

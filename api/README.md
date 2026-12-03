@@ -9,16 +9,18 @@ cd api && ./mvnw spring-boot:run                      # perfil local (padrão)
 ./mvnw verify                                         # testes (não precisam de banco)
 OUVIRA_IT=true ./mvnw verify                          # + integração no Postgres (DB_URL, DB_USER, DB_PASSWORD)
 ```
+Antes de subir: `cp infra/.env.example infra/.env` e troque cada `<TROQUE>` por `openssl rand -hex 32`; exporte `DB_PASSWORD` (= `POSTGRES_PASSWORD`) e `JWT_SECRET` para rodar a API fora do Docker.
+
 As migrações Flyway (`src/main/resources/db/migration`) rodam na subida. Stack completa: `docker compose -f infra/docker-compose.yml --env-file infra/.env up --build`. Produção (VM Oracle): `docs/deploy.md`.
 
 ## Variáveis
 | Variável | Local (padrão) | Obs. |
 |---|---|---|
 | `DB_URL` | `jdbc:postgresql://localhost:5432/ouvira` | obrigatória no perfil `prod` |
-| `DB_USER` / `DB_PASSWORD` | `ouvira` / `ouvira_dev` | obrigatórias no `prod` |
+| `DB_USER` / `DB_PASSWORD` | `ouvira` / sem padrão | `DB_PASSWORD` obrigatória (use a de `infra/.env`) |
 | `CORS_ORIGINS` | `http://localhost:3000` | origens separadas por vírgula; aceita padrões como `https://*.ouvira.pages.dev` |
 | `PUBLIC_API_URL` | `http://localhost:8080` | base do link de confirmação |
-| `JWT_SECRET` | valor de dev marcado (só no perfil `local`) | HS256, mínimo 32 caracteres; obrigatória no `prod` |
+| `JWT_SECRET` | sem padrão | HS256, mínimo 32 caracteres; obrigatória (gere com `openssl rand -hex 32`) |
 | `CODE_PEPPER` | vazio (usa `JWT_SECRET`) | pepper do HMAC dos códigos de login |
 | `GOOGLE_CLIENT_ID` | vazio | client id OAuth Web do Google; vazio desativa o login Google |
 | `TURNSTILE_SECRET` | vazio | vazio aceita qualquer captcha (dev) |
