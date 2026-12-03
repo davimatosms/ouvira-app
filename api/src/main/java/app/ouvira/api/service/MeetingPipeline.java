@@ -44,6 +44,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class MeetingPipeline {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(MeetingPipeline.class);
+
     public static final int MAX_DURATION_SEC = 2 * 60 * 60;
 
     private final SpeechToText speechToText;
@@ -59,13 +61,15 @@ public class MeetingPipeline {
     private final JobQueueRepository jobs;
     private final UsageService usage;
     private final MeetingNotifier notifier;
+    private final ChunkIndexer indexer;
     private final TransactionTemplate tx;
 
     public MeetingPipeline(SpeechToText speechToText, Diarizer diarizer, SummaryService summaryService, AudioStorage storage,
                            AudioConverter converter,
                            MeetingRepository meetings, SpeakerRepository speakers, SegmentRepository segments,
                            SummaryRepository summaries, TaskRepository tasks, JobQueueRepository jobs,
-                           UsageService usage, MeetingNotifier notifier, PlatformTransactionManager txManager) {
+                           UsageService usage, MeetingNotifier notifier, ChunkIndexer indexer,
+                           PlatformTransactionManager txManager) {
         this.speechToText = speechToText;
         this.diarizer = diarizer;
         this.summaryService = summaryService;
@@ -79,6 +83,7 @@ public class MeetingPipeline {
         this.jobs = jobs;
         this.usage = usage;
         this.notifier = notifier;
+        this.indexer = indexer;
         this.tx = new TransactionTemplate(txManager);
     }
 
@@ -109,6 +114,7 @@ public class MeetingPipeline {
 
             progress(job, "SAVE", 90);
             save(job.getMeetingId(), durationSec, turns, result);
+            index(job.getMeetingId());
 
             progress(job, "FINALIZE", 98);
             finish(job, durationSec);
@@ -177,6 +183,15 @@ public class MeetingPipeline {
             }
             meetings.findById(meetingId).ifPresent(m -> m.setDurationS(durationSec));
         });
+    }
+
+    /** Indexa para o Perguntar. Melhor esforço: se falhar, a reunião fica pronta mesmo assim. */
+    void index(Long meetingId) {
+        try {
+            indexer.index(meetingId);
+        } catch (RuntimeException e) {
+            log.warn("Não foi possível indexar a reunião {} para o Perguntar: {}", meetingId, e.getMessage());
+        }
     }
 
     /** Marca DONE, soma o uso do mês e só então apaga o áudio. */

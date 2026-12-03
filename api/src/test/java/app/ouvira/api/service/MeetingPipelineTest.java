@@ -47,6 +47,7 @@ class MeetingPipelineTest {
     JobQueueRepository jobs = mock(JobQueueRepository.class);
     UsageService usage = mock(UsageService.class);
     MeetingNotifier notifier = mock(MeetingNotifier.class);
+    ChunkIndexer indexer = mock(ChunkIndexer.class);
     app.ouvira.api.provider.AudioConverter converter = mock(app.ouvira.api.provider.AudioConverter.class);
     MeetingPipeline pipeline;
 
@@ -56,7 +57,7 @@ class MeetingPipelineTest {
     @BeforeEach
     void setUp() {
         pipeline = new MeetingPipeline(stt, diarizer, summaryService, storage, converter, meetings, speakers, segments, summaries, tasks,
-                jobs, usage, notifier, mock(PlatformTransactionManager.class));
+                jobs, usage, notifier, indexer, mock(PlatformTransactionManager.class));
         doReturn(5L).when(job).getId();
         doReturn(10L).when(meeting).getId();
         when(converter.durationSec(any())).thenReturn(62);
@@ -106,6 +107,14 @@ class MeetingPipelineTest {
         assertEquals("Resumo", summary.getValue().getSummaryMd());
         assertEquals(List.of("Decisão"), summary.getValue().getDecisions());
         assertEquals("modelo-x", summary.getValue().getModel());
+    }
+
+    @Test
+    void indexaParaOPerguntarEFalhaDoIndiceNaoDerrubaAReuniao() {
+        doThrow(new IllegalStateException("onnx quebrou")).when(indexer).index(10L);
+        pipeline.run(job);
+        verify(indexer).index(10L);
+        verify(notifier).meetingReady(anyLong(), eq(10L), any());
     }
 
     @Test
