@@ -50,7 +50,7 @@ class Pagina:
 def cabecalho(pg, x0, cw, mobile):
     pg.add(ui.retangulo(0, 0, pg.w, 72, 0, "#FFFFFF", id="cabecalho-fundo"))
     pg.add(ui.retangulo(0, 71, pg.w, 1, 0, C["borda"], id="cabecalho-linha"))
-    pg.add(ui.imagem(x0, 18, 36, 36, "icon-128.png", id="logo-ouvira"))
+    pg.add(ui.icone_app(x0, 18, 36, "logo-ouvira"))
     pg.add(ui.txt(x0 + 46, 43, "Ouvira", 21, 800, C["texto"], ls=-0.5, id="logo-nome"))
     ax = x0 + cw - 32
     if mobile:
@@ -185,20 +185,20 @@ def nota_sem_transcricao(pg, x0, cw, y, mobile):
     return y + 44 + 48
 
 
-def rodape(pg, x0, cw, y, mobile, mascote=True):
+def rodape(pg, x0, cw, y, mobile):
     pg.add(ui.retangulo(0, y, pg.w, 1, 0, C["borda"], id="rodape-linha"))
     pg.add(ui.retangulo(0, y + 1, pg.w, 1, 0, "#FFFFFF", op=0.0, id="rodape-folga"))
     y += 36
     cta = "Quer resumos assim? Entre na lista."
     if mobile:
         cx = pg.w / 2
-        pg.add(ui.mascote(cx - 22, y, 44, id="rodape-guara", pose="sentado"))
+        pg.add(ui.simbolo(cx - 22, y + 10, 44, "rodape-simbolo"))
         pg.add(ui.txt(cx, y + 84, "Feito com Ouvira", 16, 800, C["texto"], "middle", ls=-0.2, id="rodape-feito-com"))
         pg.add(ui.txt(cx, y + 118, cta, 14, 500, C["texto_sec"], "middle", id="rodape-cta"))
         pg.add(ui.campo(x0, y + 132 - 22, cw, "", "seu@email.com", id="rodape-email"))
         pg.add(ui.botao(x0, y + 132 + 56, "Entrar na lista", "primario", "md", w=cw, id="rodape-botao"))
         return y + 132 + 56 + 40 + 40
-    pg.add(ui.mascote(x0, y, 48, id="rodape-guara", pose="sentado"))
+    pg.add(ui.simbolo(x0, y + 8, 48, "rodape-simbolo"))
     pg.add(ui.txt(x0 + 64, y + 30, "Feito com Ouvira", 16, 800, C["texto"], ls=-0.2, id="rodape-feito-com"))
     pg.add(ui.txt(x0 + 64, y + 52, "Transcrição e resumo de reuniões em português.", 13, 400, C["texto_sec"], id="rodape-descricao"))
     ex = x0 + 400
@@ -247,7 +247,7 @@ def pagina_expirada():
 def cabecalho_expirado(pg):
     pg.add(ui.retangulo(0, 0, 1440, 72, 0, "#FFFFFF", id="cabecalho-fundo"))
     pg.add(ui.retangulo(0, 71, 1440, 1, 0, C["borda"], id="cabecalho-linha"))
-    pg.add(ui.imagem(280, 18, 36, 36, "icon-128.png", id="logo-ouvira"))
+    pg.add(ui.icone_app(280, 18, 36, "logo-ouvira"))
     pg.add(ui.txt(326, 43, "Ouvira", 21, 800, C["texto"], ls=-0.5, id="logo-nome"))
 
 

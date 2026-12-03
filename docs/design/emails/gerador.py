@@ -42,7 +42,7 @@ class Email:
         self.add(ui.txt(CX, 50, f"Pré-cabeçalho: {self.pre}", 12, 400, C["texto_mudo"], id="pre-cabecalho"))
         self.cy = 68
         self.y = self.cy + 36
-        self.add(ui.imagem(X0, self.y, 40, 40, "icon-128.png", id="logo-icone"))
+        self.add(ui.icone_app(X0, self.y, 40, "logo-icone"))
         self.add(ui.txt(X0 + 50, self.y + 27, "Ouvira", 22, 800, C["texto"], id="logo-nome"))
         self.y += 40 + 28
         self.add(ui.retangulo(X0, self.y, TW, 1, 0, C["borda"], id="linha-topo"))
@@ -127,7 +127,7 @@ e = Email("02-vaga-aberta.svg", "Sua vaga abriu! 🎉 Entre na Ouvira",
           "Seu acesso ao beta está liberado. Veja como começar em 3 passos.")
 e.topo()
 topo_y = e.y
-e.add(ui.mascote(X0 + TW - 118, topo_y - 4, 118, id="mascote-guara", pose="sentado"))
+e.add(ui.ilustracao(X0 + TW - 118, topo_y - 4, 118, 173, "ilustracao-marca"))
 e.par("Sua vaga abriu! 🎉", 28, 800, gap=14, lh=1.25, larg=340, nome="titulo")
 e.par("Chegou a sua vez. Você já pode usar a Ouvira e transformar suas reuniões em texto, resumo e tarefas.", larg=340, gap=0)
 e.y = max(e.y, topo_y - 4 + 173) + 24

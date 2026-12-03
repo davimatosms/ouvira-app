@@ -300,7 +300,7 @@ def modal_share(x, y, w, estado, pre="sh"):
     if tem_link:
         rw = ui.botao_larg("Revogar link", "md")
         i = col.id("revogar")
-        col.p.append(ui.grupo(i, ui.retangulo(col.x, col.y, rw, 40, 20, "#FFFFFF", "#FECACA", 1.5, id=i + "-fundo"),
+        col.p.append(ui.grupo(i, ui.retangulo(col.x, col.y, rw, 40, 20, "#FFFFFF", "#F2B8B8", 1.5, id=i + "-fundo"),
                               ui.txt(col.x + rw / 2, col.y + 25, "Revogar link", 15, 600, C["erro"], "middle", id=i + "-texto")))
         gw = ui.botao_larg("Gerar link novo", "md")
         col.p.append(ui.botao(col.x + col.w - gw, col.y, "Gerar link novo", "secundario", "md", id=col.id("gerar-novo")))

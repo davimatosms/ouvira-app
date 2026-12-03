@@ -7,7 +7,7 @@ import ui
 from ui import COR, txt, retangulo, circulo, caminho, grupo, icone
 
 W = 360
-VERM = "#DC2626"
+VERM = "#B91C1C"
 
 
 def svg(w, h, corpo, titulo):
@@ -31,7 +31,7 @@ def popup(nome, h, titulo, montar, logado=True):
 
 
 def cabecalho(logado):
-    p = [ui.imagem(16, 12, 28, 28, "icon-32.png", "cabecalho-icone"),
+    p = [ui.icone_app(16, 12, 28, "cabecalho-icone"),
          txt(52, 32, "Ouvira", 17, 800, COR["texto"], ls=-0.3, id="cabecalho-nome")]
     if logado:
         p.append(ui.avatar(316, 12, 28, "DM", 0, id="cabecalho-avatar"))
@@ -67,7 +67,7 @@ def entrar(h):
     cx = W / 2
     return [
         circulo(cx, 150, 90, "url(#gHalo)", id="entrar-halo"),
-        ui.mascote(cx - 38, 96, 76, "entrar-guara", pose="sentado"),
+        ui.simbolo(cx - 36, 114, 72, "entrar-simbolo"),
         txt(cx, 252, "Conecte sua conta Ouvira", 20, 800, COR["texto"], "middle", ls=-0.4, id="entrar-titulo"),
         txt(cx, 282, "\n".join(ui.quebrar("Entre para gravar reuniões do Meet e do Teams e receber o resumo por e-mail.", 14, 290)),
             14, 400, COR["texto_sec"], "middle", lh=1.5, id="entrar-texto"),
@@ -198,7 +198,7 @@ def enviado(h):
     cx = W / 2
     return [
         circulo(cx, 150, 90, "url(#gHalo)", id="ok-halo"),
-        ui.mascote(cx - 38, 98, 76, "ok-guara", pose="sentado"),
+        ui.simbolo(cx - 34, 116, 68, "ok-simbolo"),
         circulo(cx + 36, 196, 17, COR["sucesso"], "#FFFFFF", 3, id="ok-selo"),
         ui.icone("check", cx + 28, 188, 16, "#FFFFFF", 2.8, "ok-selo-icone"),
         txt(cx, 262, "Reunião enviada!", 22, 800, COR["texto"], "middle", ls=-0.4, id="ok-titulo"),
@@ -217,7 +217,7 @@ def erro(h):
               "Clique no ícone da Ouvira e, no aviso do Chrome, permita compartilhar o áudio da aba.",
               "Se o aviso não aparecer, recarregue a aba da reunião e tente de novo."]
     p = [circulo(cx, 118, 76, "url(#gHalo)", id="erro-halo"),
-         ui.mascote(cx - 42, 72, 84, "erro-guara"),
+         ui.simbolo(cx - 34, 84, 68, "erro-simbolo"),
          circulo(cx + 42, 140, 16, COR["erro"], "#FFFFFF", 3, id="erro-selo"),
          ui.icone("alerta", cx + 34, 132, 16, "#FFFFFF", 2.2, "erro-selo-icone"),
          txt(cx, 206, "Não conseguimos capturar\no áudio desta aba", 19, 800, COR["texto"], "middle", lh=1.25, ls=-0.3, id="erro-titulo"),
@@ -259,11 +259,11 @@ def pilula():
     px, py, pw, ph = 494, 60, 294, 44
     p.append(ui.sombra(px, py, pw, ph, 22, "m", "pilula-sombra"))
     p.append(retangulo(px, py, pw, ph, 22, COR["escuro"], "#44403C", 1, id="pilula-fundo"))
-    p.append(ui.imagem(px + 10, py + 11, 22, 22, "icon-32.png", "pilula-icone"))
+    p.append(ui.icone_app(px + 10, py + 11, 22, "pilula-icone"))
     p.append(circulo(px + 49, py + 22, 10, VERM, op=0.3, id="pilula-halo"))
     p.append(circulo(px + 49, py + 22, 5, VERM, id="pilula-ponto"))
     p.append(txt(px + 64, py + 27, "Ouvira gravando", 14, 600, "#FFFFFF", id="pilula-texto"))
-    p.append(txt(px + 190, py + 27, "12:04", 14, 600, "#D6CFC4", id="pilula-tempo"))
+    p.append(txt(px + 190, py + 27, "12:04", 14, 600, "#C9D3E0", id="pilula-tempo"))
     p.append(circulo(px + 264, py + 22, 14, VERM, id="pilula-parar-fundo"))
     p.append(retangulo(px + 259, py + 17, 10, 10, 2, "#FFFFFF", id="pilula-parar-icone"))
     salvar("08-pilula-no-meet.svg", svg(800, 450, grupo("tela-meet-generica", *p), "Pílula flutuante da Ouvira sobre uma videochamada"))
@@ -275,13 +275,13 @@ def icones():
     Wc, Hc = 640, 480
     p = [retangulo(0, 0, Wc, Hc, 0, COR["fundo"], id="icones-fundo"),
          txt(32, 44, "Ícone na barra de ferramentas", 20, 800, COR["texto"], ls=-0.3, id="icones-titulo"),
-         txt(32, 68, "PNGs de docs/icone/exportado/ · linha de cima: normal · linha de baixo: com selo de gravando", 13, 400, COR["texto_sec"], id="icones-sub")]
+         txt(32, 68, "Ícones da extensão (extension/public/icons) · linha de cima: normal · linha de baixo: com selo de gravando", 13, 400, COR["texto_sec"], id="icones-sub")]
     tams = [16, 32, 48, 128]
     xs = [48, 140, 260, 440]
     for lin, (y, selo) in enumerate(((100, False), (270, True))):
         for t, x in zip(tams, xs):
             yy = y + (128 - t) / 2 if t < 128 else y
-            p.append(ui.imagem(x, yy, t, t, f"icon-{t}.png", f"icone-{t}{'-gravando' if selo else ''}"))
+            p.append(ui.marca_icone(x, yy, t, f"icone-{t}{'-gravando' if selo else ''}"))
             if selo:
                 r = max(4.5, t * 0.17)
                 cx, cy = x + t - r * 0.55, yy + t - r * 0.55

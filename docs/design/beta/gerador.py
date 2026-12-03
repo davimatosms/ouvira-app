@@ -101,8 +101,8 @@ class Col:
         self.y += 34
 
     def aviso(self, t, tom="ok", titulo=None):
-        fundo, borda, cor = {"ok": (C["sucesso_bg"], "#BBF7D0", "#166534"), "erro": ("#FEF2F2", "#FECACA", "#991B1B"),
-                             "aviso": ("#FEF6E4", "#F3D9A4", "#78350F"), "info": (C["neutro_bg"], C["borda"], C["texto_sec"])}[tom]
+        fundo, borda, cor = {"ok": (C["sucesso_bg"], "#15803D", "#15803D"), "erro": ("#FEE2E2", "#F2B8B8", "#991B1B"),
+                             "aviso": ("#FEF3C7", "#B45309", "#B45309"), "info": (C["neutro_bg"], C["borda"], C["texto_sec"])}[tom]
         ls = ui.quebrar(t, 14, self.w - 32)
         h = 24 + 21 * len(ls) + (22 if titulo else 0)
         i = self.id("aviso")
@@ -138,7 +138,7 @@ class Col:
 
 # ---------------------------------------------------------------- moldura do login (desktop e celular)
 def painel_marca():
-    p = [ui.retangulo(0, 0, 720, H, 0, "#EBF1FC", id="painel-fundo"),
+    p = [ui.retangulo(0, 0, 720, H, 0, "#E3ECFD", id="painel-fundo"),
          ui.circulo(360, 378, 280, "url(#gHalo)", id="painel-halo"),
          v2.simbolo(312, 200, 96, C["primaria"], "painel-simbolo"),
          ui.txt(360, 412, "Suas reuniões,", 44, 800, C["texto"], "middle", ls=-1.3, id="painel-titulo-1"),
@@ -520,7 +520,7 @@ def email_convite(w):
 # ---------------------------------------------------------------- termos e privacidade
 def marcador(x, y, t, id):
     w = round(ui.larg_texto(t, 14, 800) + 24)
-    return ui.grupo(id, ui.retangulo(x, y - 18, w, 28, 8, "#FEF3C7", "#F59E0B", 2, id=id + "-fundo"),
+    return ui.grupo(id, ui.retangulo(x, y - 18, w, 28, 8, "#FEF3C7", "#B45309", 2, id=id + "-fundo"),
                     ui.txt(x + 12, y + 1, t, 14, 800, A_DEFINIR, id=id + "-texto")), w
 
 
