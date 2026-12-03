@@ -11,6 +11,9 @@ import { CodeInput } from "./CodeInput";
 import { GoogleG } from "./icons";
 import { Button, Notice, Spinner, inputClass } from "./ui";
 import { DEMO_CODE } from "@/lib/demo";
+import { FEATURES } from "@/lib/features";
+import { inviteErrorOf, looksLikeInvite, normalizeInvite, pendingInvite, setPendingInvite } from "@/lib/invite";
+import { InviteEntry, InviteState, RequestId } from "./InviteViews";
 import type { User } from "@/lib/types";
 
 const GOOGLE_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
@@ -44,7 +47,13 @@ const loadTurnstile = () => loadScript<Turnstile>("https://challenges.cloudflare
 
 export function LoginView() {
   const router = useRouter();
-  const [step, setStep] = useState<"start" | "code">("start");
+  const [step, setStep] = useState<"invite" | "expired" | "used" | "required" | "mismatch" | "start" | "code">("start");
+  // Convite do beta fechado (FEATURES.invites): a API confere e gasta no login (quando a conta é criada).
+  const [invite, setInvite] = useState<{ code: string } | null>(null);
+  const [requestId, setRequestId] = useState("");
+  const inviteRef = useRef<string | undefined>(undefined);
+  const [inviteInput, setInviteInput] = useState("");
+  const [inviteErr, setInviteErr] = useState("");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState<"" | "google" | "email" | "code">("");
@@ -61,6 +70,69 @@ export function LoginView() {
     if (getToken()) router.replace("/app/");
   }, [router]);
 
+  useEffect(() => {
+    inviteRef.current = invite?.code;
+  }, [invite]);
+
+  // Link do convite (APP_URL/entrar?convite=CODIGO): guarda o código e vai direto ao login, que manda o inviteCode.
+  useEffect(() => {
+    if (!FEATURES.invites) return;
+    // Lê a URL e o armazenamento só no navegador (export estático), fora do corpo do efeito.
+    const t = setTimeout(() => {
+      const fromLink = new URLSearchParams(window.location.search).get("convite");
+      const c = fromLink ? normalizeInvite(fromLink) : pendingInvite();
+      if (!c) return;
+      setInvite({ code: c });
+      setPendingInvite(c);
+      setInviteInput(c);
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
+
+  function useInvite() {
+    const c = normalizeInvite(inviteInput);
+    if (!looksLikeInvite(c)) {
+      setInviteErr("O código tem 16 letras e números, como ABCD-EFGH-JKMN-PQRS.");
+      return;
+    }
+    setInvite({ code: c });
+    setPendingInvite(c);
+    setError("");
+    setRequestId("");
+    setStep("start");
+  }
+
+  /** 403 com `code` de convite (login por e-mail ou Google) vira a tela certa. */
+  function inviteFailure(e: ApiError): boolean {
+    const k = FEATURES.invites ? inviteErrorOf(e.status, e.code) : null;
+    if (!k) return false;
+    setBusy("");
+    setRequestId(e.requestId ?? "");
+    if (k === "INVITE_INVALID") {
+      setInviteErr("Este convite não é válido. Confira o código ou o link do e-mail.");
+      setStep("invite");
+    } else if (k === "INVITE_EMAIL_MISMATCH") {
+      setStep("mismatch");
+    } else {
+      if (k !== "INVITE_REQUIRED") {
+        setInvite(null);
+        setPendingInvite(null);
+      }
+      setStep(k === "INVITE_EXPIRED" ? "expired" : k === "INVITE_ALREADY_USED" ? "used" : "required");
+    }
+    return true;
+  }
+
+  function toLogin() {
+    setError("");
+    setRequestId("");
+    setStep("start");
+  }
+  function toInvite() {
+    setInviteErr("");
+    setStep("invite");
+  }
+
   // Botão oficial do Google (GIS). O `credential` vai para POST /api/auth/google.
   useEffect(() => {
     if (!useRealGoogle || step !== "start") return;
@@ -72,10 +144,13 @@ export function LoginView() {
           client_id: GOOGLE_ID,
           callback: async (r: { credential: string }) => {
             setError("");
+    setRequestId("");
             setBusy("google");
             try {
-              done(await api.loginGoogle(r.credential));
+              done(await api.loginGoogle(r.credential, inviteRef.current));
             } catch (e) {
+              if (e instanceof ApiError && inviteFailure(e)) return;
+              setRequestId(e instanceof ApiError ? e.requestId ?? "" : "");
               setError(e instanceof ApiError ? e.message : "Não foi possível entrar com o Google.");
               setBusy("");
             }
@@ -120,15 +195,19 @@ export function LoginView() {
   }, [wait]);
 
   function done(u: User) {
+    setPendingInvite(null);
     router.replace(u.name ? "/app/" : "/app/boas-vindas/");
   }
 
   async function googleDemo() {
     setError("");
+    setRequestId("");
     setBusy("google");
     try {
-      done(await api.loginGoogle("demo"));
+      done(await api.loginGoogle("demo", invite?.code));
     } catch (e) {
+      if (e instanceof ApiError && inviteFailure(e)) return;
+      setRequestId(e instanceof ApiError ? e.requestId ?? "" : "");
       setError(e instanceof ApiError ? e.message : "Não foi possível entrar com o Google. Tente o e-mail.");
       setBusy("");
     }
@@ -146,9 +225,10 @@ export function LoginView() {
       return;
     }
     setError("");
+    setRequestId("");
     setBusy("email");
     try {
-      await api.emailStart(email.trim(), tsToken.current);
+      await api.emailStart(email.trim(), tsToken.current, invite?.code);
       // O token do Turnstile vale uma vez só: pede outro para um eventual reenvio.
       tsToken.current = "";
       if (tsId.current) (window as unknown as { turnstile?: Turnstile }).turnstile?.reset(tsId.current);
@@ -157,6 +237,8 @@ export function LoginView() {
       setCodeError(false);
       setWait(60);
     } catch (err) {
+      if (err instanceof ApiError && inviteFailure(err)) return;
+      setRequestId(err instanceof ApiError ? err.requestId ?? "" : "");
       setError(err instanceof ApiError ? err.message : "Não deu certo. Tente de novo.");
     }
     setBusy("");
@@ -166,10 +248,13 @@ export function LoginView() {
     setBusy("code");
     setCodeError(false);
     setError("");
+    setRequestId("");
     try {
-      done(await api.emailVerify(email.trim(), c));
+      done(await api.emailVerify(email.trim(), c, invite?.code));
     } catch (err) {
+      if (err instanceof ApiError && inviteFailure(err)) return;
       setCodeError(true);
+      setRequestId(err instanceof ApiError ? err.requestId ?? "" : "");
       setError(err instanceof ApiError ? err.message : "Não deu certo. Tente de novo.");
       setCode("");
       setBusy("");
@@ -191,6 +276,7 @@ export function LoginView() {
               </li>
             ))}
           </ul>
+          {FEATURES.invites && <p className="mt-10 rounded-full border border-azul-line bg-white px-5 py-2 text-[13px] font-bold uppercase tracking-[0.08em] text-azul-2">Beta fechado · vagas limitadas</p>}
         </div>
       </section>
 
@@ -199,12 +285,25 @@ export function LoginView() {
           <Logo variant="completo" className="h-9 w-auto text-ink" />
         </Link>
         <div className="w-full max-w-[480px] rounded-[28px] border border-line bg-white px-6 py-8 shadow-card sm:px-12 sm:py-11">
-          <AppIcon className="mx-auto mb-5 hidden size-14 lg:grid" />
-          {step === "start" ? (
+          {(step === "start" || step === "code") && <AppIcon className="mx-auto mb-5 hidden size-14 lg:grid" />}
+          {step === "invite" ? (
+            <InviteEntry code={inviteInput} onCode={(v) => { setInviteInput(v); setInviteErr(""); }} onSubmit={useInvite} error={inviteErr} onLogin={() => { setInvite(null); setPendingInvite(null); toLogin(); }} requestId={inviteErr ? requestId : ""} />
+          ) : step === "expired" || step === "used" || step === "required" || step === "mismatch" ? (
+            <InviteState kind={step} email={email.trim()} requestId={requestId} onRetry={toInvite} onLogin={() => { if (step === "mismatch") { setEmail(""); } toLogin(); }} />
+          ) : step === "start" ? (
             <>
+              {invite && (
+                <Notice tone="ok" className="mb-6">
+                  <strong className="block break-all">Convite {invite.code}</strong>
+                  Entre com Google ou com o e-mail que recebeu o convite. Ele é conferido e usado quando você entra.
+                </Notice>
+              )}
               <div className="text-center">
                 <h1 className="font-display text-[26px] font-extrabold tracking-[-0.035em] sm:text-[28px]">Entrar na Ouvira</h1>
                 <p className="mx-auto mt-2 max-w-[340px] text-[15px] leading-[1.5] text-ink-2">Sem senha: entre com Google ou com um código no seu e-mail.</p>
+                {FEATURES.invites && !invite && (
+                  <button type="button" onClick={toInvite} className="mt-2 rounded-md text-[14px] font-semibold text-azul-2 hover:underline">Tenho um convite</button>
+                )}
               </div>
 
               {useRealGoogle ? (
@@ -228,14 +327,18 @@ export function LoginView() {
                 <label htmlFor="email" className="mb-2 block text-[14px] font-bold">E-mail</label>
                 <div className="relative">
                   <MailIcon className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-dot" />
-                  <input id="email" type="email" autoComplete="email" inputMode="email" placeholder="voce@empresa.com" value={email} onChange={(e) => { setEmail(e.target.value); setError(""); }} className={`${inputClass} pl-12`} aria-invalid={!!error || undefined} />
+                  <input id="email" type="email" autoComplete="email" inputMode="email" placeholder="voce@empresa.com" value={email} onChange={(e) => { setEmail(e.target.value); setError("");
+    setRequestId(""); }} className={`${inputClass} pl-12`} aria-invalid={!!error || undefined} />
                 </div>
                 {IS_DEMO ? (
                   <div className="mt-4 grid h-[65px] place-items-center rounded-2xl border border-dashed border-line text-[12px] text-mute">Verificação anti-robô (Cloudflare Turnstile)</div>
+                ) : null}
+                {IS_DEMO && FEATURES.invites && !invite ? (
+                  <p className="mt-2 text-[12px] text-mute">Modo demo: um e-mail que começa com “novo” mostra o aviso de beta fechado.</p>
                 ) : TURNSTILE_KEY ? (
                   <div ref={mountTurnstile} className="mt-4 flex min-h-[65px] justify-center" />
                 ) : null}
-                {error && <Notice tone="error" className="mt-4">{error}</Notice>}
+                {error && <Notice tone="error" className="mt-4">{error}{requestId && <RequestId id={requestId} />}</Notice>}
                 <Button type="submit" size="lg" className="mt-5 w-full" disabled={!!busy}>
                   {busy === "email" ? <><Spinner /> Enviando…</> : "Enviar código"}
                 </Button>
@@ -251,9 +354,10 @@ export function LoginView() {
               </div>
               {IS_DEMO && <Notice tone="info" className="mt-4">Modo demo: use o código <strong>{DEMO_CODE}</strong>.</Notice>}
               <div className="mt-6">
-                <CodeInput value={code} onChange={(v) => { setCode(v); setCodeError(false); setError(""); }} onComplete={(v) => void verify(v)} invalid={codeError} disabled={busy === "code"} />
+                <CodeInput value={code} onChange={(v) => { setCode(v); setCodeError(false); setError("");
+    setRequestId(""); }} onComplete={(v) => void verify(v)} invalid={codeError} disabled={busy === "code"} />
               </div>
-              {error && <Notice tone="error" className="mt-4">{error}</Notice>}
+              {error && <Notice tone="error" className="mt-4">{error}{requestId && <RequestId id={requestId} />}</Notice>}
               <Button size="lg" className="mt-6 w-full" disabled={code.length < 6 || busy === "code"} onClick={() => void verify(code)}>
                 {busy === "code" ? <><Spinner /> Verificando…</> : "Entrar"}
               </Button>
@@ -261,16 +365,17 @@ export function LoginView() {
                 <button type="button" disabled={wait > 0 || busy === "email"} onClick={() => void sendEmail()} className="rounded-md font-semibold text-azul-2 hover:underline disabled:text-mute disabled:no-underline">
                   {wait > 0 ? `Reenviar código em ${wait} s` : "Reenviar código"}
                 </button>
-                <button type="button" onClick={() => { setStep("start"); setError(""); setCode(""); }} className="rounded-md font-semibold text-ink-2 hover:underline">
+                <button type="button" onClick={() => { setStep("start"); setError("");
+    setRequestId(""); setCode(""); }} className="rounded-md font-semibold text-ink-2 hover:underline">
                   Trocar e-mail
                 </button>
               </div>
             </>
           )}
-          <div className="mt-8 rounded-2xl border border-line bg-bg p-4 text-[13px] leading-[1.5] text-ink-2 sm:p-5">
+          {(step === "start" || step === "code") && <div className="mt-8 rounded-2xl border border-line bg-bg p-4 text-[13px] leading-[1.5] text-ink-2 sm:p-5">
             <p className="mb-1 flex items-center gap-2 text-[14px] font-bold text-ink"><LockIcon className="size-4 shrink-0 text-azul" /> Seus dados, sob seu controle (LGPD)</p>
             O áudio é apagado assim que o processamento termina. Transcrições e resumos ficam só no seu perfil, e você pode exportar ou excluir tudo quando quiser.
-          </div>
+          </div>}
         </div>
         <p className="mt-6 max-w-[480px] text-center text-[13px] text-mute">
           Ao entrar, você concorda com os <Link href="/termos/" className="underline">Termos de Uso</Link> e a <Link href="/privacidade/" className="underline">Política de Privacidade</Link>.

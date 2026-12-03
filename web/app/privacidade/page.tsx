@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LegalLayout } from "@/components/sections/LegalLayout";
+import { Pendente } from "@/components/sections/Pendente";
 
 export const metadata: Metadata = {
   title: "Privacidade · Ouvira",
@@ -11,14 +12,18 @@ export default function Privacidade() {
   return (
     <LegalLayout
       title="Política de privacidade"
-      updated="28 de novembro de 2026"
+      updated="2 de dezembro de 2026"
       intro="Reunião tem conversa sensível, então vamos direto ao ponto: o que a Ouvira faz com seu áudio e seus dados, e o que você pode pedir."
     >
+      <h2>Quem cuida dos seus dados</h2>
+      <p>O controlador dos dados é <Pendente>razão social e CNPJ</Pendente>. Encarregado de dados (DPO): <Pendente>DPO</Pendente>.</p>
+
       <h2>O que guardamos</h2>
       <ul>
         <li><strong>Conta:</strong> seu e-mail e o que você preencher no perfil.</li>
         <li><strong>Resultado das reuniões:</strong> transcrição, resumo, decisões, tarefas e as perguntas que você faz sobre o histórico.</li>
-        <li><strong>Lista de espera:</strong> o e-mail que você deixa no site, usado só para avisar quando sua vaga abrir.</li>
+        <li><strong>Lista de espera e convite:</strong> o e-mail que você deixa no site, usado só para avisar quando sua vaga abrir e mandar o convite do beta.</li>
+        <li><strong>Feedback:</strong> a nota e o texto que você envia, a página onde estava e, se você marcar, a reunião anexada.</li>
       </ul>
 
       <h2>O áudio é apagado</h2>
@@ -41,13 +46,13 @@ export default function Privacidade() {
         <li><strong>Correção:</strong> ajustar o que estiver errado.</li>
         <li><strong>Exclusão:</strong> apagar sua conta e todas as suas reuniões.</li>
       </ul>
-      <p>Para pedir, escreva para <a href="mailto:contato@ouvira.app">contato@ouvira.app</a>. {/* TODO: trocar pelo e-mail real de contato e definir o encarregado de dados (DPO). */}</p>
+      <p>Para pedir, escreva para <Pendente>e-mail de contato</Pendente>.</p>
 
       <h2>Quem participa da reunião</h2>
       <p>Quem grava é responsável por avisar os participantes de que a conversa está sendo gravada e transcrita. A extensão oferece uma mensagem pronta para colar no chat da reunião. Se alguém que aparece em uma transcrição quiser seus dados removidos, fale com a pessoa que gravou ou com a gente.</p>
 
       <h2>Beta</h2>
-      <p>A Ouvira está em beta gratuito. Podemos ajustar esta política conforme o produto evolui, e avisaremos por e-mail quando a mudança for relevante.</p>
+      <p>A Ouvira está em beta fechado e gratuito. Podemos ajustar esta política conforme o produto evolui, e avisaremos por e-mail quando a mudança for relevante.</p>
     </LegalLayout>
   );
 }

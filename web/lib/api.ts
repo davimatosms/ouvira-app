@@ -1,4 +1,4 @@
-import { DEMO_CODE, demo, demoUser, demoUserFor } from "./demo";
+import { DEMO_CODE, demo, demoInviteCheck, demoUser, demoUserFor } from "./demo";
 import type { Answer, Me, Meeting, MeetingSummary, MeetingType, QueueInfo, Segment, ShareInfo, Speaker, Status, Task, User } from "./types";
 
 export const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
@@ -9,9 +9,15 @@ const DEMO_USER_KEY = "ouvira.demo.user";
 
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  /** `code` do corpo de erro, quando a API manda (ex.: INVITE_EXPIRED, INVITE_REQUIRED). */
+  code?: string;
+  /** Header X-Request-Id da resposta: aparece discreto nas telas de erro, para o suporte achar nos logs. */
+  requestId?: string;
+  constructor(message: string, status: number, code?: string, requestId?: string) {
     super(message);
     this.status = status;
+    this.code = code;
+    this.requestId = requestId;
   }
 }
 
@@ -116,7 +122,9 @@ async function req<T>(path: string, init: RequestInit & { json?: unknown } = {})
   if (!res.ok) {
     const body = await res.json().catch(() => null);
     if (res.status === 401 && !path.startsWith("/api/auth/")) expireSession();
-    throw new ApiError(body?.message ?? "Não deu certo. Tente de novo em instantes.", res.status);
+    const rid = res.headers.get("X-Request-Id") ?? undefined;
+    const msg = res.status === 429 ? "Muitas tentativas seguidas. Espere um minuto e tente de novo." : (body?.message ?? "Não deu certo. Tente de novo em instantes.");
+    throw new ApiError(msg, res.status, body?.code ?? body?.errorCode ?? undefined, rid);
   }
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
@@ -149,34 +157,52 @@ function uploadXhr(file: File, title: string, type: MeetingType, onProgress?: (f
 }
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const INVITE_MSG: Record<string, string> = {
+  INVITE_INVALID: "Este convite não é válido. Confira o link do e-mail.",
+  INVITE_EXPIRED: "Este convite expirou.",
+  INVITE_ALREADY_USED: "Este convite já foi usado.",
+  INVITE_EMAIL_MISMATCH: "Este convite foi enviado para outro e-mail.",
+  INVITE_REQUIRED: "O Ouvira está em beta fechado. Se você estiver na lista, vai receber o convite por e-mail.",
+};
+/** Demo: o "servidor" confere o convite no login, como a API. */
+function demoInvite(inviteCode: string | undefined, email: string | null) {
+  const code = demoInviteCheck(inviteCode, email);
+  if (code) throw new ApiError(INVITE_MSG[code], 403, code, "demo-req-0001");
+}
 
 export const api = {
   // ---- autenticação
-  async loginGoogle(idToken: string): Promise<User> {
+  async loginGoogle(idToken: string, inviteCode?: string): Promise<User> {
     if (IS_DEMO) {
       await wait(600);
+      demoInvite(inviteCode, null);
       setToken("demo-token");
       writeDemoUser(demoUser);
       return demoUser;
     }
-    const r = await req<{ token: string; user: RawUser }>("/api/auth/google", { method: "POST", json: { idToken } });
+    const r = await req<{ token: string; user: RawUser }>("/api/auth/google", { method: "POST", json: { idToken, ...(inviteCode ? { inviteCode } : {}) } });
     setToken(r.token);
     return toUser(r.user);
   },
-  async emailStart(email: string, turnstileToken: string): Promise<void> {
-    if (IS_DEMO) return wait(700);
-    await req<void>("/api/auth/email/start", { method: "POST", json: { email, turnstileToken } });
+  async emailStart(email: string, turnstileToken: string, inviteCode?: string): Promise<void> {
+    if (IS_DEMO) {
+      await wait(700);
+      demoInvite(inviteCode, email);
+      return;
+    }
+    await req<void>("/api/auth/email/start", { method: "POST", json: { email, turnstileToken, ...(inviteCode ? { inviteCode } : {}) } });
   },
-  async emailVerify(email: string, code: string): Promise<User> {
+  async emailVerify(email: string, code: string, inviteCode?: string): Promise<User> {
     if (IS_DEMO) {
       await wait(600);
       if (code !== DEMO_CODE) throw new ApiError("Código inválido ou expirado. Confira os 6 dígitos ou peça um novo.", 400);
+      demoInvite(inviteCode, email);
       const u = demoUserFor(email);
       setToken("demo-token");
       writeDemoUser(u);
       return u;
     }
-    const r = await req<{ token: string; user: RawUser }>("/api/auth/email/verify", { method: "POST", json: { email, code } });
+    const r = await req<{ token: string; user: RawUser }>("/api/auth/email/verify", { method: "POST", json: { email, code, ...(inviteCode ? { inviteCode } : {}) } });
     setToken(r.token);
     return toUser(r.user);
   },
@@ -205,6 +231,18 @@ export const api = {
     if (IS_DEMO) await wait(700);
     else await req<void>("/api/me", { method: "DELETE" });
     setToken(null);
+  },
+
+  // ---- beta fechado (proposta: rotas ainda não existem na API; atrás de FEATURES.invites / FEATURES.feedback)
+  /** POST /api/feedback { text (até 2000), rating? 1-5, meetingId?, context? (até 100) } -> 201. 429 acima de 10/min. */
+  async sendFeedback(f: { rating: number | null; text: string; meetingId?: string; context: string }): Promise<void> {
+    if (IS_DEMO) {
+      await wait(900);
+      if (/erro/i.test(f.text)) throw new ApiError("Não conseguimos enviar agora.", 503, undefined, "demo-req-0002");
+      return;
+    }
+    const body = { text: f.text.slice(0, 2000), context: f.context.slice(0, 100), ...(f.rating ? { rating: f.rating } : {}), ...(f.meetingId && /^\d+$/.test(f.meetingId) ? { meetingId: Number(f.meetingId) } : {}) };
+    await req<void>("/api/feedback", { method: "POST", json: body });
   },
 
   // ---- reuniões

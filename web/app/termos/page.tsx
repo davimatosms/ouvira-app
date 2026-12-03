@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LegalLayout } from "@/components/sections/LegalLayout";
+import { Pendente } from "@/components/sections/Pendente";
 
 export const metadata: Metadata = {
   title: "Termos de uso · Ouvira",
@@ -11,15 +12,18 @@ export default function Termos() {
   return (
     <LegalLayout
       title="Termos de uso"
-      updated="28 de novembro de 2026"
+      updated="2 de dezembro de 2026"
       intro="Ao usar a Ouvira, você concorda com o que está aqui. Escrevemos em português normal, sem juridiquês."
     >
+      <h2>Quem oferece o serviço</h2>
+      <p>A Ouvira é oferecida por <Pendente>razão social e CNPJ</Pendente>, com endereço em <Pendente>endereço</Pendente>.</p>
+
       <h2>O que é a Ouvira</h2>
       <p>Um serviço que transcreve reuniões em português, separa quem falou, e gera resumo, decisões e tarefas. Você envia um arquivo de áudio ou grava com a extensão do Chrome (Meet e Teams). Não há bot entrando na sua call.</p>
 
       <h2>Beta gratuito, sem garantia</h2>
       <ul>
-        <li>O serviço é gratuito durante o beta e as vagas são limitadas.</li>
+        <li>O serviço é gratuito durante o beta, as vagas são limitadas e o acesso é só por convite. Cada convite cria uma conta e não pode ser repassado.</li>
         <li>Não garantimos disponibilidade. Ele pode ficar fora do ar, mudar ou ser encerrado.</li>
         <li>A capacidade diária é limitada. Quando a cota acaba, seu áudio entra na fila e o processamento pode ficar para o dia seguinte.</li>
         <li>Transcrições e resumos feitos por IA podem ter erros. Confira antes de tomar decisões importantes com base neles.</li>
@@ -41,8 +45,14 @@ export default function Termos() {
       <h2>Limite de responsabilidade</h2>
       <p>Como o serviço é um beta gratuito, ele é oferecido como está. Dentro do que a lei permitir, não nos responsabilizamos por perdas decorrentes de indisponibilidade, erros de transcrição ou do uso que você fizer dos resultados.</p>
 
+      <h2>Feedback</h2>
+      <p>No beta você pode mandar comentários pelo botão “Enviar feedback”. Se escolher anexar a reunião aberta, a equipe vê de qual reunião se trata, só para investigar o problema.</p>
+
       <h2>Mudanças e contato</h2>
-      <p>Podemos atualizar estes termos e avisaremos por e-mail quando for relevante. Dúvidas: <a href="mailto:contato@ouvira.app">contato@ouvira.app</a>. {/* TODO: trocar pelo e-mail real de contato e definir foro e dados da empresa. */}</p>
+      <p>Podemos atualizar estes termos e avisaremos por e-mail quando for relevante. Dúvidas: <Pendente>e-mail de contato</Pendente>.</p>
+
+      <h2>Foro</h2>
+      <p>Estes termos seguem as leis brasileiras. Fica eleito o foro de <Pendente>foro</Pendente>, sem prejuízo do direito do consumidor de buscar o foro do seu domicílio.</p>
     </LegalLayout>
   );
 }

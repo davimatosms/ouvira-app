@@ -34,6 +34,7 @@ export const BellIcon = mk("M6 17V11a6 6 0 1 1 12 0v6l1.5 2h-15zM10 21h4");
 export const CloseIcon = mk("M6 6l12 12M18 6L6 18");
 export const FlagIcon = mk("M6 21V4M6 4h11l-2.5 4.5L17 13H6");
 export const MicIcon = mk("M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4");
+export const FeedbackIcon = mk("M4 5h16v11H9l-5 4zM8 9h8M8 12.5h5");
 export const CheckIcon = mk("M5 12.5l4.5 4.5L19 7.5");
 export const PlayIcon = mk("M8 5l11 7-11 7z");
 
