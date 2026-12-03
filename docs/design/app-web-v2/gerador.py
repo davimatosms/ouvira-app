@@ -106,7 +106,7 @@ def estado_vazio_btn(x, y, w, h, titulo, texto, rotulo, pose="sentado", id="vazi
     """Estado vazio com botão primário próprio (sem o ícone '+')."""
     g = ui.estado_vazio(x, y, w, h, titulo, texto, None, "vazio", id=id, pose=pose)
     mw = 112 if pose == "sentado" else 150
-    mh = round(mw * (ui.ASPECTO_SENTADO if pose == "sentado" else ui.ASPECTO_MASCOTE))
+    mh = round(mw * (1.465 if pose == "sentado" else 1.081))
     ty = y + 30 + mh + 38
     fim = ty + 30 + 22.5 * len(ui.quebrar(texto, 15, min(w - 80, 420)))
     bw = ui.botao_larg(rotulo, "lg")
@@ -125,7 +125,7 @@ def onb_secao(passo, y0, H=ONB_H):
     cw, ch = 720, (790 if passo == 1 else 700)
     cx0, cy0 = (W - cw) // 2, 90
     mx = W / 2
-    p = [ui.imagem(48, 28, 36, 36, "icon-48.png", "onb-logo"),
+    p = [simbolo(48, 30, 32, C["primaria"], "onb-logo-simbolo"),
          ui.txt(94, 54, "Ouvira", 22, 800, C["texto"], ls=-0.6, id="onb-nome"),
          ui.card(cx0, cy0, cw, ch, 28, "m", id="onb-card"),
          ui.txt(mx, cy0 + 48, f"PASSO {passo} DE 3", 12, 700, C["texto_sec"], "middle", ls=1.2, id="onb-passo")]
@@ -137,7 +137,7 @@ def onb_secao(passo, y0, H=ONB_H):
     by = cy0 + ch - 28 - 48
     if passo == 1:
         p.append(ui.circulo(mx, cy0 + 190, 130, "url(#gHalo)", id="onb-halo"))
-        p.append(ui.mascote(mx - 60, cy0 + 100, 120, "onb-guara", "sentado"))
+        p.append(simbolo(mx - 48, cy0 + 124, 96, C["primaria"], "onb-simbolo"))
         p.append(ui.txt(mx, cy0 + 328, "Bem-vindo à Ouvira, Davi", 30, 800, C["texto"], "middle", ls=-0.8, id="onb-titulo"))
         p.append(ui.txt(mx, cy0 + 360, "Você grava a reunião. A gente transcreve, resume e organiza.", 16, 400, C["texto_sec"], "middle", id="onb-sub"))
         p.append(ui.campo(cx0 + 48, cy0 + 392, cw - 96, "Como podemos te chamar?", "Seu nome", "normal", "Davi", id="onb-nome-campo"))
@@ -523,10 +523,10 @@ def tela_compartilhar():
     m.append(ui.txt(mx + 76, y + 80, "ouvira.app/c/7Hq2xk9Rmv3L", 15, 500, C["texto"], id="link-texto"))
     m.append(ui.botao(mx + mw - 32 - bw, y + 52, "Copiar", "primario", "md", "link", id="link-copiar"))
     y += 116
-    m.append(ui.retangulo(mx + 32, y, mw - 64, 64, 14, C["info_bg"], "#BFD4F8", 1.5, id="nota-fundo"))
+    m.append(ui.retangulo(mx + 32, y, mw - 64, 64, 14, C["info_bg"], "#BBD3F9", 1.5, id="nota-fundo"))
     m.append(ui.icone("info", mx + 48, y + 22, 20, C["info"], 2, "nota-icone"))
-    m.append(ui.txt(mx + 80, y + 28, "Quem tiver o link vê sem precisar de conta.", 14, 700, "#1E3A8A", id="nota-titulo"))
-    m.append(ui.txt(mx + 80, y + 48, "O áudio nunca é compartilhado: ele já foi apagado.", 13, 400, "#1E40AF", id="nota-texto"))
+    m.append(ui.txt(mx + 80, y + 28, "Quem tiver o link vê sem precisar de conta.", 14, 700, "#0E1A2B", id="nota-titulo"))
+    m.append(ui.txt(mx + 80, y + 48, "O áudio nunca é compartilhado: ele já foi apagado.", 13, 400, "#1D4ED0", id="nota-texto"))
     by = my + mh - 32 - 40
     m.append(ui.icone("lixeira", mx + 32, by + 10, 20, C["erro"], 2, "revogar-icone"))
     m.append(ui.txt(mx + 60, by + 26, "Revogar link", 15, 700, C["erro"], id="revogar-texto"))
@@ -581,7 +581,7 @@ def tela_tarefas_vazio():
                            "Ver minhas reuniões")
     p.append(g)
     p.append(ui.txt(CX + CW / 2, fim + 28, "Você também pode adicionar tarefas à mão, dentro de cada reunião.", 13, 400, C["texto_mudo"], "middle", id="nota"))
-    salvar("17-tarefas-vazio.svg", H, [marca_menu(p[0])] + p[1:])
+    salvar("17-tarefas-vazio.svg", H, p)
 
 
 # ============================================================ 19 perguntar vazio e pensando
@@ -592,7 +592,7 @@ def tela_perguntar_vazio():
     ui.reiniciar_ids()
     s1 = [v1.menu(H, 2), v1.topo("Perguntar", False)]
     s1.append(ui.circulo(cx0 + cw / 2, 220, 140, "url(#gHalo)", id="halo"))
-    s1.append(ui.mascote(cx0 + cw / 2 - 56, 120, 112, "guara", "sentado"))
+    s1.append(simbolo(cx0 + cw / 2 - 48, 172, 96, C["primaria"], "simbolo"))
     s1.append(ui.txt(cx0 + cw / 2, 338, "O que você quer saber?", 30, 800, C["texto"], "middle", ls=-0.8, id="titulo"))
     s1.append(ui.txt(cx0 + cw / 2, 370, "Pergunte sobre qualquer reunião. A resposta vem com o trecho de origem.", 16, 400, C["texto_sec"], "middle", id="sub"))
     s1.append(ui.txt(cx0, 432, "EXPERIMENTE PERGUNTAR", 12, 700, C["texto_sec"], ls=1.0, id="sugestoes-rotulo"))
@@ -615,7 +615,7 @@ def tela_perguntar_vazio():
     q = "O que ficou decidido sobre o prazo do projeto X?"
     s2.append(ui.bolha_chat(cx0, 160, cw, q, "usuario", id="chat-usuario"))
     ay = 160 + ui.bolha_chat_h(cw, q) + 20
-    s2.append(ui.imagem(cx0, ay, 32, 32, "icon-48.png", "chat-avatar"))
+    s2.append(ui.icone_app(cx0, ay, 32, "chat-avatar"))
     s2.append(ui.retangulo(cx0 + 44, ay, 360, 92, 20, "#FFFFFF", C["borda"], 1.5, id="pensando-fundo"))
     for k in range(3):
         s2.append(ui.circulo(cx0 + 44 + 28 + k * 16, ay + 30, 5, C["primaria"], op=1 - k * 0.3, id=f"pensando-ponto-{k + 1}"))
@@ -742,9 +742,9 @@ def lista_mobile():
     for i, (t, s) in enumerate((("Todas", True), ("Prontas", False), ("Na fila · 1", False))):
         p.append(ui.chip(x, 160, t, s, id=f"filtro-{i + 1}"))
         x += ui.chip_larg(t) + 8
-    p.append(ui.retangulo(16, 208, MW - 32, 56, 14, C["aviso_bg"], "#F3D9A4", 1.5, id="aviso-fila-fundo"))
+    p.append(ui.retangulo(16, 208, MW - 32, 56, 14, C["aviso_bg"], "#B45309", 1.5, id="aviso-fila-fundo"))
     p.append(ui.icone("relogio", 30, 226, 20, C["aviso"], 2, "aviso-fila-icone"))
-    p.append(ui.txt(58, 232, "1 reunião na fila: a cota de hoje acabou.\nProcessamos amanhã cedo.", 12, 600, "#78350F", lh=1.45, id="aviso-fila-texto"))
+    p.append(ui.txt(58, 232, "1 reunião na fila: a cota de hoje acabou.\nProcessamos amanhã cedo.", 12, 600, "#B45309", lh=1.45, id="aviso-fila-texto"))
     dados = [("Daily · Time de Produto", "Hoje, 09:30 · 18 min", "processando", (0, 1, 2)),
              ("Reunião com cliente · Marlin", "Ontem, 16:00 · 52 min", "fila", (0, 1, 4)),
              ("Planejamento do Projeto X", "Ter, 24 nov · 1 h 12 min", "pronta", (0, 1, 2)),
@@ -839,20 +839,17 @@ def tela_mobile_enviar():
     p.append(ui.dropdown(20, iy, w, "Idioma", "Português (Brasil)", id="campo-idioma"))
     p.append(ui.campo(20, iy + 82, w, "Título (opcional)", "Ex.: Planejamento do Projeto X", id="campo-titulo"))
     ay = iy + 164
-    p.append(ui.retangulo(20, ay, w, 76, 16, C["aviso_bg"], "#F3D9A4", 1.5, id="aviso-modal-fundo"))
+    p.append(ui.retangulo(20, ay, w, 76, 16, C["aviso_bg"], "#B45309", 1.5, id="aviso-modal-fundo"))
     p.append(ui.icone("relogio", 36, ay + 22, 22, C["aviso"], 2, "aviso-modal-icone"))
-    p.append(ui.txt(70, ay + 30, "Na fila: previsão amanhã cedo.", 14, 700, "#78350F", id="aviso-modal-titulo"))
-    p.append(ui.txt(70, ay + 50, "Pode fechar. Avisamos por e-mail.", 12, 400, "#92400E", id="aviso-modal-detalhe"))
+    p.append(ui.txt(70, ay + 30, "Na fila: previsão amanhã cedo.", 14, 700, "#B45309", id="aviso-modal-titulo"))
+    p.append(ui.txt(70, ay + 50, "Pode fechar. Avisamos por e-mail.", 12, 400, "#B45309", id="aviso-modal-detalhe"))
     p.append(ui.botao(20, MH - 34 - 52, "Enviar para a fila", "primario", "lg", w=w, id="botao-enviar"))
     p.append(ui.retangulo(MW / 2 - 67, MH - 14, 134, 5, 3, C["texto"], id="indicador-inicio"))
     salvar("25-mobile-enviar.svg", MH, p, MW)
 
 # ============================================================ 26-30: layout do app alinhado (PR "layout v2")
 # Telas que espelham o que está em web/: selos na lista, andamento horizontal, login centralizado e linha do tempo.
-SIMBOLO = "M225.28 1.85A256 256 0 0 0 225.28 510.15ZM266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z"
-
-
-FALA, ESCUTA = SIMBOLO[:SIMBOLO.index("M", 1)], SIMBOLO[SIMBOLO.index("M", 1):]
+SIMBOLO, FALA, ESCUTA = ui.SIMBOLO, ui.FALA, ui.ESCUTA
 
 
 def simbolo(x, y, tam, cor, id, fala=None):
@@ -865,20 +862,7 @@ def simbolo(x, y, tam, cor, id, fala=None):
     return f'<path id="{id}" {t} d="{SIMBOLO}" fill="{cor}" fill-rule="evenodd"/>'
 
 
-def icone_app(x, y, tam, id):
-    """Ícone de app: squircle navy, fala branca e escuta azul (web/public/icon-512.png)."""
-    return ui.grupo(id, ui.retangulo(x, y, tam, tam, round(tam * 0.28), C["texto"], id=id + "-fundo"),
-                    simbolo(x + tam * 0.22, y + tam * 0.22, tam * 0.56, C["primaria"], id + "-simbolo", fala="#FFFFFF"))
-
-
-def trocar_imagem(s, iid, fn):
-    """Troca a <image id=iid> (mascote/ícone antigo) pelo que fn(x, y, w, h) devolver."""
-    m = re.search(r'<image id="%s" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*/>' % re.escape(iid), s)
-    return s[:m.start()] + fn(*(float(v) for v in m.groups())) + s[m.end():] if m else s
-
-
-def marca_menu(s):
-    return trocar_imagem(s, "menu-logo", lambda x, y, w, h: simbolo(x, y, w, C["primaria"], "menu-logo"))
+icone_app = ui.icone_app
 
 
 class selo_falhou:
@@ -903,8 +887,8 @@ def tela_lista_selos():
     for i, t in enumerate(("Todas", "Prontas", "Processando", "Na fila", "Com falha")):
         p.append(ui.chip(x, 204, t, i == 0, id=f"filtro-{i + 1}"))
         x += ui.chip_larg(t) + 8
-    p.append(ui.retangulo(CX, 260, CW, 48, 14, C["aviso_bg"], "#F3D9A4", 1.5, id="aviso-fila-fundo"))
-    p.append(ui.txt(CX + 18, 289, "1 reunião na fila: a cota gratuita de transcrição de hoje acabou. Ela será processada amanhã cedo.", 14, 400, "#78350F", id="aviso-fila-texto"))
+    p.append(ui.retangulo(CX, 260, CW, 48, 14, C["aviso_bg"], "#B45309", 1.5, id="aviso-fila-fundo"))
+    p.append(ui.txt(CX + 18, 289, "1 reunião na fila: a cota gratuita de transcrição de hoje acabou. Ela será processada amanhã cedo.", 14, 400, "#B45309", id="aviso-fila-texto"))
     p.append(v1.rotulo_grupo(CX, 348, "RECENTES", "lista-rotulo"))
     dados = [("Alinhamento semanal · Operações", "Hoje, 11:15 · 41 min", "processando", ()),
              ("Revisão do orçamento 2027", "Hoje, 10:40 · 1 h 03 min", "fila", ()),
@@ -915,22 +899,18 @@ def tela_lista_selos():
     with selo_falhou():
         itens = [ui.item_reuniao(CX, 364 + i * 88, CW, t, m, e, f, False, id=f"item-reuniao-{i + 1}") for i, (t, m, e, f) in enumerate(dados)]
     p.append(ui.grupo("lista-reunioes", *itens))
-    salvar("26-reunioes-selos.svg", H, [marca_menu(v1.menu(H, 0))] + p)
+    salvar("26-reunioes-selos.svg", H, [v1.menu(H, 0)] + p)
 
 
 def tela_processando_horizontal():
     ui.reiniciar_ids()
     H, s = capturar(v1.tela_processando)
-    s = marca_menu(s)
-    s = trocar_imagem(s, "estado-ouvindo-guara", lambda x, y, w, h: simbolo(x + w / 2 - 44, y + h / 2 - 44, 88, C["primaria"], "estado-ouvindo-simbolo"))
     salvar("27-processando-andamento.svg", H, [s])
 
 
 def tela_entrar_centralizado():
     ui.reiniciar_ids()
     H, s = capturar(v1.tela_entrar)
-    s = trocar_imagem(s, "guara", lambda x, y, w, h: simbolo(312, 220, 96, C["primaria"], "painel-marca-simbolo"))
-    s = trocar_imagem(s, "logo", lambda x, y, w, h: icone_app(x, y, w, "icone-app"))
     s = s.replace(">Receber código<", ">Enviar código<")
     salvar("28-entrar-centralizado.svg", H, [s])
 
@@ -994,7 +974,6 @@ def player_v2():
 def tela_linha_do_tempo():
     ui.reiniciar_ids()
     H, s = capturar(v1.tela_reuniao)
-    s = marca_menu(s)
     s = tirar_grupo(s, "player-linha-do-tempo", player_v2())
     salvar("30-linha-do-tempo.svg", H, [s])
 
@@ -1091,7 +1070,7 @@ def tela_falha_cards():
     h = max(h, 72 + 4 * 56 + 4 + 56 + 24 + 32 + 24)
     cl, _ = card_falha(CX, gy, wl, f, "falha-card", h, centro=True)
     p += [cl, card_aconteceu(CX + wl + 24, gy, wr, h, f, "falha-detalhes")]
-    salvar("31-falha-dois-cards.svg", H, [marca_menu(v1.menu(H, 0)), v1.topo("", False, None, None, migalha="Minhas reuniões")] + p)
+    salvar("31-falha-dois-cards.svg", H, [v1.menu(H, 0), v1.topo("", False, None, None, migalha="Minhas reuniões")] + p)
 
 
 def tela_falha_mensagens():
@@ -1193,7 +1172,7 @@ def selo_em_breve(x, y, id, tam=11, pad=8):
 
 def menu_v2(H, ativo, em_breve=True, uso=(1.58, 5, "1 h 35 de 5 h", 32), tarefas=0):
     """Menu lateral do app (símbolo navy + azul) com o selo Em breve no Perguntar (modo real, flag desligada)."""
-    s = marca_menu(v1.menu(H, ativo, uso, tarefas))
+    s = v1.menu(H, ativo, uso, tarefas)
     if em_breve:
         sel = selo_em_breve(SB - 16 - 14 - round(16 + ui.larg_texto("Em breve", 11, 700)), 88 + 2 * 50 + 12, "menu-item-3-em-breve")
         s = s[:s.rindex("</g>")] + sel + "</g>"
@@ -1483,9 +1462,6 @@ def tela_conta_modo_real():
 def tela_boas_vindas_logo():
     ui.reiniciar_ids()
     s = onb_secao(1, 0)
-    s = trocar_imagem(s, "onb-logo", lambda x, y, w, h: simbolo(x, y + 2, 32, C["primaria"], "onb-logo-simbolo"))
-    s = re.sub(r'<circle id="onb-halo"[^>]*/>', "", s)
-    s = trocar_imagem(s, "onb-guara", lambda x, y, w, h: ui.circulo(W / 2, 90 + 172, 110, "url(#gHalo)", id="onb-halo") + simbolo(W / 2 - 48, 90 + 124, 96, C["primaria"], "onb-simbolo"))
     salvar("42-boas-vindas-logotipo.svg", ONB_H, [s])
 
 

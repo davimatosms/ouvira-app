@@ -33,7 +33,7 @@ def menu(H, ativo, uso=(3.33, 10, "3 h 20 de 10 h", 33), tarefas=5):
     itens = [("Reuniões", "lista"), ("Tarefas", "tarefas"), ("Perguntar", "balao"), ("Conta", "usuario")]
     p = [ui.retangulo(0, 0, SB, H, 0, "#FFFFFF", id="menu-lateral-fundo"),
          f'<rect id="menu-lateral-divisor" x="{SB - 1}" y="0" width="1" height="{H}" fill="{C["borda"]}"/>',
-         ui.imagem(20, 18, 36, 36, "icon-48.png", "menu-logo"),
+         ui.simbolo(20, 18, 36, "menu-logo"),
          ui.txt(66, 44, "Ouvira", 22, 800, C["texto"], ls=-0.6, id="menu-nome")]
     iy = 88
     for i, (rot, ic) in enumerate(itens):
@@ -114,7 +114,7 @@ def tela_entrar():
     # painel da marca (esquerda)
     p.append(ui.retangulo(0, 0, 720, H, 0, C["primaria_suave"], id="painel-marca-fundo"))
     p.append(ui.circulo(360, 360, 300, "url(#gHalo)", id="painel-marca-halo"))
-    p.append(ui.mascote(275, 182, 170, "guara", pose="sentado"))
+    p.append(ui.simbolo(312, 220, 96, "painel-marca-simbolo"))
     p.append(ui.txt(360, 520, "Suas reuniões,\nresumidas.", 44, 800, C["texto"], "middle", lh=1.15, ls=-1.2, id="frase"))
     p.append(ui.txt(360, 622, "Transcrição em português, quem falou o quê,\ndecisões e tarefas. Sem ninguém tomando nota.", 17, 400, C["texto_sec"], "middle", lh=1.5, id="frase-apoio"))
     # benefícios
@@ -131,7 +131,7 @@ def tela_entrar():
     cx0, cw, cy0, ch = 800, 540, 110, 680
     p.append(ui.card(cx0, cy0, cw, ch, 28, "m", id="cartao-entrar"))
     mx = cx0 + cw / 2
-    p.append(ui.imagem(mx - 28, cy0 + 44, 56, 56, "icon-128.png", "logo"))
+    p.append(ui.icone_app(mx - 28, cy0 + 44, 56, "logo"))
     p.append(ui.txt(mx, cy0 + 142, "Entrar na Ouvira", 28, 800, C["texto"], "middle", ls=-0.6, id="titulo-entrar"))
     p.append(ui.txt(mx, cy0 + 174, "Sem senha: entre com Google ou com um código no seu e-mail.", 15, 400, C["texto_sec"], "middle", id="subtitulo-entrar"))
     bw, bx0, byy = 420, mx - 210, cy0 + 214
@@ -161,13 +161,13 @@ def tela_codigo():
     p = []
     p.append(ui.retangulo(0, 0, 720, H, 0, C["primaria_suave"], id="painel-marca-fundo"))
     p.append(ui.circulo(360, 360, 300, "url(#gHalo)", id="painel-marca-halo"))
-    p.append(ui.mascote(275, 182, 170, "guara", pose="sentado"))
+    p.append(ui.simbolo(312, 220, 96, "painel-marca-simbolo"))
     p.append(ui.txt(360, 520, "Suas reuniões,\nresumidas.", 44, 800, C["texto"], "middle", lh=1.15, ls=-1.2, id="frase"))
     p.append(ui.txt(360, 622, "Transcrição em português, quem falou o quê,\ndecisões e tarefas. Sem ninguém tomando nota.", 17, 400, C["texto_sec"], "middle", lh=1.5, id="frase-apoio"))
     cx0, cw, cy0, ch = 800, 540, 190, 520
     p.append(ui.card(cx0, cy0, cw, ch, 28, "m", id="cartao-codigo"))
     mx = cx0 + cw / 2
-    p.append(ui.imagem(mx - 28, cy0 + 44, 56, 56, "icon-128.png", "logo"))
+    p.append(ui.icone_app(mx - 28, cy0 + 44, 56, "logo"))
     p.append(ui.txt(mx, cy0 + 142, "Digite o código", 28, 800, C["texto"], "middle", ls=-0.6, id="titulo-codigo"))
     p.append(ui.txt(mx, cy0 + 174, "Enviamos um código de 6 dígitos para", 15, 400, C["texto_sec"], "middle", id="subtitulo-codigo"))
     p.append(ui.txt(mx, cy0 + 196, "ana@empresa.com", 15, 700, C["texto"], "middle", id="email-codigo"))
@@ -198,9 +198,9 @@ REUNIOES = [
 
 def lista_reunioes(y0):
     p = []
-    p.append(ui.retangulo(CX, y0, CW, 48, 14, C["aviso_bg"], "#F3D9A4", 1.5, id="aviso-fila-fundo"))
+    p.append(ui.retangulo(CX, y0, CW, 48, 14, C["aviso_bg"], "#B45309", 1.5, id="aviso-fila-fundo"))
     p.append(ui.icone("relogio", CX + 18, y0 + 14, 20, C["aviso"], 2, "aviso-fila-icone"))
-    p.append(ui.txt(CX + 50, y0 + 30, "1 reunião na fila: a cota gratuita de transcrição de hoje acabou. Ela será processada amanhã cedo.", 14, 600, "#78350F", id="aviso-fila-texto"))
+    p.append(ui.txt(CX + 50, y0 + 30, "1 reunião na fila: a cota gratuita de transcrição de hoje acabou. Ela será processada amanhã cedo.", 14, 600, "#B45309", id="aviso-fila-texto"))
     p.append(ui.txt(CX + CW - 18, y0 + 30, "Entender a cota", 14, 600, C["primaria_escura"], "end", id="aviso-fila-link", deco="underline"))
     fy = y0 + 64
     x = CX
@@ -283,11 +283,11 @@ def tela_enviar():
     m.append(ui.campo(mx + 32 + 220 + 16, iy, mw - 64 - 236, "Título (opcional)", "Ex.: Planejamento do Projeto X", id="campo-titulo"))
     # aviso de fila
     ay = iy + 84
-    m.append(ui.retangulo(mx + 32, ay, mw - 64, 68, 16, C["aviso_bg"], "#F3D9A4", 1.5, id="aviso-fila-fundo-modal"))
+    m.append(ui.retangulo(mx + 32, ay, mw - 64, 68, 16, C["aviso_bg"], "#B45309", 1.5, id="aviso-fila-fundo-modal"))
     m.append(ui.circulo(mx + 32 + 34, ay + 34, 18, "#FFFFFF", id="aviso-fila-icone-fundo"))
     m.append(ui.icone("relogio", mx + 32 + 23, ay + 23, 22, C["aviso"], 2, "aviso-fila-icone-modal"))
-    m.append(ui.txt(mx + 32 + 66, ay + 30, "Na fila — a cota de hoje acabou. Previsão: amanhã cedo.", 14, 700, "#78350F", id="aviso-fila-titulo"))
-    m.append(ui.txt(mx + 32 + 66, ay + 50, "Pode fechar esta janela. Enviamos um e-mail quando estiver pronta.", 13, 400, "#92400E", id="aviso-fila-detalhe"))
+    m.append(ui.txt(mx + 32 + 66, ay + 30, "Na fila — a cota de hoje acabou. Previsão: amanhã cedo.", 14, 700, "#B45309", id="aviso-fila-titulo"))
+    m.append(ui.txt(mx + 32 + 66, ay + 50, "Pode fechar esta janela. Enviamos um e-mail quando estiver pronta.", 13, 400, "#B45309", id="aviso-fila-detalhe"))
     # botões
     by = my + mh - 32 - 40
     bw2 = ui.botao_larg("Enviar para a fila", "md")
@@ -446,7 +446,7 @@ def tela_processando():
          ui.txt(CX + CW - 32, ey + 42, "Etapa 2 de 4 · faltam cerca de 6 min", 14, 600, C["primaria_escura"], "end", id="andamento-previsao"),
          ui.etapas(CX + 100, ey + 68, CW - 200, ["Enviado", "Transcrevendo", "Separando falantes", "Resumindo"], 1, id="etapas")]
     p.append(ui.grupo("etapas-processamento", *e))
-    # guará ouvindo
+    # estado ouvindo (símbolo da marca)
     gy = ey + 148 + 28
     p.append(ui.estado_vazio(CX, gy, 560, 430, "Ouvindo sua reunião…",
                              "Estamos transcrevendo o áudio em português. Pode fechar a página: avisamos por e-mail quando estiver pronta.",
@@ -592,9 +592,9 @@ def tela_conta():
           ui.txt(rx_ + 28 + ui.larg_texto("3 h 20", 40, 800) + 10, y + 100, "de 10 h", 18, 500, C["texto_sec"], id="uso-limite"),
           ui.barra_progresso(rx_ + 28, y + 124, rw - 56, 33, None, id="uso-barra"),
           ui.txt(rx_ + 28, y + 164, "Restam 6 h 40 neste mês. O contador zera em 1º de dezembro.", 14, 400, C["texto_sec"], id="uso-restante"),
-          ui.retangulo(rx_ + 28, y + 184, rw - 56, 44, 12, C["aviso_bg"], "#F3D9A4", 1.5, id="uso-aviso-fundo"),
+          ui.retangulo(rx_ + 28, y + 184, rw - 56, 44, 12, C["aviso_bg"], "#B45309", 1.5, id="uso-aviso-fundo"),
           ui.icone("relogio", rx_ + 42, y + 196, 20, C["aviso"], 2, "uso-aviso-icone"),
-          ui.txt(rx_ + 72, y + 211, "Cota diária da transcrição esgotada hoje", 13, 600, "#78350F", id="uso-aviso-texto")]
+          ui.txt(rx_ + 72, y + 211, "Cota diária da transcrição esgotada hoje", 13, 600, "#B45309", id="uso-aviso-texto")]
     p.append(ui.grupo("uso-do-mes", *us))
     # zona de perigo
     z = y + 252 + 24
