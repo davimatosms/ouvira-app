@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { cx } from "@/components/ui/primitives";
 import { Avatar } from "@/components/ui/primitives";
 import { hoursText, initials } from "@/lib/format";
 import { useApp } from "./AppProvider";
 import { Logo } from "@/components/ui/Logo";
-import { AskIcon, BellIcon, LogoutIcon, MeetingsIcon, TasksIcon, UserIcon } from "./icons";
+import { FeedbackModal } from "./FeedbackModal";
+import { AskIcon, BellIcon, FeedbackIcon, LogoutIcon, MeetingsIcon, TasksIcon, UserIcon } from "./icons";
 import { FEATURES } from "@/lib/features";
 import { ProgressBar, SoonBadge, buttonClass } from "./ui";
 import { UploadModal } from "./UploadModal";
@@ -30,9 +31,12 @@ const NAV = [
 
 function AppLogo() {
   return (
-    <Link href="/app/" className="flex items-center gap-2.5 rounded-full" aria-label="Ouvira, início">
-      <Logo variant="completo" className="h-8 w-auto text-ink" />
-    </Link>
+    <span className="flex items-center gap-2.5">
+      <Link href="/app/" className="flex items-center gap-2.5 rounded-full" aria-label="Ouvira, início">
+        <Logo variant="completo" className="h-8 w-auto text-ink" />
+      </Link>
+      <span className="rounded-full border border-azul-line bg-azul-soft px-2 py-[3px] text-[11px] font-bold leading-none text-azul-2">Beta</span>
+    </span>
   );
 }
 
@@ -42,6 +46,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const name = me?.name ?? me?.email ?? "";
   const used = me?.usage.minutesUsed ?? 0;
   const limit = me?.usage.minutesLimit ?? 600;
+  const [feedback, setFeedback] = useState(false);
 
   return (
     <div className="min-h-dvh bg-bg lg:pl-[264px]">
@@ -64,6 +69,11 @@ export function Shell({ children }: { children: ReactNode }) {
           })}
         </nav>
         <div className="mt-auto">
+          {FEATURES.feedback && (
+            <button type="button" onClick={() => setFeedback(true)} className={buttonClass("secondary", "md", "mb-3 w-full")}>
+              <FeedbackIcon className="size-[18px]" /> Enviar feedback
+            </button>
+          )}
           <div className="rounded-2xl border border-line bg-bg p-4">
             <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-mute">Uso do mês</p>
             <p className="mt-1 text-[16px] font-bold">
@@ -86,10 +96,17 @@ export function Shell({ children }: { children: ReactNode }) {
 
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-bg/90 px-4 backdrop-blur-md lg:hidden">
         <AppLogo />
+        <span className="flex items-center gap-1">
+        {FEATURES.feedback && (
+          <button type="button" onClick={() => setFeedback(true)} aria-label="Enviar feedback" title="Enviar feedback" className="grid size-10 place-items-center rounded-full text-ink-2">
+            <FeedbackIcon className="size-5" />
+          </button>
+        )}
         <Link href="/app/" onClick={clearUnread} aria-label={unread ? `${unread} reunião pronta` : "Notificações"} className="relative grid size-10 place-items-center rounded-full text-ink-2">
           <BellIcon className="size-5" />
           {unread > 0 && <span className="absolute right-2 top-2 size-2.5 rounded-full bg-azul ring-2 ring-bg" />}
         </Link>
+        </span>
       </header>
 
       <main className="mx-auto w-full max-w-[1180px] px-4 pb-32 pt-6 sm:px-8 lg:pb-16 lg:pt-10">{children}</main>
@@ -110,6 +127,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </button>
 
       <UploadModal />
+      {FEATURES.feedback && <FeedbackModal open={feedback} onClose={() => setFeedback(false)} />}
     </div>
   );
 }

@@ -1,0 +1,60 @@
+<!doctype html>
+<!--
+  E-mail de convite do beta fechado (quadro 09 da página "10 · Beta fechado" no FigCraft).
+  Placeholders (troca simples de texto, sem motor de template): {{nome}} (pode ser vazio), {{codigo}},
+  {{link}} (APP_URL/entrar?convite=<código>, vindo de EmailSender.sendInvite), {{validade}} (ex.: "16 de dezembro"),
+  {{contato}} (e-mail de contato) e {{assetsBase}} (ex.: https://ouvira.app).
+  Escape os valores em HTML antes de trocar. Versão em texto puro: convite-beta.txt.
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Sua vaga no beta da Ouvira chegou</title>
+</head>
+<body style="margin:0;padding:0;background:#E8EEF5;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Seu convite vale até {{validade}}.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#E8EEF5;">
+  <tr>
+    <td align="center" style="padding:32px 12px;">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#FFFFFF;border:1px solid #DCE4EE;border-radius:24px;">
+        <tr>
+          <td style="padding:36px 40px 0 40px;font-family:Inter,Helvetica,Arial,sans-serif;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+              <td style="vertical-align:middle;"><img src="{{assetsBase}}/icon-192.png" width="36" height="36" alt="" style="display:block;border:0;border-radius:10px;"></td>
+              <td style="vertical-align:middle;padding-left:10px;font-size:24px;font-weight:800;letter-spacing:-0.5px;color:#0E1A2B;">Ouvira</td>
+            </tr></table>
+            <div style="height:1px;background:#DCE4EE;margin:28px 0 32px 0;line-height:1px;font-size:1px;">&nbsp;</div>
+            <p style="margin:0 0 10px 0;font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#1D4ED0;">Convite para o beta fechado</p>
+            <h1 style="margin:0 0 14px 0;font-family:'Bricolage Grotesque',Inter,Helvetica,Arial,sans-serif;font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-0.8px;color:#0E1A2B;">Sua vez chegou{{nome}}.</h1>
+            <p style="margin:0 0 24px 0;font-size:16px;line-height:1.55;color:#0E1A2B;">Você estava na lista de espera e agora tem uma vaga no beta da Ouvira. É grátis: a gente transcreve suas reuniões em português, separa quem falou e entrega resumo, decisões e tarefas.</p>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F4F7FB;border:1.5px dashed #DCE4EE;border-radius:16px;">
+              <tr><td style="padding:18px 20px;">
+                <p style="margin:0 0 6px 0;font-size:13px;font-weight:600;color:#4A5A70;">Seu código de convite</p>
+                <p style="margin:0;font-size:28px;font-weight:800;letter-spacing:2px;color:#0E1A2B;">{{codigo}}</p>
+              </td></tr>
+            </table>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 20px 0;"><tr>
+              <td style="border-radius:26px;background:#2459E8;">
+                <a href="{{link}}" style="display:inline-block;padding:15px 30px;font-size:16px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:26px;">Aceitar convite e entrar</a>
+              </td>
+            </tr></table>
+            <p style="margin:0 0 6px 0;font-size:13px;line-height:1.5;color:#5E6E85;">Ou abra: <a href="{{link}}" style="color:#1D4ED0;">{{link}}</a></p>
+            <p style="margin:0 0 24px 0;font-size:14px;line-height:1.5;color:#4A5A70;">O convite vale até {{validade}} e é só seu: ele cria uma conta para este e-mail.</p>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#E8EEF5;border:1.5px solid #DCE4EE;border-radius:16px;">
+              <tr><td style="padding:16px;font-size:14px;line-height:1.5;color:#4A5A70;">
+                <strong style="color:#4A5A70;">Seus dados, sob seu controle</strong><br>
+                O áudio é apagado assim que o processamento termina. Transcrições e resumos ficam só no seu perfil, e nada é usado para treinar IA.
+              </td></tr>
+            </table>
+            <div style="height:1px;background:#DCE4EE;margin:28px 0 24px 0;line-height:1px;font-size:1px;">&nbsp;</div>
+            <p style="margin:0 0 36px 0;font-size:12px;line-height:1.5;color:#4A5A70;">Você recebeu este e-mail porque entrou na lista de espera em ouvira.app. Não quer mais convites? Responda “sair”. Contato: <a href="mailto:{{contato}}" style="color:#1D4ED0;">{{contato}}</a></p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

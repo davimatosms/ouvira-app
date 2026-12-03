@@ -111,6 +111,21 @@ function view(r: Row, now = Date.now()): Row {
   return r;
 }
 
+/**
+ * Convites do demo (o servidor confere no login): qualquer código de 16 letras/números vale,
+ * menos os que têm EXPIRA (expirado), USADO (já usado) ou OUTRO (enviado para outro e-mail).
+ * Sem convite, e-mails que começam com "novo" ou "espera" recebem INVITE_REQUIRED.
+ */
+export function demoInviteCheck(code: string | undefined, email: string | null): string | null {
+  if (!code) return email && /^(novo|espera)/i.test(email.trim()) ? "INVITE_REQUIRED" : null;
+  const c = code.toUpperCase().replace(/[\s-]/g, "");
+  if (c.length !== 16 || /[^A-Z0-9]/.test(c)) return "INVITE_INVALID";
+  if (c.includes("EXPIRA")) return "INVITE_EXPIRED";
+  if (c.includes("USADO")) return "INVITE_ALREADY_USED";
+  if (c.includes("OUTRO")) return "INVITE_EMAIL_MISMATCH";
+  return null;
+}
+
 export const demo = {
   async me(user: User): Promise<Me> {
     return { ...user, usage: { minutesUsed: usageMinutes, minutesLimit: 600 } };

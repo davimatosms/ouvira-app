@@ -1,0 +1,16 @@
+Sua vez chegou{{nome}}.
+
+Você estava na lista de espera e agora tem uma vaga no beta da Ouvira. É grátis: a gente transcreve suas reuniões em português, separa quem falou e entrega resumo, decisões e tarefas.
+
+Seu código de convite: {{codigo}}
+
+Aceitar convite e entrar:
+{{link}}
+
+O convite vale até {{validade}} e é só seu: ele cria uma conta para este e-mail.
+
+O áudio é apagado assim que o processamento termina. Transcrições e resumos ficam só no seu perfil, e nada é usado para treinar IA.
+
+Você recebeu este e-mail porque entrou na lista de espera em ouvira.app. Não quer mais convites? Responda "sair". Contato: {{contato}}
+
+Equipe Ouvira
