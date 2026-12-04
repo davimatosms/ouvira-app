@@ -284,7 +284,7 @@ export function LoginView() {
         <Link href="/" className="mb-8 flex items-center gap-2.5 lg:hidden" aria-label="Ouvira, página inicial">
           <Logo variant="completo" className="h-9 w-auto text-ink" />
         </Link>
-        <div className="w-full max-w-[480px] rounded-[28px] border border-line bg-white px-6 py-8 shadow-card sm:px-12 sm:py-11">
+        <div className="w-full max-w-[480px] rounded-lg border border-line bg-white px-6 py-8 sm:px-12 sm:py-11">
           {(step === "start" || step === "code") && <AppIcon className="mx-auto mb-5 hidden size-14 lg:grid" />}
           {step === "invite" ? (
             <InviteEntry code={inviteInput} onCode={(v) => { setInviteInput(v); setInviteErr(""); }} onSubmit={useInvite} error={inviteErr} onLogin={() => { setInvite(null); setPendingInvite(null); toLogin(); }} requestId={inviteErr ? requestId : ""} />
@@ -331,7 +331,7 @@ export function LoginView() {
     setRequestId(""); }} className={`${inputClass} pl-12`} aria-invalid={!!error || undefined} />
                 </div>
                 {IS_DEMO ? (
-                  <div className="mt-4 grid h-[65px] place-items-center rounded-2xl border border-dashed border-line text-[12px] text-mute">Verificação anti-robô (Cloudflare Turnstile)</div>
+                  <div className="mt-4 grid h-[65px] place-items-center rounded-lg border border-dashed border-line text-[12px] text-mute">Verificação anti-robô (Cloudflare Turnstile)</div>
                 ) : null}
                 {IS_DEMO && FEATURES.invites && !invite ? (
                   <p className="mt-2 text-[12px] text-mute">Modo demo: um e-mail que começa com “novo” mostra o aviso de beta fechado.</p>
@@ -372,9 +372,9 @@ export function LoginView() {
               </div>
             </>
           )}
-          {(step === "start" || step === "code") && <div className="mt-8 rounded-2xl border border-line bg-bg p-4 text-[13px] leading-[1.5] text-ink-2 sm:p-5">
+          {(step === "start" || step === "code") && <div className="mt-8 rounded-lg border border-line bg-bg p-4 text-[13px] leading-[1.5] text-ink-2 sm:p-5">
             <p className="mb-1 flex items-center gap-2 text-[14px] font-bold text-ink"><LockIcon className="size-4 shrink-0 text-azul" /> Seus dados, sob seu controle (LGPD)</p>
-            O áudio é apagado assim que o processamento termina. Transcrições e resumos ficam só no seu perfil, e você pode exportar ou excluir tudo quando quiser.
+            O áudio e a transcrição ficam só no seu perfil. Você pode ouvir de novo, exportar ou excluir tudo quando quiser.
           </div>}
         </div>
         <p className="mt-6 max-w-[480px] text-center text-[13px] text-mute">

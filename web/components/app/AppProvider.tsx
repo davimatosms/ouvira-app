@@ -216,7 +216,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         <div className="pointer-events-none fixed inset-x-0 top-4 z-[90] flex flex-col items-center gap-3 px-4 sm:items-end sm:pr-6" aria-live="polite">
           <AnimatePresence>
             {toasts.map((t) => (
-              <m.div key={t.id} layout initial={{ opacity: 0, y: -16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.4, ease: EASE_SOFT }} className="pointer-events-auto flex w-full max-w-[380px] items-center gap-3 rounded-2xl border border-line bg-white p-4 shadow-card">
+              <m.div key={t.id} layout initial={{ opacity: 0, y: -16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.4, ease: EASE_SOFT }} className="pointer-events-auto flex w-full max-w-[380px] items-center gap-3 rounded-lg border border-line bg-white p-4 shadow-card">
                 {(() => {
                   const { cls, Icon, label } = TOAST_TONE[t.tone];
                   return (
@@ -230,7 +230,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                   {t.sub && <p className="truncate text-[13px] text-mute">{t.sub}</p>}
                 </div>
                 {t.href && (
-                  <Link href={t.href} onClick={() => setToasts((l) => l.filter((x) => x.id !== t.id))} className="shrink-0 rounded-full bg-azul px-4 py-2 text-[13px] font-bold text-white">
+                  <Link href={t.href} onClick={() => setToasts((l) => l.filter((x) => x.id !== t.id))} className="shrink-0 rounded-md bg-azul px-3 py-1.5 text-[13px] font-medium text-white">
                     Abrir
                   </Link>
                 )}

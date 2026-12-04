@@ -1,130 +1,159 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
-import { cx } from "@/components/ui/primitives";
-import { Avatar } from "@/components/ui/primitives";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Avatar, cx } from "@/components/ui/primitives";
+import { Logo } from "@/components/ui/Logo";
+import { FEATURES } from "@/lib/features";
 import { hoursText, initials } from "@/lib/format";
 import { useApp } from "./AppProvider";
-import { Logo } from "@/components/ui/Logo";
 import { FeedbackModal } from "./FeedbackModal";
-import { AskIcon, BellIcon, FeedbackIcon, LogoutIcon, MeetingsIcon, TasksIcon, UserIcon } from "./icons";
-import { FEATURES } from "@/lib/features";
-import { ProgressBar, SoonBadge, buttonClass } from "./ui";
+import { AskIcon, BellIcon, CloseIcon, FeedbackIcon, LogoutIcon, MeetingsIcon, MenuIcon, SearchIcon, TasksIcon, UploadIcon, UserIcon } from "./icons";
+import { Kbd, ProgressBar, SoonBadge, buttonClass } from "./ui";
 import { UploadModal } from "./UploadModal";
 
-function PlusIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden>
-      <path d="M5 12h14M12 5v14" />
-    </svg>
-  );
-}
-
 const NAV = [
-  { href: "/app/", label: "Reuniões", Icon: MeetingsIcon, match: (p: string) => p === "/app/" || p.startsWith("/app/reuniao") },
+  { href: "/app/", label: "Reuniões", Icon: MeetingsIcon, match: (p: string) => p === "/app/" || p === "/app" || p.startsWith("/app/reuniao") },
   { href: "/app/tarefas/", label: "Tarefas", Icon: TasksIcon, match: (p: string) => p.startsWith("/app/tarefas") },
   { href: "/app/perguntar/", label: "Perguntar", Icon: AskIcon, match: (p: string) => p.startsWith("/app/perguntar"), soon: !FEATURES.ask },
-  { href: "/app/conta/", label: "Conta", Icon: UserIcon, match: (p: string) => p.startsWith("/app/conta") },
+  { href: "/app/conta/", label: "Conta e uso", Icon: UserIcon, match: (p: string) => p.startsWith("/app/conta") },
 ];
 
 function AppLogo() {
   return (
-    <span className="flex items-center gap-2.5">
-      <Link href="/app/" className="flex items-center gap-2.5 rounded-full" aria-label="Ouvira, início">
-        <Logo variant="completo" className="h-8 w-auto text-ink" />
-      </Link>
-      <span className="rounded-full border border-azul-line bg-azul-soft px-2 py-[3px] text-[11px] font-bold leading-none text-azul-2">Beta</span>
-    </span>
+    <Link href="/app/" className="flex items-center gap-2 rounded-md" aria-label="Ouvira, início">
+      <Logo className="size-5 text-ink" listenClassName="text-azul" />
+      <span className="font-display text-[18px] font-extrabold tracking-[-0.015em]">Ouvira</span>
+      <span className="rounded border border-azul-line bg-azul-soft px-1.5 py-0.5 text-[10px] font-semibold leading-none text-azul-2">Beta</span>
+    </Link>
+  );
+}
+
+/** Conteúdo da barra lateral (fixa no desktop, gaveta no mobile). */
+function SidebarBody({ path, onNavigate, onFeedback }: { path: string; onNavigate?: () => void; onFeedback: () => void }) {
+  const { me, logout } = useApp();
+  const name = me?.name ?? me?.email ?? "";
+  const used = me?.usage.minutesUsed ?? 0;
+  const limit = me?.usage.minutesLimit ?? 600;
+  const month = new Date().toLocaleDateString("pt-BR", { month: "long" });
+  return (
+    <>
+      <div className="flex h-[52px] shrink-0 items-center px-5">
+        <AppLogo />
+      </div>
+      <p className="mt-3 px-5 text-[11px] font-semibold tracking-[0.08em] text-mute">MENU</p>
+      <nav aria-label="Principal" className="mt-2 flex flex-col gap-0.5 px-3">
+        {NAV.map(({ href, label, Icon, match, soon }) => {
+          const on = match(path);
+          return (
+            <Link key={href} href={href} onClick={onNavigate} aria-current={on ? "page" : undefined} className={cx("flex h-[30px] items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors", on ? "bg-azul-soft font-semibold text-azul" : "font-medium text-ink hover:bg-sand")}>
+              <Icon className={cx("size-4", on ? "text-azul" : "text-ink-2")} /> {label}
+              {soon && <SoonBadge className="ml-auto" />}
+            </Link>
+          );
+        })}
+      </nav>
+      <div className="mt-auto">
+        {FEATURES.feedback && (
+          <button type="button" onClick={onFeedback} className="mx-3 mb-3 flex h-[30px] items-center gap-2.5 rounded-md px-2.5 text-[13px] font-medium text-ink-2 hover:bg-sand">
+            <FeedbackIcon className="size-4" /> Enviar feedback
+          </button>
+        )}
+        <div className="border-t border-line px-5 py-3.5">
+          <div className="flex items-center justify-between text-[12px] font-medium">
+            <span className="text-ink-2">Uso em {month}</span>
+            <span>{hoursText(used)} / {hoursText(limit)}</span>
+          </div>
+          <ProgressBar value={limit ? used / limit : 0} className="mt-2" />
+        </div>
+        <div className="flex items-center gap-2.5 border-t border-line px-5 py-3.5">
+          <Avatar letter={initials(name)} speaker={0} size={28} className="!bg-ceu !text-ink" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13px] font-semibold">{me?.name ?? "Sem nome"}</p>
+            <p className="truncate text-[12px] text-mute">{me?.email}</p>
+          </div>
+          <button type="button" onClick={() => void logout()} aria-label="Sair" title="Sair" className="grid size-8 place-items-center rounded-md text-mute hover:bg-sand">
+            <LogoutIcon className="size-4" />
+          </button>
+        </div>
+      </div>
+    </>
   );
 }
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname() ?? "/app/";
-  const { me, openUpload, logout, unread, clearUnread } = useApp();
-  const name = me?.name ?? me?.email ?? "";
-  const used = me?.usage.minutesUsed ?? 0;
-  const limit = me?.usage.minutesLimit ?? 600;
+  const router = useRouter();
+  const { openUpload, unread, clearUnread } = useApp();
   const [feedback, setFeedback] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
+
+  // ⌘K / Ctrl+K foca a busca; Esc fecha a gaveta.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        search.current?.focus();
+      }
+      if (e.key === "Escape") setDrawer(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+  useEffect(() => {
+    document.body.style.overflow = drawer ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [drawer]);
+
+  function onSearch(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const q = search.current?.value.trim() ?? "";
+    router.push(q ? `/app/?q=${encodeURIComponent(q)}` : "/app/");
+  }
 
   return (
-    <div className="min-h-dvh bg-bg lg:pl-[264px]">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] flex-col border-r border-line bg-white px-4 pb-4 pt-6 lg:flex">
-        <div className="px-2">
-          <AppLogo />
-        </div>
-        <button type="button" onClick={openUpload} className={buttonClass("primary", "md", "mt-6 w-full")}>
-          <PlusIcon className="size-[18px]" /> Enviar áudio
-        </button>
-        <nav aria-label="Principal" className="mt-6 flex flex-col gap-1">
-          {NAV.map(({ href, label, Icon, match, soon }) => {
-            const on = match(path);
-            return (
-              <Link key={href} href={href} aria-current={on ? "page" : undefined} className={cx("flex h-11 items-center gap-3 rounded-2xl px-3.5 text-[15px] font-semibold transition-colors", on ? "bg-azul-soft text-azul-2" : "text-ink-2 hover:bg-sand")}>
-                <Icon className="size-5" /> {label}
-                {soon && <SoonBadge className="ml-auto" />}
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="mt-auto">
-          {FEATURES.feedback && (
-            <button type="button" onClick={() => setFeedback(true)} className={buttonClass("secondary", "md", "mb-3 w-full")}>
-              <FeedbackIcon className="size-[18px]" /> Enviar feedback
-            </button>
-          )}
-          <div className="rounded-2xl border border-line bg-bg p-4">
-            <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-mute">Uso do mês</p>
-            <p className="mt-1 text-[16px] font-bold">
-              {hoursText(used)} <span className="font-medium text-mute">de {hoursText(limit)}</span>
-            </p>
-            <ProgressBar value={limit ? used / limit : 0} className="mt-2.5" />
-          </div>
-          <div className="mt-4 flex items-center gap-3 border-t border-line px-1 pt-4">
-            <Avatar letter={initials(name)} speaker={0} size={40} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[14px] font-semibold">{me?.name ?? "Sem nome"}</p>
-              <p className="truncate text-[12px] text-mute">{me?.email}</p>
-            </div>
-            <button type="button" onClick={() => void logout()} aria-label="Sair" title="Sair" className="grid size-9 place-items-center rounded-full text-mute hover:bg-sand">
-              <LogoutIcon className="size-5" />
-            </button>
-          </div>
-        </div>
+    <div className="min-h-dvh bg-bg lg:pl-[232px]">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[232px] flex-col border-r border-line bg-white lg:flex">
+        <SidebarBody path={path} onFeedback={() => setFeedback(true)} />
       </aside>
 
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-bg/90 px-4 backdrop-blur-md lg:hidden">
-        <AppLogo />
-        <span className="flex items-center gap-1">
-        {FEATURES.feedback && (
-          <button type="button" onClick={() => setFeedback(true)} aria-label="Enviar feedback" title="Enviar feedback" className="grid size-10 place-items-center rounded-full text-ink-2">
-            <FeedbackIcon className="size-5" />
+      {drawer && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button type="button" aria-label="Fechar menu" onClick={() => setDrawer(false)} className="absolute inset-0 bg-ink/40" />
+          <aside role="dialog" aria-modal="true" aria-label="Menu" className="absolute inset-y-0 left-0 flex w-[260px] max-w-[85vw] flex-col border-r border-line bg-white">
+            <button type="button" onClick={() => setDrawer(false)} aria-label="Fechar menu" className="absolute right-2 top-2 grid size-8 place-items-center rounded-md text-mute hover:bg-sand">
+              <CloseIcon className="size-[18px]" />
+            </button>
+            <SidebarBody path={path} onNavigate={() => setDrawer(false)} onFeedback={() => { setDrawer(false); setFeedback(true); }} />
+          </aside>
+        </div>
+      )}
+
+      <header className="sticky top-0 z-20 flex h-[52px] items-center gap-3 border-b border-line bg-white px-4 sm:px-6">
+        <button type="button" onClick={() => setDrawer(true)} aria-label="Abrir menu" className="grid size-8 place-items-center rounded-md text-ink-2 hover:bg-sand lg:hidden">
+          <MenuIcon className="size-5" />
+        </button>
+        <form onSubmit={onSearch} role="search" className="relative hidden w-full max-w-[380px] sm:block">
+          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-mute" />
+          <input ref={search} type="search" placeholder="Buscar reuniões, falas e tarefas" aria-label="Buscar reuniões, falas e tarefas" className="h-8 w-full rounded-md border border-line bg-bg pl-9 pr-12 text-[13px] placeholder:text-mute focus:border-azul focus:outline-none focus:ring-2 focus:ring-azul-soft [&::-webkit-search-cancel-button]:hidden" />
+          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2"><Kbd>⌘K</Kbd></span>
+        </form>
+        <div className="ml-auto flex items-center gap-2">
+          <Link href="/app/" onClick={clearUnread} aria-label={unread ? `${unread} reunião pronta` : "Notificações"} className="relative grid size-8 place-items-center rounded-md text-ink-2 hover:bg-sand">
+            <BellIcon className="size-4" />
+            {unread > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-azul ring-2 ring-white" />}
+          </Link>
+          <button type="button" onClick={openUpload} className={buttonClass("primary", "md")}>
+            <UploadIcon className="size-4" /> <span className="hidden sm:inline">Enviar áudio</span><span className="sm:hidden">Enviar</span>
           </button>
-        )}
-        <Link href="/app/" onClick={clearUnread} aria-label={unread ? `${unread} reunião pronta` : "Notificações"} className="relative grid size-10 place-items-center rounded-full text-ink-2">
-          <BellIcon className="size-5" />
-          {unread > 0 && <span className="absolute right-2 top-2 size-2.5 rounded-full bg-azul ring-2 ring-bg" />}
-        </Link>
-        </span>
+        </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1180px] px-4 pb-32 pt-6 sm:px-8 lg:pb-16 lg:pt-10">{children}</main>
-
-      <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
-        {NAV.map(({ href, label, Icon, match, soon }) => {
-          const on = match(path);
-          return (
-            <Link key={href} href={href} aria-current={on ? "page" : undefined} className={cx("relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold", on ? "text-azul" : "text-mute")}>
-              {soon && <SoonBadge className="absolute top-1.5 left-[calc(50%+2px)] !px-1 !py-[3px] !text-[9px]" />}
-              <Icon className="size-[22px]" /> {label}
-            </Link>
-          );
-        })}
-      </nav>
-      <button type="button" onClick={openUpload} aria-label="Enviar áudio" className="fixed bottom-24 right-4 z-40 grid size-14 place-items-center rounded-full bg-azul hover:bg-azul-2 text-white shadow-glow transition-transform active:scale-95 lg:hidden">
-        <PlusIcon className="size-6" />
-      </button>
+      <main className="mx-auto w-full max-w-[1320px] px-4 pb-16 pt-5 sm:px-7">{children}</main>
 
       <UploadModal />
       {FEATURES.feedback && <FeedbackModal open={feedback} onClose={() => setFeedback(false)} />}

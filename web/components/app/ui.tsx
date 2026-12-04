@@ -24,7 +24,7 @@ export function Spinner({ className }: { className?: string }) {
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cx("animate-pulse rounded-2xl bg-sand", className)} />;
+  return <div aria-hidden className={cx("animate-pulse rounded-lg bg-sand", className)} />;
 }
 
 /** Símbolo da marca (Fala e escuta): fala em navy, escuta em azul. */
@@ -40,20 +40,12 @@ const STATUS: Record<Status, { label: string; cls: string }> = {
   FAILED: { label: "Falhou", cls: "bg-err-soft text-err" },
 };
 
-/** Selo de status (28 px) com ícone, igual ao componente "status" do design. */
+/** Selo de status (22 px, raio 4) com ponto de cor, igual ao "pill" do design. */
 export function StatusBadge({ status, className }: { status: Status; className?: string }) {
   const { label, cls } = STATUS[status];
   return (
-    <span className={cx("inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full pl-2.5 pr-3 text-[13px] font-semibold", cls, className)}>
-      {status === "PROCESSING" ? (
-        <span aria-hidden className="inline-block size-3 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none" />
-      ) : status === "QUEUED" ? (
-        <ClockIcon className="size-3.5" />
-      ) : status === "FAILED" ? (
-        <AlertIcon className="size-3.5" />
-      ) : (
-        <CheckIcon className="size-3.5" />
-      )}
+    <span className={cx("inline-flex h-[22px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded px-2.5 text-[12px] font-medium", cls, className)}>
+      <span aria-hidden className={cx("size-1.5 rounded-full bg-current", status === "PROCESSING" && "animate-pulse motion-reduce:animate-none")} />
       {label}
     </span>
   );
@@ -61,7 +53,7 @@ export function StatusBadge({ status, className }: { status: Status; className?:
 
 export function ProgressBar({ value, className }: { value: number; className?: string }) {
   return (
-    <div role="progressbar" aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100} className={cx("h-2 overflow-hidden rounded-full bg-sand", className)}>
+    <div role="progressbar" aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100} className={cx("h-1 overflow-hidden rounded-full bg-neutral-soft", className)}>
       <div className="h-full rounded-full bg-azul transition-[width] duration-700 ease-out" style={{ width: `${Math.round(Math.min(1, Math.max(0, value)) * 100)}%` }} />
     </div>
   );
@@ -69,8 +61,8 @@ export function ProgressBar({ value, className }: { value: number; className?: s
 
 export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)} className={cx("relative h-7 w-12 shrink-0 rounded-full transition-colors duration-300", checked ? "bg-azul" : "bg-track")}>
-      <span className={cx("absolute top-0.5 size-6 rounded-full bg-white shadow transition-[left] duration-300", checked ? "left-[22px]" : "left-0.5")} />
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)} className={cx("relative h-5 w-9 shrink-0 rounded-full transition-colors duration-200", checked ? "bg-azul" : "bg-track")}>
+      <span className={cx("absolute top-[3px] size-3.5 rounded-full bg-white transition-[left] duration-200", checked ? "left-[19px]" : "left-[3px]")} />
     </button>
   );
 }
@@ -79,7 +71,7 @@ export function Chips<T extends string>({ items, value, onChange, label }: { ite
   return (
     <div role="group" aria-label={label} className="flex flex-wrap gap-2">
       {items.map((it) => (
-        <button key={it.id} type="button" aria-pressed={value === it.id} onClick={() => onChange(it.id)} className={cx("h-9 rounded-full border px-4 text-[14px] font-semibold transition-colors", value === it.id ? "border-azul bg-azul text-white" : "border-line bg-white text-ink-2 hover:bg-sand")}>
+        <button key={it.id} type="button" aria-pressed={value === it.id} onClick={() => onChange(it.id)} className={cx("h-8 rounded-md border px-3 text-[13px] transition-colors", value === it.id ? "border-azul-line bg-azul-soft font-semibold text-azul" : "border-transparent font-medium text-ink-2 hover:bg-sand")}>
           {it.label}
         </button>
       ))}
@@ -129,14 +121,14 @@ export function Modal({ open, onClose, title, children, width = 560, closable = 
   return (
     <AnimatePresence>
       {open && (
-        <m.div className="fixed inset-0 z-[80] flex items-end justify-center bg-ink/45 p-0 sm:items-center sm:p-5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} onMouseDown={(e) => e.target === e.currentTarget && closable && onClose()}>
+        <m.div className="fixed inset-0 z-[80] flex items-end justify-center bg-ink/40 p-0 sm:items-center sm:p-5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} onMouseDown={(e) => e.target === e.currentTarget && closable && onClose()}>
           <m.div
             ref={ref}
             role="dialog"
             aria-modal="true"
             aria-labelledby={id}
             tabIndex={-1}
-            className="max-h-[92dvh] w-full overflow-y-auto rounded-t-[28px] bg-white p-6 shadow-card outline-none sm:rounded-[28px] sm:p-8"
+            className="max-h-[92dvh] w-full overflow-y-auto rounded-t-lg border border-line bg-white p-6 outline-none sm:rounded-lg"
             style={{ maxWidth: width }}
             initial={{ opacity: 0, y: 24, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -144,12 +136,12 @@ export function Modal({ open, onClose, title, children, width = 560, closable = 
             transition={{ duration: 0.35, ease: EASE_SOFT }}
           >
             <div className="mb-5 flex items-start justify-between gap-4">
-              <h2 id={id} className="font-display text-[22px] font-extrabold tracking-[-0.035em]">
+              <h2 id={id} className="font-display text-[20px] font-extrabold tracking-[-0.02em]">
                 {title}
               </h2>
               {closable && (
-                <button type="button" onClick={onClose} aria-label="Fechar" className="grid size-9 shrink-0 place-items-center rounded-full text-mute hover:bg-sand">
-                  <CloseIcon className="size-5" />
+                <button type="button" onClick={onClose} aria-label="Fechar" className="grid size-8 shrink-0 place-items-center rounded-md text-mute hover:bg-sand">
+                  <CloseIcon className="size-[18px]" />
                 </button>
               )}
             </div>
@@ -162,9 +154,9 @@ export function Modal({ open, onClose, title, children, width = 560, closable = 
 }
 
 export function Notice({ tone = "warn", children, className }: { tone?: "warn" | "error" | "ok" | "info"; children: ReactNode; className?: string }) {
-  const t = { warn: "border-[#F3D9A4] bg-[#FEF6E4] text-[#78350F]", error: "border-err-line bg-[#FEF2F2] text-err-dark", ok: "border-[#BBF7D0] bg-ok-soft text-[#166534]", info: "border-line bg-sand text-ink-2" }[tone];
+  const t = { warn: "border-warn/30 bg-warn-soft text-warn", error: "border-err-line bg-err-soft text-err-dark", ok: "border-ok/30 bg-ok-soft text-ok", info: "border-line bg-sand text-ink-2" }[tone];
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={cx("rounded-2xl border px-4 py-3 text-[14px] leading-[1.5]", t, className)}>
+    <div role={tone === "error" ? "alert" : "status"} className={cx("rounded-md border px-3.5 py-2.5 text-[13px] leading-[1.5]", t, className)}>
       {children}
     </div>
   );
@@ -172,30 +164,57 @@ export function Notice({ tone = "warn", children, className }: { tone?: "warn" |
 
 /** Selo de função que ainda não chegou à API. */
 export function SoonBadge({ className }: { className?: string }) {
-  return <span className={cx("inline-flex items-center whitespace-nowrap rounded-full border border-azul-line bg-azul-soft px-2 py-0.5 text-[11px] font-bold leading-none text-azul-2", className)}>Em breve</span>;
+  return <span className={cx("inline-flex items-center whitespace-nowrap rounded border border-azul-line bg-azul-soft px-1.5 py-0.5 text-[11px] font-semibold leading-none text-azul-2", className)}>Em breve</span>;
 }
 
+/** Estado vazio do design: cartão com o símbolo pequeno, título, texto e ações (sem ilustração). */
 export function EmptyState({ marca = true, title, text, children }: { marca?: boolean; title: string; text: string; children?: ReactNode }) {
   return (
-    <div className="mx-auto flex max-w-[460px] flex-col items-center px-4 py-12 text-center">
-      {marca && <BrandMark size={190} />}
-      <h2 className="font-display mt-5 text-[24px] font-extrabold tracking-[-0.035em]">{title}</h2>
-      <p className="mt-2 text-[15px] leading-[1.55] text-ink-2">{text}</p>
-      {children && <div className="mt-6 flex flex-col items-center gap-3">{children}</div>}
+    <div className="flex flex-col items-center rounded-lg border border-line bg-white px-4 py-16 text-center">
+      {marca && <BrandMark size={56} />}
+      <h2 className="mt-4 text-[16px] font-semibold">{title}</h2>
+      <p className="mt-1.5 max-w-[460px] text-[13px] leading-[1.55] text-ink-2">{text}</p>
+      {children && <div className="mt-5 flex flex-wrap items-center justify-center gap-2">{children}</div>}
     </div>
   );
 }
 
 export function PageHeader({ title, sub, action }: { title: string; sub?: string; action?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="font-display text-[28px] font-extrabold tracking-[-0.035em] sm:text-[32px]">{title}</h1>
-        {sub && <p className="mt-1.5 max-w-[620px] text-[15px] leading-[1.5] text-ink-2">{sub}</p>}
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+        <h1 className="font-display text-[22px] font-extrabold tracking-[-0.015em]">{title}</h1>
+        {sub && <p className="text-[13px] text-mute">{sub}</p>}
       </div>
       {action}
     </div>
   );
 }
 
-export const inputClass = "h-12 w-full rounded-2xl border border-line bg-white px-4 text-[16px] text-ink placeholder:text-dot transition-colors focus:border-azul focus:outline-none focus:ring-4 focus:ring-azul-soft";
+/** Contêiner padrão do design: borda de 1 px, raio 8, sem sombra. */
+export function Card({ className, children, ...rest }: { className?: string; children: ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div className={cx("rounded-lg border border-line bg-white", className)} {...rest}>
+      {children}
+    </div>
+  );
+}
+
+/** Rótulo de seção em caixa alta (11 px, 600). */
+export function SectionLabel({ children, className }: { children: ReactNode; className?: string }) {
+  return <p className={cx("text-[11px] font-semibold uppercase tracking-[0.08em] text-mute", className)}>{children}</p>;
+}
+
+export function Kbd({ children }: { children: ReactNode }) {
+  return <kbd className="rounded border border-line bg-white px-1.5 py-0.5 font-sans text-[11px] font-medium leading-none text-mute">{children}</kbd>;
+}
+
+export const inputClass = "h-9 w-full rounded-md border border-track bg-white px-3 text-[14px] text-ink placeholder:text-placeholder transition-colors focus:border-azul focus:outline-none focus:ring-2 focus:ring-azul-soft";
+
+export function Select<T extends string | number>({ value, onChange, items, label }: { value: T; onChange: (v: T) => void; items: { id: T; label: string }[]; label: string }) {
+  return (
+    <select value={value} onChange={(e) => onChange((typeof value === "number" ? Number(e.target.value) : e.target.value) as T)} aria-label={label} className="h-8 rounded-md border border-track bg-white px-2.5 text-[13px] text-ink-2 focus:border-azul focus:outline-none focus:ring-2 focus:ring-azul-soft">
+      {items.map((it) => <option key={String(it.id)} value={it.id}>{it.label}</option>)}
+    </select>
+  );
+}

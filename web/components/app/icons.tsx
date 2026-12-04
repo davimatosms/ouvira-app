@@ -1,7 +1,7 @@
 import type { SVGProps } from "react";
 
 type P = SVGProps<SVGSVGElement>;
-const b = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+const b = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 const mk = (d: string) => {
   const Icon = (p: P) => (
     <svg {...b} {...p}>
@@ -50,3 +50,8 @@ export function GoogleG({ size = 20 }: { size?: number }) {
 }
 export const UploadIcon = mk("M12 18V7M7 11l5-5 5 5M5 20h14");
 export const LinkIcon = mk("M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1");
+export const PlusIcon = mk("M5 12h14M12 5v14");
+export const MenuIcon = mk("M4 7h16M4 12h16M4 17h16");
+export const ChevronDownIcon = mk("M6 9l6 6 6-6");
+export const MoreIcon = mk("M5 12h.01M12 12h.01M19 12h.01");
+export const PauseIcon = mk("M9 5v14M15 5v14");

@@ -13,7 +13,7 @@ import { BetaPill } from "./InviteViews";
 import { FileIcon, MicIcon, SearchIcon, SparkIcon, UploadIcon } from "./icons";
 import { Button, Notice, SoonBadge, inputClass } from "./ui";
 
-const MESSAGE = "Oi, pessoal! Vou gravar esta reunião para gerar a transcrição e o resumo com a Ouvira. O áudio é apagado depois do processamento e o texto fica só comigo. Alguém se opõe?";
+const MESSAGE = "Oi, pessoal! Vou gravar esta reunião para gerar a transcrição e o resumo com a Ouvira. O áudio e o texto ficam só comigo. Alguém se opõe?";
 
 export function Welcome() {
   const router = useRouter();
@@ -53,7 +53,7 @@ export function Welcome() {
     { Icon: SparkIcon, t: "Resume e lista tarefas", d: "Decisões e responsáveis, sem ninguém anotar." },
     { Icon: SearchIcon, t: "Acha o que foi dito", d: "Clique numa fala e vá direto ao trecho." },
   ];
-  const STEPS = ["O que a Ouvira faz", "Sua primeira reunião", "Seu áudio é apagado"];
+  const STEPS = ["O que a Ouvira faz", "Sua primeira reunião", "Seu áudio fica com você"];
 
   return (
     <main className="relative grid min-h-dvh place-items-center bg-bg px-4 pb-10 pt-24">
@@ -67,7 +67,7 @@ export function Welcome() {
             <span key={i} className={cx("h-1.5 w-12 rounded-full transition-colors duration-500", i <= step ? "bg-azul" : "bg-line")} />
           ))}
         </div>
-        <div className="rounded-[28px] border border-line bg-white p-6 shadow-card sm:p-10">
+        <div className="rounded-lg border border-line bg-white p-6 sm:p-10">
           <AnimatePresence mode="wait">
             <m.div key={step} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.35, ease: EASE_SOFT }}>
               {step === 0 && (
@@ -84,7 +84,7 @@ export function Welcome() {
                   <ul className="mt-6 flex flex-col gap-4">
                     {benefits.map(({ Icon, t, d }) => (
                       <li key={t} className="flex items-start gap-3.5">
-                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-azul-soft text-azul"><Icon className="size-5" /></span>
+                        <span className="grid size-10 shrink-0 place-items-center rounded-md bg-azul-soft text-azul"><Icon className="size-5" /></span>
                         <div>
                           <p className="text-[15px] font-bold">{t}</p>
                           <p className="text-[14px] text-ink-2">{d}</p>
@@ -120,9 +120,9 @@ export function Welcome() {
               {step === 2 && (
                 <div className="text-center">
                   <span className="mx-auto mb-5 grid size-16 place-items-center rounded-full bg-azul-soft text-azul"><LockIcon className="size-7" /></span>
-                  <h1 className="font-display text-[26px] font-extrabold leading-[1.15] tracking-[-0.035em]">Seu áudio é apagado depois do processamento</h1>
-                  <p className="mx-auto mt-2 max-w-[460px] text-[15px] leading-[1.5] text-ink-2">Assim que a transcrição termina, o arquivo sai do servidor. Fica só o texto, no seu perfil. Nada treina IA.</p>
-                  <div className="mt-5 rounded-2xl border border-line bg-sand p-4 text-left text-[14px] leading-[1.5] text-ink-2">
+                  <h1 className="font-display text-[26px] font-extrabold leading-[1.15] tracking-[-0.035em]">Seu áudio fica guardado no seu perfil</h1>
+                  <p className="mx-auto mt-2 max-w-[460px] text-[15px] leading-[1.5] text-ink-2">Você pode ouvir a reunião de novo, no trecho exato de cada fala, e apagar o áudio quando quiser. Nada treina IA sem a sua autorização.</p>
+                  <div className="mt-5 rounded-lg border border-line bg-sand p-4 text-left text-[14px] leading-[1.5] text-ink-2">
                     <p className="font-bold text-ink">Mensagem para os participantes</p>
                     <p className="mt-1">“{MESSAGE}”</p>
                     <Button variant="secondary" size="sm" className="mt-3" onClick={() => void copy()}>{copied ? "Copiado!" : "Copiar mensagem"}</Button>

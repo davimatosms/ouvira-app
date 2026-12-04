@@ -4,10 +4,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { cx } from "@/components/ui/primitives";
 import { ApiError, UPLOAD_MIME, api } from "@/lib/api";
-import { duration, hoursText } from "@/lib/format";
+import { duration, hoursText, plural } from "@/lib/format";
 import type { MeetingType } from "@/lib/types";
 import { useApp } from "./AppProvider";
-import { AlertIcon, CheckIcon, CloseIcon, FileIcon, InfoIcon, MicIcon, UploadIcon } from "./icons";
+import { CheckIcon, MicIcon, UploadIcon } from "./icons";
 import { Button, Chips, Modal, Notice, ProgressBar, Spinner, inputClass } from "./ui";
 
 const ACCEPT = Object.keys(UPLOAD_MIME);
@@ -45,222 +45,194 @@ function probeDuration(file: File): Promise<number> {
 }
 
 function size(b: number) {
-  return b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1).replace(".", ",")} GB` : b >= 1024 ** 2 ? `${Math.round(b / 1024 ** 2)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
+  const n = (v: number) => v.toFixed(1).replace(".", ",");
+  return b >= 1024 ** 3 ? `${n(b / 1024 ** 3)} GB` : b >= 1024 ** 2 ? `${n(b / 1024 ** 2)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
 }
 
-type Problem = { kind: "format" | "size" | "month" | "daily"; title: string; text: string } | null;
+type Item = {
+  id: number;
+  file: File;
+  dur: number;
+  /** Problema que impede o envio (formato, tamanho, cota). Só remover. */
+  problem?: string;
+  /** Falha do servidor: dá para tentar de novo. */
+  error?: string;
+  state: "ready" | "sending" | "done";
+  pct: number;
+};
 
-const FORMATS = ["MP3", "M4A", "WAV", "WEBM", "OGG", "MP4"];
-const FIXES = ["Exportar em MP3", "Dividir em partes"];
-
-/** Etiqueta estática (chip sem ação) usada nas dicas do erro de envio. */
-function Tag({ children, check }: { children: string; check?: boolean }) {
-  return (
-    <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-white px-3.5 text-[14px] font-semibold text-ink">
-      {check && <CheckIcon className="size-4" />}
-      {children}
-    </span>
-  );
-}
+let nextId = 1;
 
 export function UploadModal() {
   const { uploadOpen, closeUpload, me, toast, bump, track } = useApp();
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
-  const [file, setFile] = useState<File | null>(null);
-  const [dur, setDur] = useState(0);
+  const [items, setItems] = useState<Item[]>([]);
   const [type, setType] = useState<MeetingType>("geral");
   const [title, setTitle] = useState("");
-  const [problem, setProblem] = useState<Problem>(null);
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState("");
   const [drag, setDrag] = useState(false);
-  const [sent, setSent] = useState(0);
 
   useEffect(() => {
     if (uploadOpen) return;
     const t = setTimeout(() => {
-      setFile(null);
-      setDur(0);
+      setItems([]);
       setTitle("");
       setType("geral");
-      setProblem(null);
-      setError("");
       setSending(false);
-      setSent(0);
     }, 350);
     return () => clearTimeout(t);
   }, [uploadOpen]);
 
-  async function pick(f: File | undefined) {
-    if (!f) return;
-    setError("");
-    setProblem(null);
-    setFile(f);
-    const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
-    if (!ACCEPT.includes(ext)) {
-      setProblem({ kind: "format", title: "Esse formato não é aceito", text: "Aceitamos MP3, M4A, WAV, WEBM, OGG e MP4. Se for outro tipo de áudio ou vídeo, converta antes de enviar." });
-      return;
+  const patch = (id: number, p: Partial<Item>) => setItems((l) => l.map((x) => (x.id === id ? { ...x, ...p } : x)));
+
+  async function pick(files: FileList | File[] | null | undefined) {
+    const list = [...(files ?? [])];
+    if (!list.length) return;
+    const fresh: Item[] = list.map((file) => ({ id: nextId++, file, dur: 0, state: "ready", pct: 0 }));
+    setItems((l) => [...l, ...fresh]);
+    // Minutos já reservados pelos arquivos válidos da fila, para a checagem de cota somar tudo.
+    let reserved = items.filter((x) => !x.problem).reduce((a, x) => a + x.dur / 60, 0);
+    for (const it of fresh) {
+      const ext = it.file.name.split(".").pop()?.toLowerCase() ?? "";
+      if (!ACCEPT.includes(ext)) {
+        patch(it.id, { problem: "Formato não aceito" });
+        continue;
+      }
+      const d = await probeDuration(it.file);
+      if (it.file.size > MAX_BYTES || d > MAX_SEC) {
+        patch(it.id, { dur: d, problem: "Passa de 500 MB ou 2 horas" });
+        continue;
+      }
+      if (me && d && me.usage.minutesUsed + reserved + d / 60 > me.usage.minutesLimit) {
+        patch(it.id, { dur: d, problem: `Passa das ${hoursText(me.usage.minutesLimit)} grátis do mês` });
+        continue;
+      }
+      reserved += d / 60;
+      patch(it.id, { dur: d });
     }
-    const d = await probeDuration(f);
-    setDur(d);
-    if (f.size > MAX_BYTES || d > MAX_SEC) {
-      setProblem({ kind: "size", title: "O arquivo é grande demais", text: `O limite é de 500 MB e 2 horas por reunião. Este tem ${size(f.size)}${d ? ` e ${duration(d)}` : ""}. Divida em partes ou exporte em MP3.` });
-      return;
-    }
-    if (me && d && me.usage.minutesUsed + d / 60 > me.usage.minutesLimit) {
-      setProblem({ kind: "month", title: `Você usou as ${hoursText(me.usage.minutesLimit)} grátis do mês`, text: `O contador zera no dia 1º do próximo mês. Esta reunião tem ${duration(d)} e passaria do limite.` });
-      return;
-    }
-    if (!title) setTitle(f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "));
   }
 
+  const sendable = items.filter((x) => !x.problem && x.state !== "done");
+
   async function send() {
-    if (!file || problem) return;
+    if (!sendable.length) return;
     setSending(true);
-    setSent(0);
-    setError("");
-    try {
-      const r = await api.createMeeting(file, title, type, dur, setSent);
-      track(r.id, title || file.name, r);
-      bump();
-      closeUpload();
-      toast({ text: "Enviado! Estamos processando", sub: "Avisamos quando estiver pronta.", tone: "ok" });
-      router.push(`/app/reuniao/?id=${encodeURIComponent(r.id)}`);
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 403 && /diário/i.test(e.message)) {
-        setProblem({ kind: "daily", title: "Você chegou ao limite de hoje", text: e.message });
-      } else if (e instanceof ApiError && e.status === 403) {
-        setProblem({ kind: "month", title: me ? `Você usou as ${hoursText(me.usage.minutesLimit)} grátis do mês` : "Você usou as horas grátis do mês", text: `${e.message} O contador zera no dia 1º do próximo mês.` });
-      } else if (e instanceof ApiError && e.status === 413) {
-        setProblem({ kind: "size", title: "O arquivo é grande demais", text: `${e.message} O limite é de 500 MB e 2 horas por reunião. Divida em partes ou exporte em MP3.` });
-      } else {
-        setError(e instanceof ApiError ? e.message : "Não deu certo. Tente de novo.");
+    let last: string | null = null;
+    let sent = 0;
+    const single = sendable.length === 1 && items.length === 1;
+    for (const it of sendable) {
+      patch(it.id, { state: "sending", pct: 0, error: undefined });
+      const name = (single && title.trim()) || it.file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ");
+      try {
+        const r = await api.createMeeting(it.file, single ? title.trim() : "", type, it.dur, (f) => patch(it.id, { pct: f }));
+        track(r.id, name, r);
+        patch(it.id, { state: "done", pct: 1 });
+        last = r.id;
+        sent++;
+      } catch (e) {
+        const msg = e instanceof ApiError && e.status === 403 && /diário/i.test(e.message)
+          ? "Você chegou ao limite de hoje"
+          : e instanceof ApiError && e.status === 403
+            ? "Cota do mês esgotada"
+            : e instanceof ApiError
+              ? e.message
+              : "Não deu certo. Tente de novo.";
+        patch(it.id, { state: "ready", error: msg });
       }
-      setSending(false);
+    }
+    setSending(false);
+    if (!sent) return;
+    bump();
+    const failed = sendable.length - sent;
+    if (failed === 0) {
+      closeUpload();
+      toast({ text: sent === 1 ? "Enviado! Estamos processando" : `${sent} arquivos na fila`, sub: "Avisamos quando estiver pronta.", tone: "ok" });
+      router.push(sent === 1 && last && items.length === 1 ? `/app/reuniao/?id=${encodeURIComponent(last)}` : "/app/");
+    } else {
+      toast({ text: `${plural(sent, "arquivo enviado", "arquivos enviados")}, ${plural(failed, "com falha", "com falha")}`, tone: "warn" });
     }
   }
 
   const typeHint = TYPES.find((t) => t.id === type)?.hint;
+  const withError = items.find((x) => x.error);
 
   return (
     <Modal open={uploadOpen} onClose={closeUpload} title="Enviar áudio" width={600} closable={!sending}>
-      <input ref={input} type="file" accept=".mp3,.m4a,.wav,.webm,.ogg,.mp4,audio/*,video/mp4,video/webm" className="sr-only" tabIndex={-1} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
+      <input ref={input} type="file" multiple accept=".mp3,.m4a,.wav,.webm,.ogg,.mp4,audio/*,video/mp4,video/webm" className="sr-only" tabIndex={-1} onChange={(e) => { void pick(e.target.files); e.target.value = ""; }} />
 
-      {!file || problem ? (
-        <>
-          {problem ? (
-            <div role="alert">
-              {file && (
-                <div className={cx("flex items-center gap-4 rounded-2xl border-[1.5px] p-4", problem.kind === "format" || problem.kind === "size" ? "border-err-line bg-err-soft" : "border-line bg-white")}>
-                  {problem.kind === "format" || problem.kind === "size" ? (
-                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white text-err"><AlertIcon className="size-[22px]" /></span>
-                  ) : (
-                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-azul-soft text-azul"><MicIcon className="size-[22px]" /></span>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-semibold">{file.name}</p>
-                    <p className="text-[13px] text-ink-2">{size(file.size)}{dur ? ` · ${duration(dur)}` : ""}</p>
-                  </div>
-                  <button type="button" aria-label="Remover arquivo" onClick={() => { setFile(null); setDur(0); setProblem(null); }} className="grid size-8 shrink-0 place-items-center rounded-full text-mute hover:bg-white/70">
-                    <CloseIcon className="size-[18px]" />
-                  </button>
+      <div
+        onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={(e) => { e.preventDefault(); setDrag(false); void pick(e.dataTransfer.files); }}
+        className={cx("flex flex-col items-center rounded-lg border border-dashed px-6 py-7 text-center transition-colors", drag ? "border-azul bg-azul-soft" : "border-track bg-bg")}
+      >
+        <UploadIcon className="size-[22px] text-ink-2" />
+        <p className="mt-3 text-[14px] font-medium">
+          Arraste os arquivos aqui ou <button type="button" onClick={() => input.current?.click()} disabled={sending} className="text-azul-2 underline underline-offset-2">selecione do computador</button>
+        </p>
+        <p className="mt-1 text-[12px] text-mute">MP3, M4A, WAV, WEBM, OGG ou MP4 · até 500 MB e 2 horas por arquivo</p>
+      </div>
+
+      {items.length > 0 && (
+        <div className="mt-5">
+          <div className="mb-2 flex items-center justify-between">
+            <p className="text-[13px] font-semibold">Fila de envio</p>
+            <p className="text-[12px] text-mute">{plural(items.length, "arquivo", "arquivos")}</p>
+          </div>
+          <ul className="flex flex-col gap-2" aria-live="polite">
+            {items.map((it) => (
+              <li key={it.id} className="flex items-center gap-3 rounded-md border border-line bg-white px-3.5 py-2.5">
+                <MicIcon className="size-[18px] shrink-0 text-ink-2" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] font-medium">{it.file.name}</p>
+                  <p className={cx("text-[12px]", it.problem || it.error ? "text-err" : "text-mute")}>
+                    {it.problem ?? it.error ?? `${it.dur ? `${duration(it.dur)} · ` : ""}${size(it.file.size)}`}
+                  </p>
                 </div>
-              )}
-              <div className={cx("flex items-start gap-2.5", file && "mt-6")}>
-                <AlertIcon className="mt-px size-5 shrink-0 text-err" />
-                <div>
-                  <p className="text-[16px] font-bold text-err">{problem.title}</p>
-                  <p className="mt-1.5 text-[14px] leading-[1.55] text-ink-2">{problem.text}</p>
-                </div>
-              </div>
-              {(problem.kind === "format" || problem.kind === "size") && (
-                <>
-                  <p className="mt-5 text-[12px] font-bold uppercase tracking-[0.08em] text-ink-2">{problem.kind === "format" ? "Formatos aceitos" : "Como resolver"}</p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {(problem.kind === "format" ? FORMATS : FIXES).map((t) => <Tag key={t} check={problem.kind === "format"}>{t}</Tag>)}
+                {it.state === "sending" ? (
+                  <div className="flex w-[170px] items-center gap-2">
+                    <ProgressBar value={it.pct} className="flex-1" />
+                    <span className="w-9 text-right text-[12px] font-medium tabular-nums text-ink-2">{Math.round(it.pct * 100)}%</span>
                   </div>
-                </>
-              )}
-              {(problem.kind === "month" || problem.kind === "daily") && me && (
-                <>
-                  <div className="mt-5 flex items-center justify-between text-[13px]">
-                    <span className="font-semibold text-ink-2">Uso em {new Date().toLocaleDateString("pt-BR", { month: "long" })}</span>
-                    <span className="font-bold">{hoursText(me.usage.minutesUsed)} de {hoursText(me.usage.minutesLimit)}</span>
-                  </div>
-                  <ProgressBar value={me.usage.minutesUsed / Math.max(1, me.usage.minutesLimit)} className="mt-2" />
-                  {problem.kind === "daily" && (
-                    <div className="mt-4 flex items-start gap-3 rounded-[14px] border-[1.5px] border-line bg-bg p-4">
-                      <InfoIcon className="mt-px size-5 shrink-0 text-azul" />
-                      <div>
-                        <p className="text-[14px] font-semibold">O teto diário vale para cada pessoa</p>
-                        <p className="text-[12px] text-ink-2">A cota da IA é dividida entre todos. Ainda sobra no mês.</p>
-                      </div>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          ) : (
-            <div
-              onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
-              onDragLeave={() => setDrag(false)}
-              onDrop={(e) => { e.preventDefault(); setDrag(false); void pick(e.dataTransfer.files[0]); }}
-              className={cx("flex flex-col items-center rounded-[20px] border-2 border-dashed px-6 py-10 text-center transition-colors", drag ? "border-azul bg-azul-soft" : "border-azul-line bg-bg")}
-            >
-              <span className="grid size-14 place-items-center rounded-full bg-azul-soft text-azul">
-                <UploadIcon className="size-7" />
-              </span>
-              <p className="mt-4 text-[17px] font-bold">Arraste o áudio para cá</p>
-              <p className="mt-1 text-[14px] text-mute">MP3, M4A, WAV, WEBM, OGG ou MP4 · até 500 MB e 2 horas</p>
-            </div>
-          )}
-          <div className="mt-5 flex flex-wrap justify-end gap-3">
-            <Button variant={problem ? "secondary" : "ghost"} onClick={closeUpload}>Cancelar</Button>
-            <Button onClick={() => input.current?.click()}>{problem ? <><UploadIcon className="size-[18px]" /> Escolher outro arquivo</> : "Escolher arquivo"}</Button>
-          </div>
-          {!problem && <p className="mt-4 text-center text-[13px] text-mute">A Ouvira apaga o arquivo assim que terminar de processar.</p>}
-        </>
-      ) : (
-        <>
-          <div className="flex items-center gap-3 rounded-2xl border border-line bg-bg p-4">
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-azul-soft text-azul"><FileIcon className="size-5" /></span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[15px] font-semibold">{file.name}</p>
-              <p className="text-[13px] text-mute">{size(file.size)}{dur ? ` · ${duration(dur)}` : ""}</p>
-            </div>
-            <Button variant="ghost" size="sm" onClick={() => input.current?.click()} disabled={sending}>Trocar</Button>
-          </div>
-
-          <div className="mt-6">
-            <p className="mb-2 text-[14px] font-bold">Tipo de reunião</p>
-            <Chips label="Tipo de reunião" items={TYPES} value={type} onChange={setType} />
-            <p className="mt-2 text-[13px] text-mute">{typeHint}</p>
-          </div>
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className="mb-2 block text-[14px] font-bold">Idioma</span>
-              <select disabled className={cx(inputClass, "appearance-none bg-sand")} defaultValue="pt-BR" aria-label="Idioma">
-                <option value="pt-BR">Português (Brasil)</option>
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-2 block text-[14px] font-bold">Título (opcional)</span>
-              <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Planejamento do Projeto X" maxLength={120} className={inputClass} />
-            </label>
-          </div>
-
-          <Notice tone="info" className="mt-5">Pode fechar esta janela depois de enviar. Avisamos quando a reunião estiver pronta, e o áudio é apagado em seguida.</Notice>
-          {sending && <ProgressBar value={sent} className="mt-4" />}
-          {error && <Notice tone="error" className="mt-3">{error}</Notice>}
-          <div className="mt-5 flex justify-end gap-3">
-            <Button variant="ghost" onClick={closeUpload} disabled={sending}>Cancelar</Button>
-            <Button onClick={() => void send()} disabled={sending}>
-              {sending ? (<><Spinner /> Enviando… {Math.round(sent * 100)}%</>) : "Enviar para a fila"}
-            </Button>
-          </div>
-        </>
+                ) : it.state === "done" ? (
+                  <span className="inline-flex items-center gap-1 text-[12px] font-medium text-ok"><CheckIcon className="size-4" /> Enviado</span>
+                ) : (
+                  <button type="button" disabled={sending} onClick={() => setItems((l) => l.filter((x) => x.id !== it.id))} className="text-[12px] font-medium text-err hover:underline disabled:opacity-40">Remover</button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
+
+      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        <label className="block">
+          <span className="mb-1.5 block text-[12px] font-semibold text-ink-2">Título (opcional)</span>
+          <input value={title} onChange={(e) => setTitle(e.target.value)} disabled={items.length > 1} placeholder={items.length > 1 ? "Cada arquivo usa o próprio nome" : "Gerado a partir do conteúdo"} maxLength={120} className={inputClass} />
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block text-[12px] font-semibold text-ink-2">Idioma</span>
+          <select disabled className={cx(inputClass, "bg-sand")} defaultValue="pt-BR" aria-label="Idioma">
+            <option value="pt-BR">Português (Brasil)</option>
+          </select>
+        </label>
+      </div>
+      <div className="mt-4">
+        <p className="mb-1.5 text-[12px] font-semibold text-ink-2">Tipo de reunião</p>
+        <Chips label="Tipo de reunião" items={TYPES} value={type} onChange={setType} />
+        <p className="mt-1.5 text-[12px] text-mute">{typeHint}</p>
+      </div>
+
+      <p className="mt-4 text-[12px] text-mute">Pode fechar esta janela depois de enviar. Avisamos quando a reunião estiver pronta, e o áudio fica guardado no seu perfil.</p>
+      {withError && <Notice tone="error" className="mt-3">Algum arquivo não foi enviado. Confira a fila e tente de novo.</Notice>}
+
+      <div className="-mx-6 mt-5 flex justify-end gap-2 border-t border-line px-6 pt-4">
+        <Button variant="secondary" onClick={closeUpload} disabled={sending}>Cancelar</Button>
+        <Button onClick={() => void send()} disabled={sending || sendable.length === 0}>
+          {sending ? (<><Spinner /> Enviando…</>) : sendable.length > 1 ? `Enviar ${sendable.length} arquivos` : "Enviar para a fila"}
+        </Button>
+      </div>
     </Modal>
   );
 }
