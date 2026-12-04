@@ -1,0 +1,52 @@
+<!doctype html>
+<!--
+  E-mail de recapitulação após a reunião (resumo, decisões, tarefas e link). Versão em texto: recapitulacao.txt.
+  Placeholders: {{assetsBase}} (APP_URL, logo em /icon-192.png); valores com {{nome}} são escapados,
+  {{{nome}}} (três chaves) é HTML montado pelo EmailComposer. Versão em texto puro: recapitulacao.txt.
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{{titulo}}</title>
+</head>
+<body style="margin:0;padding:0;background:#E8EEF5;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">{{preview}}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#E8EEF5;">
+  <tr>
+    <td align="center" style="padding:32px 12px;">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#FFFFFF;border:1px solid #DCE4EE;border-radius:24px;">
+        <tr>
+          <td style="padding:36px 40px 0 40px;font-family:Inter,Helvetica,Arial,sans-serif;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+              <td style="vertical-align:middle;"><img src="{{assetsBase}}/icon-192.png" width="36" height="36" alt="" style="display:block;border:0;border-radius:10px;"></td>
+              <td style="vertical-align:middle;padding-left:10px;font-size:24px;font-weight:800;letter-spacing:-0.5px;color:#0E1A2B;">Ouvira</td>
+            </tr></table>
+            <div style="height:1px;background:#DCE4EE;margin:28px 0 32px 0;line-height:1px;font-size:1px;">&nbsp;</div>
+            <p style="margin:0 0 10px 0;font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#1D4ED0;">{{etiqueta}}</p>
+            <h1 style="margin:0 0 14px 0;font-family:'Bricolage Grotesque',Inter,Helvetica,Arial,sans-serif;font-size:28px;line-height:1.15;font-weight:800;letter-spacing:-0.8px;color:#0E1A2B;">{{titulo}}</h1>
+            <p style="margin:0 0 20px 0;font-size:16px;line-height:1.55;color:#0E1A2B;">{{intro}}</p>
+            <h2 style="margin:0 0 8px 0;font-size:16px;color:#0E1A2B;">Resumo</h2>
+{{{resumo}}}
+            <h2 style="margin:20px 0 8px 0;font-size:16px;color:#0E1A2B;">Decisões</h2>
+{{{decisoes}}}
+            <h2 style="margin:20px 0 8px 0;font-size:16px;color:#0E1A2B;">Tarefas</h2>
+{{{tarefas}}}
+{{{perguntas}}}
+            <div style="height:20px;line-height:20px;font-size:1px;">&nbsp;</div>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px 0;"><tr>
+              <td style="border-radius:26px;background:#2459E8;">
+                <a href="{{link}}" style="display:inline-block;padding:15px 30px;font-size:16px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:26px;">{{botao}}</a>
+              </td>
+            </tr></table>
+            <div style="height:1px;background:#DCE4EE;margin:8px 0 24px 0;line-height:1px;font-size:1px;">&nbsp;</div>
+            <p style="margin:0 0 36px 0;font-size:12px;line-height:1.5;color:#4A5A70;">Você recebeu este e-mail porque a recapitulação após cada reunião está ligada. Para desligar, abra <a href="{{preferencias}}" style="color:#1D4ED0;">suas preferências</a> na Ouvira. O áudio já foi apagado; o conteúdo fica só no seu perfil.</p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

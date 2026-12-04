@@ -47,6 +47,8 @@ ouvira:
     default-audio-seconds: 1800   # duração assumida na previsão para jobs ainda não medidos
   worker:
     enabled: true
+  weekly:
+    enabled: ${OUVIRA_WEEKLY_ENABLED:true}   # resumo da semana: sextas, 17h no OUVIRA_TIMEZONE
   audio:
     ffmpeg-enabled: ${OUVIRA_AUDIO_FFMPEG_ENABLED:false}   # true usa ffmpeg/ffprobe de verdade
     ffmpeg-path: ${FFMPEG_PATH:ffmpeg}

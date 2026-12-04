@@ -1,0 +1,18 @@
+{{intro}}
+
+REUNIÕES DA SEMANA
+{{reunioes}}
+
+DECISÕES
+{{decisoes}}
+
+TAREFAS EM ABERTO
+{{tarefas}}
+
+Abrir a Ouvira:
+{{link}}
+
+Você recebe este resumo às sextas porque teve reuniões na semana.
+Não quer mais receber? Descadastre-se: {{descadastrar}}
+
+Equipe Ouvira

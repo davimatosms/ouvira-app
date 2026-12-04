@@ -34,6 +34,15 @@ public class AppUser {
     @Column(name = "notify_email", nullable = false)
     private boolean notifyEmail = true;
 
+    @Column(name = "recap_email", nullable = false)
+    private boolean recapEmail = true;
+
+    @Column(name = "weekly_email", nullable = false)
+    private boolean weeklyEmail = true;
+
+    @Column(name = "weekly_sent_at")
+    private Instant weeklySentAt;
+
     protected AppUser() {}
 
     public AppUser(String email) {
@@ -51,6 +60,12 @@ public class AppUser {
 
     public boolean isNotifyEmail() { return notifyEmail; }
     public void setNotifyEmail(boolean notifyEmail) { this.notifyEmail = notifyEmail; }
+    public boolean isRecapEmail() { return recapEmail; }
+    public void setRecapEmail(boolean recapEmail) { this.recapEmail = recapEmail; }
+    public boolean isWeeklyEmail() { return weeklyEmail; }
+    public void setWeeklyEmail(boolean weeklyEmail) { this.weeklyEmail = weeklyEmail; }
+    public Instant getWeeklySentAt() { return weeklySentAt; }
+    public void setWeeklySentAt(Instant weeklySentAt) { this.weeklySentAt = weeklySentAt; }
     public void setName(String name) { this.name = name; }
     public void setGoogleSub(String googleSub) { this.googleSub = googleSub; }
     public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }

@@ -3,6 +3,8 @@ package app.ouvira.api.service;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
@@ -61,6 +63,109 @@ public class EmailComposer {
                 "assetsBase", appUrl);
         return new EmailMessage(to, "Seu convite para o beta da Ouvira chegou",
                 EmailTemplate.text("convite-beta", vars), EmailTemplate.html("convite-beta", vars));
+    }
+
+    /** Recapitulação após a reunião: modelos {@code recapitulacao.html} e {@code recapitulacao.txt}. */
+    public EmailMessage meetingRecap(String to, MeetingRecap r) {
+        String prefs = appUrl + "/app/conta";
+        String title = r.title();
+        String intro = "A reunião \"" + title + "\" ficou pronta. Aqui vai o essencial; a transcrição completa está no app.";
+        List<String> taskLines = r.tasks().stream().map(EmailComposer::taskLine).toList();
+
+        Map<String, String> text = Map.of(
+                "intro", intro,
+                "resumo", EmailMarkdown.toText(r.summaryMd()),
+                "decisoes", bullets(r.decisions(), "Nenhuma decisão registrada."),
+                "tarefas", bullets(taskLines, "Nenhuma tarefa registrada."),
+                "perguntas", r.openQuestions() == null || r.openQuestions().isEmpty() ? ""
+                        : "PERGUNTAS EM ABERTO\n" + bullets(r.openQuestions(), "") + "\n\n",
+                "link", r.link(), "preferencias", prefs);
+
+        Map<String, String> html = new HashMap<>();
+        html.put("titulo", title);
+        html.put("etiqueta", "Reunião pronta");
+        html.put("preview", "Resumo, decisões e tarefas de " + title);
+        html.put("intro", intro);
+        html.put("link", r.link());
+        html.put("botao", "Abrir a reunião");
+        html.put("preferencias", prefs);
+        html.put("assetsBase", appUrl);
+        html.put("resumo", EmailMarkdown.toHtml(r.summaryMd()));
+        html.put("decisoes", htmlList(r.decisions(), "Nenhuma decisão registrada."));
+        html.put("tarefas", htmlList(taskLines, "Nenhuma tarefa registrada."));
+        html.put("perguntas", r.openQuestions() == null || r.openQuestions().isEmpty() ? ""
+                : "<h2 style=\"margin:20px 0 8px 0;font-size:16px;color:#0E1A2B;\">Perguntas em aberto</h2>"
+                        + htmlList(r.openQuestions(), ""));
+
+        return new EmailMessage(to, "Recapitulação: " + title,
+                EmailTemplate.text("recapitulacao", text), EmailTemplate.html("recapitulacao", html));
+    }
+
+    /** Resumo da semana: modelos {@code resumo-semana.html} e {@code resumo-semana.txt}. */
+    public EmailMessage weeklyDigest(String to, WeeklyDigest d) {
+        int n = d.meetings().size();
+        String intro = (n == 1 ? "Você teve 1 reunião " : "Você teve " + n + " reuniões ") + d.weekLabel() + ".";
+
+        List<String> meetingLines = d.meetings().stream()
+                .map(m -> m.dateLabel() + " - " + m.title() + " (" + m.link() + ")").toList();
+        List<String> decisionLines = d.decisions().stream()
+                .map(x -> x.text() + " (" + x.meetingTitle() + ")").toList();
+        List<String> taskLines = d.openTasks().stream()
+                .map(t -> taskLine(new MeetingRecap.Task(t.text(), t.owner(), t.due())) + " (" + t.meetingTitle() + ")")
+                .toList();
+
+        Map<String, String> text = Map.of("intro", intro,
+                "reunioes", bullets(meetingLines, ""),
+                "decisoes", bullets(decisionLines, "Nenhuma decisão registrada."),
+                "tarefas", bullets(taskLines, "Nenhuma tarefa em aberto."),
+                "link", d.appUrl(), "descadastrar", d.unsubscribeUrl());
+
+        StringBuilder meetingsHtml = new StringBuilder("<ul style=\"margin:0 0 12px 0;padding-left:20px;\">");
+        for (WeeklyDigest.Meeting m : d.meetings()) {
+            meetingsHtml.append(LI).append(EmailTemplate.escapeHtml(m.dateLabel())).append(" - <a href=\"")
+                    .append(EmailTemplate.escapeHtml(m.link())).append("\" style=\"color:#1D4ED0;\">")
+                    .append(EmailTemplate.escapeHtml(m.title())).append("</a></li>");
+        }
+        meetingsHtml.append("</ul>");
+
+        Map<String, String> html = new HashMap<>();
+        html.put("titulo", "Sua semana na Ouvira");
+        html.put("etiqueta", "Resumo da semana");
+        html.put("preview", intro);
+        html.put("intro", intro);
+        html.put("link", d.appUrl());
+        html.put("botao", "Abrir a Ouvira");
+        html.put("descadastrar", d.unsubscribeUrl());
+        html.put("assetsBase", appUrl);
+        html.put("reunioes", meetingsHtml.toString());
+        html.put("decisoes", htmlList(decisionLines, "Nenhuma decisão registrada."));
+        html.put("tarefas", htmlList(taskLines, "Nenhuma tarefa em aberto."));
+
+        return new EmailMessage(to, "Sua semana na Ouvira: " + n + (n == 1 ? " reunião" : " reuniões"),
+                EmailTemplate.text("resumo-semana", text), EmailTemplate.html("resumo-semana", html));
+    }
+
+    private static final String LI = "<li style=\"margin:0 0 4px 0;font-size:15px;line-height:1.5;color:#0E1A2B;\">";
+
+    static String taskLine(MeetingRecap.Task t) {
+        StringBuilder sb = new StringBuilder(t.text());
+        if (t.owner() != null && !t.owner().isBlank()) sb.append(" - ").append(t.owner());
+        if (t.due() != null && !t.due().isBlank()) sb.append(" (até ").append(t.due()).append(")");
+        return sb.toString();
+    }
+
+    private static String bullets(List<String> items, String empty) {
+        if (items == null || items.isEmpty()) return empty;
+        return String.join("\n", items.stream().map(i -> "- " + i).toList());
+    }
+
+    private static String htmlList(List<String> items, String empty) {
+        if (items == null || items.isEmpty()) {
+            return "<p style=\"margin:0 0 10px 0;font-size:15px;color:#4A5A70;\">" + EmailTemplate.escapeHtml(empty) + "</p>";
+        }
+        StringBuilder sb = new StringBuilder("<ul style=\"margin:0 0 12px 0;padding-left:20px;\">");
+        for (String i : items) sb.append(LI).append(EmailTemplate.escapeHtml(i)).append("</li>");
+        return sb.append("</ul>").toString();
     }
 
     public EmailMessage adminAlert(String to, String subject, String body) {

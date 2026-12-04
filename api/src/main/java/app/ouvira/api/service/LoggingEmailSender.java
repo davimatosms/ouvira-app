@@ -34,6 +34,19 @@ public class LoggingEmailSender implements EmailSender {
     }
 
     @Override
+    public void sendMeetingRecap(String to, MeetingRecap recap) {
+        EmailMessage msg = composer.meetingRecap(to, recap);   // monta de verdade para validar o modelo em dev
+        log.info("[e-mail simulado] recapitulação para {}: {} ({}){}", to, recap.title(), recap.link(), htmlNote(msg));
+    }
+
+    @Override
+    public void sendWeeklyDigest(String to, WeeklyDigest digest) {
+        EmailMessage msg = composer.weeklyDigest(to, digest);
+        log.info("[e-mail simulado] resumo da semana para {}: {} reunião(ões), descadastro {}{}",
+                to, digest.meetings().size(), digest.unsubscribeUrl(), htmlNote(msg));
+    }
+
+    @Override
     public void sendInvite(String to, String code, String link, java.time.Instant expiresAt) {
         // Monta o e-mail de verdade (valida o modelo em dev), mas só registra que houve HTML.
         EmailMessage msg = composer.invite(to, code, link, expiresAt);

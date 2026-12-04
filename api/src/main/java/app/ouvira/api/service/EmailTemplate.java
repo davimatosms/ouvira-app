@@ -10,12 +10,13 @@ import java.util.regex.Pattern;
 
 /**
  * Modelos de e-mail em {@code classpath:templates/email/}: troca simples de {@code {{nome}}},
- * sem motor de template. No HTML os valores são escapados e os comentários são removidos
+ * sem motor de template ({@code {{{nome}}}} com três chaves entra sem escape, para blocos de HTML montados em Java).
+ * No HTML os valores são escapados e os comentários são removidos
  * (eles documentam o modelo e não devem chegar a quem recebe).
  */
 final class EmailTemplate {
 
-    private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{\\s*([A-Za-z0-9_]+)\\s*}}");
+    private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{\\{\\s*([A-Za-z0-9_]+)\\s*}}}|\\{\\{\\s*([A-Za-z0-9_]+)\\s*}}");
     private static final Pattern HTML_COMMENT = Pattern.compile("<!--.*?-->\\s*", Pattern.DOTALL);
 
     private EmailTemplate() {
@@ -36,12 +37,13 @@ final class EmailTemplate {
         Matcher m = PLACEHOLDER.matcher(source);
         StringBuilder out = new StringBuilder(source.length() + 256);
         while (m.find()) {
-            String key = m.group(1);
+            boolean raw = m.group(1) != null;   // {{{nome}}}: HTML já pronto, sem escape
+            String key = raw ? m.group(1) : m.group(2);
             String value = vars.get(key);
             if (value == null) {
                 throw new IllegalArgumentException("Modelo " + file + " pede {{" + key + "}}, que não foi informado");
             }
-            m.appendReplacement(out, Matcher.quoteReplacement(escape ? escapeHtml(value) : value));
+            m.appendReplacement(out, Matcher.quoteReplacement(escape && !raw ? escapeHtml(value) : value));
         }
         m.appendTail(out);
         return out.toString();

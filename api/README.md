@@ -41,6 +41,7 @@ As migrações Flyway (`src/main/resources/db/migration`) rodam na subida. Stack
 | `SPRING_PROFILES_ACTIVE` | `local` | `prod` em produção (logs em JSON, uma linha por evento, com `requestId`/`jobId`/`meetingId`) |
 | `BETA_INVITE_ONLY` | `false` | `true` = só cria conta quem tem convite (beta fechado); quem já tem conta continua entrando |
 | `BETA_INVITE_DAYS` | `14` | validade do convite em dias |
+| `OUVIRA_WEEKLY_ENABLED` | `true` | resumo da semana: sextas, 17h no `OUVIRA_TIMEZONE` (o link de descadastro usa `PUBLIC_API_URL`) |
 | `ADMIN_EMAIL` | vazio | recebe os alertas (job que falhou de vez, cota diária da Groq); vazio = só log |
 | `ADMIN_EMAILS` | vazio (= `ADMIN_EMAIL`) | e-mails com acesso a `/api/admin/**`, separados por vírgula |
 | `ALERT_DEDUP_WINDOW` | `PT6H` | o mesmo alerta sai no máximo uma vez nessa janela (memória; reiniciar zera) |
@@ -59,6 +60,9 @@ Sem `SMTP_HOST`, os e-mails (confirmação e código de login) são só escritos
   - `GET /api/meetings?q=&status=`, `GET|PATCH|DELETE /api/meetings/{id}`.
   - `POST /api/meetings/{id}/reprocess`: `202`, só se `FAILED` e o áudio ainda existir.
   - `GET /api/meetings/{id}/events`: SSE `{status, step, progress}` (consulta a cada 2 s, fecha em `DONE` ou `FAILED`).
+- Detalhe da reunião (`GET /api/meetings/{id}`), campos do relatório: `topics: [{title, startSec, endSec}]`, `openQuestions: [string]` e `speakerStats: [{label, seconds, percent, turns}]` (`label` = `speakers[].label`; `percent` com uma casa decimal sobre o tempo total de fala; `turns` = vezes em que a palavra passou ao falante). Tópicos e perguntas vêm do mesmo pedido do resumo à Groq (sem chamada extra); reuniões antigas devolvem listas vazias. `speakerStats` é calculado na leitura, então vale para reuniões antigas também.
+- Preferências de e-mail (login): `GET /api/me/preferences` e `PUT /api/me/preferences` com `{notifyEmail, recapEmail, weeklyEmail}` (booleanos, todos opcionais no PUT; o que faltar fica como está), resposta com os três. Padrão: tudo `true`.
+- `GET /api/public/unsubscribe?token=...` (sem login): desliga o `weeklyEmail` de quem recebeu o link no resumo da semana e responde uma página HTML curta (`400` token inválido). O token é `<id>.<HMAC-SHA256>` assinado com `JWT_SECRET`, sem validade.
 - Tarefas: `POST /api/meetings/{id}/tasks`, `GET /api/tasks?done=`, `PATCH /api/tasks/{id}`.
 - Perguntar (RAG, exige login): `POST /api/ask` `{ "question": "..." }` (até 500 caracteres) responde `200 {answer, citations: [{meetingId, meetingTitle, startSec, quote}]}`. Só busca nas reuniões de quem pergunta (`chunk.owner_id`). Busca híbrida (pgvector + `tsvector` 'portuguese', Reciprocal Rank Fusion), resposta da Groq via `LlmClient`; as citações vêm dos trechos encontrados, nunca do modelo. Sem trechos, responde "Não encontrei nada..." sem gastar cota. `400` pergunta vazia ou grande, `429` mais de 6 por minuto por usuário (`ASK_RATE_LIMIT_PER_MINUTE`) ou limite da Groq, `503` quando as perguntas já usaram 80% dos tokens diários (`ASK_MAX_DAY_FRACTION`; o resto é do resumo), `502` falha do LLM.
   - Indexação: ao fim do pipeline (`ChunkIndexer`), os trechos da transcrição viram `chunk` (~600 caracteres) com embedding de 384 dimensões; falhar ao indexar não derruba a reunião. Reuniões antigas não são indexadas sozinhas.
@@ -90,3 +94,9 @@ Variáveis: `GROQ_API_KEY` (`ouvira.groq.api-key`) e `GROQ_LLM_MODEL` (`ouvira.g
 
 ## Cota da Groq (etapa 7)
 A cota é da conta. A tabela `groq_usage` (V6) é o livro de uso por hora e por dia (UTC), alimentado pelos providers via `GroqQuotaService` com o uso da resposta e os headers `x-ratelimit-*`. Antes de pegar um job, o worker estima o custo (segundos de áudio + tokens do resumo); se não couber, o job fica `QUEUED` com `run_after` no início da próxima janela, sem gastar tentativa. `queuePosition` e `etaText` ("em alguns minutos", "hoje à noite", "amanhã cedo"...) vêm do upload, do `GET /api/meetings/{id}` e do SSE. O uso mensal (`monthly_seconds_used`) zera sozinho quando `usage_month` fica para trás (upload, `/api/me` e worker). Ao concluir, o `MeetingNotifier` envia o e-mail "reunião pronta" se `notify_email` estiver ligado (`PATCH /api/me` com `notifyEmail`).
+
+## Relatório e e-mails (V12)
+- **Relatório**: o prompt (`prompts/formato.txt`, `reduce.txt`) pede, junto do resumo, `topics` (3 a 8, com `startSec`/`endSec` tirados dos `[mm:ss]` da transcrição) e `openQuestions` (até 8). `SummaryService.clean` descarta tópicos sem título, corrige fim antes do início, ordena e limita a 12; perguntas sem duplicatas. Ficam em `summary.topics_json` e `summary.open_questions_json`. Se o modelo omitir os campos, viram listas vazias.
+- **Recapitulação**: ao fim do pipeline o `MeetingNotifier` manda `recapitulacao.html`/`.txt` (resumo, decisões, tarefas, perguntas em aberto e link) se `recapEmail` estiver ligado; com ele desligado, cai no aviso simples de "reunião pronta" se `notifyEmail` estiver ligado. Nunca os dois. Falha no envio só vira log.
+- **Resumo da semana**: `WeeklyDigestService`, `@Scheduled` às sextas 17h no `OUVIRA_TIMEZONE`. Quem tem reunião `DONE` nos últimos 7 dias e `weeklyEmail` ligado recebe `resumo-semana.html`/`.txt` (reuniões, decisões e tarefas em aberto dessas reuniões) com link de descadastro; `app_user.weekly_sent_at` evita envio duplicado na mesma semana. `OUVIRA_WEEKLY_ENABLED=false` desliga.
+- Os modelos aceitam `{{{nome}}}` (três chaves) para blocos de HTML montados no `EmailComposer`; ver `templates/email/LEIA-ME.md`.

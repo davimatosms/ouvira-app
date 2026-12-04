@@ -2,6 +2,8 @@ package app.ouvira.api.controller;
 
 import app.ouvira.api.config.security.AuthUser;
 import app.ouvira.api.dto.MeResponse;
+import app.ouvira.api.dto.PreferencesRequest;
+import app.ouvira.api.dto.PreferencesResponse;
 import app.ouvira.api.dto.UpdateMeRequest;
 import app.ouvira.api.service.UserService;
 import jakarta.validation.Valid;
@@ -30,6 +32,17 @@ public class MeController {
         if (request.name() != null) result = service.rename(user.id(), request.name());
         if (request.notifyEmail() != null) result = service.setNotifyEmail(user.id(), request.notifyEmail());
         return result != null ? result : service.me(user.id());
+    }
+
+    @GetMapping("/preferences")
+    public PreferencesResponse preferences(@AuthenticationPrincipal AuthUser user) {
+        return service.preferences(user.id());
+    }
+
+    @PutMapping("/preferences")
+    public PreferencesResponse updatePreferences(@AuthenticationPrincipal AuthUser user,
+                                                 @RequestBody PreferencesRequest request) {
+        return service.updatePreferences(user.id(), request);
     }
 
     @DeleteMapping
