@@ -1,0 +1,101 @@
+# Estado do desenvolvimento
+
+Atualizado em 04/12/2026. Fotografia do que existe **no código** (`api/`, `web/`, `extension/`, `infra/`), não do que está no ar: nada disto foi publicado ainda (a VM Oracle não existe). Visão geral e arquitetura: `docs/ouvira.md`. Integrações: `docs/arquitetura-integracoes.md`. Rotas: `docs/api-contrato.md` e `api/README.md`.
+
+Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial** = implementado, mas falta uma peça ou uma validação real; **pendente** = não existe.
+
+## Fluxo principal (extensão primeiro)
+
+1. A extensão (`extension/src/background.ts`, `offscreen.ts`) captura o áudio da aba com `tabCapture` + `MediaRecorder` (webm/opus) em um documento offscreen; mistura o microfone se a pessoa permitir.
+2. Em "Parar", o offscreen envia o arquivo por `POST /api/meetings` (multipart, `extension/src/api.ts`). Sem nenhum envio manual.
+3. A API grava o áudio e cria `meeting` + `job` na mesma transação. O `JobWorker` (um job por vez, `FOR UPDATE SKIP LOCKED`) roda o `MeetingPipeline`: PREPARE (ffmpeg) → TRANSCRIBE (Groq Whisper) → DIARIZE (sherpa-onnx) → ALIGN → SUMMARIZE (Groq LLM) → SAVE → FINALIZE; depois `ChunkIndexer` indexa para o Perguntar.
+4. A lista do app (`web/components/app/MeetingsView.tsx`) consulta a API a cada 5 s quando há reunião em andamento (20 s quando não há) e mostra "Transcrevendo…"; a tela da reunião acompanha o SSE `GET /api/meetings/{id}/events`. Rota da reunião: `/app/reuniao/?id=`.
+5. Importar arquivo (`UploadModal.tsx`) é o caminho secundário; `RecordModal.tsx` explica o passo a passo da extensão.
+
+## Funcionalidades
+
+| Funcionalidade | Estado | Onde no código | Tela no FigCraft |
+|---|---|---|---|
+| Login Google e código por e-mail, JWT | parcial (falta client id do Google, Turnstile e SMTP reais) | `AuthController`, `AuthService`, `LoginCodeService`, `NimbusGoogleTokenVerifier`, `TurnstileCaptchaVerifier`, `SmtpEmailSender`; web `LoginView.tsx` | "01 · Entrar" (app-web-pro) e página 08 |
+| Beta fechado (lista de espera, convites, feedback, admin) | pronto | `WaitlistController`, `InviteService`, `BetaAccessService`, `FeedbackController`, `AdminController`; V3, V9 | página "Beta" (`docs/design/beta/`) |
+| Upload e fila no Postgres | pronto | `MeetingController`, `UploadService`, `JobWorker`, `JobQueueRepository`; V5 | páginas 08 e `app-web-v2` |
+| Transcrição (Groq Whisper) | parcial (nunca rodou com chave real) | `GroqSpeechToText`, `FfmpegAudioConverter` | — |
+| Diarização (sherpa-onnx) | parcial (nunca rodou com os modelos no ARM) | `SherpaDiarizer`, `Aligner`; `Dockerfile` baixa jars e modelos | — |
+| Resumo, decisões, tarefas, templates por tipo | pronto (LLM só testado com mocks) | `SummaryService`, `GroqLlmClient`, `prompts/tipo-*.txt` | "05 · Reunião pronta" |
+| Renomear falantes, editar resumo | pronto | `PATCH /api/meetings/{id}` (`UpdateMeetingRequest`) | páginas 08, `app-web-v2` |
+| Cota da Groq na fila e limites por usuário | pronto | `GroqQuotaService`, `QueueService`, `UsageService`; V6 | página 08 (quadros "fila com posição", "teto diário") |
+| Áudio guardado 1 ano, tocar (Range), apagar, purga diária | pronto | `AudioService`, `LocalAudioStorage`, `MeetingController` (`/audio`); V11 | página 13, quadro "05 · reunião, áudio guardado" |
+| Aceite opcional de treino de IA (desligado por padrão) | pronto o registro; pendente o uso | `TrainingConsentService`, `TrainingConsentController`; V11 | página 13, quadro "08 · conta" |
+| Tópicos com tempo, perguntas em aberto, tempo de fala | pronto | `SummaryService`, `SpeakerStats`; V12 | página 13, quadros 01 a 03 |
+| E-mail de recapitulação, resumo da semana, preferências, descadastro | parcial (nunca enviado por SMTP real) | `MeetingNotifier`, `WeeklyDigestService`, `EmailComposer`, `UnsubscribeController`; `templates/email/`; V12 | página 13, quadros 12 e 13 |
+| Perguntar (RAG híbrido com citações) | parcial (falta o modelo ONNX de embeddings na VM; sem histórico) | `AskController`, `AskService`, `ChunkIndexer`, `OnnxEmbedder`, `ChunkRepository`; V10 | página 08 (Perguntar) |
+| Tela de tarefas | parcial (só as minhas) | `TaskController`, `TaskService`; web `TasksView.tsx` | `app-web-pro/07-tarefas` |
+| Link compartilhável (público, sem login) | pronto | `ShareController`, `ShareService`; V8; web `/c/` | página "11 · Compartilhar" |
+| Coach de fala e tendências | pronto | `SpeechCoach`, `CoachService`, `CoachController`; V14 | página 13, quadro 04 |
+| Equipes, convites, reuniões compartilhadas, `MeetingAccess` | parcial (ver lacunas) | `TeamController`, `TeamService`, `MeetingAccess`, `ScopeController`; V14 | página 13, quadros 09 a 11 |
+| Integrações Notion, Trello e Slack | parcial (nunca testadas contra o serviço real) | `IntegrationController`, `IntegrationService`, `TokenCipher`, `OAuthStateService`, `provider/*Exporter`; V13; web `IntegracoesView.tsx`, `ExportModal.tsx` | página 13, quadros 06 e 07 |
+| Extensão do Chrome | parcial (carrega sem compactação; não publicada) | `extension/src/*` | página "Extensão" (`docs/design/extensao/`) |
+| Web (Next.js, export estático) | pronto no demo; parcial contra a API real | `web/` | páginas 01 a 13 |
+| Deploy (docker-compose, Caddy, GitHub Actions, backup) | parcial (scripts prontos, VM inexistente) | `infra/`, `.github/workflows/deploy.yml`, `docs/deploy.md` | — |
+| Pipeline de treino de IA com os áudios aceitos | pendente | TODO em `TrainingConsentService` | — |
+| Gravador desktop, integração com o Arara | pendente | — | — |
+
+## O que foi verificado e o que não foi
+
+**Verificado**
+- Testes unitários e de controller do `api/` (cerca de 465 métodos `@Test`: exporters com servidor simulado, `TokenCipher`, `OAuthStateService`, `IntegrationService`, `SpeechCoach`, `TeamService`, `MeetingAccess`, `AudioService`, `TrainingConsentService`, e-mails, cota, fila). Rodam com `./mvnw verify` sem banco.
+- Testes `*IT` no Postgres com pgvector existem (migrações do zero com `ddl-auto=validate`, fila sob concorrência, upload até DONE, Perguntar, compartilhar, beta). Rodam no CI (`.github/workflows/ci.yml`) com `OUVIRA_IT=true`. Esta rodada de documentação não reexecutou nada; confira o último run do CI para V10 a V14.
+- Web: lint e build, e modo demo conferido pelos autores nas telas novas (ver `docs/plano-desenvolvimento.md`, entrada de 04/12/2026).
+
+**Não verificado**
+- Nenhuma execução real: Groq (Whisper e LLM) com chave, ffmpeg real, sherpa-onnx e modelo de embeddings na VM ARM.
+- Notion, Trello e Slack contra os serviços de verdade (só testes com servidor simulado). Nenhum app OAuth foi criado ainda.
+- E-mail por SMTP real (Oracle Email Delivery) e o agendamento da sexta às 17h em produção.
+- Extensão de ponta a ponta com API real: captura da aba, permissão de microfone e CORS para `chrome-extension://<id>`.
+- Web contra a API real nas telas novas (coach, equipes, integrações): só no demo.
+- Conferência visual no navegador, contraste e responsivo das telas novas além do que o `plano-desenvolvimento.md` registra.
+- Deploy na VM Oracle, backup e restore.
+
+## Lacunas conhecidas
+
+- **Equipe nas tarefas:** a API aceita `GET /api/tasks?scope=equipe:{id}` (`ScopeController`), mas `web/lib/api.ts` (`listTasks`) e `TasksView.tsx` não mandam o escopo.
+- **Convites e equipes:** a API tem cancelar convite (`DELETE /api/teams/{id}/invites/{inviteId}`) e renomear equipe (`PATCH /api/teams/{id}`); `web/lib/api.ts` não chama nenhum dos dois.
+- **Perguntar:** não há histórico de perguntas (nada é gravado) e as reuniões de equipe ficam fora da busca de propósito.
+- **Treino de IA:** só o aceite e o registro existem.
+- **Integrações:** sem renovação de token (Notion e Trello não expiram na configuração usada; Slack só se o rotation de tokens for ligado no app), sem reenvio idempotente (exportar duas vezes cria duplicatas) e sem fila de retentativa. Ver `docs/arquitetura-integracoes.md`.
+- **Alertas** (`AdminAlertService`) deduplicam em memória: reiniciar zera.
+- **Chrome Web Store:** a extensão ainda não está publicada (taxa única de desenvolvedor); hoje só pelo modo desenvolvedor. O link no site e no app ainda não tem destino.
+- **Google client id:** `extension/src/config.ts` tem placeholder; sem ele "Entrar com Google" só funciona no demo. A extensão também envia `turnstileToken` vazio no login por e-mail.
+- **Turnstile e SMTP:** sem `TURNSTILE_SECRET` a API aceita qualquer captcha; sem `SMTP_HOST` os e-mails (inclusive o código de login) só vão para o log.
+- **Modelos ONNX:** o `model.onnx` e o `tokenizer.json` do embedder (paraphrase-multilingual-MiniLM-L12-v2) e os modelos do sherpa-onnx precisam ser baixados; com `OUVIRA_EMBEDDING_ENABLED=false` vale o `FakeEmbedder`, que não serve em produção.
+- **Reuniões antigas** não são indexadas para o Perguntar sozinhas.
+- **VM Oracle:** não criada; a disponibilidade da região ARM é incerta.
+
+## O que o dono precisa providenciar (sem valores aqui)
+
+| Item | Para que serve | Variável ou lugar |
+|---|---|---|
+| Conta Oracle Cloud (VM ARM Always Free) | hospedar tudo | `docs/deploy.md` |
+| Chave da Groq | Whisper e LLM | `GROQ_API_KEY` |
+| Segredos de `.env` | JWT e banco | `JWT_SECRET`, `DB_PASSWORD`, `CODE_PEPPER` (`openssl rand -hex 32`) |
+| OAuth Client ID do Google (tipo Web) | login Google no web e na extensão | `GOOGLE_CLIENT_ID`, `VITE_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_*` do web |
+| Site key e secret do Cloudflare Turnstile | captcha no login por e-mail | `TURNSTILE_SECRET` e a chave pública no web |
+| Oracle Email Delivery (SMTP e remetente aprovado) | códigos de login, recap, resumo da semana | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` |
+| Chave de cifragem das integrações | tokens do Notion, Trello e Slack | `INTEGRATIONS_ENC_KEY` (`openssl rand -base64 32`; guardar, trocar derruba as conexões) |
+| App público no Notion | exportar para o Notion | `NOTION_CLIENT_ID`, `NOTION_CLIENT_SECRET` |
+| Power-Up do Trello | exportar para o Trello | `TRELLO_API_KEY` |
+| App do Slack | exportar para o Slack | `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET` |
+| Modelos ONNX | embeddings e diarização | `OUVIRA_EMBEDDING_ENABLED`, `OUVIRA_EMBEDDING_MODELS_DIR`, `OUVIRA_DIARIZATION_ENABLED` (o `Dockerfile` baixa os do sherpa) |
+| Subdomínio (DuckDNS ou domínio) e Cloudflare Pages | DNS e front | `docs/deploy.md`, `CORS_ORIGINS`, `PUBLIC_API_URL`, `APP_URL` |
+| Conta de desenvolvedor da Chrome Web Store | publicar a extensão | taxa única |
+| Secrets do GitHub (SSH da VM, `PROD_ENV`) | deploy | `docs/deploy.md`, seção 6 |
+| `ADMIN_EMAIL` / `ADMIN_EMAILS` | alertas e `/api/admin/**` | variáveis da API |
+
+Nunca commitar valores: use o `.env` da VM e os secrets do GitHub.
+
+## Próximos passos sugeridos
+
+1. Criar a VM e subir a stack (`docs/deploy.md`), com Groq, SMTP e modelos ONNX; fazer um teste real do fluxo extensão → DONE.
+2. Criar os três apps de integração e testar um envio de cada.
+3. Fechar as lacunas de tela: escopo de equipe nas tarefas, cancelar convite, renomear equipe.
+4. Publicar a extensão e ligar o link no site.
