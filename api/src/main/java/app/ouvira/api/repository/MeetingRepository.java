@@ -23,6 +23,25 @@ public interface MeetingRepository extends JpaRepository<Meeting, Long> {
             """)
     List<Meeting> search(@Param("ownerId") Long ownerId, @Param("q") String q, @Param("status") String status);
 
+    /** Reunião de outra pessoa que foi compartilhada com uma equipe da qual {@code userId} faz parte (só leitura). */
+    @Query("""
+            select m from Meeting m
+            where m.id = :id
+              and exists (select 1 from MeetingTeam mt, TeamMember tm
+                          where mt.meetingId = m.id and tm.teamId = mt.teamId and tm.userId = :userId)
+            """)
+    Optional<Meeting> findSharedWithMember(@Param("id") Long id, @Param("userId") Long userId);
+
+    /** Reuniões compartilhadas com a equipe; {@code q} e {@code status} como em {@link #search}. */
+    @Query("""
+            select m from Meeting m
+            where m.id in (select mt.meetingId from MeetingTeam mt where mt.teamId = :teamId)
+              and lower(coalesce(m.title, '')) like lower(concat('%', :q, '%'))
+              and (:status = '' or m.status = :status)
+            order by m.createdAt desc, m.id desc
+            """)
+    List<Meeting> searchByTeam(@Param("teamId") Long teamId, @Param("q") String q, @Param("status") String status);
+
     List<Meeting> findTop10ByOwnerIdAndStatusOrderByCreatedAtDescIdDesc(Long ownerId, String status);
 
     @Transactional
