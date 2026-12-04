@@ -45,6 +45,10 @@ As migrações Flyway (`src/main/resources/db/migration`) rodam na subida. Stack
 | `ADMIN_EMAILS` | vazio (= `ADMIN_EMAIL`) | e-mails com acesso a `/api/admin/**`, separados por vírgula |
 | `ALERT_DEDUP_WINDOW` | `PT6H` | o mesmo alerta sai no máximo uma vez nessa janela (memória; reiniciar zera) |
 | `ALERT_GROQ_DAILY_THRESHOLD` | `0.8` | fração da cota diária da Groq que dispara o alerta |
+| `INTEGRATIONS_ENC_KEY` | vazio | 32 bytes em base64 (`openssl rand -base64 32`); cifra (AES-GCM) os tokens do Notion, Trello e Slack. Vazia ou inválida: todas as integrações aparecem como indisponíveis |
+| `NOTION_CLIENT_ID` / `NOTION_CLIENT_SECRET` | vazio | integração pública do Notion; sem eles o Notion fica indisponível |
+| `TRELLO_API_KEY` | vazio | chave do Power-Up do Trello; sem ela o Trello fica indisponível |
+| `SLACK_CLIENT_ID` / `SLACK_CLIENT_SECRET` | vazio | app do Slack; sem eles o Slack fica indisponível |
 
 ## Endpoints
 - `POST /api/waitlist` `{ "email": "...", "source": "opcional" }`: `201 {"status":"ok"}`; `200` se já existe; `400` e-mail inválido; `429` acima de 5 por minuto por IP.
@@ -64,6 +68,44 @@ Sem `SMTP_HOST`, os e-mails (confirmação e código de login) são só escritos
   - Indexação: ao fim do pipeline (`ChunkIndexer`), os trechos da transcrição viram `chunk` (~600 caracteres) com embedding de 384 dimensões; falhar ao indexar não derruba a reunião. Reuniões antigas não são indexadas sozinhas.
   - Embeddings: `Embedder`. Com `OUVIRA_EMBEDDING_ENABLED=true` e `model.onnx` + `tokenizer.json` (paraphrase-multilingual-MiniLM-L12-v2 exportado para ONNX) em `OUVIRA_EMBEDDING_MODELS_DIR` (`/opt/embeddings`), usa ONNX Runtime na JVM (`OnnxEmbedder`). Sem isso vale o `FakeEmbedder` (palavras em comum, só para dev e testes).
 - `GET /actuator/health`.
+
+## Integrações: enviar tarefas e resumo (Notion, Trello, Slack)
+O usuário conecta o serviço uma vez e depois envia, de cada reunião pronta, as **tarefas pendentes** (uma página ou card por tarefa) ou o **resumo** (uma página, um card ou uma mensagem). Cada serviço é um `TaskExporter` em `provider/` (`NotionExporter`, `TrelloExporter`, `SlackExporter`). Os tokens ficam cifrados com AES-256-GCM (`INTEGRATIONS_ENC_KEY`, amarrados ao usuário e ao serviço) na tabela `integration` (V13); toda consulta filtra pelo dono. Sem as variáveis de um serviço, ele aparece com `available: false` e a API segue normal (as rotas dele respondem `503` com `code: INTEGRATION_UNAVAILABLE`).
+
+Rotas (todas com `Authorization: Bearer`, menos o callback). `{tipo}` é `notion`, `trello` ou `slack`:
+- `GET /api/integrations`: os três serviços, `[{tipo, name, available, connected, account, connectedAt}]`.
+- `GET /api/integrations/{tipo}/connect`: `{url}`; o front manda o usuário para essa URL.
+- `GET /api/integrations/{tipo}/callback?code&state` (Notion e Slack, **público**: o usuário vem do `state` assinado, que vale 10 min): grava o token e responde `302` para `APP_URL/app/integracoes?tipo={tipo}&status=ok|negado|erro`.
+- `POST /api/integrations/trello/token` `{token}` (Trello): o Trello devolve o token no fragmento da URL (`APP_URL/app/integracoes?tipo=trello#token=...`); o front lê o fragmento e o envia aqui. Responde o mesmo objeto do `GET /api/integrations`.
+- `DELETE /api/integrations/{tipo}`: `204`, idempotente (apaga o token do Ouvira; para revogar de vez, remova o app nas configurações do serviço).
+- `GET /api/integrations/{tipo}/targets`: `[{id, name, detail}]`; databases do Notion, listas do Trello (`detail` = quadro) ou canais públicos do Slack.
+- `POST /api/meetings/{id}/export` `{tipo, targetId, conteudo: "tarefas"|"resumo"}`: `{tipo, conteudo, created, url}` (`url` é nula no Slack). `404` reunião de outra pessoa, `409` reunião não pronta ou serviço não conectado, `400` sem tarefas pendentes/sem resumo.
+- Erros do serviço externo: `409` com `code: INTEGRATION_RECONNECT` (token revogado ou vencido: conectar de novo), `429` limite do serviço, `400` destino inexistente, `502` falha ou tempo esgotado.
+
+Callback da API (`PUBLIC_API_URL` + `/api/integrations/{tipo}/callback`) precisa ser a URL pública da API; Notion e Slack exigem `https` em produção.
+
+### Criar os apps (todos gratuitos)
+Gere antes a chave de cifragem: `export INTEGRATIONS_ENC_KEY=$(openssl rand -base64 32)` e **guarde-a**: se mudar, os usuários precisam conectar de novo.
+
+**Notion** (integração pública)
+1. Em https://www.notion.so/profile/integrations clique em **New integration**, tipo **Public**.
+2. Em *Redirect URIs* coloque `https://SUA-API/api/integrations/notion/callback`. Preencha nome (Ouvira), site e links de privacidade/termos (`/privacidade` e `/termos` do site).
+3. Capacidades: ler e inserir conteúdo (*Read content*, *Insert content*); não precisa de dados de usuário.
+4. Copie *OAuth client ID* e *OAuth client secret* para `NOTION_CLIENT_ID` e `NOTION_CLIENT_SECRET`.
+5. Na tela de autorização o usuário escolhe quais páginas/databases compartilhar com o Ouvira; só essas aparecem em `targets`.
+
+**Trello**
+1. Em https://trello.com/power-ups/admin crie um **Power-Up** (ou "New") com seu workspace; não precisa publicá-lo.
+2. Na aba *API key*, gere a chave e copie para `TRELLO_API_KEY`.
+3. Em *Allowed origins* adicione a origem do front (ex.: `https://app.ouvira.pages.dev` e `http://localhost:3000`), para o Trello aceitar a URL de retorno.
+4. O segredo da chave não é usado; o usuário autoriza e o token vem no fragmento da URL de retorno.
+
+**Slack**
+1. Em https://api.slack.com/apps clique em **Create New App > From scratch**, escolha o workspace de desenvolvimento.
+2. *OAuth & Permissions*: em *Redirect URLs* adicione `https://SUA-API/api/integrations/slack/callback` (o Slack exige `https`; em dev local use um túnel como ngrok/cloudflared e `PUBLIC_API_URL` apontando para ele).
+3. Em *Bot Token Scopes* adicione `chat:write`, `chat:write.public` (postar sem convidar o app) e `channels:read` (listar os canais).
+4. Em *Basic Information* copie *Client ID* e *Client Secret* para `SLACK_CLIENT_ID` e `SLACK_CLIENT_SECRET`.
+5. Para outros workspaces instalarem, ative **Manage Distribution > Activate Public Distribution** (gratuito, sem publicar no diretório).
 
 ## Fila e worker
 O upload grava o áudio (`AudioStorage`, disco local) e cria `meeting` + `job` na mesma transação. O `JobWorker` (`@Scheduled`, um job por vez) pega o próximo com `SELECT ... FOR UPDATE SKIP LOCKED`, roda o `MeetingPipeline` (PREPARE, TRANSCRIBE, DIARIZE, ALIGN, SUMMARIZE, SAVE, FINALIZE) e, no fim, apaga o áudio, marca `DONE` e soma a duração em `app_user.monthly_seconds_used`. Falha: até 3 tentativas com espera crescente, depois `FAILED` (o áudio fica, para reprocessar). Job com lock de mais de 30 min volta para a fila. `ouvira.worker.enabled=false` desliga o worker.
