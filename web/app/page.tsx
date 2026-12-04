@@ -5,6 +5,7 @@ import { Footer } from "@/components/landing/Footer";
 import { Hero } from "@/components/landing/Hero";
 import { Landing } from "@/components/landing/Landing";
 import { Nav } from "@/components/landing/Nav";
+import { Benefit, Demo, NewFeatures } from "@/components/landing/Extras";
 import { Facts, Features, HowItWorks, Portuguese, Privacy } from "@/components/landing/Sections";
 
 export const viewport: Viewport = { themeColor: "#B9D2EE" };
@@ -16,8 +17,11 @@ export default function Home() {
       <main>
         <Hero />
         <Facts />
+        <Benefit />
         <HowItWorks />
+        <Demo />
         <Features />
+        <NewFeatures />
         <Portuguese />
         <Privacy />
         <Faq />

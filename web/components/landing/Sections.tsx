@@ -3,6 +3,7 @@ import { Reveal } from "../ui/Reveal";
 import { Cloud } from "./Cloud";
 import { FACTS, PIPELINE, PRIVACY, STEPS } from "./data";
 import { Avatar, Check, Line, SPK, SummaryCard, TasksCard, Timeline } from "./product";
+import { SoonBadge } from "./badges";
 import { FactIcon, H2, Tag } from "./ui";
 
 /* ---------------------------------------------------------------- fatos */
@@ -86,7 +87,7 @@ export function HowItWorks() {
             </H2>
           </div>
           <p className="text-[16px] leading-[1.5] text-ardosia lg:pb-3 lg:text-[18px]">
-            Ninguém novo entra na sua reunião: você envia a gravação depois e a Ouvira faz o resto.
+            Ninguém novo entra na sua reunião: você envia a gravação e a Ouvira faz o resto.
           </p>
         </Reveal>
         <ol className="mt-8 grid gap-4 md:grid-cols-3 lg:mt-14 lg:gap-6">
@@ -101,7 +102,15 @@ export function HowItWorks() {
                 </span>
                 <h3 className="font-display text-[26px] font-extrabold tracking-[-0.03em] lg:text-[28px]">{s.t}</h3>
               </div>
-              <p className="mt-4 px-2 pb-2 text-[15.5px] leading-[1.5] text-ardosia">{s.d}</p>
+              <p className="mt-4 px-2 pb-2 text-[15.5px] leading-[1.5] text-ardosia">
+                {s.d}
+                {s.soon && (
+                  <span className="mt-3 flex items-start gap-2.5 text-[14px] leading-[1.4] text-navy">
+                    <SoonBadge className="mt-px" />
+                    <span>{s.soon}</span>
+                  </span>
+                )}
+              </p>
             </Reveal>
           ))}
         </ol>

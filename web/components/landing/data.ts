@@ -44,11 +44,25 @@ export const FACTS = [
   { icon: "arquivo", t: "Qualquer gravação", d: "Do Meet, do Teams, do Zoom ou um áudio do celular. É só enviar o arquivo." },
 ] as const;
 
+/** Microcopy junto do CTA: só o que o beta cumpre (grátis, sem cartão, direto no navegador). */
+export const CTA_NOTES = ["Grátis no beta", "Sem cartão de crédito", "Não precisa instalar: funciona no navegador"];
+
 export const STEPS = [
-  { t: "Envie a gravação", d: "O áudio ou vídeo da reunião, do Meet, do Teams, do Zoom ou do celular. Até 2 h por arquivo." },
-  { t: "A Ouvira escuta", d: "Transcreve em português e separa quem falou, com horário em cada fala." },
-  { t: "Receba o resumo", d: "Decisões e tarefas prontas, com aviso por e-mail quando terminar." },
+  { t: "Envie o áudio", d: "O áudio ou vídeo da reunião, do Meet, do Teams, do Zoom ou do celular. Até 2 h por arquivo.", soon: "A extensão do Chrome, para gravar direto do Meet e do Teams, chega em breve." },
+  { t: "Separamos quem fala", d: "Transcrevemos em português e separamos cada falante, com horário em cada fala.", soon: "" },
+  { t: "Receba o resumo", d: "Resumo, decisões e tarefas prontos, com aviso por e-mail quando terminar.", soon: "" },
 ];
+
+/** Recursos novos. `soon: true` = ainda não está no ar (Perguntar, extensão e integrações são v0.2 em diante). */
+export const NEW_FEATURES = [
+  { icon: "ask", t: "Perguntar com citações", d: "Pergunte em português sobre qualquer reunião e receba a resposta com o trecho original.", soon: true },
+  { icon: "mail", t: "Recapitulação por e-mail", d: "Logo depois da reunião, um e-mail com o resumo, as decisões e as tarefas de cada pessoa.", soon: true },
+  { icon: "semana", t: "Resumo da semana", d: "Todas as reuniões da semana num só texto: o que foi decidido e o que ficou pendente.", soon: true },
+  { icon: "fala", t: "Tempo de fala", d: "Quanto cada pessoa falou na reunião, para ver se todo mundo teve espaço.", soon: true },
+  { icon: "coach", t: "Coach de fala em PT-BR", d: "Dicas sobre ritmo, vícios de linguagem e interrupções, no seu jeito de falar português.", soon: true },
+  { icon: "enviar", t: "Notion, Trello e Slack", d: "Mande as tarefas e o resumo para as ferramentas que o seu time já usa.", soon: true },
+  { icon: "pasta", t: "Pastas de equipe", d: "Reúna as reuniões de um projeto ou time num lugar só, com quem você escolher.", soon: true },
+] as const;
 
 export const PIPELINE = [
   { t: "Transcrevendo em português", state: "done" },
@@ -58,10 +72,10 @@ export const PIPELINE = [
 ] as const;
 
 export const PRIVACY = [
-  { t: "O áudio é apagado", d: "Depois do processamento, o arquivo some dos nossos servidores." },
-  { t: "Só no seu perfil", d: "Transcrição e resumo ficam com quem gravou, ninguém mais." },
-  { t: "Sem treinar IA", d: "Nada do que você grava é usado para treinar modelos." },
-  { t: "Conforme a LGPD", d: "Você pode exportar ou apagar seus dados quando quiser." },
+  { t: "O áudio é apagado", d: "Assim que o processamento termina, o arquivo some dos nossos servidores. Fica só o texto." },
+  { t: "Tudo na sua conta", d: "Transcrição e resumo ficam com quem gravou. Você apaga uma reunião, ou a conta inteira, quando quiser." },
+  { t: "IA só com o seu aceite", d: "Nada é usado para treinar IA. Se um dia isso mudar, só com o seu aceite, e a opção nasce desligada." },
+  { t: "Não vendemos dados", d: "Seus dados não são vendidos nem repassados. E tudo conforme a LGPD." },
 ];
 
 export const FAQ = [
