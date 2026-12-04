@@ -5,89 +5,62 @@ import { useState } from "react";
 import { Avatar } from "@/components/ui/primitives";
 import { IS_DEMO, api } from "@/lib/api";
 import { hoursText, initials } from "@/lib/format";
-import type { IntegrationId, Preferences } from "@/lib/types";
+import type { Preferences } from "@/lib/types";
+import { useLoad } from "@/lib/useLoad";
 import { useApp } from "./AppProvider";
+import { CoachTrendsCard, IntegrationsCard, TeamsCard } from "./AccountExtras";
 import { DownloadIcon, GoogleG, LogoutIcon, TrashIcon } from "./icons";
 import { Button, Card, Modal, Notice, PageHeader, ProgressBar, SectionLabel, Spinner, Switch, inputClass } from "./ui";
 
-// No modo real só "email" existe na API (notifyEmail); recapitulação, resumo semanal e treino de IA
-// aparecem quando /api/me traz `preferences`. No demo, ficam no localStorage.
-type PrefId = "email" | "emailRecap" | "emailWeekly" | "tarefas";
-const PREFS: { id: PrefId; t: string; d: string; def: boolean }[] = [
-  { id: "email", t: "Avisar por e-mail quando a reunião ficar pronta", d: "Receba um link assim que o resumo estiver disponível.", def: true },
-  { id: "emailRecap", t: "Recapitulação por e-mail", d: "Resumo, decisões e tarefas enviados logo depois de cada reunião.", def: false },
-  { id: "emailWeekly", t: "Resumo semanal de tarefas", d: "Toda segunda-feira, com o que vence na semana.", def: false },
-  { id: "tarefas", t: "Gerar tarefas automaticamente", d: "A Ouvira sugere tarefas e responsáveis; você revisa.", def: true },
+// GET/PUT /api/me/preferences: aviso de reunião pronta, recapitulação por e-mail e resumo semanal.
+const PREFS: { id: keyof Preferences; t: string; d: string }[] = [
+  { id: "notifyEmail", t: "Avisar por e-mail quando a reunião ficar pronta", d: "Receba um link assim que o resumo estiver disponível." },
+  { id: "recapEmail", t: "Recapitulação por e-mail", d: "Resumo, decisões e tarefas enviados logo depois de cada reunião." },
+  { id: "weeklyEmail", t: "Resumo semanal de tarefas", d: "Toda segunda-feira, com o que vence na semana." },
 ];
-const INTEGRATIONS: Record<IntegrationId, string> = { notion: "Notion", trello: "Trello", slack: "Slack" };
-const ROLES = { OWNER: "Dono", ADMIN: "Administrador", MEMBER: "Membro" } as const;
-
-function readPrefs(): Record<string, boolean> {
-  const out: Record<string, boolean> = Object.fromEntries(PREFS.map((p) => [p.id, p.def]));
-  try {
-    Object.assign(out, JSON.parse(window.localStorage.getItem("ouvira.prefs") ?? "{}"));
-  } catch {}
-  return out;
-}
 
 const SECTIONS = [
   ["perfil", "Perfil"],
   ["uso", "Uso do mês"],
   ["preferencias", "Preferências"],
+  ["integracoes", "Integrações"],
+  ["equipes", "Equipes"],
+  ["coach", "Coach de fala"],
   ["privacidade", "Dados e privacidade"],
 ] as const;
 
 export function AccountView() {
   const router = useRouter();
   const { me, logout } = useApp();
-  const [prefs, setPrefs] = useState<Record<string, boolean>>(() => (typeof window === "undefined" ? {} : readPrefs()));
-  const [notifyOverride, setNotify] = useState<boolean | null>(null);
-  const [remote, setRemote] = useState<Preferences>({});
-  const notify = notifyOverride ?? me?.notifyEmail ?? true;
+  const prefs = useLoad(() => api.getPreferences(), "preferencias");
+  const consent = useLoad(() => api.getTrainingConsent(), "treino");
   const [delOpen, setDelOpen] = useState(false);
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
-  // Ponto de extensão: os blocos abaixo só aparecem quando /api/me traz o dado.
-  const serverPrefs = me?.preferences;
-  const remoteValue = (k: keyof Preferences) => remote[k] ?? serverPrefs?.[k] ?? false;
-  const hasTrain = !!serverPrefs && "trainAi" in serverPrefs;
-  const hasRemote = (k: PrefId) => !IS_DEMO && !!serverPrefs && k in serverPrefs;
-  const visible = (id: PrefId) => (IS_DEMO ? true : id === "email" || hasRemote(id));
-
-  async function saveRemote(k: keyof Preferences, v: boolean) {
-    const before = remoteValue(k);
-    setRemote((r) => ({ ...r, [k]: v }));
+  async function setPref(k: keyof Preferences, v: boolean) {
+    setError("");
+    prefs.setData((p) => (p ? { ...p, [k]: v } : p));
     try {
-      await api.setPreferences({ [k]: v });
+      { const saved = await api.setPreferences({ [k]: v }); prefs.setData(() => saved); }
     } catch {
-      setRemote((r) => ({ ...r, [k]: before }));
+      prefs.setData((p) => (p ? { ...p, [k]: !v } : p));
       setError("Não foi possível salvar essa preferência. Tente de novo.");
     }
   }
-
-  async function setPref(id: PrefId, v: boolean) {
+  async function setTrain(v: boolean) {
+    if (!consent.data) return;
     setError("");
-    if (id === "email" && !IS_DEMO) {
-      const before = notify;
-      setNotify(v);
-      try {
-        await api.setNotifyEmail(v);
-      } catch {
-        setNotify(before);
-        setError("Não foi possível salvar essa preferência. Tente de novo.");
-      }
-      return;
-    }
-    if (hasRemote(id)) return void saveRemote(id as keyof Preferences, v);
-    const next = { ...readPrefs(), ...prefs, [id]: v };
-    setPrefs(next);
+    const before = consent.data;
+    consent.setData((c) => (c ? { ...c, accepted: v } : c));
     try {
-      window.localStorage.setItem("ouvira.prefs", JSON.stringify(next));
-    } catch {}
+      { const saved = await api.setTrainingConsent(v, before.currentVersion); consent.setData(() => saved); }
+    } catch {
+      consent.setData(() => before);
+      setError("Não foi possível salvar essa escolha. Tente de novo.");
+    }
   }
-  const prefValue = (p: (typeof PREFS)[number]) => (p.id === "email" && !IS_DEMO ? notify : hasRemote(p.id) ? !!remoteValue(p.id as keyof Preferences) : prefs[p.id] ?? p.def);
 
   async function exportData() {
     setBusy("export");
@@ -166,61 +139,33 @@ export function AccountView() {
           <Card id="preferencias" className="scroll-mt-20" aria-labelledby="pref-t">
             <div className={head}><h2 id="pref-t" className="text-[14px] font-semibold">Preferências</h2></div>
             <ul className="divide-y divide-line px-5">
-              {PREFS.filter((p) => visible(p.id)).map((p) => (
+              {PREFS.map((p) => (
                 <li key={p.id} className="flex items-center justify-between gap-4 py-3.5">
                   <div>
                     <p className="text-[13px] font-medium">{p.t}</p>
                     <p className="text-[12px] text-mute">{p.d}</p>
                   </div>
-                  <Switch checked={prefValue(p)} onChange={(v) => void setPref(p.id, v)} label={p.t} />
+                  {prefs.data ? <Switch checked={prefs.data[p.id]} onChange={(v) => void setPref(p.id, v)} label={p.t} /> : <Spinner />}
                 </li>
               ))}
-              {hasTrain && (
-                <li className="flex items-center justify-between gap-4 py-3.5">
-                  <div className="max-w-[560px]">
-                    <p className="text-[13px] font-medium">Permitir o uso das minhas reuniões para treinar IA (opcional)</p>
-                    <p className="text-[12px] leading-[1.5] text-mute">Desligado por padrão. Se ligar, trechos das suas reuniões, sem nome e e-mail, podem ajudar a melhorar a transcrição em português. Sem a sua autorização, nada é usado para treinar IA. Você pode desligar quando quiser.</p>
-                  </div>
-                  <Switch checked={!!remoteValue("trainAi")} onChange={(v) => void saveRemote("trainAi", v)} label="Permitir o uso das minhas reuniões para treinar IA" />
-                </li>
-              )}
+              <li className="flex items-center justify-between gap-4 py-3.5">
+                <div className="max-w-[560px]">
+                  <p className="text-[13px] font-medium">Permitir o uso das minhas reuniões para treinar IA (opcional)</p>
+                  <p className="text-[12px] leading-[1.5] text-mute">Desligado por padrão. Se ligar, trechos das suas reuniões, sem nome e e-mail, podem ajudar a melhorar a transcrição em português. Sem a sua autorização, nada é usado para treinar IA. Você pode desligar quando quiser; ao desligar, suas reuniões saem do treino.{consent.data?.accepted && consent.data.acceptedAt ? ` Aceito em ${new Date(consent.data.acceptedAt).toLocaleDateString("pt-BR")}.` : ""}</p>
+                </div>
+                {consent.data ? <Switch checked={consent.data.accepted} onChange={(v) => void setTrain(v)} label="Permitir o uso das minhas reuniões para treinar IA" /> : <Spinner />}
+              </li>
             </ul>
             {error && !delOpen && !busy && <Notice tone="error" className="m-5 mt-0">{error}</Notice>}
           </Card>
 
-          {!!me?.integrations?.length && (
-            <Card aria-labelledby="int-t">
-              <div className={head}><h2 id="int-t" className="text-[14px] font-semibold">Integrações</h2></div>
-              <ul className="divide-y divide-line px-5">
-                {me.integrations.map((i) => (
-                  <li key={i.id} className="flex items-center justify-between gap-4 py-3.5">
-                    <div>
-                      <p className="text-[13px] font-medium">{INTEGRATIONS[i.id]}</p>
-                      <p className="text-[12px] text-mute">{i.connected ? `Conectado${i.account ? ` · ${i.account}` : ""}` : "Não conectado"}</p>
-                    </div>
-                    <span className={i.connected ? "text-[12px] font-medium text-ok" : "text-[12px] text-mute"}>{i.connected ? "Ativo" : "Em breve"}</span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-
-          {!!me?.teams?.length && (
-            <Card aria-labelledby="eq-t">
-              <div className={head}><h2 id="eq-t" className="text-[14px] font-semibold">Equipes</h2></div>
-              <ul className="divide-y divide-line px-5">
-                {me.teams.map((t) => (
-                  <li key={t.id} className="flex items-center justify-between gap-4 py-3.5">
-                    <p className="text-[13px] font-medium">{t.name}</p>
-                    <p className="text-[12px] text-mute">{t.members ? `${t.members} pessoas` : ""}{t.members && t.role ? " · " : ""}{t.role ? ROLES[t.role] : ""}</p>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
+          <IntegrationsCard />
+          <TeamsCard />
+          <CoachTrendsCard />
 
           <Card id="privacidade" className="scroll-mt-20" aria-labelledby="perigo-t">
             <div className={head}><h2 id="perigo-t" className="text-[14px] font-semibold">Dados e privacidade</h2></div>
+            <p className="px-5 pt-4 text-[12px] leading-[1.5] text-mute">O áudio das reuniões fica guardado na sua conta por 1 ano, para você ouvir de novo. Você pode apagar o áudio de uma reunião quando quiser (a transcrição continua), e ele é apagado de vez ao fim do prazo.</p>
             <div className="flex items-center justify-between gap-4 px-5 py-4">
               <div>
                 <p className="text-[13px] font-medium">Exportar meus dados</p>
@@ -231,7 +176,7 @@ export function AccountView() {
             <div className="flex items-center justify-between gap-4 border-t border-line px-5 py-4">
               <div>
                 <p className="text-[13px] font-medium text-err">Excluir conta</p>
-                <p className="text-[12px] text-mute">Apaga perfil, reuniões, áudios e transcrições em até 30 dias. Não dá para desfazer.</p>
+                <p className="text-[12px] text-mute">Apaga perfil, reuniões, áudios guardados e transcrições em até 30 dias. Não dá para desfazer.</p>
               </div>
               <Button variant="dangerOutline" onClick={() => { setConfirm(""); setError(""); setDelOpen(true); }}><TrashIcon className="size-4" /> Excluir conta</Button>
             </div>

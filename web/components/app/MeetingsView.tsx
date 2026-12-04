@@ -8,6 +8,7 @@ import { IS_DEMO, api } from "@/lib/api";
 import { duration, plural, when } from "@/lib/format";
 import { useLoad } from "@/lib/useLoad";
 import type { MeetingSummary, Scope, Status } from "@/lib/types";
+import { TeamInvitesList } from "./AccountExtras";
 import { useApp } from "./AppProvider";
 import { ChevronIcon, SearchIcon, UploadIcon } from "./icons";
 import { Button, Card, EmptyState, Notice, PageHeader, Select, Skeleton, StatusBadge, buttonClass } from "./ui";
@@ -72,19 +73,21 @@ export function MeetingsView() {
 }
 
 function MeetingsList({ urlQ }: { urlQ: string }) {
-  const { openUpload, tick, me, live } = useApp();
+  const { openUpload, tick, live } = useApp();
   const [q, setQ] = useState(urlQ);
   const [term, setTerm] = useState(urlQ.trim());
   const [status, setStatus] = useState<Status | "">("");
-  const [scope, setScope] = useState<Scope>("mine");
+  const [scope, setScope] = useState<Scope>("minhas");
   const [period, setPeriod] = useState(0);
   const [sort, setSort] = useState<Sort>("data");
   const filterKey = `${term}|${status}|${scope}|${period}|${sort}`;
   const [pageAt, setPageAt] = useState({ key: filterKey, n: 0 });
   const page = pageAt.key === filterKey ? pageAt.n : 0;
   const setPage = (n: number) => setPageAt({ key: filterKey, n });
-  // Ponto de extensão: o seletor Minhas | Equipe só aparece quando a conta tem equipes no JSON.
-  const hasTeams = !!me?.teams?.length;
+  // O seletor de escopo (Minhas | uma equipe) só aparece para quem tem equipes; os convites pendentes aparecem no topo.
+  const teams = useLoad(() => api.listTeams(), `equipes|${tick}`);
+  const invites = useLoad(() => api.myTeamInvites(), `convites|${tick}`);
+  const teamList = teams.data ?? [];
 
   useEffect(() => {
     const t = setTimeout(() => setTerm(q.trim()), 300);
@@ -106,7 +109,7 @@ function MeetingsList({ urlQ }: { urlQ: string }) {
 
   const searching = term.length > 0;
   const empty = !loading && data?.length === 0;
-  const totalEmpty = empty && !searching && !status && scope === "mine";
+  const totalEmpty = empty && !searching && !status && scope === "minhas";
   const queued = data?.filter((x) => x.status === "QUEUED").length ?? 0;
 
   const cutoff = period ? new Date().getTime() - period * 86400000 : 0;
@@ -120,12 +123,13 @@ function MeetingsList({ urlQ }: { urlQ: string }) {
   return (
     <div>
       <PageHeader title="Reuniões" sub={data && !loading ? `${data.length} no total` : undefined} />
+      <TeamInvitesList invites={invites.data ?? []} onDone={() => { invites.reload(); teams.reload(); reload(); }} className="mb-4 flex flex-col gap-2" />
 
       {!totalEmpty && (
         <div className="mb-3 flex flex-wrap items-center gap-x-1 gap-y-2">
-          {hasTeams && (
-            <div role="group" aria-label="Escopo" className="mr-3 inline-flex rounded-md border border-track bg-white p-0.5">
-              {([["mine", "Minhas"], ["team", "Equipe"]] as const).map(([id, label]) => (
+          {teamList.length > 0 && (
+            <div role="group" aria-label="Escopo" className="mr-3 flex flex-wrap gap-0.5 rounded-md border border-track bg-white p-0.5">
+              {([["minhas", "Minhas"], ...teamList.map((t) => [`equipe:${t.id}`, t.name])] as [Scope, string][]).map(([id, label]) => (
                 <button key={id} type="button" aria-pressed={scope === id} onClick={() => setScope(id)} className={cx("h-7 rounded px-3 text-[13px]", scope === id ? "bg-azul-soft font-semibold text-azul" : "font-medium text-ink-2 hover:bg-sand")}>{label}</button>
               ))}
             </div>
@@ -172,7 +176,7 @@ function MeetingsList({ urlQ }: { urlQ: string }) {
       )}
       {empty && !totalEmpty && (
         <EmptyState marca={false} title={searching ? `Nenhum resultado para “${term}”` : "Nada por aqui"} text={searching ? "Confira a ortografia ou tente uma palavra mais curta. A busca olha títulos, transcrições, decisões e tarefas." : "Nenhuma reunião com esses filtros."}>
-          <Button variant="secondary" onClick={() => { setQ(""); setStatus(""); setScope("mine"); }}>{searching ? "Limpar busca" : "Ver todas"}</Button>
+          <Button variant="secondary" onClick={() => { setQ(""); setStatus(""); setScope("minhas"); }}>{searching ? "Limpar busca" : "Ver todas"}</Button>
         </EmptyState>
       )}
 
@@ -188,6 +192,7 @@ function MeetingsList({ urlQ }: { urlQ: string }) {
                 <Link href={`/app/reuniao/?id=${encodeURIComponent(r.id)}`} className={cx("group grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-2.5 transition-colors hover:bg-bg", COLS)}>
                   <div className="min-w-0">
                     <p className="truncate text-[14px] font-medium">{r.title}</p>
+                    {r.ownerName && <p className="text-[12px] text-mute">{r.mine ? "Compartilhada por você" : `De ${r.ownerName}`}</p>}
                     <p className="text-[12px] text-mute md:hidden">{when(r.createdAt)} · {duration(r.durationSec)}</p>
                     {r.snippet && <p className="mt-0.5 line-clamp-2 text-[13px] text-ink-2"><Highlight text={r.snippet} term={term} /></p>}
                   </div>
