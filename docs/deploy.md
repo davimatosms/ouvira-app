@@ -218,7 +218,7 @@ curl -sS "$API/api/admin/feedback?limit=50" -H "Authorization: Bearer $TOKEN"
 
 `scripts/backup.sh` faz `pg_dump` no formato custom (comprimido), confere se o arquivo é um dump
 válido, guarda em `BACKUP_DIR` (padrão `/var/backups/ouvira`) e apaga os locais com mais de
-`BACKUP_KEEP_DAYS` dias (padrão 7). O áudio não entra: ele é apagado depois do processamento.
+`BACKUP_KEEP_DAYS` dias (padrão 7). O áudio não entra: fica em `AUDIO_DIR` (volume próprio, com prazo de retenção), e a retenção é o limite do que se perde.
 
 Agende na VM (`crontab -e` do usuário de deploy):
 

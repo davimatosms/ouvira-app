@@ -26,7 +26,9 @@ As migrações Flyway (`src/main/resources/db/migration`) rodam na subida. Stack
 | `TURNSTILE_SECRET` | vazio | vazio aceita qualquer captcha (dev) |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` | vazio / `587` | com host: envio real (Oracle Email Delivery); sem host: o código aparece no log |
 | `MAIL_FROM` | `Ouvira <nao-responda@ouvira.app>` | remetente (precisa ser um sender aprovado) |
-| `AUDIO_DIR` | `./data/audio` | pasta do áudio enquanto a reunião espera o processamento (apagado no fim) |
+| `AUDIO_DIR` | `./data/audio` | pasta do áudio: espera o processamento e depois fica guardado (Opus/Ogg) até o prazo de retenção ou até a pessoa apagar |
+| `AUDIO_RETENTION_DAYS` | `365` | dias que o áudio fica guardado na conta; um job diário (`AUDIO_PURGE_CRON`, padrão 03:30) apaga os vencidos e mantém a transcrição |
+| `TRAINING_CONSENT_VERSION` | `2026-12-04` | versão do texto de aceite de treino de IA; mude ao alterar o texto (gravada como prova) |
 | `MONTHLY_MINUTES` | `600` | limite mensal de áudio por usuário (upload e `usage.minutesLimit` de `/api/me`) |
 | `DAILY_MINUTES_PER_USER` | `120` | teto diário de áudio por usuário (403 ao passar), para ninguém consumir a cota de todos |
 | `APP_URL` | `http://localhost:3000` | base do link do e-mail "reunião pronta" (`/app/reuniao?id=`) |
@@ -58,7 +60,9 @@ Sem `SMTP_HOST`, os e-mails (confirmação e código de login) são só escritos
   - `POST /api/meetings` (multipart `file`, `title`, `type`, `source`): `201 {id, status, queuePosition, etaText}`. Aceita mp3, m4a, wav, webm, ogg e mp4 até 500 MB; `403` se passar do limite mensal.
   - `GET /api/meetings?q=&status=`, `GET|PATCH|DELETE /api/meetings/{id}`.
   - `POST /api/meetings/{id}/reprocess`: `202`, só se `FAILED` e o áudio ainda existir.
+  - `GET /api/meetings/{id}/audio`: áudio guardado, só do dono (`404` para outra pessoa, sem áudio ou vencido), com `Range` (`206`) e `Content-Type` correto. `DELETE /api/meetings/{id}/audio`: `204`, apaga só o áudio. `GET /api/meetings/{id}` traz `audioAvailable` e `audioExpiresAt`.
   - `GET /api/meetings/{id}/events`: SSE `{status, step, progress}` (consulta a cada 2 s, fecha em `DONE` ou `FAILED`).
+- Aceite de treino de IA (opcional, desligado por padrão): `GET|PUT /api/me/training-consent` (`{accepted, acceptedAt, version, currentVersion}`; `PUT {accepted, version}`). Cada aceite e revogação vai para `training_consent_event`; revogar marca `meeting.training_excluded_at` (ainda não há pipeline de treino: o TODO está em `TrainingConsentService`).
 - Tarefas: `POST /api/meetings/{id}/tasks`, `GET /api/tasks?done=`, `PATCH /api/tasks/{id}`.
 - Perguntar (RAG, exige login): `POST /api/ask` `{ "question": "..." }` (até 500 caracteres) responde `200 {answer, citations: [{meetingId, meetingTitle, startSec, quote}]}`. Só busca nas reuniões de quem pergunta (`chunk.owner_id`). Busca híbrida (pgvector + `tsvector` 'portuguese', Reciprocal Rank Fusion), resposta da Groq via `LlmClient`; as citações vêm dos trechos encontrados, nunca do modelo. Sem trechos, responde "Não encontrei nada..." sem gastar cota. `400` pergunta vazia ou grande, `429` mais de 6 por minuto por usuário (`ASK_RATE_LIMIT_PER_MINUTE`) ou limite da Groq, `503` quando as perguntas já usaram 80% dos tokens diários (`ASK_MAX_DAY_FRACTION`; o resto é do resumo), `502` falha do LLM.
   - Indexação: ao fim do pipeline (`ChunkIndexer`), os trechos da transcrição viram `chunk` (~600 caracteres) com embedding de 384 dimensões; falhar ao indexar não derruba a reunião. Reuniões antigas não são indexadas sozinhas.
@@ -66,7 +70,7 @@ Sem `SMTP_HOST`, os e-mails (confirmação e código de login) são só escritos
 - `GET /actuator/health`.
 
 ## Fila e worker
-O upload grava o áudio (`AudioStorage`, disco local) e cria `meeting` + `job` na mesma transação. O `JobWorker` (`@Scheduled`, um job por vez) pega o próximo com `SELECT ... FOR UPDATE SKIP LOCKED`, roda o `MeetingPipeline` (PREPARE, TRANSCRIBE, DIARIZE, ALIGN, SUMMARIZE, SAVE, FINALIZE) e, no fim, apaga o áudio, marca `DONE` e soma a duração em `app_user.monthly_seconds_used`. Falha: até 3 tentativas com espera crescente, depois `FAILED` (o áudio fica, para reprocessar). Job com lock de mais de 30 min volta para a fila. `ouvira.worker.enabled=false` desliga o worker.
+O upload grava o áudio (`AudioStorage`, disco local) e cria `meeting` + `job` na mesma transação. O `JobWorker` (`@Scheduled`, um job por vez) pega o próximo com `SELECT ... FOR UPDATE SKIP LOCKED`, roda o `MeetingPipeline` (PREPARE, TRANSCRIBE, DIARIZE, ALIGN, SUMMARIZE, SAVE, FINALIZE) e, no fim, guarda o áudio na reunião (convertido para Opus/Ogg mono 32 kbps; se a conversão falhar, fica o original), marca `DONE` e soma a duração em `app_user.monthly_seconds_used`. Falha: até 3 tentativas com espera crescente, depois `FAILED` (o áudio fica, para reprocessar). O áudio guardado vence em `AUDIO_RETENTION_DAYS` (`meeting.audio_expires_at`); `AudioService` apaga os vencidos todo dia, e excluir a reunião, o áudio ou a conta apaga os arquivos. Job com lock de mais de 30 min volta para a fila. `ouvira.worker.enabled=false` desliga o worker.
 
 ## Pipeline de áudio real (etapa 5)
 - **PREPARE**: ffprobe mede a duração (acima de 2 h falha sem nova tentativa) e o ffmpeg gera um WAV 16 kHz mono numa pasta temporária, apagada no fim (também em caso de erro).

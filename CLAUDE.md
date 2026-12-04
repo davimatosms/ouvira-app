@@ -10,7 +10,7 @@ Plataforma web de transcrição e resumo de reuniões em PT-BR, com separação 
 - **Backend segue o padrão MVC**, em camadas: `controller` (só HTTP) → `service` (regras de negócio) → `repository` (Spring Data JPA), com `model` (entidades), `dto` (requests/responses em records; controllers nunca expõem entidades), `config`, `exception` (`@RestControllerAdvice`, erros em PT-BR) e `provider` (interfaces e implementações dos fornecedores). A View é o front Next.js; a API responde JSON.
 - **Banco:** PostgreSQL + pgvector. A fila de jobs também é o Postgres (`FOR UPDATE SKIP LOCKED`), sem RabbitMQ.
 - **Hospedagem:** uma VM ARM do Oracle Always Free (2 OCPUs, 12 GB de RAM), com `docker-compose` e Caddy. Rodar um job de cada vez.
-- **Áudio é apagado depois do processamento.** Os dados ficam no perfil de quem gravou.
+- **O áudio fica guardado na conta de quem gravou, com prazo de retenção, e pode ser apagado a qualquer momento. Uso para treino de IA só com aceite opcional (desligado por padrão).** Os dados ficam no perfil de quem gravou.
 - **Não usar o Gemini no plano gratuito** (os dados podem ser usados pelo Google). Groq é o fornecedor de IA.
 - Fornecedores ficam atrás das interfaces `SpeechToText`, `Diarizer` e `LlmClient`.
 - Respeitar a cota gratuita da Groq (limite por conta, compartilhado entre todos os usuários) na fila.

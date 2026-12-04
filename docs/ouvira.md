@@ -11,7 +11,7 @@ Plataforma web que transforma reuniões em **transcrição separada por quem fal
 1. **Quem grava** (dono da conta) captura o áudio da reunião: upload de arquivo, extensão do Chrome ou, futuramente, gravador desktop.
 2. O servidor transcreve, identifica os falantes e gera resumo, decisões e tarefas.
 3. Tudo fica salvo **no perfil de quem gravou**: transcrição, resumo, decisões, tarefas e os nomes dados aos falantes.
-4. **O áudio é apagado depois do processamento** (economiza disco e reduz o risco de LGPD).
+4. **O áudio fica guardado na conta de quem gravou, com prazo de retenção, e pode ser apagado a qualquer momento. Uso para treino de IA só com aceite opcional (desligado por padrão).** (`AUDIO_RETENTION_DAYS`, padrão 365; o áudio é guardado em Opus/Ogg para ocupar pouco disco; o aceite de treino é registrado com data e versão do texto, por causa da LGPD).
 5. Opcional: o dono gera um **link compartilhável** com o resumo pros participantes, que não precisam ter conta.
 6. Depois, ele pode **perguntar sobre todas as suas reuniões** ("o que ficou decidido sobre o prazo do projeto X?"), com resposta citando a reunião e o trecho.
 
@@ -73,7 +73,7 @@ Plataforma web que transforma reuniões em **transcrição separada por quem fal
    (Whisper + LLM)              │   │     4. Aligner ──► transcrição por falante  │
                                 │   │     5. Groq LLM ──► resumo/decisões/tarefas │
                                 │   │     6. embeddings ONNX ──► pgvector         │
-                                │   │     7. apaga o áudio + notifica (SSE/e-mail)│
+                                │   │     7. guarda o áudio + notifica (SSE/e-mail)│
                                 │   ├── Ask (RAG) ──► busca híbrida ──► Groq LLM  │
                                 │   └── Share links                               │
                                 │ PostgreSQL + pgvector (dados + fila)            │
@@ -118,7 +118,7 @@ Rodar **um job de cada vez** no worker pra não estourar CPU e RAM.
 6. **Aligner:** cada trecho de fala recebe o falante com maior sobreposição de tempo; trechos seguidos do mesmo falante viram um turno.
 7. **Groq LLM, em partes (map-reduce):** resume blocos de ~10 min e depois junta, gerando JSON com `resumo`, `decisoes[]` e `tarefas[{responsavel, tarefa, prazo}]`, validado com Bean Validation.
 8. **Indexação:** chunks por turno de fala (~45 s), embeddings ONNX, gravados no pgvector com `meeting_id, inicio, fim, falantes`.
-9. **Finalização:** apaga o áudio, muda o status pra `DONE` e avisa o usuário (SSE na tela ou e-mail).
+9. **Finalização:** guarda o áudio (Opus/Ogg, com prazo de retenção), muda o status pra `DONE` e avisa o usuário (SSE na tela ou e-mail).
 10. **Falha:** retry com espera crescente; depois de N tentativas, status `FAILED` com opção de reprocessar (enquanto o áudio ainda existir).
 
 ### Controle de cota da Groq
@@ -289,7 +289,7 @@ A partir do 7º falante, repetir a sequência com um marcador extra (ícone ou i
 - [ ] Upload de arquivo → transcrição (Groq) → diarização (sherpa-onnx) → tela da reunião
 - [ ] Renomear falantes
 - [ ] Resumo, decisões e tarefas (Groq LLM)
-- [ ] Apagar áudio após processar
+- [x] Guardar o áudio na conta (retenção configurável, apagar a qualquer momento)
 - [ ] Controle de cota da Groq na fila
 
 ### v0.2
@@ -301,7 +301,7 @@ A partir do 7º falante, repetir a sequência com um marcador extra (ícone ou i
 
 ### v0.3+
 - [ ] Gravador desktop (mic e sistema em trilhas separadas, o que melhora muito a diarização)
-- [ ] Opção de manter o áudio por alguns dias (player sincronizado com a transcrição)
+- [ ] Player sincronizado com a transcrição (o back já serve o áudio com Range)
 - [ ] Integração com o Arara (mesma família de apps)
 
 ---
@@ -312,7 +312,7 @@ A partir do 7º falante, repetir a sequência com um marcador extra (ícone ou i
 - **Diarização na CPU** é mais lenta e um pouco menos precisa que soluções com GPU.
 - **Free tiers mudam sem aviso:** a Oracle cortou o dela pela metade em 2026. As interfaces da seção 3 existem pra isso.
 - **Disponibilidade da VM ARM:** às vezes a Oracle fica sem capacidade na região; pode ser preciso tentar mais de uma vez.
-- **LGPD:** política de privacidade, termos de uso, áudio apagado por padrão, exclusão de conta e dados, e nada usado pra treinar modelos.
+- **LGPD:** política de privacidade, termos de uso, áudio guardado com prazo de retenção e apagável a qualquer momento, exclusão de conta e dados (inclui os áudios), e treino de modelos só com aceite opcional (desligado por padrão, com histórico de aceite e revogação).
 - **Consentimento:** lembrar quem grava de avisar os participantes; a extensão pode oferecer uma mensagem pronta pra colar no chat.
 - **Qualidade em PT-BR:** montar um conjunto de áudios de teste (sotaques, ruído, várias pessoas falando ao mesmo tempo) antes de trocar de modelo.
 

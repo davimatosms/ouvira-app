@@ -22,9 +22,11 @@ O header `Authorization: Bearer <jwt>` vale para todas as rotas, exceto as de lo
 |---|---|---|---|
 | GET | `/api/meetings?q=&status=` | — | `[{ id, title, type, durationSec, createdAt, status, speakers: [{ label, name, color }] }]` (`speakers` é a lista, não a contagem; sem `snippet`, `step` ou `progress`) |
 | POST | `/api/meetings` | multipart: `file`, `title`, `type`, `source` (`upload` ou `extension`) | `201 { id, status: "QUEUED", queuePosition, etaText }`. Formatos: `mp3`, `m4a`, `wav`, `webm`, `ogg`, `mp4`, com MIME de áudio (MIME vazio é recusado; o front corrige pelo nome do arquivo). Erros: `403` cota do mês ou teto diário (a mensagem diz qual), `413` arquivo acima de 500 MB, `400` formato/tipo inválido |
-| GET | `/api/meetings/{id}` | — | `{ id, title, type, status, durationSec, createdAt, speakers: [{ label, name, color }] (`color` é hex, ex. `#0F766E`), segments: [{ speaker, startSec, endSec, text }], summary, decisions: [string], tasks: [Task], queuePosition, etaText, errorCode }` (`queuePosition`/`etaText` só na fila ou processando; senão `null`. `errorCode` só quando `status` é `FAILED`; senão `null`. Ver [Códigos de falha](#códigos-de-falha-errorcode)) |
+| GET | `/api/meetings/{id}` | — | `{ id, title, type, status, durationSec, createdAt, speakers: [{ label, name, color }] (`color` é hex, ex. `#0F766E`), segments: [{ speaker, startSec, endSec, text }], summary, decisions: [string], tasks: [Task], queuePosition, etaText, errorCode, audioAvailable, audioExpiresAt }` (`audioAvailable` = há áudio guardado dentro do prazo; `audioExpiresAt` = quando ele será apagado, ou `null` sem áudio. `queuePosition`/`etaText` só na fila ou processando; senão `null`. `errorCode` só quando `status` é `FAILED`; senão `null`. Ver [Códigos de falha](#códigos-de-falha-errorcode)) |
 | PATCH | `/api/meetings/{id}` | `{ title?, summary?, speakers? }` | reunião atualizada |
 | DELETE | `/api/meetings/{id}` | — | `204` |
+| GET | `/api/meetings/{id}/audio` | header opcional `Range` | Áudio guardado (`audio/ogg`, ou o formato original se a conversão falhou), só para o dono. Aceita `Range` (`206` + `Content-Range`) para avançar e voltar no player. `404` se a reunião não é do usuário, não tem áudio ou ele venceu. Exige `Authorization`: o front baixa com `fetch` e toca via `blob:` (a tag `<audio src>` não envia o header) |
+| DELETE | `/api/meetings/{id}/audio` | — | `204`: apaga só o áudio; transcrição, resumo e tarefas ficam. `404` se não é do usuário ou não há áudio |
 | GET | `/api/meetings/{id}/events` | SSE | evento `status` com `{ status, step, progress, queuePosition, etaText, errorCode }` (`errorCode` só em `FAILED`, senão `null`): `step` é texto (`PREPARE`, `TRANSCRIBE`, `DIARIZE`, `ALIGN`, `SUMMARIZE`, `SAVE`, `FINALIZE`, `DONE`) e `progress` vai de 0 a 100. O servidor consulta a cada 2 s e fecha em `DONE`/`FAILED`. O front lê com `fetch` (EventSource não envia `Authorization`) |
 | POST | `/api/meetings/{id}/reprocess` | — | `202 { id, status: "QUEUED", queuePosition, etaText }`. `409` se a reunião não falhou ou o áudio já foi apagado |
 | POST | `/api/meetings/{id}/tasks` | `{ text, owner?, due? }` (`due` = `yyyy-mm-dd`) | `201 Task` |
@@ -154,3 +156,11 @@ Rotas em `/api/admin/**` exigem o JWT de um usuário cujo e-mail está em `ADMIN
 ## Observabilidade
 - Toda resposta traz o header `X-Request-Id`. Se a requisição mandar `X-Request-Id` (até 64 caracteres `A-Z a-z 0-9 . _ -`), o mesmo valor volta; senão a API gera um. O id vai para os logs (`requestId`); nos jobs da fila, os logs levam `jobId` e `meetingId`.
 
+
+## Aceite de treino de IA (opcional, desligado por padrão)
+| Método | Rota | Corpo | Resposta |
+|---|---|---|---|
+| GET | `/api/me/training-consent` | — | `{ accepted, acceptedAt, version, currentVersion }`. Sem aceite: `accepted: false`, `acceptedAt` e `version` `null`. `currentVersion` = versão do texto que o front deve mostrar (`TRAINING_CONSENT_VERSION`) |
+| PUT | `/api/me/training-consent` | `{ accepted: boolean, version?: string }` | Mesmo formato do GET. Aceitar exige `version` igual a `currentVersion` (senão `400`); a data e a versão ficam gravadas, e cada aceite e revogação vai para um histórico. Aceitar de novo a mesma versão não muda nada. Revogar (`accepted: false`) limpa o aceite e marca as reuniões da pessoa como fora do treino |
+
+O áudio fica guardado por `AUDIO_RETENTION_DAYS` (padrão 365) e um job diário apaga os vencidos. Excluir a conta (`DELETE /api/me`) apaga todos os áudios.
