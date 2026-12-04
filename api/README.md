@@ -127,6 +127,7 @@ Pastas de equipe com papéis `dono` e `membro`. Quem não é membro recebe `404`
 - Compartilhar: `POST /api/meetings/{id}/teams/{teamId}` (só a dona da reunião, que precisa ser da equipe; idempotente) → `{meetingId, teamId, teamName, sharedAt}`; `DELETE` (`204`; a dona, quem compartilhou ou o dono da equipe); `GET /api/meetings/{id}/teams` (equipes com as quais está compartilhada).
 - `GET /api/teams/{id}/meetings?q=&status=` → como a listagem de reuniões mais `mine` e `ownerName`.
 - `?scope=minhas|equipe:{id}` em `GET /api/meetings` e `GET /api/tasks` (`ScopeController`; sem o parâmetro o comportamento antigo segue). Escopo inválido: `400`. Com `equipe:{id}`, `/api/meetings` devolve a lista de `/api/teams/{id}/meetings`.
+- `GET /api/meetings/{id}` traz `mine` (`true` para a dona, `false` para membro de equipe); para membro, `audioAvailable` é sempre `false`.
 - Membros leem `GET /api/meetings/{id}` (transcrição, resumo, tarefas) de reuniões compartilhadas com a equipe. Edição, reprocesso, SSE, compartilhar por link, coach e marcar tarefa continuam só da dona (`404` para os outros).
 - **Áudio só da dona:** a rota de áudio deve chamar `MeetingAccess.requireAudioAccess(userId, meetingId)` antes de abrir o arquivo (ponto único de checagem; equipe e link público nunca ouvem).
 - **Perguntar não muda:** `AskService`/`ChunkRepository` continuam só com `chunk.owner_id` da própria pessoa; reuniões de equipe não entram na busca.

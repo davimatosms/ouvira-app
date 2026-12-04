@@ -77,9 +77,10 @@ public class MeetingService {
     @Transactional(readOnly = true)
     public MeetingDetailResponse get(long userId, long id) {
         // Leitura: a dona ou membro de equipe com a qual a reunião foi compartilhada (ver MeetingAccess).
-        return detail(meetings.findByIdAndOwnerId(id, userId)
-                .or(() -> meetings.findSharedWithMember(id, userId))
-                .orElseThrow(() -> new NotFoundException("Reunião não encontrada.")));
+        Meeting own = meetings.findByIdAndOwnerId(id, userId).orElse(null);
+        if (own != null) return detail(own, true);
+        return detail(meetings.findSharedWithMember(id, userId)
+                .orElseThrow(() -> new NotFoundException("Reunião não encontrada.")), false);
     }
 
     @Transactional
@@ -103,7 +104,7 @@ public class MeetingService {
                         s.setDisplayName(rename.name() == null || rename.name().isBlank() ? null : rename.name().trim()));
             }
         }
-        return detail(meeting);
+        return detail(meeting, true);
     }
 
     @Transactional
@@ -161,7 +162,7 @@ public class MeetingService {
         return jobs.findFirstByMeetingIdOrderByIdDesc(m.getId()).map(job -> queue.info(m, job)).orElse(null);
     }
 
-    private MeetingDetailResponse detail(Meeting m) {
+    private MeetingDetailResponse detail(Meeting m, boolean mine) {
         QueueResponse q = queueOf(m);
         List<Speaker> speakerList = speakers.findByMeetingIdOrderByIdAsc(m.getId());
         List<SpeakerResponse> speakerResponses = SpeakerPalette.toResponses(speakerList);
@@ -174,7 +175,8 @@ public class MeetingService {
                     s.getStartMs() / 1000, s.getEndMs() / 1000, s.getText()));
         }
         Summary summary = summaries.findById(m.getId()).orElse(null);
-        boolean audio = m.hasAudio(OffsetDateTime.now());
+        // Áudio só da dona: membro de equipe não vê nem o prazo.
+        boolean audio = mine && m.hasAudio(OffsetDateTime.now());
         return new MeetingDetailResponse(m.getId(), m.getTitle(), m.getType(), m.getStatus(), m.getDurationS(),
                 m.getCreatedAt(), speakerResponses, segmentResponses,
                 summary == null ? null : summary.getSummaryMd(),
@@ -186,7 +188,7 @@ public class MeetingService {
                 summary == null ? List.of() : summary.getTopics().stream()
                         .map(t -> new TopicResponse(t.title(), t.startSec(), t.endSec())).toList(),
                 summary == null ? List.of() : List.copyOf(summary.getOpenQuestions()),
-                SpeakerStats.compute(speakerList, segmentList));
+                SpeakerStats.compute(speakerList, segmentList), mine);
     }
 
     /** {@code errorCode} só quando a reunião falhou; falha antiga sem código vira {@code INTERNAL}. */

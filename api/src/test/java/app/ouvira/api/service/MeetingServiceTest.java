@@ -192,6 +192,21 @@ class MeetingServiceTest {
     }
 
     @Test
+    void detalheParaMembroDeEquipeNaoEDaDonaENaoMostraAudio() {
+        Meeting m = meeting(Meeting.DONE);
+        m.attachAudio("a.ogg", 10, "audio/ogg", java.time.OffsetDateTime.now().plusDays(10));
+        when(meetings.findByIdAndOwnerId(10L, 2L)).thenReturn(Optional.empty());
+        when(meetings.findSharedWithMember(10L, 2L)).thenReturn(Optional.of(m));
+        MeetingDetailResponse r = service.get(2L, 10L);
+        assertFalse(r.mine());
+        assertFalse(r.audioAvailable());
+        assertNull(r.audioExpiresAt());
+
+        when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(m));
+        assertTrue(service.get(1L, 10L).mine());
+    }
+
+    @Test
     void deleteDaReuniaoApagaOAudioGuardado() {
         Meeting m = meeting(Meeting.DONE);
         m.attachAudio("a.ogg", 10, "audio/ogg", java.time.OffsetDateTime.now().plusDays(10));
