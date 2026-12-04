@@ -111,7 +111,7 @@ y = secao_inicio("secao-botoes", "02", "Botões", "Pílulas azul vivo no primár
 cols = [("Normal", "normal"), ("Hover", "hover"), ("Foco", "foco"), ("Desabilitado", "desabilitado")]
 for j, (nome, _) in enumerate(cols):
     add(ui.txt(L + 200 + j * 270, y, nome.upper(), 13, 700, C["texto_sec"], ls=1.2, id=f"botoes-coluna-{j + 1}"))
-vars_ = [("Primário", "primario", "Enviar áudio"), ("Secundário", "secundario", "Compartilhar"), ("Fantasma", "fantasma", "Cancelar"), ("Perigo", "perigo", "Excluir reunião")]
+vars_ = [("Primário", "primario", "Gravar reunião"), ("Secundário", "secundario", "Compartilhar"), ("Fantasma", "fantasma", "Cancelar"), ("Perigo", "perigo", "Excluir reunião")]
 for i, (nome, v, t) in enumerate(vars_):
     ry = y + 24 + i * 72
     add(ui.txt(L, ry + 26, nome, 15, 600, id=f"botoes-linha-{v}"))
@@ -127,7 +127,7 @@ for tam, nome in (("sm", "Pequeno"), ("md", "Médio"), ("lg", "Grande")):
 y += 72
 add(ui.txt(L, y + 26, "Com ícone", 15, 600, id="botoes-linha-icones"))
 cx = L + 200
-for t, v, ic in (("Enviar áudio", "primario", "upload"), ("Compartilhar", "secundario", "compartilhar"), ("Renomear", "fantasma", "lapis"), ("Excluir", "perigo", "lixeira"), ("Gravar", "secundario", "microfone")):
+for t, v, ic in (("Gravar reunião", "primario", "microfone"), ("Compartilhar", "secundario", "compartilhar"), ("Renomear", "fantasma", "lapis"), ("Excluir", "perigo", "lixeira"), ("Importar arquivo", "secundario", "upload")):
     add(ui.botao(cx, y, t, v, "md", ic, id=f"botao-icone-{ic}"))
     cx += ui.botao_larg(t, "md", ic) + 20
 y += 56
@@ -316,7 +316,7 @@ secao_fim()
 # ------------------------------------------------------------ 9. estados vazios e upload
 y = secao_inicio("secao-estados-vazios", "09", "Estados vazios e upload", "O símbolo da marca aparece nas telas vazias, no processamento e nos erros. Upload com quatro estados.", y + 20)
 ew, eh = 400, 430
-add(ui.estado_vazio(L, y, ew, eh, "Nenhuma reunião ainda", "Envie seu primeiro áudio e a Ouvira transcreve, separa quem falou e resume.", "Enviar áudio", "vazio", id="estado-vazio-sem-reunioes"))
+add(ui.estado_vazio(L, y, ew, eh, "Nenhuma reunião ainda", "Grave sua primeira reunião com a extensão do Chrome e a Ouvira transcreve, separa quem falou e resume.", "Gravar reunião", "vazio", id="estado-vazio-sem-reunioes"))
 add(ui.estado_vazio(L + 440, y, ew, eh, "Ouvindo sua reunião…", "Isso leva alguns minutos. Pode fechar a página: avisamos quando estiver pronta.", None, "ouvindo", id="estado-vazio-ouvindo"))
 add(ui.estado_vazio(L + 880, y, ew, eh, "Não conseguimos ler o áudio", "O arquivo parece estar corrompido ou em um formato que não conhecemos.", "Tentar outro arquivo", "erro", id="estado-vazio-erro"))
 y += eh + 48

@@ -161,7 +161,7 @@ def onb_secao(passo, y0, H=ONB_H):
         p.append(ui.retangulo(bx, by2, bw_, bh, 18, C["fundo"], C["borda"], 1.5, id="onb-msg-fundo"))
         p.append(ui.txt(bx + 24, by2 + 32, "MENSAGEM PRONTA", 12, 700, C["texto_sec"], ls=1.0, id="onb-msg-rotulo"))
         msg = ("Oi, pessoal! Vou gravar esta reunião para gerar a transcrição e o resumo com a Ouvira. "
-               "O áudio é apagado depois do processamento e o texto fica só comigo. Alguém se opõe?")
+               "O áudio fica guardado só na minha conta por 1 ano e o texto fica só comigo. Alguém se opõe?")
         p.append(ui.txt(bx + 24, by2 + 62, "\n".join(ui.quebrar(msg, 16, bw_ - 48)), 16, 400, C["texto"], lh=1.55, id="onb-msg-texto"))
         p.append(ui.botao(bx + bw_ - 24 - ui.botao_larg("Copiar mensagem", "sm", "link"), by2 + bh - 24 - 32, "Copiar mensagem", "secundario", "sm", "link", id="onb-msg-copiar"))
         p.append(ui.checkbox(bx, by2 + bh + 28, "Combinei com os participantes antes de gravar", True, id="onb-checkbox"))
@@ -171,13 +171,13 @@ def onb_secao(passo, y0, H=ONB_H):
         p.append(ui.botao(cx0 + cw - 48 - ui.botao_larg("Continuar", "lg"), by, "Continuar", "primario", "lg", id="onb-continuar"))
     else:
         p.append(ui.circulo(mx, cy0 + 130, 36, C["primaria_suave"], C["primaria_borda"], 1.5, id="onb-icone-fundo"))
-        p.append(ui.icone("upload", mx - 18, cy0 + 112, 36, C["primaria"], 1.8, "onb-icone"))
-        p.append(ui.txt(mx, cy0 + 224, "Envie seu primeiro áudio", 30, 800, C["texto"], "middle", ls=-0.8, id="onb-titulo"))
+        p.append(ui.icone("microfone", mx - 18, cy0 + 112, 36, C["primaria"], 1.8, "onb-icone"))
+        p.append(ui.txt(mx, cy0 + 224, "Grave sua primeira reunião", 30, 800, C["texto"], "middle", ls=-0.8, id="onb-titulo"))
         p.append(ui.txt(mx, cy0 + 256, "Escolha um jeito de começar. Dá para fazer o outro depois.", 15, 400, C["texto_sec"], "middle", id="onb-sub"))
         aw = (cw - 96 - 16) // 2
         for k, (ic, t, d, bt, prim) in enumerate((
-                ("upload", "Enviar um áudio", "MP3, WAV, M4A ou MP4, com até 2 horas. Apagamos o arquivo depois.", "Escolher arquivo", True),
-                ("link", "Instalar a extensão", "Grave reuniões do Meet direto no Chrome, sem baixar nada.", "Avisar quando sair", False))):
+                ("microfone", "Gravar com a extensão", "Grave reuniões do Meet ou Teams direto no Chrome. Ao parar, a reunião aparece aqui e é transcrita sozinha.", "Instalar a extensão", True),
+                ("upload", "Importar um arquivo", "MP3, WAV, M4A ou MP4, com até 2 horas. O áudio fica na sua conta por 1 ano.", "Importar arquivo", False))):
             ax = cx0 + 48 + k * (aw + 16)
             ay = cy0 + 296
             p.append(ui.retangulo(ax, ay, aw, 250, 20, C["primaria_suave"] if prim else "#FFFFFF", C["primaria"] if prim else C["borda"], 2 if prim else 1.5, id=f"onb-opcao-{k + 1}-fundo"))
@@ -185,11 +185,7 @@ def onb_secao(passo, y0, H=ONB_H):
             p.append(ui.icone(ic, ax + 35, ay + 35, 22, C["primaria"], 1.9, f"onb-opcao-{k + 1}-icone"))
             p.append(ui.txt(ax + 24, ay + 100, t, 17, 700, C["texto"], id=f"onb-opcao-{k + 1}-titulo"))
             p.append(ui.txt(ax + 24, ay + 126, "\n".join(ui.quebrar(d, 13, aw - 48)), 13, 400, C["texto_sec"], lh=1.5, id=f"onb-opcao-{k + 1}-desc"))
-            p.append(ui.botao(ax + 24, ay + 250 - 24 - 40, bt, "primario" if prim else "secundario", "md", "upload" if prim else None, id=f"onb-opcao-{k + 1}-botao"))
-            if not prim:
-                tw = round(24 + ui.larg_texto("Em breve", 12, 700))
-                p.append(ui.retangulo(ax + aw - 24 - tw, ay + 24, tw, 24, 12, C["neutro_bg"], id="onb-em-breve-fundo"))
-                p.append(ui.txt(ax + aw - 24 - tw / 2, ay + 40, "Em breve", 12, 700, C["texto_sec"], "middle", id="onb-em-breve"))
+            p.append(ui.botao(ax + 24, ay + 250 - 24 - 40, bt, "primario" if prim else "secundario", "md", None if prim else "upload", id=f"onb-opcao-{k + 1}-botao"))
         p.append(ui.botao(cx0 + 48, by, "Voltar", "fantasma", "lg", id="onb-voltar"))
         p.append(ui.botao(cx0 + cw - 48 - ui.botao_larg("Ir para minhas reuniões", "lg"), by, "Ir para minhas reuniões", "fantasma", "lg", id="onb-pular-tudo"))
     return secao(f"passo-{passo}", y0, H, "".join(p))
@@ -216,7 +212,7 @@ def item_busca(x, y, w, titulo, meta, estado, falantes, snippet, palavra, tempo,
 def tela_busca():
     ui.reiniciar_ids()
     H1 = 900
-    s1 = [v1.menu(H1, 0), com_busca_topo("", "Enviar áudio", "upload", "homologação")]
+    s1 = [v1.menu(H1, 0), com_busca_topo("", "Gravar reunião", "microfone", "homologação")]
     s1.append(ui.txt(CX, 120, "3 reuniões com “homologação”", 22, 800, C["texto"], ls=-0.5, id="busca-titulo"))
     s1.append(ui.txt(CX, 146, "A busca olha títulos, transcrições, decisões e tarefas.", 14, 400, C["texto_sec"], id="busca-sub"))
     x = CX
@@ -234,7 +230,7 @@ def tela_busca():
     sec1 = "".join(s1)
     # seção 2: sem resultado
     ui.reiniciar_ids(500)
-    s2 = [v1.menu(H1, 0), com_busca_topo("", "Enviar áudio", "upload", "orçamento 2027")]
+    s2 = [v1.menu(H1, 0), com_busca_topo("", "Gravar reunião", "microfone", "orçamento 2027")]
     s2.append(estado_vazio_btn(CX, 100, CW, 560, "Nenhum resultado para “orçamento 2027”",
                                "Confira a ortografia ou tente uma palavra mais curta. A busca olha títulos, transcrições, decisões e tarefas.",
                                "Limpar busca", id="busca-vazio"))
@@ -248,7 +244,7 @@ def tela_busca():
 def modal_envio(x, y, w, h, tipo, id):
     p = [ui.sombra(x, y, w, h, 28, "g", id + "-sombra"),
          ui.retangulo(x, y, w, h, 28, "#FFFFFF", C["borda"], 1.5, id=id + "-fundo"),
-         ui.txt(x + 28, y + 52, "Enviar áudio", 22, 800, C["texto"], ls=-0.5, id=id + "-titulo"),
+         ui.txt(x + 28, y + 52, "Importar arquivo", 22, 800, C["texto"], ls=-0.5, id=id + "-titulo"),
          ui.icone("x", x + w - 48, y + 28, 20, C["texto_mudo"], 2, id + "-fechar")]
     arq = {"formato": ("ata-reuniao.docx", "184 KB · Documento do Word"),
            "tamanho": ("reuniao-completa.wav", "1,2 GB · 3 h 05 min"),
@@ -302,7 +298,7 @@ def tela_envio_erros():
     H = 750
     mw, mh, gap = 420, 520, 48
     x0 = (W - (3 * mw + 2 * gap)) // 2
-    p = [ui.txt(W / 2, 64, "Erros ao enviar áudio", 26, 800, C["texto"], "middle", ls=-0.6, id="titulo-tela"),
+    p = [ui.txt(W / 2, 64, "Erros ao importar arquivo", 26, 800, C["texto"], "middle", ls=-0.6, id="titulo-tela"),
          ui.txt(W / 2, 92, "Os três bloqueios do envio. Cada um diz o que houve e o que fazer em seguida.", 15, 400, C["texto_sec"], "middle", id="subtitulo-tela")]
     for i, (t, r) in enumerate((("formato", "1 · Formato inválido"), ("tamanho", "2 · Arquivo grande demais"), ("limite", "3 · Limite do mês atingido"))):
         x = x0 + i * (mw + gap)
@@ -371,7 +367,7 @@ def tela_transcricao():
     for i, (n, ci, tm, tx) in enumerate(turnos):
         g = ui.turno_transcricao(CX + 16, yy, tw, n, ci, tm, tx, i == 2, id=f"turno-{i + 1}")
         if "homologação" in tx:
-            linhas = ui.quebrar(tx, 15, tw - 56)
+            linhas = ui.quebrar(tx, 15, tw - 72)
             g = re.sub(r'<text id="turno-%d-texto".*?</text>' % (i + 1), lambda m: marcar(CX + 16 + 56, yy + 40, linhas, "homologação", 15, 400, C["texto"], 1.6, f"turno-{i + 1}-texto"), g, flags=re.S)
         p.append(g)
         yy += ui.turno_h(tw, tx) + 8
@@ -441,7 +437,7 @@ def tela_falha():
     r.append(ui.retangulo(rx_ + 24, cy, rw - 48, 64, 14, C["fundo"], C["borda"], 1.5, id="falha-nota-fundo"))
     r.append(ui.icone("cadeado", rx_ + 40, cy + 22, 20, C["texto_sec"], 2, "falha-nota-icone"))
     r.append(ui.txt(rx_ + 72, cy + 28, "Reprocessar não gasta sua cota do mês.", 13, 600, C["texto"], id="falha-nota-1"))
-    r.append(ui.txt(rx_ + 72, cy + 47, "O áudio é apagado assim que der certo. Código: DIAR-502", 12, 400, C["texto_sec"], id="falha-nota-2"))
+    r.append(ui.txt(rx_ + 72, cy + 47, "O áudio segue guardado na sua conta. Código: DIAR-502", 12, 400, C["texto_sec"], id="falha-nota-2"))
     r.append(ui.botao(rx_ + 24, gy + 470 - 24 - 32, "Excluir reunião", "fantasma", "sm", "lixeira", id="falha-excluir"))
     r.append(ui.botao(rx_ + rw - 24 - ui.botao_larg("Falar com o suporte", "sm"), gy + 470 - 24 - 32, "Falar com o suporte", "secundario", "sm", id="falha-suporte"))
     p.append(ui.grupo("falha-detalhes", *r))
@@ -526,7 +522,7 @@ def tela_compartilhar():
     m.append(ui.retangulo(mx + 32, y, mw - 64, 64, 14, C["info_bg"], "#BBD3F9", 1.5, id="nota-fundo"))
     m.append(ui.icone("info", mx + 48, y + 22, 20, C["info"], 2, "nota-icone"))
     m.append(ui.txt(mx + 80, y + 28, "Quem tiver o link vê sem precisar de conta.", 14, 700, "#0E1A2B", id="nota-titulo"))
-    m.append(ui.txt(mx + 80, y + 48, "O áudio nunca é compartilhado: ele já foi apagado.", 13, 400, "#1D4ED0", id="nota-texto"))
+    m.append(ui.txt(mx + 80, y + 48, "O áudio nunca é compartilhado: só o texto vai no link.", 13, 400, "#1D4ED0", id="nota-texto"))
     by = my + mh - 32 - 40
     m.append(ui.icone("lixeira", mx + 32, by + 10, 20, C["erro"], 2, "revogar-icone"))
     m.append(ui.txt(mx + 60, by + 26, "Revogar link", 15, 700, C["erro"], id="revogar-texto"))
@@ -539,7 +535,7 @@ def tela_compartilhar():
 def tela_toast():
     ui.reiniciar_ids()
     H = 900
-    p = [v1.menu(H, 0), v1.topo("Minhas reuniões", True, "Enviar áudio", "upload")]
+    p = [v1.menu(H, 0), v1.topo("Minhas reuniões", True, "Gravar reunião", "microfone")]
     # selo de notificação no menu
     p.append(ui.retangulo(SB - 56, 100, 28, 20, 10, C["primaria"], id="menu-notificacao"))
     p.append(ui.txt(SB - 42, 114.5, "1", 12, 700, "#FFFFFF", "middle", id="menu-notificacao-n"))
@@ -656,7 +652,7 @@ def tela_excluir_conta():
         m.append(ui.txt(mx + 84, yy + 20, t, 14, 700, C["texto"], id=f"lista-{i + 1}-titulo"))
         m.append(ui.txt(mx + 84, yy + 38, d, 12, 400, C["texto_sec"], id=f"lista-{i + 1}-desc"))
     y += 14 + 4 * 52 + 8 + 28
-    m.append(ui.txt(mx + 32, y, "\n".join(ui.quebrar("Apagamos tudo em até 30 dias. Os áudios já foram apagados após cada processamento.", 14, mw - 64)), 14, 400, C["texto_sec"], lh=1.5, id="prazo-texto"))
+    m.append(ui.txt(mx + 32, y, "\n".join(ui.quebrar("Apagamos tudo em até 30 dias. Os áudios ficam guardados por 1 ano e você pode apagar quando quiser.", 14, mw - 64)), 14, 400, C["texto_sec"], lh=1.5, id="prazo-texto"))
     m.append(ui.icone("upload", mx + 32, y + 40, 18, C["primaria"], 2, "exportar-icone"))
     m.append(ui.txt(mx + 58, y + 54, "Quer guardar uma cópia antes? Exportar meus dados", 14, 600, C["primaria_escura"], id="exportar-link", deco="underline"))
     y += 88
@@ -673,7 +669,7 @@ def tela_excluir_conta():
 def tela_404():
     ui.reiniciar_ids()
     H = 900
-    p = [v1.menu(H, 0), v1.topo("Minhas reuniões", True, "Enviar áudio", "upload")]
+    p = [v1.menu(H, 0), v1.topo("Minhas reuniões", True, "Gravar reunião", "microfone")]
     p.append(ui.txt(CX + CW / 2, 138, "ERRO 404", 12, 700, C["primaria_escura"], "middle", ls=1.4, id="codigo"))
     p.append(estado_vazio_btn(CX, 158, CW, 520, "Não encontramos esta reunião",
                               "Ela pode ter sido excluída ou o link está errado. Se alguém compartilhou com você, peça um link novo.",
@@ -712,9 +708,9 @@ def mobile_nav(ativo=0, tarefas=5):
 
 
 def fab():
-    bw = ui.botao_larg("Enviar áudio", "lg", "upload")
+    bw = ui.botao_larg("Gravar reunião", "lg", "microfone")
     x, y = MW - 16 - bw, MH - 84 - 16 - 48
-    return ui.grupo("botao-flutuante", ui.sombra(x, y, bw, 48, 24, "m", "botao-flutuante-sombra"), ui.botao(x, y, "Enviar áudio", "primario", "lg", "upload", id="botao-flutuante-enviar"))
+    return ui.grupo("botao-flutuante", ui.sombra(x, y, bw, 48, 24, "m", "botao-flutuante-sombra"), ui.botao(x, y, "Gravar reunião", "primario", "lg", "microfone", id="botao-flutuante-enviar"))
 
 
 def item_mobile(x, y, w, titulo, meta, estado, falantes, id, hover=False):
@@ -773,10 +769,10 @@ def tela_mobile_reuniao():
     p.append(ui.txt(16, 144 + d, "Ter, 24 nov · 14:30 · 1 h 12 min · 3 falantes", 13, 400, C["texto_sec"], id="data"))
     p.append(ui.status(16, 158 + d, "pronta", id="status"))
     sx = 16 + ui.status_larg("pronta") + 8
-    bw = round(40 + ui.larg_texto("Áudio apagado", 12, 600))
+    bw = round(40 + ui.larg_texto("Áudio guardado", 12, 600))
     p.append(ui.retangulo(sx, 158 + d, bw, 28, 14, C["neutro_bg"], C["borda"], 1.5, id="selo-fundo"))
-    p.append(ui.icone("lixeira", sx + 10, 165 + d, 14, C["texto_sec"], 2, "selo-icone"))
-    p.append(ui.txt(sx + 30, 176 + d, "Áudio apagado", 12, 600, C["texto_sec"], id="selo-texto"))
+    p.append(ui.icone("play", sx + 10, 165 + d, 14, C["texto_sec"], 2, "selo-icone"))
+    p.append(ui.txt(sx + 30, 176 + d, "Áudio guardado", 12, 600, C["texto_sec"], id="selo-texto"))
     p.append(ui.tabs(16, 204 + d, ["Resumo", "Transcrição", ("Tarefas", 4)], 0, "sublinhado", w=w, id="abas"))
     ry = 258 + d
     resumo = "A equipe revisou o cronograma do Projeto X e concluiu que a homologação do cliente coloca em risco a entrega de 12 de dezembro. O grupo decidiu adiar a entrega para 26 de dezembro."
@@ -814,9 +810,9 @@ def tela_mobile_enviar():
     p.append(ui.sombra(0, sy, MW, sh + 40, 28, "g", "folha-sombra"))
     p.append(ui.retangulo(0, sy, MW, sh + 40, 28, "#FFFFFF", C["borda"], 1.5, id="folha-fundo"))
     p.append(ui.retangulo(MW / 2 - 20, sy + 10, 40, 5, 3, C["borda_forte"], id="folha-alca"))
-    p.append(ui.txt(20, sy + 56, "Enviar áudio", 22, 800, C["texto"], ls=-0.5, id="folha-titulo"))
+    p.append(ui.txt(20, sy + 56, "Importar arquivo", 22, 800, C["texto"], ls=-0.5, id="folha-titulo"))
     p.append(ui.icone("x", MW - 20 - 20, sy + 36, 20, C["texto_mudo"], 2, "folha-fechar"))
-    p.append(ui.txt(20, sy + 80, "Apagamos o arquivo assim que terminar de processar.", 13, 400, C["texto_sec"], id="folha-sub"))
+    p.append(ui.txt(20, sy + 80, "O áudio fica guardado na sua conta por 1 ano.", 13, 400, C["texto_sec"], id="folha-sub"))
     fy = sy + 100
     w = MW - 40
     p.append(ui.retangulo(20, fy, w, 84, 18, "#FFFFFF", C["borda"], 1.5, id="arquivo-fundo"))
@@ -880,8 +876,8 @@ def tela_lista_selos():
     H = 900
     p = [ui.txt(CX, 76, "Minhas reuniões", 32, 800, C["texto"], ls=-1, id="titulo-pagina"),
          ui.txt(CX, 106, "Olá, Davi. Aqui está tudo o que a Ouvira ouviu por você.", 15, 400, C["texto_sec"], id="subtitulo-pagina")]
-    bw = ui.botao_larg("Enviar áudio", "md")
-    p.append(ui.botao(CX + CW - bw, 72, "Enviar áudio", "primario", "md", id="botao-enviar"))
+    bw = ui.botao_larg("Gravar reunião", "md")
+    p.append(ui.botao(CX + CW - bw, 72, "Gravar reunião", "primario", "md", id="botao-enviar"))
     p.append(ui.busca(CX, 140, CW, "Buscar nas reuniões", id="busca"))
     x = CX
     for i, t in enumerate(("Todas", "Prontas", "Processando", "Na fila", "Com falha")):
@@ -940,7 +936,7 @@ def tela_mobile_entrar():
     p.append(ui.retangulo(bx, ny, bw, 156, 16, C["fundo"], C["borda"], 1.5, id="nota-lgpd-fundo"))
     p.append(ui.icone("cadeado", bx + 16, ny + 18, 18, C["primaria"], 1.9, "nota-lgpd-icone"))
     p.append(ui.txt(bx + 42, ny + 32, "Seus dados, sob seu controle (LGPD)", 14, 700, C["texto"], id="nota-lgpd-titulo"))
-    p.append(ui.txt(bx + 16, ny + 58, "\n".join(ui.quebrar("O áudio é apagado assim que o processamento termina. Transcrições e resumos ficam só no seu perfil, e você pode exportar ou excluir tudo quando quiser.", 13, bw - 32)), 13, 400, C["texto_sec"], lh=1.5, id="nota-lgpd-texto"))
+    p.append(ui.txt(bx + 16, ny + 58, "\n".join(ui.quebrar("O áudio fica na sua conta por 1 ano e você apaga quando quiser. Transcrições e resumos ficam só no seu perfil.", 13, bw - 32)), 13, 400, C["texto_sec"], lh=1.5, id="nota-lgpd-texto"))
     p.append(ui.txt(mx, cy + ch + 36, "Ao entrar, você concorda com os Termos de Uso\ne a Política de Privacidade.", 13, 400, C["texto_mudo"], "middle", lh=1.5, id="termos"))
     salvar("29-mobile-entrar.svg", MH, p, MW)
 
@@ -951,7 +947,7 @@ def player_v2():
     pl = [ui.card(CX, py, CW, 92, 20, "p", id="player-card"),
           ui.txt(CX + 24, py + 44, "43:00", 20, 800, C["texto"], ls=-0.3, id="player-tempo"),
           ui.txt(CX + 24, py + 64, "Davi Matos", 12, 500, ui.FALANTES[0], id="player-falante")]
-    bw = round(40 + ui.larg_texto("Áudio apagado após o processamento", 12, 600))
+    bw = round(40 + ui.larg_texto("Áudio guardado por 1 ano", 12, 600))
     bx = CX + CW - 24 - bw
     tx0, tx1 = CX + 124, bx - 24 - 70
     tw, ty = tx1 - tx0, py + 40
@@ -966,8 +962,8 @@ def player_v2():
     pl.append(ui.circulo(round(kx, 1), ty + 6, 9, "#FFFFFF", C["texto"], 3, id="linha-tempo-cabeca"))
     pl.append(ui.txt(tx1 + 16, ty + 10, "1:12:00", 12, 700, C["texto_sec"], id="player-duracao"))
     pl.append(ui.retangulo(bx, py + 30, bw, 32, 16, C["neutro_bg"], C["borda"], 1.5, id="selo-audio-apagado-fundo"))
-    pl.append(ui.icone("lixeira", bx + 12, py + 39, 14, C["texto_sec"], 2, "selo-audio-apagado-icone"))
-    pl.append(ui.txt(bx + 32, py + 50, "Áudio apagado após o processamento", 12, 600, C["texto_sec"], id="selo-audio-apagado-texto"))
+    pl.append(ui.icone("play", bx + 12, py + 39, 14, C["texto_sec"], 2, "selo-audio-apagado-icone"))
+    pl.append(ui.txt(bx + 32, py + 50, "Áudio guardado por 1 ano", 12, 600, C["texto_sec"], id="selo-audio-apagado-texto"))
     return ui.grupo("player-linha-do-tempo", *pl)
 
 
@@ -983,7 +979,7 @@ def tela_linha_do_tempo():
 ETAPAS = ("Áudio recebido", "Transcrição", "Separação por falante", "Resumo")
 FALHAS = [
     ("AUDIO_NOT_FOUND", "Não encontramos o áudio", "O arquivo desta reunião não estava mais no servidor quando fomos processar. Envie o áudio de novo.", "Enviar o áudio de novo", "enviar", 0),
-    ("AUDIO_INVALID", "Não conseguimos ler o arquivo", "O áudio parece vazio ou corrompido. Confira se ele toca no seu computador e envie de novo, ou envie outro arquivo.", "Enviar outro áudio", "enviar", 0),
+    ("AUDIO_INVALID", "Não conseguimos ler o arquivo", "O áudio parece vazio ou corrompido. Confira se ele toca no seu computador e tente de novo, ou importe outro arquivo.", "Importar outro arquivo", "enviar", 0),
     ("AUDIO_TOO_LONG", "A reunião passa de 2 horas", "O limite é de 2 horas por arquivo. Corte o áudio em partes menores e envie cada parte separada.", "Enviar em partes", "enviar", 0),
     ("TRANSCRIPTION_FAILED", "A transcrição falhou", "Tentamos transcrever o áudio 3 vezes e não deu certo. Seu áudio continua guardado: é só reprocessar.", "Reprocessar", "reprocessar", 1),
     ("DIARIZATION_FAILED", "A separação por falante falhou", "A transcrição ficou pronta, mas não conseguimos separar quem falou o quê. Seu áudio continua guardado: é só reprocessar.", "Reprocessar", "reprocessar", 2),
@@ -1133,10 +1129,10 @@ def player_mobile(y, w):
     pl.append(f'<g id="linha-tempo-falas" clip-path="url(#cLinhaTempoMobile)">{sg}</g>')
     pl.append(ui.circulo(round(tx0 + 0.597 * tw, 1), ty + 6, 9, "#FFFFFF", C["texto"], 3, id="linha-tempo-cabeca"))
     pl.append(ui.txt(tx1 + 10, ty + 10, "1:12:00", 12, 700, C["texto_sec"], id="player-duracao"))
-    bw = round(40 + ui.larg_texto("Áudio apagado após o processamento", 12, 600))
+    bw = round(40 + ui.larg_texto("Áudio guardado por 1 ano", 12, 600))
     pl.append(ui.retangulo(x + 16, y + 68, bw, 30, 15, C["neutro_bg"], C["borda"], 1.5, id="selo-audio-apagado-fundo"))
-    pl.append(ui.icone("lixeira", x + 28, y + 76, 14, C["texto_sec"], 2, "selo-audio-apagado-icone"))
-    pl.append(ui.txt(x + 48, y + 87, "Áudio apagado após o processamento", 12, 600, C["texto_sec"], id="selo-audio-apagado-texto"))
+    pl.append(ui.icone("play", x + 28, y + 76, 14, C["texto_sec"], 2, "selo-audio-apagado-icone"))
+    pl.append(ui.txt(x + 48, y + 87, "Áudio guardado por 1 ano", 12, 600, C["texto_sec"], id="selo-audio-apagado-texto"))
     return ui.grupo("player-linha-do-tempo", *pl), h
 
 
@@ -1372,7 +1368,7 @@ FORMATOS = ["MP3", "M4A", "WAV", "WEBM", "OGG", "MP4"]
 def modal_envio_v2(x, y, w, h, tipo, id):
     p = [ui.sombra(x, y, w, h, 28, "g", id + "-sombra"),
          ui.retangulo(x, y, w, h, 28, "#FFFFFF", C["borda"], 1.5, id=id + "-fundo"),
-         ui.txt(x + 28, y + 52, "Enviar áudio", 22, 800, C["texto"], ls=-0.5, id=id + "-titulo"),
+         ui.txt(x + 28, y + 52, "Importar arquivo", 22, 800, C["texto"], ls=-0.5, id=id + "-titulo"),
          ui.icone("x", x + w - 48, y + 28, 20, C["texto_mudo"], 2, id + "-fechar")]
     by = y + h - 28 - 40
     if tipo == "normal":
@@ -1427,7 +1423,7 @@ def tela_envio_limite_diario():
     H = 720
     mw, mh, gap = 440, 480, 36
     x0 = (W - (3 * mw + 2 * gap)) // 2
-    p = [ui.txt(W / 2, 64, "Enviar áudio: formatos da API e teto diário", 26, 800, C["texto"], "middle", ls=-0.6, id="titulo-tela"),
+    p = [ui.txt(W / 2, 64, "Importar arquivo: formatos da API e teto diário", 26, 800, C["texto"], "middle", ls=-0.6, id="titulo-tela"),
          ui.txt(W / 2, 92, "Formatos iguais aos da API (mp3, m4a, wav, webm, ogg, mp4). O 403 diz qual limite: o do mês (quadro 07) ou o teto diário.", 15, 400, C["texto_sec"], "middle", id="subtitulo-tela")]
     for i, (t, r) in enumerate((("normal", "1 · Escolher arquivo"), ("formato", "2 · Formato inválido"), ("diario", "3 · Teto diário (403)"))):
         x = x0 + i * (mw + gap)

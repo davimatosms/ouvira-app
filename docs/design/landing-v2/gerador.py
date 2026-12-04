@@ -527,13 +527,13 @@ def desktop_A(oy):
     # card navy
     R(64, y, 432, 420, 32, p["ink"], nome="bento-escuro")
     simbolo(100, y + 38, 34, "#FFFFFF", "#8FB1F7", nome="bento-escuro-simbolo")
-    T(100, y + 200, ["O áudio é apagado", "depois do processamento."], 30, 500, "#FFFFFF", p["display"], ls=-.5, lh=1.2,
+    T(100, y + 200, ["Áudio guardado", "por 1 ano."], 30, 500, "#FFFFFF", p["display"], ls=-.5, lh=1.2,
       nome="bento-escuro-titulo")
-    P(100, y + 290, "Transcrição e resumo ficam só no seu perfil. Nada é usado para treinar modelos.", 16, 340, 400,
+    P(100, y + 290, "Ouça de novo e apague quando quiser. Nada é usado para treinar modelos.", 16, 340, 400,
       "#A9B6C8", nome="bento-escuro-texto")
     R(100, y + 352, 52, 30, 15, p["accent"], nome="bento-chave")
     C(137, y + 367, 11, "#FFFFFF", nome="bento-chave-botao")
-    T(166, y + 373, "Áudio apagado após o processamento", 14, 500, "#A9B6C8", nome="bento-chave-rotulo")
+    T(166, y + 373, "Áudio guardado por 1 ano", 14, 500, "#A9B6C8", nome="bento-chave-rotulo")
     # card céu com o resumo
     R(520, y, 432, 420, 32, "url(#gCeuA)", nome="bento-ceu")
     nuvens(640, y + 60, .6, "fNuvemA")
@@ -692,7 +692,7 @@ def desktop_C(oy):
     pergunta(104, y + 140, 600, escuro=True)
     R(848, y, 528, 340, 32, p["accent"], nome="bento-cobalto")
     simbolo(888, y + 40, 40, "#FFFFFF", nome="bento-cobalto-simbolo")
-    T(888, y + 200, ["O áudio é apagado", "depois do processamento."], 34, 800, "#FFFFFF", p["display"], ls=-1, lh=1.08,
+    T(888, y + 200, ["Áudio guardado", "por 1 ano."], 34, 800, "#FFFFFF", p["display"], ls=-1, lh=1.08,
       nome="bento-cobalto-titulo")
     T(888, y + 290, "Nada do que você grava é usado para treinar modelos.", 15.5, 400, "#DDE3FF", nome="bento-cobalto-texto")
     y = 1794
@@ -715,10 +715,10 @@ def desktop_C(oy):
 MENU_MVP = ("Reuniões", "Conta")
 PROVAS = [("lingua", "Português", "Transcrição, resumo e tarefas feitos para reuniões em português do Brasil."),
           ("relogio", "Até 2 h", "Por reunião, num arquivo só. Quem falou o quê do começo ao fim."),
-          ("apagado", "Áudio apagado", "Some assim que o processamento termina. Fica só o texto, no seu perfil."),
-          ("arquivo", "Qualquer gravação", "Do Meet, do Teams, do Zoom ou um áudio do celular. É só enviar o arquivo.")]
+          ("apagado", "Áudio por 1 ano", "Fica na sua conta, você ouve de novo e apaga quando quiser."),
+          ("arquivo", "Qualquer gravação", "Do Meet ou do Teams com a extensão, ou importe um arquivo de áudio do celular.")]
 ETAPAS = [("Transcrevendo em português", True), ("Separando quem falou", True), ("Escrevendo resumo e tarefas", False),
-          ("Apagando o áudio", False)]
+          ("Guardando o áudio", False)]
 
 
 def icone(tipo, x, y, tam=48, fundo=None, cor=None):
@@ -737,7 +737,6 @@ def icone(tipo, x, y, tam=48, fundo=None, cor=None):
     elif tipo == "apagado":
         for k, hh in enumerate((8, 16, 22, 14, 8)):
             R(cx - 13 * u + k * 6 * u, cy - hh / 2 * u, 3 * u, hh * u, 1.5 * u, cor, op=.45, nome="icone-onda")
-        PATH(f"M{cx - 15 * u} {cy + 13 * u}L{cx + 15 * u} {cy - 13 * u}", stroke=cor, sw=2.8 * u, nome="icone-risco")
     elif tipo == "arquivo":
         PATH(f"M{cx - 10 * u} {cy - 14 * u}H{cx + 4 * u}L{cx + 11 * u} {cy - 7 * u}V{cy + 14 * u}H{cx - 10 * u}Z",
              stroke=cor, sw=2.4 * u, nome="icone-arquivo")
@@ -893,7 +892,7 @@ def desktop_D(oy):
     y = 1650
     pilula(64, y, "Recursos", 14, 32, "none", p["ink"], p["ink"], 600, nome="secao-tag")
     T(64, y + 110, ["Feito para quem passa", "o dia em reunião."], 64, 800, p["ink"], p["display"], ls=-2.4, lh=1.02, nome="secao-titulo")
-    P(940, y + 82, "Envie a gravação e receba a conversa separada por falante, com resumo, decisões e tarefas.", 18, 430,
+    P(940, y + 82, "Grave com a extensão e receba a conversa separada por falante, com resumo, decisões e tarefas.", 18, 430,
       400, p["sec"], nome="secao-texto")
     y = 1900
     # (a) céu com a linha do tempo de quem falou (A)
@@ -925,13 +924,13 @@ def desktop_D(oy):
     GE()
     # (d) do arquivo ao resumo: etapas reais do pipeline
     R(708, y, 668, 460, 32, p["bg"], nome="bento-etapas")
-    T(748, y + 62, "Do arquivo ao resumo", 32, 800, p["ink"], p["display"], ls=-1, nome="bento-etapas-titulo")
-    T(748, y + 92, "Envie e feche a aba. A Ouvira processa uma reunião por vez.", 15.5, 400, p["sec"], nome="bento-etapas-texto")
+    T(748, y + 62, "Da gravação ao resumo", 32, 800, p["ink"], p["display"], ls=-1, nome="bento-etapas-titulo")
+    T(748, y + 92, "Grave e feche a aba. A Ouvira processa uma reunião por vez.", 15.5, 400, p["sec"], nome="bento-etapas-texto")
     G("bento-etapas-cartao")
     R(748, y + 126, 588, 296, 22, "#FFFFFF", filt="fSombraD3", nome="etapas-fundo")
     icone("arquivo", 772, y + 150, 44)
     T(830, y + 170, "planejamento-projeto-x.m4a", 15, 600, nome="etapas-arquivo")
-    T(830, y + 190, "1 h 12 min · enviado agora", 13, 500, p["sec"], nome="etapas-arquivo-meta")
+    T(830, y + 190, "1 h 12 min · gravado agora", 13, 500, p["sec"], nome="etapas-arquivo-meta")
     pilula(1312, y + 158, "Processando", 12, 26, p["accent_soft"], p["accent"], w=600, anchor_dir=True, nome="etapas-status")
     R(772, y + 214, 540, 1, 0, p["line"], nome="etapas-divisoria")
     for k, (t, feito) in enumerate(ETAPAS):
@@ -1102,7 +1101,7 @@ def mobile(oy):
     R(16, y, W - 32, 214, 26, seg, nome="celular-bento-2")
     cor2 = "#FFFFFF" if d == "c" else p["ink"]
     simbolo(40, y + 28, 30, cor2, "#FFFFFF" if d == "c" else p["accent"], nome="celular-bento-2-simbolo")
-    T(40, y + 120, ["O áudio é apagado depois", "do processamento."], 22, p["dw"] if d != "a" else 500, cor2, p["display"],
+    T(40, y + 120, ["Áudio guardado", "por 1 ano."], 22, p["dw"] if d != "a" else 500, cor2, p["display"],
       ls=-.4, lh=1.15, nome="celular-bento-2-titulo")
     T(40, y + 184, "Nada é usado para treinar modelos.", 14, 400, "#DDE3FF" if d == "c" else p["sec"], nome="celular-bento-2-texto")
     y += 230

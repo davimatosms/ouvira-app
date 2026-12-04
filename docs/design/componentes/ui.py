@@ -473,7 +473,7 @@ def turno_h(w, texto):
 def turno_transcricao(x, y, w, nome, cor_idx, tempo, texto, destaque=False, id=None):
     """Turno de fala: avatar, nome colorido, tempo e texto com quebra automática; destaque marca o trecho ativo."""
     id = _id("turno", id)
-    linhas = quebrar(texto, 15, w - 56)
+    linhas = quebrar(texto, 15, w - 72)
     h = turno_h(w, texto)
     cor = _cor_f(cor_idx)
     p = []

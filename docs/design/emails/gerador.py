@@ -135,11 +135,11 @@ e.botao("Entrar na Ouvira", "botao-entrar")
 e.y += 36
 e.add(ui.txt(X0, e.y + 12, "COMO COMEÇAR", 12, 700, C["primaria_escura"], ls=1, id="passos-rotulo"))
 e.y += 30
-passos(e, [("Envie o áudio", "Arraste um MP3, WAV, M4A ou MP4 de até 2 horas."),
+passos(e, [("Grave com a extensão", "No Chrome, grave a reunião. Ao parar, ela chega aqui sozinha."),
            ("Espere alguns minutos", "A Ouvira transcreve e separa quem falou. Pode fechar a aba."),
            ("Leia o resumo", "Veja decisões, tarefas e pergunte o que quiser sobre a reunião.")])
 e.y += 4
-e.par("Esta vaga é só sua e vale por 7 dias. O áudio é apagado assim que o processamento termina.", 13, 400, C["texto_sec"], gap=8)
+e.par("Esta vaga é só sua e vale por 7 dias. O áudio fica guardado na sua conta por 1 ano.", 13, 400, C["texto_sec"], gap=8)
 e.rodape("Você recebeu este e-mail porque está na lista de espera da Ouvira. Agora que sua vaga abriu, não enviaremos mais convites para este endereço.")
 out.append((e.arq, e.salvar()))
 
@@ -164,7 +164,7 @@ e.y += 28
 e.botao("Ver reunião completa", "botao-ver")
 e.y += 20
 e.add(ui.icone("cadeado", X0, e.y + 1, 16, C["sucesso"], id="nota-icone"))
-e.add(ui.txt(X0 + 24, e.y + 14, "O áudio já foi apagado. Só o texto ficou guardado no seu perfil.", 13, 500, C["texto_sec"], id="nota-audio"))
+e.add(ui.txt(X0 + 24, e.y + 14, "O áudio segue guardado na sua conta por 1 ano. Você pode apagar quando quiser.", 13, 500, C["texto_sec"], id="nota-audio"))
 e.y += 20
 e.rodape("Você recebeu este e-mail porque pediu uma transcrição na Ouvira. Para parar de receber avisos de reuniões, desative-os nas configurações.")
 out.append((e.arq, e.salvar()))
@@ -178,12 +178,12 @@ e.par("Planejamento do trimestre · enviado hoje às 14:32", 13, 400, C["texto_s
 e.par("Isso acontece de vez em quando, e a culpa não é sua. Seus dados estão seguros e nada foi cobrado.")
 caixa(e, 78, C["aviso_bg"], "caixa-motivo")
 e.add(ui.txt(X0 + 20, e.y + 28, "Motivo provável", 14, 700, C["aviso"], id="motivo-titulo"))
-e.add(ui.txt(X0 + 20, e.y + 50, "\n".join(ui.quebrar("O arquivo parece estar cortado ou o serviço de transcrição ficou fora do ar por um instante.", 14, TW - 40)), 14, 400, C["texto"], id="motivo-texto"))
+e.add(ui.txt(X0 + 20, e.y + 50, "\n".join(ui.quebrar("O arquivo parece estar cortado ou o serviço de transcrição ficou fora do ar por um instante.", 14, TW - 60)), 14, 400, C["texto"], id="motivo-texto"))
 e.y += 78 + 28
 e.botao("Tentar de novo", "botao-tentar")
 e.y += 28
 e.add(ui.icone("relogio", X0, e.y + 1, 16, C["aviso"], id="aviso-icone"))
-e.add(ui.txt(X0 + 24, e.y + 14, "\n".join(ui.quebrar("Se você não reprocessar, o áudio será apagado em 7 dias.", 13, TW - 24, 500)), 13, 500, C["texto_sec"], id="aviso-apagar"))
+e.add(ui.txt(X0 + 24, e.y + 14, "\n".join(ui.quebrar("Seu áudio continua guardado na sua conta. É só reprocessar.", 13, TW - 24, 500)), 13, 500, C["texto_sec"], id="aviso-apagar"))
 e.y += 36
 e.par("Se o erro se repetir, responda este e-mail que a gente ajuda.", 13, 400, C["texto_sec"], gap=12)
 e.rodape("Você recebeu este e-mail porque uma reunião sua não pôde ser processada na Ouvira.")
@@ -204,7 +204,7 @@ e.par("Você não precisa fazer nada. Quando ficar pronta, mandamos outro e-mail
 e.botao("Ver status da fila", "botao-status")
 e.y += 24
 e.add(ui.icone("cadeado", X0, e.y + 1, 16, C["sucesso"], id="nota-icone"))
-e.add(ui.txt(X0 + 24, e.y + 14, "O áudio fica guardado só até o fim do processamento e depois é apagado.", 13, 500, C["texto_sec"], id="nota-audio"))
+e.add(ui.txt(X0 + 24, e.y + 14, "Áudio guardado por 1 ano · você pode apagar quando quiser.", 13, 500, C["texto_sec"], id="nota-audio"))
 e.y += 20
 e.rodape("Você recebeu este e-mail porque enviou uma reunião para a Ouvira.")
 out.append((e.arq, e.salvar()))

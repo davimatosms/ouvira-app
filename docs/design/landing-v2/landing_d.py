@@ -32,14 +32,14 @@ larg, fator, pilula, simbolo, check = g.larg, g.fator, g.pilula, g.simbolo, g.ch
 DISPLAY = g.FONTE_PESADA
 
 # ---------------------------------------------------------------- textos (iguais aos de web/)
-CTA_NOTES = ["Grátis no beta", "Sem cartão de crédito", "Não precisa instalar: funciona no navegador"]
+CTA_NOTES = ["Grátis no beta", "Sem cartão de crédito", "Extensão grátis para o Chrome"]
 PASSOS = [
-    ("Envie o áudio", "O áudio ou vídeo da reunião, do Meet, do Teams, do Zoom ou do celular. Até 2 h por arquivo."),
+    ("Grave a reunião", "Com a extensão do Chrome, direto no Meet ou no Teams. Ao parar, ela chega na sua conta sozinha."),
     ("Separamos quem fala", "Transcrevemos em português e separamos cada falante, com horário em cada fala."),
     ("Receba o resumo", "Resumo, decisões e tarefas prontos, com aviso por e-mail quando terminar."),
 ]
 PASSO_BREVE = "A extensão do Chrome, para gravar direto do Meet e do Teams, chega em breve."
-BENEFICIO = ("Envie 1 hora de reunião.", "Leia em poucos minutos.")
+BENEFICIO = ("Grave 1 hora de reunião.", "Leia em poucos minutos.")
 BENEFICIO_TEXTO = "Você não precisa mais anotar nem rever a gravação inteira. O tempo que sobra volta para o seu dia."
 NOVOS = [  # (ícone, título, texto): tudo "em breve" (v0.2 em diante)
     ("ask", "Perguntar com citações", "Pergunte em português sobre qualquer reunião e receba a resposta com o trecho original."),
@@ -51,7 +51,7 @@ NOVOS = [  # (ícone, título, texto): tudo "em breve" (v0.2 em diante)
     ("pasta", "Pastas de equipe", "Reúna as reuniões de um projeto ou time num lugar só, com quem você escolher."),
 ]
 PRIV = [
-    ("O áudio é apagado", "Assim que o processamento termina, o arquivo some dos nossos servidores. Fica só o texto."),
+    ("Áudio guardado por 1 ano", "O áudio fica na sua conta, você ouve de novo e apaga quando quiser. Nada é usado para treinar IA sem o seu aceite."),
     ("Tudo na sua conta", "Transcrição e resumo ficam com quem gravou. Você apaga uma reunião, ou a conta inteira, quando quiser."),
     ("IA só com o seu aceite", "Nada é usado para treinar IA. Se um dia isso mudar, só com o seu aceite, e a opção nasce desligada."),
     ("Não vendemos dados", "Seus dados não são vendidos nem repassados. E tudo conforme a LGPD."),
@@ -423,7 +423,7 @@ def desktop():
     y = 2950
     G("secao-demo")
     tag(720 - larg("Veja funcionando", 14, P_["ui"], 600) / 2 - 16, y, "Veja funcionando")
-    T(720, y + 110, ["Do arquivo ao resumo", "em um minuto."], 64, 800, P_["ink"], DISPLAY, "middle", -2.4, lh=1.02, nome="demo-secao-titulo")
+    T(720, y + 110, ["Da gravação ao resumo", "em um minuto."], 64, 800, P_["ink"], DISPLAY, "middle", -2.4, lh=1.02, nome="demo-secao-titulo")
     video_demo(240, y + 250, 960, 540)
     GE()
 
@@ -432,7 +432,7 @@ def desktop():
     G("secao-recursos")
     tag(64, y, "Recursos")
     T(64, y + 110, ["Feito para quem passa", "o dia em reunião."], 64, 800, P_["ink"], DISPLAY, ls=-2.4, lh=1.02, nome="recursos-titulo")
-    P(940, y + 82, "Envie a gravação e receba a conversa separada por falante, com resumo, decisões e tarefas.", 18, 430,
+    P(940, y + 82, "Grave com a extensão e receba a conversa separada por falante, com resumo, decisões e tarefas.", 18, 430,
       400, P_["sec"], nome="recursos-texto")
     y += 250
     R(64, y, 760, 400, 32, f"url(#gCeu2{SUF})", nome="bento-ceu")
@@ -463,12 +463,12 @@ def desktop():
     g.card_resumo(330, y + 34, 318, f"fSombra{SUF}", borda=False)
     GE()
     R(708, y, 668, 460, 32, P_["bg"], nome="bento-etapas")
-    T(748, y + 62, "Do arquivo ao resumo", 32, 800, P_["ink"], DISPLAY, ls=-1, nome="bento-etapas-titulo")
-    T(748, y + 92, "Envie e feche a aba. A Ouvira processa uma reunião por vez.", 15.5, 400, P_["sec"], nome="bento-etapas-texto")
+    T(748, y + 62, "Da gravação ao resumo", 32, 800, P_["ink"], DISPLAY, ls=-1, nome="bento-etapas-titulo")
+    T(748, y + 92, "Grave e feche a aba. A Ouvira processa uma reunião por vez.", 15.5, 400, P_["sec"], nome="bento-etapas-texto")
     R(748, y + 126, 588, 296, 22, "#FFFFFF", filt="fSombraD3", nome="etapas-fundo")
     g.icone("arquivo", 772, y + 150, 44)
     T(830, y + 170, "planejamento-projeto-x.m4a", 15, 600, nome="etapas-arquivo")
-    T(830, y + 190, "1 h 12 min · enviado agora", 13, 500, P_["sec"], nome="etapas-arquivo-meta")
+    T(830, y + 190, "1 h 12 min · gravado agora", 13, 500, P_["sec"], nome="etapas-arquivo-meta")
     pilula(1312, y + 158, "Processando", 12, 26, P_["accent_soft"], P_["accent"], w=600, anchor_dir=True, nome="etapas-status")
     R(772, y + 214, 540, 1, 0, P_["line"], nome="etapas-divisoria")
     for k, (t, feito) in enumerate(g.ETAPAS):
@@ -616,7 +616,7 @@ def mobile():
     # frase de benefício
     y += 24 + 2 * 232 + 60
     R(8, y, W - 16, 340, 30, f"url(#gCeu2{SUF})", nome="celular-beneficio-ceu")
-    T(W / 2, y + 100, ["Envie 1 hora", "de reunião."], 38, 800, P_["ink"], DISPLAY, "middle", -1.4, lh=1.04, nome="celular-beneficio-titulo")
+    T(W / 2, y + 100, ["Grave 1 hora", "de reunião."], 38, 800, P_["ink"], DISPLAY, "middle", -1.4, lh=1.04, nome="celular-beneficio-titulo")
     T(W / 2, y + 190, ["Leia em poucos", "minutos."], 38, 800, P_["accent"], DISPLAY, "middle", -1.4, lh=1.04, nome="celular-beneficio-titulo")
     T(W / 2, y + 274, ["Você não precisa mais anotar nem rever", "a gravação inteira. O tempo que sobra", "volta para o seu dia."], 14,
       400, P_["sec"], anchor="middle", lh=1.45, nome="celular-beneficio-texto")
@@ -631,7 +631,7 @@ def mobile():
     # vídeo de demonstração (espaço reservado)
     y += 50
     tag(16, y, "Veja funcionando", 13, 30)
-    T(16, y + 76, ["Do arquivo ao resumo", "em um minuto."], 30, 800, P_["ink"], DISPLAY, ls=-1, lh=1.08, nome="celular-demo-titulo")
+    T(16, y + 76, ["Da gravação ao resumo", "em um minuto."], 30, 800, P_["ink"], DISPLAY, ls=-1, lh=1.08, nome="celular-demo-titulo")
     video_demo(16, y + 130, W - 32, 240, mobile=True)
     y += 370
     # recursos
@@ -668,8 +668,8 @@ def mobile():
     g.D.out[i_navy] = g.D.out[i_navy].replace('height="9998"', f'height="{round(232 + hn + 36)}"')
     y += round(232 + hn + 36) + 16
     R(16, y, W - 32, 330, 26, P_["bg"], nome="celular-bento-etapas")
-    T(36, y + 46, "Do arquivo ao resumo", 24, 800, P_["ink"], DISPLAY, ls=-.6, nome="celular-bento-etapas-titulo")
-    T(36, y + 72, "Envie e feche a aba.", 14, 400, P_["sec"], nome="celular-bento-etapas-texto")
+    T(36, y + 46, "Da gravação ao resumo", 24, 800, P_["ink"], DISPLAY, ls=-.6, nome="celular-bento-etapas-titulo")
+    T(36, y + 72, "Grave e feche a aba.", 14, 400, P_["sec"], nome="celular-bento-etapas-texto")
     R(32, y + 96, W - 64, 214, 18, "#FFFFFF", filt="fSombraD3", nome="celular-etapas-fundo")
     for k, (t, feito) in enumerate(g.ETAPAS):
         ey = y + 140 + k * 44
@@ -737,7 +737,7 @@ def mobile():
     T(W / 2, y + 362, ["Deixe seu e-mail e a gente avisa", "quando sua vaga abrir."], 15, 400, "#E3ECFD", anchor="middle",
       lh=1.45, nome="celular-cta-texto")
     formulario(36, y + 404, W - 72, escuro=True, empilhado=True)
-    T(W / 2, y + 560, ["Grátis no beta · Sem cartão de crédito", "Não precisa instalar: funciona no navegador"], 12.5, 400,
+    T(W / 2, y + 560, ["Grátis no beta · Sem cartão de crédito", "Extensão grátis para o Chrome"], 12.5, 400,
       "#E3ECFD", anchor="middle", lh=1.5, nome="celular-cta-notas")
     GE()
     # rodapé

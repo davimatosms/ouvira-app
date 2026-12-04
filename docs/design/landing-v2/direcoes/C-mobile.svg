@@ -69,7 +69,7 @@
 <path id="cm-simbolo-fala-62" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#FFFFFF"/>
 <path id="cm-simbolo-escuta-63" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#FFFFFF"/>
 </g>
-<text id="cm-celular-bento-2-titulo-64" font-family="Bricolage Grotesque" font-size="22" font-weight="800" fill="#FFFFFF" text-anchor="start" letter-spacing="-0.4"><tspan x="40" y="1546.0">O áudio é apagado depois</tspan><tspan x="40" y="1571.3">do processamento.</tspan></text>
+<text id="cm-celular-bento-2-titulo-64" font-family="Bricolage Grotesque" font-size="22" font-weight="800" fill="#FFFFFF" text-anchor="start" letter-spacing="-0.4"><tspan x="40" y="1546.0">Áudio guardado</tspan><tspan x="40" y="1571.3">por 1 ano.</tspan></text>
 <text id="cm-celular-bento-2-texto-65" font-family="Inter" font-size="14" font-weight="400" fill="#DDE3FF" text-anchor="start"><tspan x="40" y="1610.0">Nada é usado para treinar modelos.</tspan></text>
 <g id="cm-card-tarefas-66">
 <rect id="cm-card-tarefas-fundo-67" x="16" y="1656" width="358" height="226" rx="22" fill="#FFFFFF" stroke="#E4E4E1" stroke-width="1"/>

@@ -254,11 +254,11 @@
 <path id="a-simbolo-fala-240" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#FFFFFF"/>
 <path id="a-simbolo-escuta-241" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#8FB1F7"/>
 </g>
-<text id="a-bento-escuro-titulo-242" font-family="Urbanist" font-size="30" font-weight="500" fill="#FFFFFF" text-anchor="start" letter-spacing="-0.5"><tspan x="100" y="1370.0">O áudio é apagado</tspan><tspan x="100" y="1406.0">depois do processamento.</tspan></text>
-<text id="a-bento-escuro-texto-243" font-family="Inter" font-size="16" font-weight="400" fill="#A9B6C8" text-anchor="start"><tspan x="100" y="1460.0">Transcrição e resumo ficam só no seu</tspan><tspan x="100" y="1483.2">perfil. Nada é usado para treinar</tspan><tspan x="100" y="1506.4">modelos.</tspan></text>
+<text id="a-bento-escuro-titulo-242" font-family="Urbanist" font-size="30" font-weight="500" fill="#FFFFFF" text-anchor="start" letter-spacing="-0.5"><tspan x="100" y="1370.0">Áudio guardado</tspan><tspan x="100" y="1406.0">por 1 ano.</tspan></text>
+<text id="a-bento-escuro-texto-243" font-family="Inter" font-size="16" font-weight="400" fill="#A9B6C8" text-anchor="start"><tspan x="100" y="1460.0">Ouça de novo e apague quando quiser.</tspan><tspan x="100" y="1483.2">Nada é usado para treinar modelos.</tspan></text>
 <rect id="a-bento-chave-244" x="100" y="1522" width="52" height="30" rx="15" fill="#2459E8"/>
 <circle id="a-bento-chave-botao-245" cx="137" cy="1537" r="11" fill="#FFFFFF"/>
-<text id="a-bento-chave-rotulo-246" font-family="Inter" font-size="14" font-weight="500" fill="#A9B6C8" text-anchor="start"><tspan x="166" y="1543.0">Áudio apagado após o processamento</tspan></text>
+<text id="a-bento-chave-rotulo-246" font-family="Inter" font-size="14" font-weight="500" fill="#A9B6C8" text-anchor="start"><tspan x="166" y="1543.0">Áudio guardado por 1 ano</tspan></text>
 <rect id="a-bento-ceu-247" x="520" y="1170" width="432" height="420" rx="32" fill="url(#gCeuA)"/>
 <ellipse id="a-nuvem-248" cx="640.0" cy="1230.0" rx="72.0" ry="27.599999999999998" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemA)"/>
 <ellipse id="a-nuvem-249" cx="592.0" cy="1240.8" rx="54.0" ry="20.4" fill="#FFFFFF" opacity="0.75" filter="url(#fNuvemA)"/>

@@ -20,9 +20,9 @@
 <rect id="folha-sombra" opacity="0.22" filter="url(#fSombraG)" x="2" y="120" width="386" height="788" rx="28" fill="#0E1A2B"/>
 <rect id="folha-fundo" stroke="#DCE4EE" stroke-width="1.5" x="0" y="96" width="390" height="788" rx="28" fill="#FFFFFF"/>
 <rect id="folha-alca" x="175.0" y="106" width="40" height="5" rx="2.5" fill="#C9D3E0"/>
-<text id="folha-titulo" font-family="Bricolage Grotesque, Inter, Helvetica, sans-serif" font-size="22" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-0.5"><tspan x="20" y="152.0">Enviar áudio</tspan></text>
+<text id="folha-titulo" font-family="Bricolage Grotesque, Inter, Helvetica, sans-serif" font-size="22" font-weight="800" fill="#0E1A2B" text-anchor="start" letter-spacing="-0.5"><tspan x="20" y="152.0">Importar arquivo</tspan></text>
 <path id="folha-fechar" transform="translate(350 132) scale(0.8333)" d="M6 6l12 12 M18 6L6 18" fill="none" stroke="#5E6E85" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-<text id="folha-sub" font-family="Inter, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="20" y="176.0">Apagamos o arquivo assim que terminar de processar.</tspan></text>
+<text id="folha-sub" font-family="Inter, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="20" y="176.0">O áudio fica guardado na sua conta por 1 ano.</tspan></text>
 <rect id="arquivo-fundo" stroke="#DCE4EE" stroke-width="1.5" x="20" y="196" width="350" height="84" rx="18" fill="#FFFFFF"/>
 <rect id="arquivo-icone-fundo" x="34" y="212" width="44" height="44" rx="12" fill="#E3ECFD"/>
 <path id="arquivo-icone" transform="translate(45 223) scale(0.9167)" d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M5 11a7 7 0 0 0 14 0 M12 18v3" fill="none" stroke="#2459E8" stroke-width="1.964" stroke-linecap="round" stroke-linejoin="round"/>

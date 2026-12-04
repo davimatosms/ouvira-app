@@ -56,7 +56,7 @@ class Col:
         self.y += tam * 1.15 * len(ls) + 10
 
     def texto(self, t, tam=15, cor=None, centro=True, peso=400):
-        ls = ui.quebrar(t, tam, self.w - (24 if centro else 0), peso)
+        ls = ui.quebrar(t, tam, self.w - (24 if centro else 20), peso)
         self.p.append(ui.txt(self.cx if centro else self.x, self.y + tam, "\n".join(ls), tam, peso, cor or C["texto_sec"],
                              "middle" if centro else "start", lh=1.5, id=self.id("texto")))
         self.y += tam * 1.5 * len(ls) + 4
@@ -103,7 +103,7 @@ class Col:
     def aviso(self, t, tom="ok", titulo=None):
         fundo, borda, cor = {"ok": (C["sucesso_bg"], "#15803D", "#15803D"), "erro": ("#FEE2E2", "#F2B8B8", "#991B1B"),
                              "aviso": ("#FEF3C7", "#B45309", "#B45309"), "info": (C["neutro_bg"], C["borda"], C["texto_sec"])}[tom]
-        ls = ui.quebrar(t, 14, self.w - 32)
+        ls = ui.quebrar(t, 14, self.w - 48)
         h = 24 + 21 * len(ls) + (22 if titulo else 0)
         i = self.id("aviso")
         p = [ui.retangulo(self.x, self.y, self.w, h, 16, fundo, borda, 1.5, id=i + "-fundo")]
@@ -126,7 +126,7 @@ class Col:
         self.y += 30
 
     def lgpd(self):
-        ls = ui.quebrar("O áudio é apagado assim que o processamento termina. Transcrições e resumos ficam só no seu perfil.", 13, self.w - 32)
+        ls = ui.quebrar("O áudio fica guardado na sua conta por 1 ano e você pode apagar quando quiser. Transcrições e resumos ficam só no seu perfil.", 13, self.w - 32)
         h = 54 + 19.5 * len(ls)
         i = self.id("lgpd")
         self.p.append(ui.grupo(i, ui.retangulo(self.x, self.y, self.w, h, 16, C["fundo"], C["borda"], 1.5, id=i + "-fundo"),
@@ -264,7 +264,7 @@ def outro_email(c):
 
 
 # ---------------------------------------------------------------- onboarding do beta (3 passos)
-PASSOS = ["O que a Ouvira faz", "Sua primeira reunião", "Seu áudio é apagado"]
+PASSOS = ["O que a Ouvira faz", "Sua primeira reunião", "Seu áudio fica com você"]
 
 
 def onb_card(col, passo):
@@ -280,11 +280,11 @@ def onb_card(col, passo):
                                   ui.txt(col.x + 54, col.y + 17, t, 15, 700, C["texto"], id=i + "-t"), ui.txt(col.x + 54, col.y + 37, d, 14, 400, C["texto_sec"], id=i + "-d")))
             col.esp(54)
     elif passo == 1:
-        col.titulo("Como enviar sua primeira reunião", 28, False)
-        col.texto("Dois jeitos. No beta, comece pelo arquivo: a gravação no Chrome chega na próxima versão.", centro=False)
+        col.titulo("Grave sua primeira reunião", 28, False)
+        col.texto("Dois jeitos. O mais simples é gravar com a extensão do Chrome: ao parar, a reunião chega aqui sozinha.", centro=False)
         col.esp(12)
-        for k, (ic, t, d, tag) in enumerate((("upload", "Enviar um arquivo", "MP3, M4A, WAV, WEBM, OGG ou MP4. Até 2 h e 500 MB.", None),
-                                              ("microfone", "Gravar com a extensão", "Meet e Teams direto no Chrome, sem bot na chamada.", "Em breve"))):
+        for k, (ic, t, d, tag) in enumerate((("microfone", "Gravar com a extensão", "Meet e Teams direto no Chrome, sem bot na chamada.", None),
+                                              ("upload", "Importar um arquivo", "MP3, M4A, WAV, WEBM, OGG ou MP4. Até 2 h e 500 MB.", None))):
             i = col.id("jeito")
             hh = 96
             on = k == 0
@@ -298,11 +298,11 @@ def onb_card(col, passo):
         col.aviso("Dica: avise quem está na reunião antes de gravar. Tem uma mensagem pronta no próximo passo.", "info")
     else:
         col.icone_estado("cadeado", "info")
-        col.titulo("Seu áudio é apagado depois do processamento", 26)
-        col.texto("Assim que a transcrição termina, o arquivo sai do servidor. Fica só o texto, no seu perfil. Nada treina IA.")
+        col.titulo("Seu áudio fica guardado por 1 ano", 26)
+        col.texto("O áudio fica na sua conta, você pode ouvir de novo e apagar quando quiser. Nada treina IA sem o seu aceite.")
         col.esp(12)
-        col.aviso("“Vou gravar esta reunião para gerar o resumo com a Ouvira. O áudio é apagado depois e o texto fica só comigo. Alguém se opõe?”", "info", "Mensagem para os participantes")
-        col.p.append(ui.checkbox(col.x, col.y + 2, "Vou avisar os participantes antes de gravar", True, id=col.id("consentimento")))
+        col.aviso("“Vou gravar esta reunião para gerar o resumo com a Ouvira. O áudio fica só na minha conta, por 1 ano, e o texto fica só comigo. Alguém se opõe?”", "info", "Mensagem para os participantes")
+        col.p.append(ui.checkbox(col.x, col.y + 2, "Vou avisar os participantes", True, id=col.id("consentimento")))
         col.esp(36)
 
 
@@ -316,7 +316,7 @@ def onb_rodape(col, passo):
         col.p.append(ui.botao(col.x, col.y, "Voltar", "fantasma", "lg", id=i + "-voltar"))
         col.p.append(ui.botao(col.x + col.w - bw, col.y, "Continuar", "primario", "lg", id=i + "-continuar"))
     else:
-        col.botao("Enviar minha primeira reunião", icone="upload")
+        col.botao("Gravar minha primeira reunião", icone="microfone")
         col.link("Ir para minhas reuniões", C["texto_sec"])
         col.esp(-12)
         return
@@ -494,7 +494,7 @@ def email_convite(w):
     i = col.id("codigo")
     col.p.append(ui.grupo(i, ui.retangulo(col.x, col.y, col.w, 88, 16, C["fundo"], C["borda"], 1.5, dash="6 5", id=i + "-fundo"),
                           ui.txt(col.x + 20, col.y + 30, "Seu código de convite", 13, 600, C["texto_sec"], id=i + "-rotulo"),
-                          ui.txt(col.x + 20, col.y + 66, "ABCD-EFGH-JKMN-PQRS", 24 if mob else 28, 800, C["texto"], ls=2, id=i + "-valor")))
+                          ui.txt(col.x + 20, col.y + 66, "ABCD-EFGH-JKMN-PQRS", 20 if mob else 28, 800, C["texto"], ls=1.5 if mob else 2, id=i + "-valor")))
     col.esp(88 + 24)
     bw = col.w if mob else ui.botao_larg("Aceitar convite e entrar", "lg") + 16
     col.p.append(ui.grupo("email-botao", ui.retangulo(col.x, col.y, bw, 52, 26, C["primaria"], id="email-botao-fundo"),
@@ -503,7 +503,7 @@ def email_convite(w):
     col.texto("Ou abra: ouvira.app/entrar?convite=ABCD-EFGH-JKMN-PQRS", 13, C["texto_mudo"], False)
     col.texto("O convite vale até 16 de dezembro e é só seu: ele cria uma conta para este e-mail.", 14, C["texto_sec"], False)
     col.esp(14)
-    col.aviso("O áudio é apagado assim que o processamento termina. Transcrições e resumos ficam só no seu perfil, e nada é usado para treinar IA.", "info", "Seus dados, sob seu controle")
+    col.aviso("O áudio fica guardado na sua conta por 1 ano e você pode apagar quando quiser. Transcrições e resumos ficam só no seu perfil, e nada é usado para treinar IA sem o seu aceite.", "info", "Seus dados, sob seu controle")
     col.esp(10)
     col.p.append(ui.divisor(col.x, col.y, col.w, "email-linha-rodape"))
     col.esp(24)
@@ -546,7 +546,7 @@ def tela_legal():
         p.append(ui.txt(mx, y, "Última atualização: 2 de dezembro de 2026", 14, 400, C["texto_sec"], id="atualizado"))
         y += 44
         secs = [("Quem cuida dos seus dados", ["A Ouvira é operada por", "@controlador", "Encarregado de dados (DPO):", "@dpo"]),
-                ("O áudio é apagado", ["O áudio fica no servidor só o tempo do processamento. Quando a transcrição termina, o arquivo é apagado."]),
+                ("O áudio fica guardado por 1 ano", ["O áudio fica na conta de quem gravou por 1 ano, para ouvir de novo. Você pode apagar quando quiser. Uso para treino de IA só com o seu aceite, desligado por padrão."]),
                 ("Seus direitos (LGPD)", ["Acesso, exportação, correção e exclusão a qualquer momento. Para pedir, escreva para", "@email"]),
                 ("Nos Termos de uso", ["Os mesmos marcadores em “Quem oferece o serviço” e “Mudanças e contato”, e o foro:", "@foro"])]
         marc = {"@controlador": "[A DEFINIR PELO DONO: razão social e CNPJ]", "@dpo": "[A DEFINIR PELO DONO: DPO]",
@@ -556,7 +556,7 @@ def tela_legal():
             y += 34
             for j, l in enumerate(linhas):
                 if l.startswith("@"):
-                    m, _ = marcador(mx, y + 2, marc[l] if not mob or len(marc[l]) < 38 else marc[l], f"secao-{k + 1}-marcador-{j}")
+                    m, _ = marcador(mx, y + 2, marc[l] if not mob else marc[l].replace("A DEFINIR PELO DONO", "DEFINIR"), f"secao-{k + 1}-marcador-{j}")
                     p.append(m)
                     y += 40
                 else:

@@ -122,7 +122,7 @@ def casca(ativo, busca="Buscar reuniões, falas e tarefas"):
     p.append(R(SB, 0, W - SB, TOP, 0, "#FFFFFF") + R(SB, TOP - 1, W - SB, 1, 0, C["borda"]))
     p.append(R(SB + 24.5, 10.5, 380, 31, 6, C["fundo"], C["borda"]) + I("busca", SB + 36, 18, 16, C["texto_mudo"]) +
              T(SB + 60, 30.5, busca, 13, 400, C["texto_mudo"]) + kbd(SB + 24 + 380 - 46, 16, "⌘K")[0])
-    b, bw = btn(0, 0, "Enviar áudio", "pri", "upload")
+    b, bw = btn(0, 0, "Gravar reunião", "pri", "microfone")
     p.append(f'<g transform="translate({W - 24 - bw} 10)">{b}</g>')
     return p
 
@@ -158,7 +158,7 @@ def tela_entrar():
              T(x + 14, 505, "voce@empresa.com.br", 14, 400, C["texto_mudo"]))
     p.append(R(x, 536, 560, 40, 6, C["primaria"]) + T(x + 280, 561, "Enviar código por e-mail", 14, 600, "#FFFFFF", "middle"))
     p.append(T(x, 612, "Ao entrar, você aceita os Termos de Uso e a Política de Privacidade.", 12, 400, C["texto_mudo"]))
-    p.append(T(x, H - 56, "O áudio é apagado depois do processamento. Os dados ficam no perfil de quem gravou.", 12, 400, C["texto_mudo"]))
+    p.append(T(x, H - 56, "Áudio guardado por 1 ano · você pode apagar quando quiser. Os dados ficam no perfil de quem gravou.", 12, 400, C["texto_mudo"]))
     # painel navy
     xs = 880
     p.append(T(xs, 300, "Reuniões em PT-BR, com falantes separados.", 24, 600, "#FFFFFF"))
@@ -175,7 +175,7 @@ def tela_entrar():
 LISTA = [
     ("Planejamento Q1 – Produto", "03 dez 2026, 14:00", "47:12", 4, "ok", "Pronta"),
     ("Alinhamento semanal de vendas", "03 dez 2026, 09:30", "32:48", 5, "ok", "Pronta"),
-    ("Retrospectiva da sprint 24", "02 dez 2026, 16:00", "58:03", 6, "warn", "Processando"),
+    ("Retrospectiva da sprint 24", "02 dez 2026, 16:00", "58:03", 6, "warn", "Transcrevendo…"),
     ("Entrevista com cliente – Atlas Logística", "02 dez 2026, 11:15", "41:27", 2, "ok", "Pronta"),
     ("Revisão de orçamento 2027", "01 dez 2026, 15:00", "1:12:09", 3, "ok", "Pronta"),
     ("Daily de engenharia", "01 dez 2026, 09:00", "14:36", 5, "ok", "Pronta"),
@@ -226,9 +226,9 @@ def tela_reunioes():
         p.append(T(cols["data"], ry + 29, dt, 13, 400, C["texto_sec"]))
         p.append(T(cols["dur"], ry + 29, dur, 13, 400, C["texto_sec"]))
         for j in range(min(nf, 4)):
-            p.append(avatar(cols["fal"] + j * 18, ry + 12, 24, INI[j], j))
+            p.append(avatar(cols["fal"] + j * 22, ry + 12, 24, INI[j], j))
         if nf > 4:
-            p.append(T(cols["fal"] + 4 * 18 + 30, ry + 29, f"+{nf - 4}", 12, 500, C["texto_mudo"]))
+            p.append(T(cols["fal"] + 4 * 22 + 28, ry + 29, f"+{nf - 4}", 12, 500, C["texto_mudo"]))
         s, _ = pill(cols["st"], ry + 13, st, tp)
         p.append(s)
         p.append(I("mais", x0 + w - 36, ry + 16, 16, C["texto_mudo"]) if False else T(x0 + w - 28, ry + 29, "···", 14, 600, C["texto_mudo"], "middle"))
@@ -248,52 +248,41 @@ def tela_vazio():
     p.append(card(x0, 118, w, 520))
     cx = x0 + w / 2
     p.append(ui.simbolo(cx - 14, 270, 28, "vazio-simbolo"))
-    p.append(T(cx, 346, "Nenhuma reunião ainda", 16, 600, anc="middle"))
-    p.append(T(cx, 372, "Envie um arquivo de áudio ou vídeo para gerar a transcrição, o resumo e as tarefas.", 13, 400, C["texto_sec"], "middle"))
-    b1, w1 = btn(0, 0, "Enviar áudio", "pri", "upload", 36)
-    b2, w2 = btn(0, 0, "Instalar extensão", "sec", None, 36)
+    p.append(T(cx, 346, "Grave sua primeira reunião", 16, 600, anc="middle"))
+    p.append(T(cx, 372, "Grave com a extensão do Chrome: ao parar, a reunião aparece aqui e a Ouvira transcreve sozinha.", 13, 400, C["texto_sec"], "middle"))
+    b1, w1 = btn(0, 0, "Gravar reunião", "pri", "microfone", 36)
+    b2, w2 = btn(0, 0, "Importar arquivo", "sec", "upload", 36)
     tot = w1 + 8 + w2
     p.append(f'<g transform="translate({cx - tot / 2} 400)">{b1}</g><g transform="translate({cx - tot / 2 + w1 + 8} 400)">{b2}</g>')
-    p.append(T(cx, 462, "Formatos aceitos: MP3, M4A, WAV, MP4 e WEBM, até 200 MB.", 12, 400, C["texto_mudo"], "middle"))
+    p.append(T(cx, 462, "Ainda não instalou a extensão? Instale pela Chrome Web Store. Importar arquivo aceita MP3, M4A, WAV, MP4 e WEBM, até 200 MB.", 12, 400, C["texto_mudo"], "middle"))
     return p
 
 
-# ------------------------------------------------------------ 04 enviar áudio
+# ------------------------------------------------------------ 04 gravar com a extensão
 def tela_enviar():
     p = tela_reunioes()
     p.append(ui.scrim(0, 0, W, H, "scrim-modal"))
-    mw, mh = 600, 612
-    mx, my = (W - mw) // 2, 144
+    mw, mh = 600, 540
+    mx, my = (W - mw) // 2, 180
     p.append(R(mx, my, mw, mh, 8, "#FFFFFF", C["borda"]))
-    p.append(TT(mx + 24, my + 38, "Enviar áudio", 20) + I("x", mx + mw - 40, my + 20, 18, C["texto_mudo"]) + LN(mx, my + 60, mw))
-    p.append(R(mx + 24.5, my + 80.5, mw - 49, 119, 8, C["fundo"], C["borda_forte"], dash="4 4"))
-    p.append(I("upload", mx + mw / 2 - 11, my + 98, 22, C["texto_sec"]))
-    p.append(T(mx + mw / 2, my + 146, "Arraste os arquivos aqui ou selecione do computador", 14, 500, anc="middle"))
-    p.append(T(mx + mw / 2, my + 168, "MP3, M4A, WAV, MP4 ou WEBM · até 200 MB por arquivo", 12, 400, C["texto_mudo"], "middle"))
-    p.append(T(mx + 24, my + 230, "Fila de envio", 13, 600) + T(mx + mw - 24, my + 230, "3 arquivos", 12, 400, C["texto_mudo"], "end"))
-    itens = [("planejamento-q1.m4a", "47:12 · 38,4 MB", "up", 64), ("retro-sprint-24.mp3", "58:03 · 52,1 MB", "ok", 100),
-             ("gravacao-teams.avi", "Formato não aceito", "err", 0)]
-    for i, (nome, meta, st, pct) in enumerate(itens):
-        y = my + 246 + i * 62
-        p.append(R(mx + 24.5, y + .5, mw - 49, 53, 6, "#FFFFFF", C["borda"]))
-        p.append(I("microfone", mx + 38, y + 17, 18, C["texto_sec"]))
-        p.append(T(mx + 66, y + 24, nome, 13, 500) + T(mx + 66, y + 42, meta, 12, 400, C["erro"] if st == "err" else C["texto_mudo"]))
-        if st == "up":
-            p.append(R(mx + 360, y + 25, 140, 4, 2, C["neutro_bg"]) + R(mx + 360, y + 25, 90, 4, 2, C["primaria"]) +
-                     T(mx + mw - 40, y + 30, "64%", 12, 500, C["texto_sec"], "end"))
-        elif st == "ok":
-            p.append(I("check", mx + mw - 58, y + 17, 18, C["sucesso"]) + T(mx + mw - 64, y + 31, "Enviado", 12, 500, C["sucesso"], "end"))
-        else:
-            p.append(T(mx + mw - 40, y + 31, "Remover", 12, 500, C["erro"], "end"))
-    y = my + 246 + 3 * 62 + 8
-    p.append(T(mx + 24, y + 10, "Título (opcional)", 12, 600, C["texto_sec"]) + R(mx + 24.5, y + 20.5, 270, 33, 6, "#FFFFFF", C["borda_forte"]) +
-             T(mx + 38, y + 41, "Gerado a partir do conteúdo", 13, 400, C["texto_mudo"]))
-    p.append(T(mx + 312, y + 10, "Idioma", 12, 600, C["texto_sec"]) + R(mx + 312.5, y + 20.5, 263, 33, 6, "#FFFFFF", C["borda_forte"]) +
-             T(mx + 326, y + 41, "Português (Brasil)", 13, 400) + I("chevron_baixo", mx + mw - 56, y + 29, 16, C["texto_mudo"]))
-    p.append(I("cadeado", mx + 24, y + 70, 14, C["texto_mudo"]) + T(mx + 44, y + 82, "O áudio é apagado depois do processamento.", 12, 400, C["texto_mudo"]))
+    p.append(TT(mx + 24, my + 38, "Gravar com a extensão", 20) + I("x", mx + mw - 40, my + 20, 18, C["texto_mudo"]) + LN(mx, my + 60, mw))
+    p.append(T(mx + 24, my + 92, "Como funciona", 13, 600))
+    passos = [("1", "Abra o Meet, o Teams ou o Zoom", "A reunião roda no navegador, como sempre."),
+              ("2", "Clique na extensão da Ouvira", "Escolha Gravar reunião. Um aviso mostra que a gravação começou."),
+              ("3", "Pare e pronto", "A reunião aparece na lista e a Ouvira transcreve e resume sozinha.")]
+    for i, (n, a, b) in enumerate(passos):
+        y = my + 112 + i * 76
+        p.append(R(mx + 24.5, y + .5, mw - 49, 67, 8, C["fundo"], C["borda"]))
+        p.append(ui.circulo(mx + 52, y + 34, 14, C["primaria"]) + T(mx + 52, y + 39, n, 13, 700, "#FFFFFF", "middle"))
+        p.append(T(mx + 80, y + 30, a, 14, 600) + T(mx + 80, y + 50, b, 12, 400, C["texto_sec"]))
+    y = my + 112 + 3 * 76 + 8
+    p.append(I("cadeado", mx + 24, y + 4, 14, C["texto_mudo"]) + T(mx + 44, y + 16, "Áudio guardado por 1 ano · você pode apagar quando quiser.", 12, 400, C["texto_mudo"]))
+    p.append(T(mx + 24, y + 52, "Já tem uma gravação?", 13, 500, C["texto_sec"]))
+    b3, w3 = btn(0, 0, "Importar arquivo", "sec", "upload")
+    p.append(f'<g transform="translate({mx + 24 + 172} {y + 33})">{b3}</g>')
     p.append(LN(mx, my + mh - 64, mw))
-    b1, w1 = btn(0, 0, "Cancelar", "sec")
-    b2, w2 = btn(0, 0, "Enviar 2 arquivos", "pri")
+    b1, w1 = btn(0, 0, "Fechar", "sec")
+    b2, w2 = btn(0, 0, "Instalar extensão", "pri", "microfone")
     p.append(f'<g transform="translate({mx + mw - 24 - w2} {my + mh - 48})">{b2}</g><g transform="translate({mx + mw - 32 - w2 - w1} {my + mh - 48})">{b1}</g>')
     return p
 
@@ -309,7 +298,7 @@ def cab_reuniao(status, tp, extra_acoes=True, pronto=True):
     p.append(T(SB + 28 + sw + 12, 141, meta, 13, 400, C["texto_sec"]))
     if pronto:
         mx = SB + 28 + sw + 12 + ui.larg_texto(meta, 13) + 14
-        p.append(I("cadeado", mx, 128, 14, C["texto_mudo"]) + T(mx + 20, 141, "Áudio apagado após o processamento", 12, 400, C["texto_mudo"]))
+        p.append(I("cadeado", mx, 128, 14, C["texto_mudo"]) + T(mx + 20, 141, "Áudio guardado por 1 ano · você pode apagar quando quiser", 12, 400, C["texto_mudo"]))
     if extra_acoes:
         b3, w3 = btn(0, 0, "Exportar", "sec", "upload")
         b2, w2 = btn(0, 0, "Compartilhar", "sec", "compartilhar")
@@ -328,7 +317,7 @@ def tela_processando():
     p.append(card(x0, y0, wl, 520))
     p.append(T(x0 + 20, y0 + 32, "Andamento", 14, 600) + T(x0 + wl - 20, y0 + 32, "Etapa 2 de 5 · tempo decorrido 04:12", 12, 400, C["texto_mudo"], "end"))
     p.append(LN(x0, y0 + 48, wl))
-    et = [("Envio do arquivo", "Concluído", "00:38", "ok"), ("Transcrição", "Em andamento · 62%", "02:51", "run"),
+    et = [("Gravação recebida", "Concluído", "00:38", "ok"), ("Transcrição", "Em andamento · 62%", "02:51", "run"),
           ("Separação por falante", "Aguardando", "", "wait"), ("Resumo, decisões e tarefas", "Aguardando", "", "wait"),
           ("Indexação para perguntas", "Aguardando", "", "wait")]
     for i, (nome, est, tempo, st) in enumerate(et):
@@ -353,14 +342,14 @@ def tela_processando():
     xr = x0 + wl + 16
     p.append(card(xr, y0, wr, 270))
     p.append(T(xr + 20, y0 + 32, "Detalhes", 14, 600) + LN(xr, y0 + 48, wr))
-    det = [("Arquivo", "planejamento-q1.m4a"), ("Tamanho", "38,4 MB"), ("Duração", "47:12"), ("Idioma", "Português (Brasil)"),
+    det = [("Origem", "Extensão · Google Meet"), ("Tamanho", "38,4 MB"), ("Duração", "47:12"), ("Idioma", "Português (Brasil)"),
            ("Posição na fila", "1ª"), ("Previsão", "cerca de 6 minutos")]
     for i, (a, b) in enumerate(det):
         y = y0 + 74 + i * 31
         p.append(T(xr + 20, y, a, 13, 400, C["texto_mudo"]) + T(xr + wr - 20, y, b, 13, 500, C["texto"], "end"))
     p.append(card(xr, y0 + 286, wr, 118, C["ceu_2"]))
     p.append(I("info", xr + 20, y0 + 306, 16, C["primaria"]) + T(xr + 44, y0 + 319, "Você pode sair desta página", 13, 600))
-    p.append(T(xr + 20, y0 + 346, "Avisamos por e-mail quando a reunião estiver pronta.", 13, 400, C["texto_sec"]) + T(xr + 20, y0 + 366, "O áudio é apagado assim que o processamento termina.", 13, 400, C["texto_sec"]))
+    p.append(T(xr + 20, y0 + 346, "Avisamos por e-mail quando a reunião estiver pronta.", 13, 400, C["texto_sec"]) + T(xr + 20, y0 + 366, "Áudio guardado por 1 ano; apague quando quiser.", 13, 400, C["texto_sec"]))
     return p
 
 
@@ -447,7 +436,7 @@ def tela_pronta():
            "O suporte precisa de duas contratações para dezembro; o pedido vai à diretoria na terça-feira."]
     yy = sy + 22
     for r in res:
-        ls_ = ui.quebrar(r, 13, wr - 56)
+        ls_ = ui.quebrar(r, 13, wr - 72)
         p.append(ui.circulo(xr + 24, yy - 4, 2, C["texto_mudo"]))
         for k, l in enumerate(ls_):
             p.append(T(xr + 36, yy + k * 19, l, 13, 400, C["texto"]))
@@ -457,7 +446,7 @@ def tela_pronta():
     yy += 18
     p.append(T(xr + 20, yy, "DECISÕES", 11, 600, C["texto_mudo"], ls=0.8) + T(xr + wr - 20, yy, "3", 11, 600, C["texto_mudo"], "end"))
     yy += 22
-    for d, t in [("Lançar a versão 2 em 15 de fevereiro", "03:08"), ("Levar pedido de duas vagas de suporte à diretoria", "06:20"),
+    for d, t in [("Lançar a versão 2 em 15 de fevereiro", "03:08"), ("Levar pedido de vagas à diretoria", "06:20"),
                  ("Confirmar homologação do parceiro por escrito", "03:31")]:
         p.append(I("check", xr + 20, yy - 12, 14, C["sucesso"]) + T(xr + 42, yy, d, 13, 500) + T(xr + wr - 20, yy, t, 12, 500, C["primaria"], "end"))
         yy += 26
@@ -534,7 +523,7 @@ def tela_perguntar():
     b, _ = btn(0, 0, "Nova conversa", "sec", "mais")
     p.append(f'<g transform="translate({x0 + 16} 68)">{b}</g>')
     p.append(T(x0 + 20, 134, "RECENTES", 11, 600, C["texto_mudo"], ls=0.8))
-    for i, t in enumerate(["Prazo de lançamento da versão 2", "Pendências da Atlas Logística", "Decisões de orçamento em novembro", "Quem ficou com o onboarding?"]):
+    for i, t in enumerate(["Prazo de lançamento da versão 2", "Pendências da Atlas Logística", "Orçamento de novembro", "Quem ficou com o onboarding?"]):
         y = 146 + i * 34
         if i == 0:
             p.append(R(x0 + 10, y, 240, 30, 6, C["primaria_suave"]))
@@ -604,7 +593,7 @@ def tela_conta():
     b, bw = btn(0, 0, "Sair", "sec", "sair")
     p.append(f'<g transform="translate({cx + cw - 20 - bw} 144)">{b}</g>')
     # uso
-    p.append(card(cx, 224, cw, 276))
+    p.append(card(cx, 224, cw, 258))
     p.append(T(cx + 20, 254, "Uso do mês", 14, 600) + T(cx + cw - 20, 254, "Renova em 01 jan 2027", 12, 400, C["texto_mudo"], "end") + LN(cx, 270, cw))
     p.append(T(cx + 20, 312, "312", 28, 600) + T(cx + 20 + ui.larg_texto("312", 28, 600) + 6, 312, "de 600 minutos", 14, 400, C["texto_sec"]))
     p.append(T(cx + cw - 20, 312, "52%", 14, 600, C["texto"], "end"))
@@ -619,34 +608,37 @@ def tela_conta():
         x = cx + 20 + i * 100
     p.append(T(cx + 20, 466, "Por semana", 12, 600, C["texto_sec"]))
     for i, v in enumerate(vals):
-        x = cx + 110 + i * 190
+        x = cx + 110 + i * 205
         p.append(T(x, 466, f"Sem {i + 1}", 12, 400, C["texto_mudo"]) + R(x + 46, 458, round(v * 0.9), 8, 2, C["primaria_borda"]) + T(x + 52 + round(v * .9), 466, f"{v} min", 12, 500, C["texto_sec"]))
     # preferências
-    p.append(card(cx, 516, cw, 148))
-    p.append(T(cx + 20, 546, "Preferências", 14, 600) + LN(cx, 562, cw))
+    p.append(card(cx, 498, cw, 148))
+    p.append(T(cx + 20, 528, "Preferências", 14, 600) + LN(cx, 544, cw))
     for i, (a, b_, on) in enumerate([("Avisar por e-mail quando a reunião ficar pronta", "Enviado para davi@exemplo.com", True),
                                       ("Idioma padrão das reuniões", "Português (Brasil)", None)]):
-        y = 596 + i * 40
+        y = 578 + i * 40
         p.append(T(cx + 20, y, a, 13, 500))
         if on:
             p.append(R(cx + cw - 56, y - 14, 36, 20, 10, C["primaria"]) + ui.circulo(cx + cw - 30, y - 4, 7, "#FFFFFF"))
         else:
             p.append(T(cx + cw - 20, y, b_, 13, 400, C["texto_sec"], "end"))
     # dados
-    p.append(card(cx, 680, cw, 150))
-    p.append(T(cx + 20, 710, "Dados e privacidade", 14, 600) + LN(cx, 726, cw))
-    p.append(T(cx + 20, 756, "Exportar meus dados", 13, 500) + T(cx + 20, 776, "Baixe reuniões, transcrições e tarefas em um arquivo.", 12, 400, C["texto_mudo"]))
+    b0 = 662
+    p.append(card(cx, b0, cw, 222))
+    p.append(T(cx + 20, b0 + 30, "Dados e privacidade", 14, 600) + LN(cx, b0 + 46, cw))
+    p.append(T(cx + 20, b0 + 76, "Exportar meus dados", 13, 500) + T(cx + 20, b0 + 96, "Baixe reuniões, transcrições e tarefas em um arquivo.", 12, 400, C["texto_mudo"]))
     b1, w1 = btn(0, 0, "Exportar", "sec", "upload")
-    p.append(f'<g transform="translate({cx + cw - 20 - w1} 744)">{b1}</g>')
-    p.append(T(cx + 20, 800, "Excluir conta", 13, 500) + T(cx + 20 + 0, 820, "Remove perfil, reuniões e transcrições de forma permanente.", 12, 400, C["texto_mudo"]) if False else "")
-    p.append(LN(cx + 20, 790, cw - 40) + T(cx + 20, 814, "Excluir conta", 13, 500, C["erro"]))
+    p.append(f'<g transform="translate({cx + cw - 20 - w1} {b0 + 64})">{b1}</g>')
+    p.append(LN(cx + 20, b0 + 112, cw - 40))
+    p.append(T(cx + 20, b0 + 138, "Áudio das reuniões", 13, 500) + T(cx + 20, b0 + 158, "Guardado por 1 ano na sua conta. Você pode ouvir de novo e apagar quando quiser.", 12, 400, C["texto_mudo"]))
+    p.append(LN(cx + 20, b0 + 174, cw - 40))
+    p.append(T(cx + 20, b0 + 204, "Excluir conta", 13, 500, C["erro"]))
     b2, w2 = btn(0, 0, "Excluir conta", "perigo", "lixeira")
-    p.append(f'<g transform="translate({cx + cw - 20 - w2} 798)">{b2}</g>')
+    p.append(f'<g transform="translate({cx + cw - 20 - w2} {b0 + 182})">{b2}</g>')
     return p
 
 
 TELAS = [("01-entrar", tela_entrar), ("02-reunioes", tela_reunioes), ("03-reunioes-vazio", tela_vazio),
-         ("04-enviar-audio", tela_enviar), ("05-reuniao-processando", tela_processando), ("06-reuniao-pronta", tela_pronta),
+         ("04-gravar-com-extensao", tela_enviar), ("05-reuniao-processando", tela_processando), ("06-reuniao-pronta", tela_pronta),
          ("07-tarefas", tela_tarefas), ("08-perguntar", tela_perguntar), ("09-conta-uso", tela_conta)]
 
 if __name__ == "__main__":

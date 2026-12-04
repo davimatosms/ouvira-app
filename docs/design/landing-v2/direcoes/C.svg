@@ -288,7 +288,7 @@
 <path id="c-simbolo-fala-269" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#FFFFFF"/>
 <path id="c-simbolo-escuta-270" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#FFFFFF"/>
 </g>
-<text id="c-bento-cobalto-titulo-271" font-family="Bricolage Grotesque" font-size="34" font-weight="800" fill="#FFFFFF" text-anchor="start" letter-spacing="-1"><tspan x="888" y="1630.0">O áudio é apagado</tspan><tspan x="888" y="1666.7">depois do processamento.</tspan></text>
+<text id="c-bento-cobalto-titulo-271" font-family="Bricolage Grotesque" font-size="34" font-weight="800" fill="#FFFFFF" text-anchor="start" letter-spacing="-1"><tspan x="888" y="1630.0">Áudio guardado</tspan><tspan x="888" y="1666.7">por 1 ano.</tspan></text>
 <text id="c-bento-cobalto-texto-272" font-family="Inter" font-size="15.5" font-weight="400" fill="#DDE3FF" text-anchor="start"><tspan x="888" y="1720.0">Nada do que você grava é usado para treinar modelos.</tspan></text>
 <rect id="c-bento-cinza-273" x="64" y="1794" width="760" height="200" rx="32" fill="#F2F2EF"/>
 <text id="c-bento-cinza-titulo-274" font-family="Bricolage Grotesque" font-size="26" font-weight="800" fill="#0B0B0C" text-anchor="start" letter-spacing="-0.6"><tspan x="104" y="1850.0">Quem falou o quê</tspan></text>

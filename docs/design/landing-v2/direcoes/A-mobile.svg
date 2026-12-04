@@ -71,7 +71,7 @@
 <path id="am-simbolo-fala-64" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#0E1A2B"/>
 <path id="am-simbolo-escuta-65" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#2459E8"/>
 </g>
-<text id="am-celular-bento-2-titulo-66" font-family="Urbanist" font-size="22" font-weight="500" fill="#0E1A2B" text-anchor="start" letter-spacing="-0.4"><tspan x="40" y="1328.0">O áudio é apagado depois</tspan><tspan x="40" y="1353.3">do processamento.</tspan></text>
+<text id="am-celular-bento-2-titulo-66" font-family="Urbanist" font-size="22" font-weight="500" fill="#0E1A2B" text-anchor="start" letter-spacing="-0.4"><tspan x="40" y="1328.0">Áudio guardado</tspan><tspan x="40" y="1353.3">por 1 ano.</tspan></text>
 <text id="am-celular-bento-2-texto-67" font-family="Inter" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="40" y="1392.0">Nada é usado para treinar modelos.</tspan></text>
 <g id="am-card-tarefas-68">
 <rect id="am-card-tarefas-fundo-69" x="16" y="1438" width="358" height="226" rx="22" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1"/>

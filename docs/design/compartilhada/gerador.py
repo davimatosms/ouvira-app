@@ -96,7 +96,7 @@ def secao_resumo(pg, x0, cw, y, mobile):
     y = titulo_secao(pg, x0, y, "lista", "Resumo", "secao-resumo")
     pad = 20 if mobile else 28
     tam = 15 if mobile else 16
-    linhas = ui.quebrar(RESUMO, tam, cw - 2 * pad)
+    linhas = ui.quebrar(RESUMO, tam, cw - 2 * pad - 16)
     h = round(2 * pad + len(linhas) * tam * 1.7 - 6)
     pg.add(ui.card(x0, y, cw, h, 20, "p", id="card-resumo"))
     pg.add(ui.txt(x0 + pad, y + pad + tam, "\n".join(linhas), tam, 400, C["texto"], lh=1.7, id="resumo-texto"))

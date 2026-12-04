@@ -64,7 +64,7 @@
 <path id="bm-simbolo-fala-57" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#1F2933"/>
 <path id="bm-simbolo-escuta-58" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#0B6B4F"/>
 </g>
-<text id="bm-celular-bento-2-titulo-59" font-family="Instrument Serif" font-size="22" font-weight="400" fill="#1F2933" text-anchor="start" letter-spacing="-0.4"><tspan x="40" y="1328.0">O áudio é apagado depois</tspan><tspan x="40" y="1353.3">do processamento.</tspan></text>
+<text id="bm-celular-bento-2-titulo-59" font-family="Instrument Serif" font-size="22" font-weight="400" fill="#1F2933" text-anchor="start" letter-spacing="-0.4"><tspan x="40" y="1328.0">Áudio guardado</tspan><tspan x="40" y="1353.3">por 1 ano.</tspan></text>
 <text id="bm-celular-bento-2-texto-60" font-family="Geist" font-size="14" font-weight="400" fill="#52606D" text-anchor="start"><tspan x="40" y="1392.0">Nada é usado para treinar modelos.</tspan></text>
 <g id="bm-card-tarefas-61">
 <rect id="bm-card-tarefas-fundo-62" x="16" y="1438" width="358" height="226" rx="22" fill="#FFFFFF" stroke="#E2E1DC" stroke-width="1"/>

@@ -50,7 +50,7 @@ def fonte_meet(x, y, tam=36):
 
 
 def rodape(h, texto="Ouvira · Plano gratuito"):
-    return txt(W / 2, h - 16, texto, 12, 500, COR["texto_mudo"], "middle", id="rodape-texto")
+    return txt(W / 2, h - 16, texto, 11.5, 500, COR["texto_mudo"], "middle", id="rodape-texto")
 
 
 def google_g(x, y, s=20):
@@ -169,9 +169,9 @@ def gravando(h):
         ui.card(16, 164, 328, 112, 20, "p", id="onda-card"),
         onda(36, 184, 288, 72),
         ui.botao(16, 300, "Pausar", "secundario", "lg", None, w=140, id="pausar"),
-        ui.botao(164, 300, "Parar e enviar", "primario", "lg", None, w=180, id="parar-enviar"),
+        ui.botao(164, 300, "Parar", "primario", "lg", None, w=180, id="parar-enviar"),
         ui.icone("cadeado", 20, 377, 15, COR["texto_sec"], 2, "nota-icone"),
-        txt(41, 389, "O áudio vai ser apagado depois do processamento.", 12.5, 400, COR["texto_sec"], id="nota-apagar"),
+        txt(41, 389, "Áudio guardado por 1 ano ·\nvocê pode apagar quando quiser", 12.5, 400, COR["texto_sec"], lh=1.45, id="nota-apagar"),
         txt(W / 2, 440, "Pode trocar de aba: a gravação continua.", 12, 400, COR["texto_mudo"], "middle", id="nota-aba"),
     ]
 
@@ -179,16 +179,16 @@ def gravando(h):
 # ---------------------------------------------------------------- 05
 def enviando(h):
     return [
-        txt(16, 92, "Enviando a reunião", 20, 800, COR["texto"], ls=-0.4, id="envio-titulo"),
+        txt(16, 92, "Salvando na sua conta…", 20, 800, COR["texto"], ls=-0.4, id="envio-titulo"),
         txt(16, 116, "Reunião geral · 00:41:08", 13, 500, COR["texto_sec"], id="envio-sub"),
         ui.card(16, 140, 328, 84, 20, "p", id="envio-card"),
-        ui.barra_progresso(32, 162, 296, 68, "Enviando o áudio · 38 de 56 MB", id="envio-progresso"),
+        ui.barra_progresso(32, 162, 296, 0, "Salvando o áudio na sua conta", indeterminado=True, id="envio-progresso"),
         txt(32, 212, "Mantenha a internet ligada até terminar.", 12, 400, COR["texto_mudo"], id="envio-dica"),
         txt(16, 262, "Próximas etapas", 13, 700, COR["texto_sec"], id="etapas-rotulo"),
-        ui.etapas(44, 282, 272, ["Enviando", "Na fila", "Processando"], 0, id="envio-etapas"),
+        ui.etapas(44, 282, 272, ["Salvando", "Na fila", "Transcrevendo"], 0, id="envio-etapas"),
         ui.divisor(16, 366, 328, id="envio-divisor"),
         ui.icone("info", 16, 386, 18, COR["info"], 2, "envio-info-icone"),
-        txt(42, 395, "\n".join(ui.quebrar("Depois do envio você pode fechar este popup. Avisamos por e-mail quando o resumo ficar pronto.", 13, 300)),
+        txt(42, 395, "\n".join(ui.quebrar("Depois de salvar você pode fechar este popup. Avisamos por e-mail quando o resumo ficar pronto.", 13, 300)),
             13, 400, COR["texto_sec"], lh=1.5, id="envio-info"),
     ]
 
@@ -201,12 +201,12 @@ def enviado(h):
         ui.simbolo(cx - 34, 116, 68, "ok-simbolo"),
         circulo(cx + 36, 196, 17, COR["sucesso"], "#FFFFFF", 3, id="ok-selo"),
         ui.icone("check", cx + 28, 188, 16, "#FFFFFF", 2.8, "ok-selo-icone"),
-        txt(cx, 262, "Reunião enviada!", 22, 800, COR["texto"], "middle", ls=-0.4, id="ok-titulo"),
-        txt(cx, 292, "\n".join(ui.quebrar("Avisamos por e-mail quando o resumo ficar pronto.", 15, 270)),
-            15, 400, COR["texto_sec"], "middle", lh=1.5, id="ok-texto"),
+        txt(cx, 254, "Pronto! A Ouvira já está\ntranscrevendo.", 20, 800, COR["texto"], "middle", lh=1.25, ls=-0.4, id="ok-titulo"),
+        txt(cx, 312, "\n".join(ui.quebrar("Avisamos por e-mail quando o resumo ficar pronto.", 14, 270)),
+            14, 400, COR["texto_sec"], "middle", lh=1.5, id="ok-texto"),
         ui.botao(16, 356, "Abrir na Ouvira", "primario", "lg", None, w=328, id="ok-abrir"),
         ui.botao(16, 412, "Gravar outra reunião", "fantasma", "md", None, w=328, id="ok-outra"),
-        rodape(h, "O áudio original será apagado depois do processamento"),
+        rodape(h, "Áudio guardado por 1 ano · você pode apagar quando quiser"),
     ]
 
 

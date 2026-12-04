@@ -294,7 +294,7 @@ def modal_share(x, y, w, estado, pre="sh"):
     if estado == "revogado":
         col.aviso("Link revogado. Quem abrir o endereço antigo vê “Link indisponível”.", "ok")
     if not tem_link and estado not in ("processando",):
-        col.texto("O áudio nunca é compartilhado: ele já foi apagado.", 13, C["texto_mudo"], False)
+        col.texto("O áudio nunca é compartilhado: só o texto vai no link.", 13, C["texto_mudo"], False)
         col.esp(6)
     col.esp(6)
     if tem_link:

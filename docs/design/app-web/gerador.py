@@ -149,7 +149,7 @@ def tela_entrar():
     p.append(ui.icone("cadeado", cx0 + 60, cy0 + 530, 20, C["primaria"], 1.9, "nota-lgpd-icone"))
     p.append(ui.txt(cx0 + 92, cy0 + 546, "Seus dados, sob seu controle (LGPD)", 14, 700, C["texto"], id="nota-lgpd-titulo"))
     p.append(ui.txt(cx0 + 60, cy0 + 574,
-                    "\n".join(ui.quebrar("O áudio é apagado assim que o processamento termina. Transcrições e resumos ficam só no seu perfil, e você pode exportar ou excluir tudo quando quiser.", 13, cw - 120)),
+                    "\n".join(ui.quebrar("O áudio fica na sua conta por 1 ano e você apaga quando quiser. Transcrições e resumos ficam só no seu perfil.", 13, cw - 120)),
                     13, 400, C["texto_sec"], lh=1.5, id="nota-lgpd-texto"))
     p.append(ui.txt(mx, cy0 + ch + 36, "Ao entrar, você concorda com os Termos de Uso e a Política de Privacidade.", 13, 400, C["texto_sec"], "middle", id="termos"))
     salvar("01-entrar.svg", H, p)
@@ -222,15 +222,15 @@ def tela_reunioes():
     ui.reiniciar_ids()
     H = 900
     corpo, _ = lista_reunioes(88)
-    salvar("02-reunioes.svg", H, [menu(H, 0), topo("Minhas reuniões", True, "Enviar áudio", "upload")] + corpo)
+    salvar("02-reunioes.svg", H, [menu(H, 0), topo("Minhas reuniões", True, "Gravar reunião", "microfone")] + corpo)
 
 
 def tela_vazio():
     ui.reiniciar_ids()
     H = 900
-    p = [menu(H, 0, uso=(0, 10, "0 h de 10 h", 0), tarefas=0), topo("Minhas reuniões", True, "Enviar áudio", "upload")]
+    p = [menu(H, 0, uso=(0, 10, "0 h de 10 h", 0), tarefas=0), topo("Minhas reuniões", True, "Gravar reunião", "microfone")]
     p.append(ui.estado_vazio(CX, 100, CW, 560, "Nenhuma reunião ainda",
-                             "Envie seu primeiro áudio e a Ouvira transcreve, separa quem falou e resume. O áudio é apagado depois.",
+                             "Grave sua primeira reunião com a extensão do Chrome e a Ouvira transcreve, separa quem falou e resume. O áudio fica guardado por 1 ano.",
                              "Enviar seu primeiro áudio", "vazio", id="estado-vazio"))
     p.append(ui.txt(CX + CW / 2, 700, "Aceitamos MP3, WAV, M4A e MP4 · até 2 horas por reunião · 10 horas por mês grátis", 14, 400, C["texto_sec"], "middle", id="formatos"))
     salvar("02b-reunioes-vazio.svg", H, p)
@@ -240,7 +240,7 @@ def tela_vazio():
 def tela_enviar():
     ui.reiniciar_ids()
     H = 900
-    p = [menu(H, 0), topo("Minhas reuniões", True, "Enviar áudio", "upload")]
+    p = [menu(H, 0), topo("Minhas reuniões", True, "Gravar reunião", "microfone")]
     corpo, _ = lista_reunioes(88)
     p += corpo
     p.append(ui.scrim(0, 0, W, H, "fundo-escurecido"))
@@ -248,7 +248,7 @@ def tela_enviar():
     mx, my = (W - mw) // 2, 100
     m = [ui.sombra(mx, my, mw, mh, 28, "g", "modal-sombra"),
          ui.retangulo(mx, my, mw, mh, 28, "#FFFFFF", C["borda"], 1.5, id="modal-fundo"),
-         ui.txt(mx + 32, my + 56, "Enviar áudio", 24, 800, C["texto"], ls=-0.5, id="modal-titulo"),
+         ui.txt(mx + 32, my + 56, "Importar arquivo", 24, 800, C["texto"], ls=-0.5, id="modal-titulo"),
          ui.txt(mx + 32, my + 82, "A Ouvira apaga o arquivo assim que terminar de processar.", 14, 400, C["texto_sec"], id="modal-subtitulo"),
          ui.icone("x", mx + mw - 52, my + 32, 20, C["texto_mudo"], 2, "modal-fechar")]
     # área de arrastar
@@ -331,11 +331,11 @@ def tela_reuniao():
     pl.append(ui.retangulo(round(mxp - 1.5, 1), ty - 6, 3, 24, 1.5, C["texto"], id="linha-tempo-marcador"))
     pl.append(ui.circulo(round(mxp, 1), ty + 6, 8, "#FFFFFF", C["texto"], 3, id="linha-tempo-cabeca"))
     pl.append(ui.txt(tx1 + 14, ty + 11, "1:12:08", 13, 600, C["texto_sec"], id="player-duracao"))
-    bw = round(40 + ui.larg_texto("Áudio apagado após o processamento", 13, 600))
+    bw = round(40 + ui.larg_texto("Áudio guardado por 1 ano", 13, 600))
     bx = CX + CW - 24 - bw
     pl.append(ui.retangulo(bx, py + 30, bw, 32, 16, C["neutro_bg"], C["borda"], 1.5, id="selo-audio-apagado-fundo"))
-    pl.append(ui.icone("lixeira", bx + 12, py + 38, 16, C["texto_sec"], 2, "selo-audio-apagado-icone"))
-    pl.append(ui.txt(bx + 34, py + 50, "Áudio apagado após o processamento", 13, 600, C["texto_sec"], id="selo-audio-apagado-texto"))
+    pl.append(ui.icone("play", bx + 12, py + 38, 16, C["texto_sec"], 2, "selo-audio-apagado-icone"))
+    pl.append(ui.txt(bx + 34, py + 50, "Áudio guardado por 1 ano", 13, 600, C["texto_sec"], id="selo-audio-apagado-texto"))
     p.append(ui.grupo("player-linha-do-tempo", *pl))
     # abas
     ay = 276
@@ -391,9 +391,9 @@ def tela_reuniao():
     dr = []
     # resumo
     resumo = "A equipe revisou o cronograma do Projeto X e concluiu que a homologação do cliente coloca em risco a entrega de 12 de dezembro. O grupo decidiu adiar a entrega para 26 de dezembro e congelar o escopo."
-    ls_ = ui.quebrar(resumo, 15, rw - 56)
+    ls_ = ui.quebrar(resumo, 15, rw - 72)
     pontos = ["Homologação do cliente prevista para a próxima semana", "Escopo congelado a partir de 5 de dezembro", "Maria avisa o cliente ainda hoje"]
-    pl_ = [ui.quebrar(t, 14, rw - 76) for t in pontos]
+    pl_ = [ui.quebrar(t, 14, rw - 92) for t in pontos]
     rh = 64 + 24 * len(ls_) + 16 + sum(22 * len(l) + 10 for l in pl_) + 16
     rs = [ui.card(rx_, ry, rw, rh, 24, "p", id="painel-resumo-card"),
           ui.txt(rx_ + 24, ry + 40, "Resumo", 18, 700, C["texto"], ls=-0.2, id="painel-resumo-titulo"),
@@ -467,7 +467,7 @@ def tela_processando():
             r.append(ui.retangulo(rx_ + 40 + 46, yy + 52 + k * 16, round(wl - 46, 1), 8, 4, C["neutro_bg"], id=f"previa-{i + 1}-linha-{k + 1}"))
         yy += (104 if i == 0 else 80) + 12
     r.append(ui.icone("cadeado", rx_ + 28, yy + 14, 18, C["texto_sec"], 2, "previa-nota-icone"))
-    r.append(ui.txt(rx_ + 54, yy + 28, "\n".join(ui.quebrar("Quando terminar, apagamos o áudio e mantemos só o texto no seu perfil.", 13, rw - 84)), 13, 400, C["texto_sec"], lh=1.5, id="previa-nota"))
+    r.append(ui.txt(rx_ + 54, yy + 28, "\n".join(ui.quebrar("Quando terminar, o áudio continua guardado na sua conta por 1 ano.", 13, rw - 84)), 13, 400, C["texto_sec"], lh=1.5, id="previa-nota"))
     p.append(ui.grupo("painel-previa", *r))
     p = [menu(H, 0), topo("", False, None, None, migalha="Minhas reuniões")] + p
     salvar("04b-reuniao-processando.svg", H, p)
