@@ -50,7 +50,7 @@ O que pegar: o ar limpo e claro, cards flutuantes mostrando o produto de verdade
 5. **Recursos** (grade de cards)
    - Quem falou o quê (diarização) · Resumo, decisões e tarefas · Pergunte às suas reuniões ("o que decidimos sobre o prazo?", com citação do trecho) · Link pra compartilhar o resumo com quem não tem conta · Modelos por tipo de reunião (daily, 1:1, entrevista, aula, cliente).
 6. **Feita para o português:** sotaques, gírias, termos de trabalho. Bloco curto, com exemplo de transcrição bem-feita.
-7. **Privacidade:** o áudio é apagado depois do processamento · seus dados ficam só no seu perfil · nada é usado para treinar IA · LGPD. Ícone de cadeado e tom tranquilo.
+7. **Privacidade:** o áudio fica guardado na sua conta por 1 ano (`AUDIO_RETENTION_DAYS`), você ouve de novo e apaga quando quiser · seus dados ficam só no seu perfil · nada treina IA sem o aceite opcional, desligado por padrão · LGPD. Ícone de cadeado e tom tranquilo.
 8. **Dúvidas (FAQ):** É de graça? · Precisa de bot na reunião? · Funciona com Zoom? · Quanto tempo leva? · Meus dados estão seguros? · Preciso avisar os participantes? (sim, e a Ouvira oferece uma mensagem pronta).
 9. **CTA final:** o símbolo da marca + "Sua próxima reunião merece um resumo." + campo de e-mail e botão "Entrar na lista".
 10. **Rodapé:** logo, "Feito no Brasil", links (Privacidade, Termos, Contato) e "© 2026 Ouvira".
