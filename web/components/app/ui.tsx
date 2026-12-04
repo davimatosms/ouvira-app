@@ -35,7 +35,7 @@ export function BrandMark({ size = 160, className, pulse }: { size?: number; cla
 
 const STATUS: Record<Status, { label: string; cls: string }> = {
   DONE: { label: "Pronta", cls: "bg-ok-soft text-ok" },
-  PROCESSING: { label: "Processando", cls: "bg-warn-soft text-warn" },
+  PROCESSING: { label: "Transcrevendo…", cls: "bg-warn-soft text-warn" },
   QUEUED: { label: "Na fila", cls: "bg-neutral-soft text-ink-2" },
   FAILED: { label: "Falhou", cls: "bg-err-soft text-err" },
 };

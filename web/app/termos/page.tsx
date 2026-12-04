@@ -19,7 +19,7 @@ export default function Termos() {
       <p>A Ouvira é oferecida por <Pendente>razão social e CNPJ</Pendente>, com endereço em <Pendente>endereço</Pendente>.</p>
 
       <h2>O que é a Ouvira</h2>
-      <p>Um serviço que transcreve reuniões em português, separa quem falou, e gera resumo, decisões e tarefas. Também deixa você ouvir a reunião de novo, perguntar sobre o histórico, compartilhar com uma equipe ou por link, ver o coach de fala e enviar tarefas e resumos para Notion, Trello e Slack. Você envia um arquivo de áudio ou grava com a extensão do Chrome (Meet e Teams). Não há bot entrando na sua call.</p>
+      <p>Um serviço que transcreve reuniões em português, separa quem falou, e gera resumo, decisões e tarefas. Também deixa você ouvir a reunião de novo, perguntar sobre o histórico, compartilhar com uma equipe ou por link, ver o coach de fala e enviar tarefas e resumos para Notion, Trello e Slack. Você grava com a extensão do Chrome (Meet, Teams e Zoom web) ou importa um arquivo de áudio. Não há bot entrando na sua call.</p>
 
       <h2>Beta gratuito, sem garantia</h2>
       <ul>

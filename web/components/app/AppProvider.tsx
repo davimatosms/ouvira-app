@@ -31,6 +31,9 @@ type Ctx = {
   uploadOpen: boolean;
   openUpload: () => void;
   closeUpload: () => void;
+  recordOpen: boolean;
+  openRecord: () => void;
+  closeRecord: () => void;
   toast: (t: Omit<Toast, "id">) => void;
   /** Muda a cada vez que uma reunião termina (listas recarregam). */
   tick: number;
@@ -55,6 +58,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [ready, setReady] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [recordOpen, setRecordOpen] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [tick, setTick] = useState(0);
   const [unread, setUnread] = useState(0);
@@ -190,6 +194,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       uploadOpen,
       openUpload: () => setUploadOpen(true),
       closeUpload: () => setUploadOpen(false),
+      recordOpen,
+      openRecord: () => setRecordOpen(true),
+      closeRecord: () => setRecordOpen(false),
       toast,
       tick,
       unread,
@@ -198,7 +205,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       live,
       track,
     }),
-    [me, refreshMe, logout, uploadOpen, toast, tick, unread, live, track],
+    [me, refreshMe, logout, uploadOpen, recordOpen, toast, tick, unread, live, track],
   );
 
   if (!ready) {

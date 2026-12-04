@@ -13,7 +13,7 @@ export function Benefit() {
         <Cloud x="84%" y="62%" s={0.8} dur={85} dx={-40} />
         <Reveal className="relative">
           <H2 id="beneficio-titulo" className="mx-auto max-w-[900px] lg:text-[72px]">
-            Envie 1 hora de reunião. <span className="text-azul lg:block">Leia em poucos minutos.</span>
+            Grave 1 hora de reunião. <span className="text-azul lg:block">Leia em poucos minutos.</span>
           </H2>
           <p className="mx-auto mt-5 max-w-[520px] text-[15px] leading-[1.5] text-ardosia lg:mt-7 lg:text-[19px]">
             Você não precisa mais anotar nem rever a gravação inteira. O tempo que sobra volta para o seu dia.

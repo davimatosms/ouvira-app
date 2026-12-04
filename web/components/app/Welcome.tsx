@@ -11,13 +11,13 @@ import { useApp } from "./AppProvider";
 import { LockIcon } from "@/components/ui/icons";
 import { BetaPill } from "./InviteViews";
 import { FileIcon, MicIcon, SearchIcon, SparkIcon, UploadIcon } from "./icons";
-import { Button, Notice, SoonBadge, inputClass } from "./ui";
+import { Button, Notice, inputClass } from "./ui";
 
 const MESSAGE = "Oi, pessoal! Vou gravar esta reunião para gerar a transcrição e o resumo com a Ouvira. O áudio e o texto ficam só comigo. Alguém se opõe?";
 
 export function Welcome() {
   const router = useRouter();
-  const { me, setName, openUpload } = useApp();
+  const { me, setName, openRecord } = useApp();
   const [step, setStep] = useState(0);
   const [name, setNameLocal] = useState(me?.name ?? "");
   const [saving, setSaving] = useState(false);
@@ -96,21 +96,21 @@ export function Welcome() {
               )}
               {step === 1 && (
                 <>
-                  <h1 className="font-display text-[28px] font-extrabold leading-[1.15] tracking-[-0.035em]">Como enviar sua primeira reunião</h1>
-                  <p className="mt-2 text-[15px] leading-[1.5] text-ink-2">Dois jeitos. No beta, comece pelo arquivo: a gravação no Chrome chega na próxima versão.</p>
+                  <h1 className="font-display text-[28px] font-extrabold leading-[1.15] tracking-[-0.035em]">Como gravar sua primeira reunião</h1>
+                  <p className="mt-2 text-[15px] leading-[1.5] text-ink-2">O jeito principal é a extensão do Chrome: você grava, clica em parar e a reunião já vai para a sua conta, sem enviar nada.</p>
                   <div className="mt-6 flex flex-col gap-3">
                     <div className="flex gap-4 rounded-[18px] border border-azul-line bg-azul-soft p-5">
-                      <UploadIcon className="size-7 shrink-0 text-azul" />
+                      <MicIcon className="size-7 shrink-0 text-azul" />
                       <div>
-                        <p className="text-[16px] font-bold">Enviar um arquivo</p>
-                        <p className="mt-1 text-[14px] text-ink-2">MP3, M4A, WAV, WEBM, OGG ou MP4. Até 2 h e 500 MB.</p>
+                        <p className="text-[16px] font-bold">Gravar com a extensão</p>
+                        <p className="mt-1 text-[14px] text-ink-2">Abra o Meet, o Teams ou o Zoom, clique na extensão e, no fim, em Parar. A Ouvira transcreve e resume sozinha, sem bot na chamada.</p>
                       </div>
                     </div>
                     <div className="flex gap-4 rounded-[18px] border border-line p-5">
-                      <MicIcon className="size-7 shrink-0 text-ink-2" />
+                      <UploadIcon className="size-7 shrink-0 text-ink-2" />
                       <div className="min-w-0 flex-1">
-                        <p className="flex flex-wrap items-center gap-2 text-[16px] font-bold">Gravar com a extensão <SoonBadge /></p>
-                        <p className="mt-1 text-[14px] text-ink-2">Meet e Teams direto no Chrome, sem bot na chamada.</p>
+                        <p className="text-[16px] font-bold">Já tem um arquivo? Importe</p>
+                        <p className="mt-1 text-[14px] text-ink-2">MP3, M4A, WAV, WEBM, OGG ou MP4. Até 2 h e 500 MB.</p>
                       </div>
                     </div>
                   </div>
@@ -144,8 +144,8 @@ export function Welcome() {
             </div>
           ) : (
             <div className="mt-6 flex flex-col items-center gap-3">
-              <Button size="lg" className="w-full" disabled={!agreed} onClick={() => { router.push("/app/"); openUpload(); }}>
-                <UploadIcon className="size-5" /> Enviar minha primeira reunião
+              <Button size="lg" className="w-full" disabled={!agreed} onClick={() => { router.push("/app/"); openRecord(); }}>
+                <MicIcon className="size-5" /> Gravar minha primeira reunião
               </Button>
               <div className="flex w-full items-center justify-between">
                 <Button variant="ghost" onClick={() => setStep(1)}>Voltar</Button>

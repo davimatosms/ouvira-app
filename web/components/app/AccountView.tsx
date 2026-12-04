@@ -103,7 +103,7 @@ export function AccountView() {
   return (
     <div>
       <PageHeader title="Conta e uso" />
-      <div className="grid gap-6 lg:grid-cols-[180px_minmax(0,900px)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[180px_minmax(0,900px)]">
         <nav aria-label="Seções da conta" className="hidden flex-col gap-0.5 lg:flex">
           {SECTIONS.map(([id, label]) => (
             <a key={id} href={`#${id}`} className="flex h-[30px] items-center rounded-md px-2.5 text-[13px] font-medium text-ink-2 hover:bg-sand hover:text-ink">{label}</a>
@@ -115,7 +115,7 @@ export function AccountView() {
               <Avatar letter={initials(me?.name ?? me?.email ?? "")} speaker={0} size={40} className="!bg-ceu !text-ink" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-semibold">{me?.name ?? "Sem nome"}</p>
-                <p className="flex items-center gap-1.5 truncate text-[13px] text-ink-2">{me?.email}{IS_DEMO && <span className="inline-flex items-center gap-1 text-mute">· <GoogleG size={12} /> Entrou com Google</span>}</p>
+                <p className="flex flex-wrap items-center gap-x-1.5 break-all text-[13px] text-ink-2">{me?.email}{IS_DEMO && <span className="inline-flex items-center gap-1 text-mute">· <GoogleG size={12} /> Entrou com Google</span>}</p>
               </div>
               <Button variant="secondary" onClick={() => void logout()}><LogoutIcon className="size-4" /> Sair</Button>
             </div>

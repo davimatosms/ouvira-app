@@ -158,7 +158,7 @@ export function UploadModal() {
   const withError = items.find((x) => x.error);
 
   return (
-    <Modal open={uploadOpen} onClose={closeUpload} title="Enviar áudio" width={600} closable={!sending}>
+    <Modal open={uploadOpen} onClose={closeUpload} title="Importar arquivo de áudio" width={600} closable={!sending}>
       <input ref={input} type="file" multiple accept=".mp3,.m4a,.wav,.webm,.ogg,.mp4,audio/*,video/mp4,video/webm" className="sr-only" tabIndex={-1} onChange={(e) => { void pick(e.target.files); e.target.value = ""; }} />
 
       <div
@@ -227,7 +227,7 @@ export function UploadModal() {
       <p className="mt-4 text-[12px] text-mute">Pode fechar esta janela depois de enviar. Avisamos quando a reunião estiver pronta, e o áudio fica guardado no seu perfil por 1 ano.</p>
       {withError && <Notice tone="error" className="mt-3">Algum arquivo não foi enviado. Confira a fila e tente de novo.</Notice>}
 
-      <div className="-mx-6 mt-5 flex justify-end gap-2 border-t border-line px-6 pt-4">
+      <div className="sticky bottom-0 -mx-6 -mb-6 mt-5 flex justify-end gap-2 border-t border-line bg-white px-6 pb-6 pt-4">
         <Button variant="secondary" onClick={closeUpload} disabled={sending}>Cancelar</Button>
         <Button onClick={() => void send()} disabled={sending || sendable.length === 0}>
           {sending ? (<><Spinner /> Enviando…</>) : sendable.length > 1 ? `Enviar ${sendable.length} arquivos` : "Enviar para a fila"}

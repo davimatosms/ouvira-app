@@ -10,7 +10,7 @@ import { useLoad } from "@/lib/useLoad";
 import type { MeetingSummary, Scope, Status } from "@/lib/types";
 import { TeamInvitesList } from "./AccountExtras";
 import { useApp } from "./AppProvider";
-import { ChevronIcon, SearchIcon, UploadIcon } from "./icons";
+import { ChevronIcon, MicIcon, SearchIcon } from "./icons";
 import { Button, Card, EmptyState, Notice, PageHeader, Select, Skeleton, StatusBadge, buttonClass } from "./ui";
 
 const FILTERS: { id: Status | ""; label: string }[] = [
@@ -34,7 +34,7 @@ type Sort = (typeof SORTS)[number]["id"];
 const PAGE = 12;
 const LETTERS = "ABCDEF";
 /** Colunas da tabela no desktop: título, data, duração, falantes, status e seta. */
-const COLS = "md:grid-cols-[minmax(0,1fr)_150px_80px_110px_110px_20px]";
+const COLS = "md:grid-cols-[minmax(0,1fr)_150px_80px_110px_136px_20px]";
 
 /** Avatares dos falantes (a lista só traz a contagem, então usamos letras). */
 function SpeakerAvatars({ count }: { count: number }) {
@@ -73,7 +73,7 @@ export function MeetingsView() {
 }
 
 function MeetingsList({ urlQ }: { urlQ: string }) {
-  const { openUpload, tick, live } = useApp();
+  const { openUpload, openRecord, tick, live } = useApp();
   const [q, setQ] = useState(urlQ);
   const [term, setTerm] = useState(urlQ.trim());
   const [status, setStatus] = useState<Status | "">("");
@@ -95,11 +95,11 @@ function MeetingsList({ urlQ }: { urlQ: string }) {
   }, [q]);
   const { data, loading, error, reload } = useLoad(() => api.listMeetings(term, status, scope), `${term}|${status}|${scope}|${tick}`);
 
-  // Demo: atualiza o progresso por consulta. Real: o progresso chega pelo SSE (live).
-  const active = IS_DEMO && data?.some((x) => x.status === "PROCESSING");
+  // Reuniões gravadas pela extensão aparecem sozinhas: recarrega a lista enquanto houver
+  // alguma em andamento (rápido) e, de tempos em tempos, para achar as recém-criadas. Demo também.
+  const active = data?.some((x) => x.status === "PROCESSING" || x.status === "QUEUED");
   useEffect(() => {
-    if (!active) return;
-    const iv = setInterval(reload, 3000);
+    const iv = setInterval(() => { if (document.visibilityState === "visible") reload(); }, active ? (IS_DEMO ? 3000 : 5000) : 20000);
     return () => clearInterval(iv);
   }, [active, reload]);
   const rows: MeetingSummary[] | undefined = data?.map((x) => {
@@ -168,10 +168,11 @@ function MeetingsList({ urlQ }: { urlQ: string }) {
       )}
 
       {totalEmpty && (
-        <EmptyState title="Nenhuma reunião ainda" text="Envie um arquivo de áudio ou vídeo para gerar a transcrição, o resumo e as tarefas. Você pode ouvir a reunião de novo quando quiser.">
-          <Button size="lg" onClick={openUpload}><UploadIcon className="size-4" /> Enviar áudio</Button>
+        <EmptyState title="Nenhuma reunião ainda" text="As reuniões gravadas com a extensão da Ouvira aparecem aqui sozinhas: ao parar a gravação, a Ouvira transcreve, separa quem falou e resume. Você pode ouvir a reunião de novo quando quiser.">
+          <Button size="lg" onClick={openRecord}><MicIcon className="size-4" /> Gravar reunião</Button>
           <Link href="/app/conta/" className={buttonClass("secondary", "lg")}>Ver meu uso</Link>
-          <p className="mt-2 w-full text-[12px] text-mute">Formatos aceitos: MP3, M4A, WAV, WEBM, OGG e MP4, até 500 MB e 2 horas · 10 horas por mês grátis.</p>
+          <button type="button" onClick={openUpload} className="mt-2 w-full text-[12px] text-mute underline hover:text-ink-2">Importar arquivo de áudio</button>
+          <p className="w-full text-[12px] text-mute">Importar aceita MP3, M4A, WAV, WEBM, OGG e MP4, até 500 MB e 2 horas · 10 horas por mês grátis.</p>
         </EmptyState>
       )}
       {empty && !totalEmpty && (

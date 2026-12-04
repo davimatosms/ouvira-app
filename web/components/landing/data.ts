@@ -41,14 +41,14 @@ export const FACTS = [
   { icon: "lingua", t: "Português", d: "Transcrição, resumo e tarefas feitos para reuniões em português do Brasil." },
   { icon: "relogio", t: "Até 2 h", d: "Por reunião, num arquivo só. Quem falou o quê do começo ao fim." },
   { icon: "guardado", t: "Áudio por 1 ano", d: "Fica guardado na sua conta para você ouvir de novo. Você apaga quando quiser." },
-  { icon: "arquivo", t: "Qualquer gravação", d: "Do Meet, do Teams, do Zoom ou um áudio do celular. É só enviar o arquivo." },
+  { icon: "arquivo", t: "Qualquer gravação", d: "Grave com a extensão no Meet, no Teams ou no Zoom. Já tem um áudio do celular? Importe o arquivo." },
 ] as const;
 
 /** Microcopy junto do CTA: só o que o beta cumpre (grátis, sem cartão, direto no navegador). */
 export const CTA_NOTES = ["Grátis no beta", "Sem cartão de crédito", "Não precisa instalar: funciona no navegador"];
 
 export const STEPS = [
-  { t: "Envie o áudio", d: "O áudio ou vídeo da reunião, do Meet, do Teams, do Zoom ou do celular. Até 2 h por arquivo.", soon: "A extensão do Chrome, para gravar direto do Meet e do Teams, chega em breve." },
+  { t: "Grave com a extensão", d: "Clique na extensão do Chrome no Meet, no Teams ou no Zoom e, no fim, em Parar. A reunião vai direto para a sua conta, sem enviar nada.", soon: "" },
   { t: "Separamos quem fala", d: "Transcrevemos em português e separamos cada falante, com horário em cada fala.", soon: "" },
   { t: "Receba o resumo", d: "Resumo, decisões e tarefas prontos, com aviso por e-mail quando terminar.", soon: "" },
 ];
@@ -85,9 +85,9 @@ export const FAQ = [
   },
   {
     q: "Precisa de bot na reunião?",
-    a: "Não. Você grava a reunião como já faz e envia o arquivo depois: ninguém novo entra na sua call. A extensão do Chrome para gravar o Meet e o Teams chega numa próxima versão.",
+    a: "Não. Você grava com a extensão do Chrome e, ao parar, a reunião vai direto para a sua conta: ninguém novo entra na sua call.",
   },
-  { q: "Funciona com Zoom?", a: "Sim, por arquivo. Grave a reunião no Zoom e envie o áudio ou o vídeo para a Ouvira, como de qualquer outra plataforma." },
+  { q: "Funciona com Zoom?", a: "Sim, no Zoom web, com a extensão. Se você grava o Zoom no app, também dá para importar o arquivo de áudio ou vídeo." },
   {
     q: "Quanto tempo leva?",
     a: "Alguns minutos. Se a cota diária de processamento já tiver acabado, sua reunião entra na fila e sai no dia seguinte. Pode fechar a aba: avisamos por e-mail quando o resumo estiver pronto.",

@@ -9,8 +9,9 @@ import { FEATURES } from "@/lib/features";
 import { hoursText, initials } from "@/lib/format";
 import { useApp } from "./AppProvider";
 import { FeedbackModal } from "./FeedbackModal";
-import { AskIcon, BellIcon, CloseIcon, FeedbackIcon, LogoutIcon, MeetingsIcon, MenuIcon, SearchIcon, TasksIcon, UploadIcon, UserIcon } from "./icons";
+import { AskIcon, BellIcon, CloseIcon, FeedbackIcon, LogoutIcon, MeetingsIcon, MenuIcon, MicIcon, SearchIcon, TasksIcon, UserIcon } from "./icons";
 import { Kbd, ProgressBar, SoonBadge, buttonClass } from "./ui";
+import { RecordModal } from "./RecordModal";
 import { UploadModal } from "./UploadModal";
 
 const NAV = [
@@ -85,7 +86,7 @@ function SidebarBody({ path, onNavigate, onFeedback }: { path: string; onNavigat
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname() ?? "/app/";
   const router = useRouter();
-  const { openUpload, unread, clearUnread } = useApp();
+  const { openRecord, unread, clearUnread } = useApp();
   const [feedback, setFeedback] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const search = useRef<HTMLInputElement>(null);
@@ -147,14 +148,15 @@ export function Shell({ children }: { children: ReactNode }) {
             <BellIcon className="size-4" />
             {unread > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-azul ring-2 ring-white" />}
           </Link>
-          <button type="button" onClick={openUpload} className={buttonClass("primary", "md")}>
-            <UploadIcon className="size-4" /> <span className="hidden sm:inline">Enviar áudio</span><span className="sm:hidden">Enviar</span>
+          <button type="button" onClick={openRecord} className={buttonClass("primary", "md")}>
+            <MicIcon className="size-4" /> <span className="hidden sm:inline">Gravar reunião</span><span className="sm:hidden">Gravar</span>
           </button>
         </div>
       </header>
 
       <main className="mx-auto w-full max-w-[1320px] px-4 pb-16 pt-5 sm:px-7">{children}</main>
 
+      <RecordModal />
       <UploadModal />
       {FEATURES.feedback && <FeedbackModal open={feedback} onClose={() => setFeedback(false)} />}
     </div>

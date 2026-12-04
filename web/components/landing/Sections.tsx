@@ -132,7 +132,7 @@ export function Features() {
             </H2>
           </div>
           <p className="text-[16px] leading-[1.5] text-ardosia lg:pb-3 lg:text-[18px]">
-            Envie a gravação e receba a conversa separada por falante, com resumo, decisões e tarefas.
+            Grave com a extensão e receba a conversa separada por falante, com resumo, decisões e tarefas.
           </p>
         </Reveal>
 
@@ -172,14 +172,14 @@ export function Features() {
           </Reveal>
 
           <Reveal delay={90} className="rounded-[26px] bg-nevoa p-5 lg:rounded-[32px] lg:p-10">
-            <h3 className="font-display text-[24px] font-extrabold tracking-[-0.03em] lg:text-[32px]">Do arquivo ao resumo</h3>
-            <p className="mt-1.5 text-[14px] text-ardosia lg:text-[15.5px]">Envie e feche a aba. A Ouvira processa uma reunião por vez.</p>
+            <h3 className="font-display text-[24px] font-extrabold tracking-[-0.03em] lg:text-[32px]">Da gravação ao resumo</h3>
+            <p className="mt-1.5 text-[14px] text-ardosia lg:text-[15.5px]">Pare a gravação e feche a aba. A Ouvira processa uma reunião por vez.</p>
             <div className="ld-shadow-3 mt-5 rounded-[18px] bg-white p-4 lg:mt-7 lg:rounded-[22px] lg:p-6">
               <div className="flex items-center gap-3.5 border-b border-linha pb-4">
                 <FactIcon name="arquivo" className="size-11" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[15px] font-semibold">planejamento-projeto-x.m4a</p>
-                  <p className="text-[13px] font-medium text-ardosia">1 h 12 min · enviado agora</p>
+                  <p className="truncate text-[15px] font-semibold">Planejamento do projeto X</p>
+                  <p className="text-[13px] font-medium text-ardosia">1 h 12 min · gravada agora</p>
                 </div>
                 <span className="hidden h-[26px] items-center rounded-full bg-azul-soft px-2.5 text-[12px] font-semibold text-azul sm:inline-flex">Processando</span>
               </div>
