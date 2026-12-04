@@ -88,6 +88,18 @@ ouvira:
   ask:
     rate-limit-per-minute: ${ASK_RATE_LIMIT_PER_MINUTE:6}   # POST /api/ask, por usuário
     max-day-fraction: ${ASK_MAX_DAY_FRACTION:0.8}           # Perguntar para ao usar 80% dos tokens diários da Groq (o resto é do resumo)
+  integrations:
+    # Sem as variáveis, o serviço aparece como "indisponível" (a API sobe normalmente). Passo a passo no api/README.md.
+    enc-key: ${INTEGRATIONS_ENC_KEY:}            # 32 bytes em base64 (openssl rand -base64 32); cifra os tokens (AES-GCM)
+    public-api-url: ${PUBLIC_API_URL:http://localhost:8080}   # base do callback do OAuth (Notion e Slack)
+    notion:
+      client-id: ${NOTION_CLIENT_ID:}
+      client-secret: ${NOTION_CLIENT_SECRET:}
+    trello:
+      api-key: ${TRELLO_API_KEY:}
+    slack:
+      client-id: ${SLACK_CLIENT_ID:}
+      client-secret: ${SLACK_CLIENT_SECRET:}
   share:
     rate-limit-per-minute: ${SHARE_RATE_LIMIT_PER_MINUTE:30}   # GET /api/public/share/{token}, por IP
   waitlist:
