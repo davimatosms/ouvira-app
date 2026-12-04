@@ -8,11 +8,22 @@ public record MeetingDetailResponse(Long id, String title, String type, String s
                                     OffsetDateTime createdAt, List<SpeakerResponse> speakers,
                                     List<SegmentResponse> segments, String summary, List<String> decisions,
                                     List<TaskResponse> tasks, Long queuePosition, String etaText,
-                                    MeetingErrorCode errorCode) {
+                                    MeetingErrorCode errorCode, boolean audioAvailable,
+                                    OffsetDateTime audioExpiresAt) {
     public MeetingDetailResponse(Long id, String title, String type, String status, Integer durationSec,
                                  OffsetDateTime createdAt, List<SpeakerResponse> speakers,
                                  List<SegmentResponse> segments, String summary, List<String> decisions,
                                  List<TaskResponse> tasks) {
-        this(id, title, type, status, durationSec, createdAt, speakers, segments, summary, decisions, tasks, null, null, null);
+        this(id, title, type, status, durationSec, createdAt, speakers, segments, summary, decisions, tasks, null, null,
+                null, false, null);
+    }
+
+    public MeetingDetailResponse(Long id, String title, String type, String status, Integer durationSec,
+                                 OffsetDateTime createdAt, List<SpeakerResponse> speakers,
+                                 List<SegmentResponse> segments, String summary, List<String> decisions,
+                                 List<TaskResponse> tasks, Long queuePosition, String etaText,
+                                 MeetingErrorCode errorCode) {
+        this(id, title, type, status, durationSec, createdAt, speakers, segments, summary, decisions, tasks,
+                queuePosition, etaText, errorCode, false, null);
     }
 }

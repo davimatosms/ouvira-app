@@ -7,7 +7,11 @@ import app.ouvira.api.dto.QueueResponse;
 import app.ouvira.api.dto.TaskRequest;
 import app.ouvira.api.dto.TaskResponse;
 import app.ouvira.api.dto.UpdateMeetingRequest;
+import app.ouvira.api.service.AudioService;
 import app.ouvira.api.service.MeetingEventsService;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
 import app.ouvira.api.service.MeetingService;
 import app.ouvira.api.service.TaskService;
 import app.ouvira.api.service.UploadService;
@@ -30,8 +34,11 @@ public class MeetingController {
     private final TaskService tasks;
     private final MeetingEventsService events;
 
+    private final AudioService audio;
+
     public MeetingController(UploadService uploads, MeetingService meetings, TaskService tasks,
-                             MeetingEventsService events) {
+                             MeetingEventsService events, AudioService audio) {
+        this.audio = audio;
         this.uploads = uploads;
         this.meetings = meetings;
         this.tasks = tasks;
@@ -68,6 +75,23 @@ public class MeetingController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
         meetings.delete(user.id(), id);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Serve o áudio guardado; o Spring responde Range (206) para o player poder avançar e voltar. */
+    @GetMapping("/{id}/audio")
+    public ResponseEntity<Resource> audio(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+        AudioService.AudioFile file = audio.open(user.id(), id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(file.contentType()))
+                .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
+                .body(new FileSystemResource(file.path()));
+    }
+
+    /** Apaga só o áudio; transcrição e resumo continuam. */
+    @DeleteMapping("/{id}/audio")
+    public ResponseEntity<Void> deleteAudio(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+        audio.delete(user.id(), id);
         return ResponseEntity.noContent().build();
     }
 

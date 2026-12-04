@@ -175,4 +175,28 @@ class MeetingServiceTest {
         MeetingStatusEvent e = service.status(1L, 10L);
         assertNull(e.errorCode());
     }
+
+    @Test
+    void detalheMostraAudioDisponivelSoDentroDoPrazo() {
+        Meeting m = meeting(Meeting.DONE);
+        m.attachAudio("a.ogg", 10, "audio/ogg", java.time.OffsetDateTime.now().plusDays(10));
+        when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(m));
+        MeetingDetailResponse r = service.get(1L, 10L);
+        assertTrue(r.audioAvailable());
+        assertNotNull(r.audioExpiresAt());
+
+        m.clearAudio();
+        r = service.get(1L, 10L);
+        assertFalse(r.audioAvailable());
+        assertNull(r.audioExpiresAt());
+    }
+
+    @Test
+    void deleteDaReuniaoApagaOAudioGuardado() {
+        Meeting m = meeting(Meeting.DONE);
+        m.attachAudio("a.ogg", 10, "audio/ogg", java.time.OffsetDateTime.now().plusDays(10));
+        when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(m));
+        service.delete(1L, 10L);
+        verify(storage).delete("a.ogg");
+    }
 }

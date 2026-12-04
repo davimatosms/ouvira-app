@@ -49,6 +49,7 @@ class MeetingControllerTest {
     @MockitoBean MeetingService meetings;
     @MockitoBean TaskService tasks;
     @MockitoBean MeetingEventsService events;
+    @MockitoBean app.ouvira.api.service.AudioService audio;
 
     private static RequestPostProcessor ana() {
         return authentication(new UsernamePasswordAuthenticationToken(new AuthUser(1L, "ana@x.com"), null, List.of()));
@@ -232,5 +233,67 @@ class MeetingControllerTest {
                         .content("{\"text\":\"\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Escreva a tarefa."));
+    }
+
+    @org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp;
+
+    private java.nio.file.Path oggFile() throws Exception {
+        return java.nio.file.Files.write(tmp.resolve("a.ogg"), "0123456789".getBytes());
+    }
+
+    @Test
+    void audioServeComContentTypeCorreto() throws Exception {
+        when(audio.open(1L, 10L)).thenReturn(new app.ouvira.api.service.AudioService.AudioFile(oggFile(), "audio/ogg", 10));
+        mvc.perform(get("/api/meetings/10/audio").with(ana()))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("audio/ogg"))
+                .andExpect(header().string("Accept-Ranges", "bytes"))
+                .andExpect(content().bytes("0123456789".getBytes()));
+    }
+
+    @Test
+    void audioComRangeRetorna206ComOTrecho() throws Exception {
+        when(audio.open(1L, 10L)).thenReturn(new app.ouvira.api.service.AudioService.AudioFile(oggFile(), "audio/ogg", 10));
+        mvc.perform(get("/api/meetings/10/audio").header("Range", "bytes=2-5").with(ana()))
+                .andExpect(status().isPartialContent())
+                .andExpect(header().string("Content-Range", "bytes 2-5/10"))
+                .andExpect(content().bytes("2345".getBytes()));
+    }
+
+    @Test
+    void audioDeOutraPessoaRetorna404() throws Exception {
+        when(audio.open(1L, 99L)).thenThrow(new NotFoundException("Reunião não encontrada."));
+        mvc.perform(get("/api/meetings/99/audio").with(ana()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").exists());
+    }
+
+    @Test
+    void audioSemLoginNaoServe() throws Exception {
+        mvc.perform(get("/api/meetings/10/audio")).andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    void deleteAudioRetorna204() throws Exception {
+        mvc.perform(delete("/api/meetings/10/audio").with(ana())).andExpect(status().isNoContent());
+        org.mockito.Mockito.verify(audio).delete(1L, 10L);
+    }
+
+    @Test
+    void deleteAudioDeOutraPessoaRetorna404() throws Exception {
+        org.mockito.Mockito.doThrow(new NotFoundException("Reunião não encontrada.")).when(audio).delete(1L, 99L);
+        mvc.perform(delete("/api/meetings/99/audio").with(ana())).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void detalheExpoeAudioDisponivelEPrazo() throws Exception {
+        OffsetDateTime expira = OffsetDateTime.parse("2027-12-04T12:00:00Z");
+        when(meetings.get(1L, 10L)).thenReturn(new MeetingDetailResponse(10L, "Daily", "daily", "DONE", 90,
+                OffsetDateTime.parse("2026-12-04T12:00:00Z"), List.of(), List.of(), "r", List.of(), List.of(),
+                null, null, null, true, expira));
+        mvc.perform(get("/api/meetings/10").with(ana()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.audioAvailable").value(true))
+                .andExpect(jsonPath("$.audioExpiresAt").exists());
     }
 }

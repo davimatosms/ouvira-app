@@ -15,9 +15,12 @@ public class UserService {
     private final UsageService usage;
     private final int minutesLimit;
 
-    public UserService(AppUserRepository users, UsageService usage,
+    private final AudioService audio;
+
+    public UserService(AppUserRepository users, UsageService usage, AudioService audio,
                        @Value("${ouvira.usage.monthly-minutes-limit:600}") int minutesLimit) {
         this.users = users;
+        this.audio = audio;
         this.usage = usage;
         this.minutesLimit = minutesLimit;
     }
@@ -44,7 +47,9 @@ public class UserService {
     /** O banco apaga reuniões e dados ligados em cascata (ON DELETE CASCADE). */
     @Transactional
     public void delete(long userId) {
-        users.delete(find(userId));
+        AppUser user = find(userId);
+        audio.deleteAllOf(userId);
+        users.delete(user);
     }
 
     private AppUser find(long userId) {

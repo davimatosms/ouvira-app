@@ -108,6 +108,7 @@ public class MeetingService {
         for (Job job : jobs.findByMeetingId(id)) {
             storage.delete(job.getAudioPath());
         }
+        storage.delete(meeting.getAudioPath());
         meetings.delete(meeting);
     }
 
@@ -168,13 +169,15 @@ public class MeetingService {
                     s.getStartMs() / 1000, s.getEndMs() / 1000, s.getText()));
         }
         Summary summary = summaries.findById(m.getId()).orElse(null);
+        boolean audio = m.hasAudio(OffsetDateTime.now());
         return new MeetingDetailResponse(m.getId(), m.getTitle(), m.getType(), m.getStatus(), m.getDurationS(),
                 m.getCreatedAt(), speakerResponses, segmentResponses,
                 summary == null ? null : summary.getSummaryMd(),
                 summary == null ? List.of() : List.copyOf(summary.getDecisions()),
                 tasks.findByMeetingIdOrderByIdAsc(m.getId()).stream()
                         .map(t -> TaskService.toResponse(t, m.getTitle())).toList(),
-                q == null ? null : q.queuePosition(), q == null ? null : q.etaText(), failureCode(m));
+                q == null ? null : q.queuePosition(), q == null ? null : q.etaText(), failureCode(m),
+                audio, audio ? m.getAudioExpiresAt() : null);
     }
 
     /** {@code errorCode} só quando a reunião falhou; falha antiga sem código vira {@code INTERNAL}. */
