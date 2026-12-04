@@ -2,6 +2,7 @@ import { Logo } from "../ui/Logo";
 import { Reveal } from "../ui/Reveal";
 import { WaitlistForm } from "../ui/WaitlistForm";
 import { Cloud } from "./Cloud";
+import { CTA_NOTES } from "./data";
 
 export function FinalCta() {
   return (
@@ -20,6 +21,7 @@ export function FinalCta() {
           <div className="mx-auto mt-7 max-w-[560px] lg:mx-0 lg:mt-8">
             <WaitlistForm inputId="email-final" onBlue />
           </div>
+          <p className="mt-4 text-[13px] leading-[1.45] text-azul-soft lg:text-[13.5px]">{CTA_NOTES.join(" · ")}</p>
         </div>
       </Reveal>
     </section>

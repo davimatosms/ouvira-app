@@ -2,7 +2,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { WaitlistForm } from "../ui/WaitlistForm";
 import { Cloud } from "./Cloud";
 import { Parallax } from "./Parallax";
-import { AppScreen, SummaryCard, TasksCard } from "./product";
+import { CTA_NOTES } from "./data";
+import { AppScreen, Check, SummaryCard, TasksCard } from "./product";
 
 const d = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 
@@ -48,8 +49,16 @@ export function Hero() {
         <div id="lista" className="hero-in mx-auto mt-7 max-w-[500px] scroll-mt-40 lg:mt-8" style={d(350)}>
           <WaitlistForm inputId="email-hero" />
         </div>
-        <p className="hero-in mt-4 text-[12px] text-ardosia lg:text-[13.5px]" style={d(440)}>
-          Sem cartão de crédito. Avisamos quando sua vaga abrir.
+        <ul className="hero-in mx-auto mt-4 flex max-w-[520px] flex-wrap justify-center gap-x-5 gap-y-1.5 text-[12.5px] font-medium text-ardosia lg:max-w-none lg:text-[13.5px]" style={d(440)}>
+          {CTA_NOTES.map((n) => (
+            <li key={n} className="flex items-center gap-1.5">
+              <Check size={16} />
+              {n}
+            </li>
+          ))}
+        </ul>
+        <p className="hero-in mt-2 text-[12px] text-ardosia lg:text-[13.5px]" style={d(500)}>
+          Avisamos quando sua vaga abrir.
         </p>
       </div>
 
