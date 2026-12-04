@@ -12,14 +12,14 @@ export default function Termos() {
   return (
     <LegalLayout
       title="Termos de uso"
-      updated="2 de dezembro de 2026"
+      updated="4 de dezembro de 2026"
       intro="Ao usar a Ouvira, você concorda com o que está aqui. Escrevemos em português normal, sem juridiquês."
     >
       <h2>Quem oferece o serviço</h2>
       <p>A Ouvira é oferecida por <Pendente>razão social e CNPJ</Pendente>, com endereço em <Pendente>endereço</Pendente>.</p>
 
       <h2>O que é a Ouvira</h2>
-      <p>Um serviço que transcreve reuniões em português, separa quem falou, e gera resumo, decisões e tarefas. Você envia um arquivo de áudio ou grava com a extensão do Chrome (Meet e Teams). Não há bot entrando na sua call.</p>
+      <p>Um serviço que transcreve reuniões em português, separa quem falou, e gera resumo, decisões e tarefas. Também deixa você ouvir a reunião de novo, perguntar sobre o histórico, compartilhar com uma equipe ou por link, ver o coach de fala e enviar tarefas e resumos para Notion, Trello e Slack. Você envia um arquivo de áudio ou grava com a extensão do Chrome (Meet e Teams). Não há bot entrando na sua call.</p>
 
       <h2>Beta gratuito, sem garantia</h2>
       <ul>
@@ -37,10 +37,11 @@ export default function Termos() {
       </ul>
 
       <h2>Seu conteúdo</h2>
-      <p>O conteúdo das suas reuniões é seu. Usamos só para prestar o serviço, como explicado na <a href="/privacidade">política de privacidade</a>: o áudio é apagado depois do processamento, os dados ficam no seu perfil e nada é usado para treinar IA.</p>
+      <p>O conteúdo das suas reuniões é seu. Usamos só para prestar o serviço, como explicado na <a href="/privacidade">política de privacidade</a>: o áudio fica guardado na sua conta por 1 ano para você ouvir de novo (e você pode apagá-lo quando quiser), os dados ficam no seu perfil e nada é usado para treinar IA, a não ser que você aceite, de forma opcional e revogável, em Conta e uso.</p>
+      <p>Quando você compartilha uma reunião com uma equipe ou por link, você decide quem lê e responde por isso. O áudio nunca é compartilhado: só quem gravou o ouve.</p>
 
       <h2>Sua conta</h2>
-      <p>Cuide do seu acesso. Você pode pedir a exclusão da conta e dos dados a qualquer momento. Podemos suspender contas que abusem do serviço, por exemplo para consumir a cota de outras pessoas.</p>
+      <p>Cuide do seu acesso. Você pode pedir a exclusão da conta e dos dados a qualquer momento. Podemos suspender contas que abusem do serviço, por exemplo para consumir a cota de outras pessoas. Ao excluir a conta, apagamos as reuniões e os áudios guardados.</p>
 
       <h2>Limite de responsabilidade</h2>
       <p>Como o serviço é um beta gratuito, ele é oferecido como está. Dentro do que a lei permitir, não nos responsabilizamos por perdas decorrentes de indisponibilidade, erros de transcrição ou do uso que você fizer dos resultados.</p>
