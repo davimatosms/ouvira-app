@@ -2,7 +2,22 @@ export type Status = "QUEUED" | "PROCESSING" | "DONE" | "FAILED";
 export type MeetingType = "geral" | "daily" | "1:1" | "entrevista" | "aula" | "cliente";
 
 export type User = { id: string; name: string | null; email: string; avatarUrl: string | null };
-export type Me = User & { usage: { minutesUsed: number; minutesLimit: number }; /** Opcional: o backend pode ainda não devolver. */ notifyEmail?: boolean };
+export type Me = User & {
+  usage: { minutesUsed: number; minutesLimit: number };
+  /** Opcional: o backend pode ainda não devolver. */
+  notifyEmail?: boolean;
+  /** Pontos de extensão (opcionais): a tela só mostra o bloco quando o campo vem no JSON. */
+  preferences?: Preferences;
+  integrations?: Integration[];
+  teams?: Team[];
+};
+/** Preferências de conta. `trainAi` é opt-in: desligado por padrão. */
+export type Preferences = { emailRecap?: boolean; emailWeekly?: boolean; trainAi?: boolean };
+export type IntegrationId = "notion" | "trello" | "slack";
+export type Integration = { id: IntegrationId; connected: boolean; /** Ex.: nome do workspace ou do quadro. */ account?: string };
+export type Team = { id: string; name: string; members?: number; role?: "OWNER" | "ADMIN" | "MEMBER" };
+/** Escopo da lista de reuniões: só as minhas ou as da equipe. */
+export type Scope = "mine" | "team";
 export type QueueInfo = { id: string; queuePosition?: number; etaText?: string };
 /** Andamento ao vivo (SSE): step 1..4 e progress 0..1. */
 export type Live = { status: Status; step: number; progress: number; queuePosition?: number; etaText?: string; /** Só em FAILED (docs/api-contrato.md). */ errorCode?: string };
@@ -44,7 +59,19 @@ export type Meeting = {
   queuePosition?: number;
   /** Só em FAILED: código estável (web/lib/failures.ts). Vazio = sem falha. */
   errorCode?: string;
+  /** Pontos de extensão (opcionais): cada bloco só aparece quando o campo vem no JSON. */
+  /** O áudio guardado pode ser tocado em GET /api/meetings/{id}/audio. */
+  hasAudio?: boolean;
+  topics?: Topic[];
+  openQuestions?: OpenQuestion[];
+  speakingTime?: SpeakingTime[];
+  coach?: SpeechCoach;
 };
+export type Topic = { title: string; startSec: number; endSec?: number };
+export type OpenQuestion = { text: string; startSec?: number; speaker?: string };
+/** `speaker` é o label do falante (SPEAKER_00); `seconds` o tempo total de fala. */
+export type SpeakingTime = { speaker: string; seconds: number; percent?: number };
+export type SpeechCoach = { summary?: string; tips: string[]; metrics?: { label: string; value: string }[] };
 
 export type Citation = { meetingId: string; meetingTitle: string; startSec: number; quote: string };
 export type Answer = { answer: string; citations: Citation[] };

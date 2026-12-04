@@ -82,7 +82,7 @@ export function FeedbackModal({ open, onClose }: { open: boolean; onClose: () =>
               {NOTAS.map((r, i) => {
                 const on = rating === i + 1;
                 return (
-                  <button key={r} type="button" aria-pressed={on} aria-label={`${i + 1}, ${r}`} onClick={() => setRating(on ? null : i + 1)} className={cx("flex h-14 flex-col items-center justify-center rounded-[14px] border transition-colors disabled:opacity-60", on ? "border-azul bg-azul text-white" : "border-line bg-white hover:bg-sand")}>
+                  <button key={r} type="button" aria-pressed={on} aria-label={`${i + 1}, ${r}`} onClick={() => setRating(on ? null : i + 1)} className={cx("flex h-14 flex-col items-center justify-center rounded-lg border transition-colors disabled:opacity-60", on ? "border-azul bg-azul text-white" : "border-line bg-white hover:bg-sand")}>
                     <span className="text-[17px] font-extrabold leading-none">{i + 1}</span>
                     <span className={cx("mt-1 text-[11px] font-semibold", on ? "text-white" : "text-mute")}>{r}</span>
                   </button>
@@ -102,7 +102,7 @@ export function FeedbackModal({ open, onClose }: { open: boolean; onClose: () =>
             rows={4}
             maxLength={2000}
             placeholder="Conte com suas palavras. Prints e detalhes ajudam."
-            className="mt-2 w-full resize-y rounded-[14px] border border-line bg-white px-4 py-3 text-[15px] leading-[1.5] text-ink placeholder:text-dot focus:border-azul focus:outline-none focus:ring-4 focus:ring-azul-soft disabled:bg-sand disabled:text-mute"
+            className="mt-2 w-full resize-y rounded-lg border border-line bg-white px-4 py-3 text-[15px] leading-[1.5] text-ink placeholder:text-dot focus:border-azul focus:outline-none focus:ring-4 focus:ring-azul-soft disabled:bg-sand disabled:text-mute"
           />
           {meeting && (
             <label className="mt-3 flex cursor-pointer items-start gap-3 text-[15px]">

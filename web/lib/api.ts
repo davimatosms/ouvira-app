@@ -1,5 +1,5 @@
 import { DEMO_CODE, demo, demoInviteCheck, demoUser, demoUserFor } from "./demo";
-import type { Answer, Me, Meeting, MeetingSummary, MeetingType, PublicShare, QueueInfo, Segment, ShareInfo, Speaker, Status, Task, User } from "./types";
+import type { Answer, IntegrationId, Me, Meeting, MeetingSummary, MeetingType, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Task, User } from "./types";
 
 export const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
 export const IS_DEMO = !BASE;
@@ -87,11 +87,13 @@ export function stepNumber(step: string | null | undefined): number {
     default: return 1;
   }
 }
-type RawMeeting = { id: number; title: string; type: MeetingType; status: Status; durationSec: number | null; createdAt: string; speakers: RawSpeaker[]; segments: Segment[]; summary: string | null; decisions: string[]; tasks: RawTask[]; queuePosition?: number | null; etaText?: string | null; errorCode?: string | null };
+type RawMeeting = { id: number; title: string; type: MeetingType; status: Status; durationSec: number | null; createdAt: string; speakers: RawSpeaker[]; segments: Segment[]; summary: string | null; decisions: string[]; tasks: RawTask[]; queuePosition?: number | null; etaText?: string | null; errorCode?: string | null; hasAudio?: boolean; topics?: Meeting["topics"]; openQuestions?: Meeting["openQuestions"]; speakingTime?: Meeting["speakingTime"]; coach?: Meeting["coach"] };
 const toMeeting = (m: RawMeeting): Meeting => ({
   id: String(m.id), title: m.title, type: m.type, status: m.status, durationSec: m.durationSec ?? 0, createdAt: m.createdAt,
   speakers: (m.speakers ?? []).map(toSpeaker), segments: m.segments ?? [], summary: m.summary ?? "", decisions: m.decisions ?? [], tasks: (m.tasks ?? []).map(toTask),
   queuePosition: m.queuePosition ?? undefined, etaText: m.etaText ?? undefined, errorCode: m.errorCode || undefined,
+  // Pontos de extensão: só existem se o JSON trouxer.
+  hasAudio: m.hasAudio, topics: m.topics, openQuestions: m.openQuestions, speakingTime: m.speakingTime, coach: m.coach,
 });
 
 /** Formatos aceitos pela API (UploadService.EXTENSIONS) e o MIME que ela espera de cada um. */
@@ -211,8 +213,8 @@ export const api = {
       if (!getToken()) throw new ApiError("Sessão expirada.", 401);
       return demo.me(readDemoUser());
     }
-    const r = await req<RawUser & { usage: Me["usage"]; notifyEmail?: boolean }>("/api/me");
-    return { ...toUser(r), usage: r.usage, notifyEmail: r.notifyEmail };
+    const r = await req<RawUser & { usage: Me["usage"]; notifyEmail?: boolean; preferences?: Me["preferences"]; integrations?: Me["integrations"]; teams?: Me["teams"] }>("/api/me");
+    return { ...toUser(r), usage: r.usage, notifyEmail: r.notifyEmail, preferences: r.preferences, integrations: r.integrations, teams: r.teams };
   },
   async updateName(name: string): Promise<void> {
     if (IS_DEMO) return writeDemoUser({ ...readDemoUser(), name });
@@ -222,6 +224,11 @@ export const api = {
   async setNotifyEmail(notifyEmail: boolean): Promise<void> {
     if (IS_DEMO) return;
     await req<void>("/api/me", { method: "PATCH", json: { notifyEmail } });
+  },
+  /** Ponto de extensão: PATCH /api/me { preferences }. Contrato final ainda a ligar. */
+  async setPreferences(p: Preferences): Promise<void> {
+    if (IS_DEMO) return;
+    await req<void>("/api/me", { method: "PATCH", json: { preferences: p } });
   },
   async logout(): Promise<void> {
     if (!IS_DEMO) await req<void>("/api/auth/logout", { method: "POST" }).catch(() => {});
@@ -246,9 +253,10 @@ export const api = {
   },
 
   // ---- reuniões
-  async listMeetings(q = "", status: Status | "" = ""): Promise<MeetingSummary[]> {
+  async listMeetings(q = "", status: Status | "" = "", scope: Scope = "mine"): Promise<MeetingSummary[]> {
     if (IS_DEMO) return demo.list(q, status);
     const p = new URLSearchParams({ q, status });
+    if (scope === "team") p.set("scope", "team");
     const r = await req<{ id: number; title: string; type: MeetingType; durationSec: number | null; createdAt: string; status: Status; speakers: RawSpeaker[] }[]>(`/api/meetings?${p}`);
     return r.map((m) => ({ id: String(m.id), title: m.title, type: m.type, durationSec: m.durationSec ?? 0, createdAt: m.createdAt, status: m.status, speakers: m.speakers?.length ?? 0 }));
   },
@@ -275,6 +283,25 @@ export const api = {
   async deleteMeeting(id: string): Promise<void> {
     if (IS_DEMO) return demo.remove(id);
     await req<void>(`/api/meetings/${encodeURIComponent(id)}`, { method: "DELETE" });
+  },
+  /** Ponto de extensão: baixa o áudio guardado (GET /api/meetings/{id}/audio, com Authorization) e devolve um blob: URL para o <audio>. */
+  async audioUrl(id: string): Promise<string> {
+    const headers: Record<string, string> = {};
+    const token = getToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const res = await fetch(`${BASE}/api/meetings/${encodeURIComponent(id)}/audio`, { headers });
+    if (!res.ok) throw new ApiError("Não foi possível carregar o áudio.", res.status);
+    return URL.createObjectURL(await res.blob());
+  },
+  /** Ponto de extensão: DELETE /api/meetings/{id}/audio (apaga só o áudio; a transcrição fica). */
+  async deleteAudio(id: string): Promise<void> {
+    if (IS_DEMO) return;
+    await req<void>(`/api/meetings/${encodeURIComponent(id)}/audio`, { method: "DELETE" });
+  },
+  /** Ponto de extensão: POST /api/meetings/{id}/send { target } (Notion, Trello ou Slack). */
+  async sendTo(id: string, target: IntegrationId): Promise<void> {
+    if (IS_DEMO) return;
+    await req<void>(`/api/meetings/${encodeURIComponent(id)}/send`, { method: "POST", json: { target } });
   },
   async reprocess(id: string): Promise<QueueInfo> {
     if (IS_DEMO) {
@@ -352,7 +379,7 @@ export const api = {
     if (IS_DEMO) return demo.addTask(meetingId, text);
     return toTask(await req<RawTask>(`/api/meetings/${encodeURIComponent(meetingId)}/tasks`, { method: "POST", json: { text } }));
   },
-  /** Ainda sem rota na API (`POST /api/ask`). */
+  /** `POST /api/ask`. */
   async ask(question: string): Promise<Answer> {
     if (IS_DEMO) return demo.ask(question);
     return req<Answer>("/api/ask", { method: "POST", json: { question } });

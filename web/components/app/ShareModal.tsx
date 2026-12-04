@@ -119,7 +119,7 @@ export function ShareModal({ open, onClose, meetingId, title, status: realStatus
           {info && (
             <div className="mb-5 border-b border-line pb-5">
               <p className="mb-2 text-[14px] font-bold">Link ativo</p>
-              <div className="flex items-center gap-2 rounded-2xl border border-line bg-bg p-1.5 pl-4">
+              <div className="flex items-center gap-2 rounded-lg border border-line bg-bg p-1.5 pl-4">
                 <input readOnly value={info.url} aria-label="Link de compartilhamento" onFocus={(e) => e.target.select()} className="min-w-0 flex-1 bg-transparent text-[14px] focus:outline-none" />
                 <Button size="sm" onClick={() => void copy()}>
                   {copied ? <CheckIcon className="size-4" /> : <LinkIcon className="size-4" />} {copied ? "Copiado" : "Copiar"}
@@ -143,7 +143,7 @@ export function ShareModal({ open, onClose, meetingId, title, status: realStatus
           {info && <Notice tone="warn" className="mt-5">Gerar um link novo desativa o atual: quem tiver o link antigo não consegue mais abrir.</Notice>}
           {revoked && <Notice tone="ok" className="mt-5">Link revogado. Quem abrir o endereço antigo vê “Link indisponível”.</Notice>}
           {error && <Notice tone="error" className="mt-5">{error}</Notice>}
-          {!info && !notReady && <p className="mt-4 text-[13px] text-mute">O áudio nunca é compartilhado: ele já foi apagado.</p>}
+          {!info && !notReady && <p className="mt-4 text-[13px] text-mute">O áudio nunca é compartilhado: só o texto.</p>}
           {info ? (
             <div className="mt-6 flex flex-wrap justify-between gap-3">
               <Button variant="dangerOutline" onClick={() => void revoke()} disabled={busy}>Revogar link</Button>

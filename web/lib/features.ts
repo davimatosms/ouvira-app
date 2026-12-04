@@ -1,14 +1,13 @@
 import { IS_DEMO } from "./api";
 
-const on = (v: string | undefined) => v === "1" || v === "true";
 const off = (v: string | undefined) => v === "0" || v === "false";
 
 /**
- * Perguntar ainda não existe na API: no modo real só com NEXT_PUBLIC_FEATURE_ASK = "true";
- * desligado, aparece com o selo "Em breve" e nunca chama a API. No modo demo tudo fica ligado.
+ * Perguntar: a API tem POST /api/ask, então fica ligado por padrão (modo real e demo).
+ * NEXT_PUBLIC_FEATURE_ASK=false volta o selo "Em breve" e a tela nunca chama a API.
  */
 export const FEATURES = {
-  ask: IS_DEMO || on(process.env.NEXT_PUBLIC_FEATURE_ASK),
+  ask: IS_DEMO || !off(process.env.NEXT_PUBLIC_FEATURE_ASK),
   /** Compartilhar: a API tem as rotas desde o PR #18. Ligado por padrão; NEXT_PUBLIC_FEATURE_SHARE=false volta o selo "Em breve". */
   share: IS_DEMO || !off(process.env.NEXT_PUBLIC_FEATURE_SHARE),
   /**
