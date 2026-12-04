@@ -1,5 +1,6 @@
 import { DEMO_CODE, demo, demoInviteCheck, demoUser, demoUserFor } from "./demo";
-import type { Answer, IntegrationId, Me, Meeting, MeetingSummary, MeetingType, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Task, User } from "./types";
+import { demoAudioBlob, demoExtras } from "./demoExtras";
+import type { Answer, CoachReport, CoachTrends, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, Me, Meeting, MeetingSummary, MeetingTeam, MeetingType, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Task, Team, TeamInvite, TeamMember, TrainingConsent, User } from "./types";
 
 export const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
 export const IS_DEMO = !BASE;
@@ -87,14 +88,16 @@ export function stepNumber(step: string | null | undefined): number {
     default: return 1;
   }
 }
-type RawMeeting = { id: number; title: string; type: MeetingType; status: Status; durationSec: number | null; createdAt: string; speakers: RawSpeaker[]; segments: Segment[]; summary: string | null; decisions: string[]; tasks: RawTask[]; queuePosition?: number | null; etaText?: string | null; errorCode?: string | null; hasAudio?: boolean; topics?: Meeting["topics"]; openQuestions?: Meeting["openQuestions"]; speakingTime?: Meeting["speakingTime"]; coach?: Meeting["coach"] };
+type RawMeeting = { id: number; title: string; type: MeetingType; status: Status; durationSec: number | null; createdAt: string; speakers: RawSpeaker[]; segments: Segment[]; summary: string | null; decisions: string[]; tasks: RawTask[]; queuePosition?: number | null; etaText?: string | null; errorCode?: string | null; audioAvailable?: boolean; audioExpiresAt?: string | null; topics?: Meeting["topics"]; openQuestions?: string[]; speakerStats?: Meeting["speakerStats"]; mine?: boolean };
 const toMeeting = (m: RawMeeting): Meeting => ({
   id: String(m.id), title: m.title, type: m.type, status: m.status, durationSec: m.durationSec ?? 0, createdAt: m.createdAt,
   speakers: (m.speakers ?? []).map(toSpeaker), segments: m.segments ?? [], summary: m.summary ?? "", decisions: m.decisions ?? [], tasks: (m.tasks ?? []).map(toTask),
   queuePosition: m.queuePosition ?? undefined, etaText: m.etaText ?? undefined, errorCode: m.errorCode || undefined,
-  // Pontos de extensão: só existem se o JSON trouxer.
-  hasAudio: m.hasAudio, topics: m.topics, openQuestions: m.openQuestions, speakingTime: m.speakingTime, coach: m.coach,
+  // `mine` vem do detalhe; sem o campo (API antiga), vale como dona.
+  mine: m.mine ?? true, audioAvailable: !!m.audioAvailable, audioExpiresAt: m.audioExpiresAt ?? undefined,
+  topics: m.topics ?? [], openQuestions: m.openQuestions ?? [], speakerStats: m.speakerStats ?? [],
 });
+const id = (v: number | string) => String(v);
 
 /** Formatos aceitos pela API (UploadService.EXTENSIONS) e o MIME que ela espera de cada um. */
 export const UPLOAD_MIME: Record<string, string> = { mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav", webm: "audio/webm", ogg: "audio/ogg", mp4: "video/mp4" };
@@ -213,22 +216,32 @@ export const api = {
       if (!getToken()) throw new ApiError("Sessão expirada.", 401);
       return demo.me(readDemoUser());
     }
-    const r = await req<RawUser & { usage: Me["usage"]; notifyEmail?: boolean; preferences?: Me["preferences"]; integrations?: Me["integrations"]; teams?: Me["teams"] }>("/api/me");
-    return { ...toUser(r), usage: r.usage, notifyEmail: r.notifyEmail, preferences: r.preferences, integrations: r.integrations, teams: r.teams };
+    const r = await req<RawUser & { usage: Me["usage"]; notifyEmail?: boolean }>("/api/me");
+    return { ...toUser(r), usage: r.usage, notifyEmail: r.notifyEmail };
   },
   async updateName(name: string): Promise<void> {
     if (IS_DEMO) return writeDemoUser({ ...readDemoUser(), name });
     await req<void>("/api/me", { method: "PATCH", json: { name } });
   },
-  /** Preferência de aviso por e-mail (PATCH /api/me, campo opcional no backend). */
-  async setNotifyEmail(notifyEmail: boolean): Promise<void> {
-    if (IS_DEMO) return;
-    await req<void>("/api/me", { method: "PATCH", json: { notifyEmail } });
+  /** GET /api/me/preferences. */
+  async getPreferences(): Promise<Preferences> {
+    if (IS_DEMO) return demoExtras.getPreferences();
+    return req<Preferences>("/api/me/preferences");
   },
-  /** Ponto de extensão: PATCH /api/me { preferences }. Contrato final ainda a ligar. */
-  async setPreferences(p: Preferences): Promise<void> {
-    if (IS_DEMO) return;
-    await req<void>("/api/me", { method: "PATCH", json: { preferences: p } });
+  /** PUT /api/me/preferences: manda só o campo que mudou (os ausentes ficam como estão). */
+  async setPreferences(p: Partial<Preferences>): Promise<Preferences> {
+    if (IS_DEMO) return demoExtras.setPreferences(p);
+    return req<Preferences>("/api/me/preferences", { method: "PUT", json: p });
+  },
+  /** GET /api/me/training-consent. `currentVersion` é a versão do texto que a tela mostra. */
+  async getTrainingConsent(): Promise<TrainingConsent> {
+    if (IS_DEMO) return demoExtras.getConsent();
+    return req<TrainingConsent>("/api/me/training-consent");
+  },
+  /** PUT /api/me/training-consent. Aceitar manda `version = currentVersion`; revogar manda só `accepted: false`. */
+  async setTrainingConsent(accepted: boolean, currentVersion: string): Promise<TrainingConsent> {
+    if (IS_DEMO) return demoExtras.setConsent(accepted);
+    return req<TrainingConsent>("/api/me/training-consent", { method: "PUT", json: accepted ? { accepted, version: currentVersion } : { accepted } });
   },
   async logout(): Promise<void> {
     if (!IS_DEMO) await req<void>("/api/auth/logout", { method: "POST" }).catch(() => {});
@@ -253,12 +266,12 @@ export const api = {
   },
 
   // ---- reuniões
-  async listMeetings(q = "", status: Status | "" = "", scope: Scope = "mine"): Promise<MeetingSummary[]> {
-    if (IS_DEMO) return demo.list(q, status);
+  async listMeetings(q = "", status: Status | "" = "", scope: Scope = "minhas"): Promise<MeetingSummary[]> {
+    if (IS_DEMO) return demo.list(q, status, scope);
     const p = new URLSearchParams({ q, status });
-    if (scope === "team") p.set("scope", "team");
-    const r = await req<{ id: number; title: string; type: MeetingType; durationSec: number | null; createdAt: string; status: Status; speakers: RawSpeaker[] }[]>(`/api/meetings?${p}`);
-    return r.map((m) => ({ id: String(m.id), title: m.title, type: m.type, durationSec: m.durationSec ?? 0, createdAt: m.createdAt, status: m.status, speakers: m.speakers?.length ?? 0 }));
+    if (scope !== "minhas") p.set("scope", scope);
+    const r = await req<{ id: number; title: string; type: MeetingType; durationSec: number | null; createdAt: string; status: Status; speakers: RawSpeaker[]; mine?: boolean; ownerName?: string | null }[]>(`/api/meetings?${p}`);
+    return r.map((m) => ({ id: id(m.id), title: m.title, type: m.type, durationSec: m.durationSec ?? 0, createdAt: m.createdAt, status: m.status, speakers: m.speakers?.length ?? 0, mine: m.mine, ownerName: m.ownerName }));
   },
   async getMeeting(id: string): Promise<Meeting | null> {
     if (IS_DEMO) return demo.get(id);
@@ -284,25 +297,139 @@ export const api = {
     if (IS_DEMO) return demo.remove(id);
     await req<void>(`/api/meetings/${encodeURIComponent(id)}`, { method: "DELETE" });
   },
-  /** Ponto de extensão: baixa o áudio guardado (GET /api/meetings/{id}/audio, com Authorization) e devolve um blob: URL para o <audio>. */
-  async audioUrl(id: string): Promise<string> {
+  /** GET /api/meetings/{id}/audio com Authorization (a tag <audio> não manda o header): devolve um blob: URL, que aceita seek. */
+  async audioUrl(meetingId: string, durationSec = 0): Promise<string> {
+    if (IS_DEMO) return URL.createObjectURL(demoAudioBlob(durationSec));
     const headers: Record<string, string> = {};
     const token = getToken();
     if (token) headers.Authorization = `Bearer ${token}`;
-    const res = await fetch(`${BASE}/api/meetings/${encodeURIComponent(id)}/audio`, { headers });
-    if (!res.ok) throw new ApiError("Não foi possível carregar o áudio.", res.status);
+    let res: Response;
+    try {
+      res = await fetch(`${BASE}/api/meetings/${encodeURIComponent(meetingId)}/audio`, { headers });
+    } catch {
+      throw new ApiError("Sem conexão com o servidor. Confira sua internet e tente de novo.", 0);
+    }
+    if (res.status === 401) expireSession();
+    if (!res.ok) throw new ApiError(res.status === 404 ? "O áudio desta reunião não está mais disponível." : "Não foi possível carregar o áudio.", res.status);
     return URL.createObjectURL(await res.blob());
   },
-  /** Ponto de extensão: DELETE /api/meetings/{id}/audio (apaga só o áudio; a transcrição fica). */
-  async deleteAudio(id: string): Promise<void> {
-    if (IS_DEMO) return;
-    await req<void>(`/api/meetings/${encodeURIComponent(id)}/audio`, { method: "DELETE" });
+  /** DELETE /api/meetings/{id}/audio: apaga só o áudio; a transcrição fica. */
+  async deleteAudio(meetingId: string): Promise<void> {
+    if (IS_DEMO) return demo.deleteAudio(meetingId);
+    await req<void>(`/api/meetings/${encodeURIComponent(meetingId)}/audio`, { method: "DELETE" });
   },
-  /** Ponto de extensão: POST /api/meetings/{id}/send { target } (Notion, Trello ou Slack). */
-  async sendTo(id: string, target: IntegrationId): Promise<void> {
-    if (IS_DEMO) return;
-    await req<void>(`/api/meetings/${encodeURIComponent(id)}/send`, { method: "POST", json: { target } });
+  /** GET /api/meetings/{id}/coach: só a dona e só com a reunião pronta (404 e 409 nos demais casos). */
+  async getCoach(meetingId: string): Promise<CoachReport> {
+    if (IS_DEMO) return demoExtras.coach(meetingId);
+    const r = await req<Omit<CoachReport, "meetingId"> & { meetingId: number }>(`/api/meetings/${encodeURIComponent(meetingId)}/coach`);
+    return { ...r, meetingId: id(r.meetingId) };
   },
+  /** GET /api/me/coach/trends. */
+  async coachTrends(): Promise<CoachTrends> {
+    if (IS_DEMO) return demoExtras.coachTrends();
+    const r = await req<Omit<CoachTrends, "meetings"> & { meetings: (Omit<CoachTrends["meetings"][number], "meetingId"> & { meetingId: number })[] }>("/api/me/coach/trends");
+    return { ...r, meetings: r.meetings.map((m) => ({ ...m, meetingId: id(m.meetingId) })) };
+  },
+
+  // ---- integrações (Notion, Trello, Slack)
+  /** GET /api/integrations. */
+  async integrations(): Promise<Integration[]> {
+    if (IS_DEMO) return demoExtras.integrations();
+    return req<Integration[]>("/api/integrations");
+  },
+  /**
+   * GET /api/integrations/{tipo}/connect -> { url }; o app leva a pessoa até lá e ela volta em /app/integracoes.
+   * No demo conecta na hora e devolve `null` (sem sair do app).
+   */
+  async connectIntegration(tipo: IntegrationId): Promise<string | null> {
+    if (IS_DEMO) {
+      await demoExtras.connect(tipo);
+      return null;
+    }
+    return (await req<{ url: string }>(`/api/integrations/${tipo}/connect`)).url;
+  },
+  /** POST /api/integrations/trello/token { token }: o token vem do fragmento (#token=) da URL de retorno. */
+  async sendTrelloToken(token: string): Promise<Integration[]> {
+    if (IS_DEMO) return demoExtras.connect("trello");
+    return req<Integration[]>("/api/integrations/trello/token", { method: "POST", json: { token } });
+  },
+  /** DELETE /api/integrations/{tipo} (idempotente). */
+  async disconnectIntegration(tipo: IntegrationId): Promise<void> {
+    if (IS_DEMO) return demoExtras.disconnect(tipo);
+    await req<void>(`/api/integrations/${tipo}`, { method: "DELETE" });
+  },
+  /** GET /api/integrations/{tipo}/targets: databases do Notion, listas do Trello ou canais do Slack. */
+  async integrationTargets(tipo: IntegrationId): Promise<IntegrationTarget[]> {
+    if (IS_DEMO) return demoExtras.targets(tipo);
+    return req<IntegrationTarget[]>(`/api/integrations/${tipo}/targets`);
+  },
+  /** POST /api/meetings/{id}/export { tipo, targetId, conteudo }. `tasksOpen` só serve ao demo. */
+  async sendTo(meetingId: string, tipo: IntegrationId, targetId: string, conteudo: ExportContent, tasksOpen = 0): Promise<ExportResult> {
+    if (IS_DEMO) return demoExtras.export(tipo, conteudo, tasksOpen);
+    return req<ExportResult>(`/api/meetings/${encodeURIComponent(meetingId)}/export`, { method: "POST", json: { tipo, targetId, conteudo } });
+  },
+
+  // ---- equipes
+  async listTeams(): Promise<Team[]> {
+    if (IS_DEMO) return demoExtras.teams();
+    return (await req<(Omit<Team, "id"> & { id: number })[]>("/api/teams")).map((t) => ({ ...t, id: id(t.id) }));
+  },
+  async createTeam(name: string): Promise<Team> {
+    if (IS_DEMO) return demoExtras.createTeam(name);
+    const t = await req<Omit<Team, "id"> & { id: number }>("/api/teams", { method: "POST", json: { name } });
+    return { ...t, id: id(t.id) };
+  },
+  async deleteTeam(teamId: string): Promise<void> {
+    if (IS_DEMO) return demoExtras.deleteTeam(teamId);
+    await req<void>(`/api/teams/${encodeURIComponent(teamId)}`, { method: "DELETE" });
+  },
+  async teamMembers(teamId: string): Promise<TeamMember[]> {
+    if (IS_DEMO) return demoExtras.members(teamId);
+    return (await req<(Omit<TeamMember, "userId"> & { userId: number })[]>(`/api/teams/${encodeURIComponent(teamId)}/members`)).map((m) => ({ ...m, userId: id(m.userId) }));
+  },
+  /** DELETE /api/teams/{id}/members/{userId}: sair da equipe (o próprio id) ou remover alguém (só o dono). */
+  async removeTeamMember(teamId: string, userId: string): Promise<void> {
+    if (IS_DEMO) return demoExtras.leaveTeam(teamId);
+    await req<void>(`/api/teams/${encodeURIComponent(teamId)}/members/${encodeURIComponent(userId)}`, { method: "DELETE" });
+  },
+  /** POST /api/teams/{id}/invites { email } (só o dono; 409 se já é membro ou já há convite). */
+  async inviteToTeam(teamId: string, email: string): Promise<void> {
+    if (IS_DEMO) {
+      if (/duplicado/i.test(email)) throw new ApiError("Já existe um convite pendente para esse e-mail.", 409);
+      return demoExtras.inviteToTeam();
+    }
+    await req<unknown>(`/api/teams/${encodeURIComponent(teamId)}/invites`, { method: "POST", json: { email } });
+  },
+  /** GET /api/me/team-invites: convites endereçados ao e-mail de quem está logado. */
+  async myTeamInvites(): Promise<TeamInvite[]> {
+    if (IS_DEMO) return demoExtras.myInvites();
+    return (await req<(Omit<TeamInvite, "id" | "teamId"> & { id: number; teamId: number })[]>("/api/me/team-invites")).map((i) => ({ ...i, id: id(i.id), teamId: id(i.teamId) }));
+  },
+  async acceptTeamInvite(inviteId: string): Promise<Team> {
+    if (IS_DEMO) return demoExtras.acceptInvite(inviteId);
+    const t = await req<Omit<Team, "id"> & { id: number }>(`/api/team-invites/${encodeURIComponent(inviteId)}/accept`, { method: "POST" });
+    return { ...t, id: id(t.id) };
+  },
+  async declineTeamInvite(inviteId: string): Promise<void> {
+    if (IS_DEMO) return demoExtras.declineInvite(inviteId);
+    await req<void>(`/api/team-invites/${encodeURIComponent(inviteId)}/decline`, { method: "POST" });
+  },
+  /** GET /api/meetings/{id}/teams: equipes com as quais a reunião está compartilhada (só a dona). */
+  async meetingTeams(meetingId: string): Promise<MeetingTeam[]> {
+    if (IS_DEMO) return demoExtras.meetingTeams(meetingId);
+    return (await req<(Omit<MeetingTeam, "teamId"> & { teamId: number })[]>(`/api/meetings/${encodeURIComponent(meetingId)}/teams`)).map((t) => ({ ...t, teamId: id(t.teamId) }));
+  },
+  /** POST /api/meetings/{id}/teams/{teamId} (idempotente). */
+  async shareWithTeam(meetingId: string, teamId: string): Promise<MeetingTeam> {
+    if (IS_DEMO) return demoExtras.shareWithTeam(meetingId, teamId);
+    const t = await req<Omit<MeetingTeam, "teamId"> & { teamId: number }>(`/api/meetings/${encodeURIComponent(meetingId)}/teams/${encodeURIComponent(teamId)}`, { method: "POST" });
+    return { ...t, teamId: id(t.teamId) };
+  },
+  async unshareWithTeam(meetingId: string, teamId: string): Promise<void> {
+    if (IS_DEMO) return demoExtras.unshareWithTeam(meetingId, teamId);
+    await req<void>(`/api/meetings/${encodeURIComponent(meetingId)}/teams/${encodeURIComponent(teamId)}`, { method: "DELETE" });
+  },
+
   async reprocess(id: string): Promise<QueueInfo> {
     if (IS_DEMO) {
       await demo.reprocess(id);

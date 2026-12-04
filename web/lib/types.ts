@@ -4,20 +4,29 @@ export type MeetingType = "geral" | "daily" | "1:1" | "entrevista" | "aula" | "c
 export type User = { id: string; name: string | null; email: string; avatarUrl: string | null };
 export type Me = User & {
   usage: { minutesUsed: number; minutesLimit: number };
-  /** Opcional: o backend pode ainda não devolver. */
   notifyEmail?: boolean;
-  /** Pontos de extensão (opcionais): a tela só mostra o bloco quando o campo vem no JSON. */
-  preferences?: Preferences;
-  integrations?: Integration[];
-  teams?: Team[];
 };
-/** Preferências de conta. `trainAi` é opt-in: desligado por padrão. */
-export type Preferences = { emailRecap?: boolean; emailWeekly?: boolean; trainAi?: boolean };
+/** GET/PUT /api/me/preferences. */
+export type Preferences = { notifyEmail: boolean; recapEmail: boolean; weeklyEmail: boolean };
+/** GET/PUT /api/me/training-consent. Aceitar exige `version = currentVersion`. */
+export type TrainingConsent = { accepted: boolean; acceptedAt: string | null; version: string | null; currentVersion: string };
+/** `tipo` na API. */
 export type IntegrationId = "notion" | "trello" | "slack";
-export type Integration = { id: IntegrationId; connected: boolean; /** Ex.: nome do workspace ou do quadro. */ account?: string };
-export type Team = { id: string; name: string; members?: number; role?: "OWNER" | "ADMIN" | "MEMBER" };
-/** Escopo da lista de reuniões: só as minhas ou as da equipe. */
-export type Scope = "mine" | "team";
+/** GET /api/integrations. */
+export type Integration = { tipo: IntegrationId; name: string; available: boolean; connected: boolean; account: string | null; connectedAt: string | null };
+/** GET /api/integrations/{tipo}/targets (`detail`: quadro do Trello, por exemplo). */
+export type IntegrationTarget = { id: string; name: string; detail: string | null };
+export type ExportContent = "tarefas" | "resumo";
+export type ExportResult = { tipo: IntegrationId; conteudo: ExportContent; created: number; url: string | null };
+/** Papéis da equipe na API: `dono` e `membro`. */
+export type TeamRole = "dono" | "membro";
+export type Team = { id: string; name: string; role: TeamRole; memberCount: number; createdAt: string };
+export type TeamMember = { userId: string; name: string | null; email: string; role: TeamRole; joinedAt: string };
+export type TeamInvite = { id: string; teamId: string; teamName: string; email: string; status: "pendente" | "aceito" | "recusado"; invitedByName: string | null; createdAt: string };
+/** Equipe com a qual uma reunião está compartilhada. */
+export type MeetingTeam = { teamId: string; teamName: string; sharedAt: string };
+/** Escopo da lista de reuniões e tarefas: `minhas` ou `equipe:{id}` (API: ?scope=). */
+export type Scope = "minhas" | `equipe:${string}`;
 export type QueueInfo = { id: string; queuePosition?: number; etaText?: string };
 /** Andamento ao vivo (SSE): step 1..4 e progress 0..1. */
 export type Live = { status: Status; step: number; progress: number; queuePosition?: number; etaText?: string; /** Só em FAILED (docs/api-contrato.md). */ errorCode?: string };
@@ -35,6 +44,10 @@ export type MeetingSummary = {
   /** Só em PROCESSING: etapa 0..3 e progresso 0..1. */
   step?: number;
   progress?: number;
+  /** Só no escopo de equipe: a reunião é de quem está logado? */
+  mine?: boolean;
+  /** Só no escopo de equipe: nome de quem gravou. */
+  ownerName?: string | null;
 };
 
 export type Speaker = { label: string; name: string; color: number };
@@ -59,19 +72,32 @@ export type Meeting = {
   queuePosition?: number;
   /** Só em FAILED: código estável (web/lib/failures.ts). Vazio = sem falha. */
   errorCode?: string;
-  /** Pontos de extensão (opcionais): cada bloco só aparece quando o campo vem no JSON. */
-  /** O áudio guardado pode ser tocado em GET /api/meetings/{id}/audio. */
-  hasAudio?: boolean;
-  topics?: Topic[];
-  openQuestions?: OpenQuestion[];
-  speakingTime?: SpeakingTime[];
-  coach?: SpeechCoach;
+  /** Só a dona vê o áudio, apaga, exporta, reprocessa e usa o coach (`mine` vem do detalhe da API). */
+  mine: boolean;
+  /** Há áudio guardado dentro do prazo; `audioExpiresAt` é o fim do prazo (ISO). */
+  audioAvailable: boolean;
+  audioExpiresAt?: string;
+  topics: Topic[];
+  openQuestions: string[];
+  speakerStats: SpeakerStat[];
 };
-export type Topic = { title: string; startSec: number; endSec?: number };
-export type OpenQuestion = { text: string; startSec?: number; speaker?: string };
-/** `speaker` é o label do falante (SPEAKER_00); `seconds` o tempo total de fala. */
-export type SpeakingTime = { speaker: string; seconds: number; percent?: number };
-export type SpeechCoach = { summary?: string; tips: string[]; metrics?: { label: string; value: string }[] };
+export type Topic = { title: string; startSec: number; endSec: number };
+/** `label` é o falante (SPEAKER_01); `seconds` o tempo total de fala; `turns` quantas vezes falou. */
+export type SpeakerStat = { label: string; seconds: number; percent: number; turns: number };
+/** GET /api/meetings/{id}/coach. */
+export type FillerCount = { term: string; count: number };
+export type SpeakerCoach = {
+  label: string; name: string; color: string; talkSeconds: number; talkPercent: number; words: number; wordsPerMinute: number;
+  fillers: FillerCount[]; fillerTotal: number; fillersPerMinute: number; longestMonologueSec: number; interruptionsMade: number; interruptionsReceived: number;
+};
+export type CoachReport = { meetingId: string; durationSec: number; speakers: SpeakerCoach[] };
+/** GET /api/me/coach/trends. */
+export type CoachTrends = {
+  basis: "voce" | "geral"; note: string; meetingsConsidered: number; meetingsIdentified: number;
+  averages: { wordsPerMinute: number; fillersPerMinute: number; longestMonologueSec: number; interruptionsMade: number; interruptionsReceived: number };
+  topFillers: FillerCount[];
+  meetings: { meetingId: string; title: string; createdAt: string; identified: boolean; speakerName: string | null; wordsPerMinute: number; fillersPerMinute: number; longestMonologueSec: number; interruptionsMade: number; interruptionsReceived: number }[];
+};
 
 export type Citation = { meetingId: string; meetingTitle: string; startSec: number; quote: string };
 export type Answer = { answer: string; citations: Citation[] };
