@@ -1,7 +1,7 @@
 import { Reveal } from "../ui/Reveal";
 import { Cloud } from "./Cloud";
 import { NEW_FEATURES } from "./data";
-import { FeatIcon, SoonBadge } from "./badges";
+import { FeatIcon } from "./badges";
 import { H2, Tag } from "./ui";
 
 /* ---------------------------------------------------------------- frase de benefício */
@@ -27,17 +27,17 @@ export function Benefit() {
 /* ---------------------------------------------------------------- recursos novos */
 export function NewFeatures() {
   return (
-    <section id="em-breve" aria-labelledby="novos-titulo" className="scroll-mt-24 px-4 pt-20 lg:px-16 lg:pt-32">
+    <section id="recursos" aria-labelledby="novos-titulo" className="scroll-mt-24 px-4 pt-20 lg:px-16 lg:pt-32">
       <div className="mx-auto max-w-[1312px]">
         <Reveal className="grid gap-5 lg:grid-cols-[1fr_430px] lg:items-end">
           <div>
-            <Tag>O que vem por aí</Tag>
+            <Tag>Recursos</Tag>
             <H2 id="novos-titulo" className="mt-5 lg:mt-8">
               A reunião não termina <span className="lg:block">no resumo.</span>
             </H2>
           </div>
           <p className="text-[16px] leading-[1.5] text-ardosia lg:pb-3 lg:text-[18px]">
-            Estamos construindo estes recursos agora. Quem entra na lista vê cada um chegar primeiro.
+            Além da transcrição, do resumo e das tarefas, a Ouvira já faz tudo isto. Cada recurso está disponível para quem tem convite.
           </p>
         </Reveal>
         <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:mt-14 lg:grid-cols-3 lg:gap-6">
@@ -45,7 +45,6 @@ export function NewFeatures() {
             <Reveal as="li" key={f.t} delay={(i % 3) * 90} className="rounded-[26px] bg-nevoa p-6 lg:rounded-[30px] lg:p-8">
               <div className="flex items-start justify-between gap-3">
                 <FeatIcon name={f.icon} />
-                {f.soon && <SoonBadge />}
               </div>
               <h3 className="mt-8 font-display text-[24px] font-extrabold leading-[1.08] tracking-[-0.03em] lg:mt-10 lg:text-[28px]">{f.t}</h3>
               <p className="mt-3 text-[14.5px] leading-[1.5] text-ardosia lg:text-[15.5px]">{f.d}</p>

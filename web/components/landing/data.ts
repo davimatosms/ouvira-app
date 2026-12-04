@@ -36,11 +36,11 @@ export const TASKS = [
   { t: "Revisar plano de testes", owner: 0, due: "8 dez", done: false },
 ];
 
-/** Faixa de fatos: só o que já vale no MVP (v0.1). */
+/** Faixa de fatos: só o que já vale hoje. */
 export const FACTS = [
   { icon: "lingua", t: "Português", d: "Transcrição, resumo e tarefas feitos para reuniões em português do Brasil." },
   { icon: "relogio", t: "Até 2 h", d: "Por reunião, num arquivo só. Quem falou o quê do começo ao fim." },
-  { icon: "apagado", t: "Áudio apagado", d: "Some assim que o processamento termina. Fica só o texto, no seu perfil." },
+  { icon: "guardado", t: "Áudio por 1 ano", d: "Fica guardado na sua conta para você ouvir de novo. Você apaga quando quiser." },
   { icon: "arquivo", t: "Qualquer gravação", d: "Do Meet, do Teams, do Zoom ou um áudio do celular. É só enviar o arquivo." },
 ] as const;
 
@@ -53,28 +53,28 @@ export const STEPS = [
   { t: "Receba o resumo", d: "Resumo, decisões e tarefas prontos, com aviso por e-mail quando terminar.", soon: "" },
 ];
 
-/** Recursos novos. `soon: true` = ainda não está no ar (Perguntar, extensão e integrações são v0.2 em diante). */
+/** Recursos que já estão no ar. */
 export const NEW_FEATURES = [
-  { icon: "ask", t: "Perguntar com citações", d: "Pergunte em português sobre qualquer reunião e receba a resposta com o trecho original.", soon: true },
-  { icon: "mail", t: "Recapitulação por e-mail", d: "Logo depois da reunião, um e-mail com o resumo, as decisões e as tarefas de cada pessoa.", soon: true },
-  { icon: "semana", t: "Resumo da semana", d: "Todas as reuniões da semana num só texto: o que foi decidido e o que ficou pendente.", soon: true },
-  { icon: "fala", t: "Tempo de fala", d: "Quanto cada pessoa falou na reunião, para ver se todo mundo teve espaço.", soon: true },
-  { icon: "coach", t: "Coach de fala em PT-BR", d: "Dicas sobre ritmo, vícios de linguagem e interrupções, no seu jeito de falar português.", soon: true },
-  { icon: "enviar", t: "Notion, Trello e Slack", d: "Mande as tarefas e o resumo para as ferramentas que o seu time já usa.", soon: true },
-  { icon: "pasta", t: "Pastas de equipe", d: "Reúna as reuniões de um projeto ou time num lugar só, com quem você escolher.", soon: true },
+  { icon: "ask", t: "Perguntar com citações", d: "Pergunte em português sobre qualquer reunião e receba a resposta com o trecho original." },
+  { icon: "mail", t: "Recapitulação por e-mail", d: "Logo depois da reunião, um e-mail com o resumo, as decisões e as tarefas de cada pessoa." },
+  { icon: "semana", t: "Resumo da semana", d: "Todas as reuniões da semana num só texto: o que foi decidido e o que ficou pendente." },
+  { icon: "fala", t: "Tempo de fala", d: "Quanto cada pessoa falou na reunião, para ver se todo mundo teve espaço." },
+  { icon: "coach", t: "Coach de fala em PT-BR", d: "Dicas sobre ritmo, vícios de linguagem e interrupções, no seu jeito de falar português." },
+  { icon: "enviar", t: "Notion, Trello e Slack", d: "Mande as tarefas e o resumo para as ferramentas que o seu time já usa." },
+  { icon: "pasta", t: "Pastas de equipe", d: "Reúna as reuniões de um projeto ou time num lugar só, com quem você escolher." },
 ] as const;
 
 export const PIPELINE = [
   { t: "Transcrevendo em português", state: "done" },
   { t: "Separando quem falou", state: "done" },
   { t: "Escrevendo resumo e tarefas", state: "doing" },
-  { t: "Apagando o áudio", state: "todo" },
+  { t: "Guardando o áudio na sua conta", state: "todo" },
 ] as const;
 
 export const PRIVACY = [
-  { t: "O áudio é apagado", d: "Assim que o processamento termina, o arquivo some dos nossos servidores. Fica só o texto." },
+  { t: "Áudio guardado por 1 ano", d: "Fica na sua conta para você ouvir de novo e some sozinho depois de 1 ano. Você pode apagar o áudio de uma reunião quando quiser; a transcrição continua." },
   { t: "Tudo na sua conta", d: "Transcrição e resumo ficam com quem gravou. Você apaga uma reunião, ou a conta inteira, quando quiser." },
-  { t: "IA só com o seu aceite", d: "Nada é usado para treinar IA. Se um dia isso mudar, só com o seu aceite, e a opção nasce desligada." },
+  { t: "IA só com o seu aceite", d: "Nada é usado para treinar IA, a menos que você aceite. A opção é opcional, nasce desligada e você revoga quando quiser." },
   { t: "Não vendemos dados", d: "Seus dados não são vendidos nem repassados. E tudo conforme a LGPD." },
 ];
 
@@ -94,7 +94,7 @@ export const FAQ = [
   },
   {
     q: "Meus dados estão seguros?",
-    a: "O áudio é apagado depois do processamento e a transcrição fica só no seu perfil. Nada é usado para treinar IA, e você pode pedir exportação ou exclusão dos dados, como manda a LGPD.",
+    a: "O áudio fica guardado na sua conta por 1 ano, só você o ouve, e você pode apagá-lo quando quiser. A transcrição fica só no seu perfil. Nada é usado para treinar IA sem o seu aceite opcional, e você pode pedir exportação ou exclusão dos dados, como manda a LGPD.",
   },
   { q: "Preciso avisar os participantes?", a: "Sim. Quem grava precisa avisar quem está na reunião (e, em muitos casos, é uma obrigação)." },
 ];

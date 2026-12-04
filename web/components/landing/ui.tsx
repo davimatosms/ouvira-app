@@ -39,12 +39,11 @@ export function FactIcon({ name, className }: { name: string; className?: string
             <path d="M24 16v8l6 4" />
           </>
         )}
-        {name === "apagado" && (
+        {name === "guardado" && (
           <>
             {[8, 16, 22, 14, 8].map((h, k) => (
-              <rect key={k} x={11 + k * 6} y={24 - h / 2} width="3" height={h} rx="1.5" fill="currentColor" stroke="none" opacity=".45" />
+              <rect key={k} x={11 + k * 6} y={24 - h / 2} width="3" height={h} rx="1.5" fill="currentColor" stroke="none" opacity=".9" />
             ))}
-            <path d="M9 37L39 11" strokeWidth={2.8} />
           </>
         )}
         {name === "arquivo" && (
