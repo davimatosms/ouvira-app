@@ -34,6 +34,11 @@ public interface JobQueueRepository extends JpaRepository<Job, Long> {
 
     List<Job> findByMeetingId(Long meetingId);
 
+    /** Jobs com áudio ainda guardado (falhas esperando reprocesso) das reuniões de uma pessoa. */
+    @Query("select j from Job j where j.audioPath is not null and j.meetingId in "
+            + "(select m.id from Meeting m where m.ownerId = :ownerId)")
+    List<Job> findWithAudioByOwner(@Param("ownerId") Long ownerId);
+
     /** Quantos jobs estão na frente: fila anterior mais o que está processando. */
     @Query(value = """
             SELECT count(*) FROM job

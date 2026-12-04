@@ -47,6 +47,22 @@ public class Meeting {
     @Column(name = "error_code")
     private MeetingErrorCode errorCode;
 
+    @Column(name = "audio_path")
+    private String audioPath;
+
+    @Column(name = "audio_size_bytes")
+    private Long audioSizeBytes;
+
+    @Column(name = "audio_content_type")
+    private String audioContentType;
+
+    @Column(name = "audio_expires_at")
+    private OffsetDateTime audioExpiresAt;
+
+    /** Marca de revogação do aceite de treino: a reunião não pode entrar em conjunto de treino. */
+    @Column(name = "training_excluded_at")
+    private OffsetDateTime trainingExcludedAt;
+
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
     private OffsetDateTime createdAt;
 
@@ -79,4 +95,29 @@ public class Meeting {
     public MeetingErrorCode getErrorCode() { return errorCode; }
     public void setErrorCode(MeetingErrorCode errorCode) { this.errorCode = errorCode; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
+    public String getAudioPath() { return audioPath; }
+    public Long getAudioSizeBytes() { return audioSizeBytes; }
+    public String getAudioContentType() { return audioContentType; }
+    public OffsetDateTime getAudioExpiresAt() { return audioExpiresAt; }
+    public OffsetDateTime getTrainingExcludedAt() { return trainingExcludedAt; }
+    public void setTrainingExcludedAt(OffsetDateTime at) { this.trainingExcludedAt = at; }
+
+    public void attachAudio(String path, long sizeBytes, String contentType, OffsetDateTime expiresAt) {
+        this.audioPath = path;
+        this.audioSizeBytes = sizeBytes;
+        this.audioContentType = contentType;
+        this.audioExpiresAt = expiresAt;
+    }
+
+    public void clearAudio() {
+        this.audioPath = null;
+        this.audioSizeBytes = null;
+        this.audioContentType = null;
+        this.audioExpiresAt = null;
+    }
+
+    /** Tem áudio guardado e dentro do prazo (o job diário apaga o arquivo depois que vence). */
+    public boolean hasAudio(OffsetDateTime now) {
+        return audioPath != null && (audioExpiresAt == null || audioExpiresAt.isAfter(now));
+    }
 }

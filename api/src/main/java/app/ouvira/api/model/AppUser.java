@@ -34,6 +34,12 @@ public class AppUser {
     @Column(name = "notify_email", nullable = false)
     private boolean notifyEmail = true;
 
+    @Column(name = "training_consent_at")
+    private Instant trainingConsentAt;
+
+    @Column(name = "training_consent_version")
+    private String trainingConsentVersion;
+
     protected AppUser() {}
 
     public AppUser(String email) {
@@ -48,6 +54,21 @@ public class AppUser {
     public Instant getCreatedAt() { return createdAt; }
     public Instant getLastLoginAt() { return lastLoginAt; }
     public int getMonthlySecondsUsed() { return monthlySecondsUsed; }
+
+    public Instant getTrainingConsentAt() { return trainingConsentAt; }
+    public String getTrainingConsentVersion() { return trainingConsentVersion; }
+
+    public boolean hasTrainingConsent() { return trainingConsentAt != null; }
+
+    public void acceptTraining(Instant at, String version) {
+        this.trainingConsentAt = at;
+        this.trainingConsentVersion = version;
+    }
+
+    public void revokeTraining() {
+        this.trainingConsentAt = null;
+        this.trainingConsentVersion = null;
+    }
 
     public boolean isNotifyEmail() { return notifyEmail; }
     public void setNotifyEmail(boolean notifyEmail) { this.notifyEmail = notifyEmail; }

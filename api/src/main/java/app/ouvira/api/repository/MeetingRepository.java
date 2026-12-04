@@ -1,6 +1,7 @@
 package app.ouvira.api.repository;
 
 import app.ouvira.api.model.Meeting;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -22,6 +23,13 @@ public interface MeetingRepository extends JpaRepository<Meeting, Long> {
             order by m.createdAt desc, m.id desc
             """)
     List<Meeting> search(@Param("ownerId") Long ownerId, @Param("q") String q, @Param("status") String status);
+
+    /** Reuniões com áudio guardado cujo prazo já passou. */
+    List<Meeting> findByAudioPathIsNotNullAndAudioExpiresAtBefore(OffsetDateTime cutoff);
+
+    List<Meeting> findByOwnerIdAndAudioPathIsNotNull(Long ownerId);
+
+    List<Meeting> findByOwnerId(Long ownerId);
 
     @Transactional
     @Modifying
