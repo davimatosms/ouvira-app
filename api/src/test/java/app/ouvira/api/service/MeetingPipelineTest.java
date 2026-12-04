@@ -57,7 +57,7 @@ class MeetingPipelineTest {
     @BeforeEach
     void setUp() {
         pipeline = new MeetingPipeline(stt, diarizer, summaryService, storage, converter, meetings, speakers, segments, summaries, tasks,
-                jobs, usage, notifier, indexer, mock(PlatformTransactionManager.class));
+                jobs, usage, notifier, indexer, mock(PlatformTransactionManager.class), 365);
         doReturn(5L).when(job).getId();
         doReturn(10L).when(meeting).getId();
         when(converter.durationSec(any())).thenReturn(62);
@@ -77,7 +77,7 @@ class MeetingPipelineTest {
     }
 
     @Test
-    void rodaTodasAsEtapasEFinalizaApagandoOAudio() {
+    void rodaTodasAsEtapasEFinalizaGuardandoOAudio() {
         pipeline.run(job);
 
         InOrder order = inOrder(meetings, usage, storage);
@@ -88,7 +88,11 @@ class MeetingPipelineTest {
         order.verify(meetings).updateProgress(10L, "SUMMARIZE", 70);
         order.verify(meetings).updateProgress(10L, "SAVE", 90);
         order.verify(usage).addSeconds(1L, 62);
-        order.verify(storage).delete("a.mp3");
+        verify(storage, never()).delete(anyString());
+        // sem versão leve (conversor devolveu nada), o original é que fica guardado
+        assertEquals("a.mp3", meeting.getAudioPath());
+        assertEquals("audio/mpeg", meeting.getAudioContentType());
+        assertNotNull(meeting.getAudioExpiresAt());
         assertEquals(Meeting.DONE, meeting.getStatus());
         assertEquals(100, meeting.getProgress());
         assertEquals(62, meeting.getDurationS());
@@ -107,6 +111,32 @@ class MeetingPipelineTest {
         assertEquals("Resumo", summary.getValue().getSummaryMd());
         assertEquals(List.of("Decisão"), summary.getValue().getDecisions());
         assertEquals("modelo-x", summary.getValue().getModel());
+    }
+
+    @Test
+    void guardaAVersaoOpusEApagaOOriginal(@org.junit.jupiter.api.io.TempDir Path dir) throws Exception {
+        Path opus = dir.resolve("audio.ogg");
+        java.nio.file.Files.write(opus, new byte[] {1, 2, 3, 4});
+        when(converter.toOpus(any(), any())).thenReturn(opus);
+        when(storage.save(any(), eq("ogg"))).thenReturn("novo.ogg");
+
+        pipeline.run(job);
+
+        assertEquals("novo.ogg", meeting.getAudioPath());
+        assertEquals(4L, meeting.getAudioSizeBytes());
+        assertEquals("audio/ogg", meeting.getAudioContentType());
+        assertTrue(meeting.getAudioExpiresAt().isAfter(java.time.OffsetDateTime.now().plusDays(364)));
+        verify(storage).delete("a.mp3");
+        assertNull(job.getAudioPath());
+    }
+
+    @Test
+    void falhaNaConversaoParaOpusMantemOOriginalGuardado() {
+        when(converter.toOpus(any(), any())).thenThrow(new IllegalStateException("ffmpeg sem libopus"));
+        pipeline.run(job);
+        assertEquals("a.mp3", meeting.getAudioPath());
+        assertEquals(Meeting.DONE, meeting.getStatus());
+        verify(storage, never()).delete(anyString());
     }
 
     @Test

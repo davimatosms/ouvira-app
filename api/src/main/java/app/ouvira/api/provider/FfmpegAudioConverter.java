@@ -60,6 +60,14 @@ public class FfmpegAudioConverter implements AudioConverter {
     }
 
     @Override
+    public Path toOpus(Path audio, Path outDir) {
+        Path out = outDir.resolve("audio.ogg");
+        exec(List.of(ffmpeg, "-y", "-v", "error", "-i", audio.toString(), "-vn", "-ac", "1",
+                "-c:a", "libopus", "-b:a", "32k", out.toString()));
+        return out;
+    }
+
+    @Override
     public List<Chunk> splitForTranscription(Path audio, Path outDir) {
         int total = durationSec(audio);
         List<Chunk> chunks = new ArrayList<>();

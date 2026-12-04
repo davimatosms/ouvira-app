@@ -22,6 +22,7 @@ import app.ouvira.api.repository.SpeakerRepository;
 import app.ouvira.api.repository.SummaryRepository;
 import app.ouvira.api.repository.TaskRepository;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -63,13 +64,19 @@ public class MeetingPipeline {
     private final MeetingNotifier notifier;
     private final ChunkIndexer indexer;
     private final TransactionTemplate tx;
+    private final int retentionDays;
+
+    /** O áudio que fica guardado: chave no storage, tamanho e tipo. */
+    record KeptAudio(String key, long sizeBytes, String contentType) {}
 
     public MeetingPipeline(SpeechToText speechToText, Diarizer diarizer, SummaryService summaryService, AudioStorage storage,
                            AudioConverter converter,
                            MeetingRepository meetings, SpeakerRepository speakers, SegmentRepository segments,
                            SummaryRepository summaries, TaskRepository tasks, JobQueueRepository jobs,
                            UsageService usage, MeetingNotifier notifier, ChunkIndexer indexer,
-                           PlatformTransactionManager txManager) {
+                           PlatformTransactionManager txManager,
+                           @org.springframework.beans.factory.annotation.Value("${ouvira.audio.retention-days:365}") int retentionDays) {
+        this.retentionDays = retentionDays;
         this.speechToText = speechToText;
         this.diarizer = diarizer;
         this.summaryService = summaryService;
@@ -117,7 +124,7 @@ public class MeetingPipeline {
             index(job.getMeetingId());
 
             progress(job, "FINALIZE", 98);
-            finish(job, durationSec);
+            finish(job, durationSec, keepAudio(job, audio, tmp));
         } catch (IOException e) {
             throw new IllegalStateException("Não foi possível criar a pasta temporária: " + e.getMessage(), e);
         } finally {
@@ -194,15 +201,48 @@ public class MeetingPipeline {
         }
     }
 
-    /** Marca DONE, soma o uso do mês e só então apaga o áudio. */
-    void finish(Job job, int durationSec) {
-        String audioKey = job.getAudioPath();
+    /**
+     * Guarda a versão leve (Opus/Ogg) do áudio para a pessoa ouvir de novo. Se a conversão falhar, o arquivo
+     * original enviado é que fica guardado: perder o áudio por causa do ffmpeg seria pior.
+     */
+    KeptAudio keepAudio(Job job, Path audio, Path tmp) {
+        String original = job.getAudioPath();
+        try {
+            Path opus = converter.toOpus(audio, tmp);
+            if (opus != null && !opus.equals(audio)) {
+                long size = Files.size(opus);
+                String key;
+                try (InputStream in = Files.newInputStream(opus)) {
+                    key = storage.save(in, "ogg");
+                }
+                return new KeptAudio(key, size, "audio/ogg");
+            }
+        } catch (IOException | RuntimeException e) {
+            log.warn("Não foi possível gerar o áudio leve da reunião {}; guardando o original: {}", job.getMeetingId(), e.getMessage());
+        }
+        long size = 0;
+        try {
+            size = Files.size(audio);
+        } catch (IOException ignored) {
+            // tamanho é só informativo
+        }
+        return new KeptAudio(original, size, AudioService.contentTypeOf(original));
+    }
+
+    /** Marca DONE, soma o uso do mês e guarda o áudio na reunião (com o prazo de retenção). */
+    void finish(Job job, int durationSec, KeptAudio kept) {
+        String originalKey = job.getAudioPath();
         long[] owner = new long[1];
         String[] title = new String[1];
-        tx.executeWithoutResult(status -> {
+        try {
+            tx.executeWithoutResult(status -> {
             Meeting meeting = meetings.findById(job.getMeetingId()).orElseThrow();
             owner[0] = meeting.getOwnerId();
             title[0] = meeting.getTitle();
+            String previous = meeting.getAudioPath();
+            meeting.attachAudio(kept.key(), kept.sizeBytes(), kept.contentType(),
+                    java.time.OffsetDateTime.now().plusDays(retentionDays));
+            if (previous != null && !previous.equals(kept.key())) storage.delete(previous);
             meeting.setStatus(Meeting.DONE);
             meeting.setStep("DONE");
             meeting.setProgress(100);
@@ -216,8 +256,13 @@ public class MeetingPipeline {
             fresh.setError(null);
             fresh.setLockedAt(null);
             fresh.setAudioPath(null);
-        });
-        storage.delete(audioKey);
+            });
+        } catch (RuntimeException e) {
+            if (!kept.key().equals(originalKey)) storage.delete(kept.key());
+            throw e;
+        }
+        // O original só sai quando a versão leve foi guardada; senão o próprio original é o áudio guardado.
+        if (!kept.key().equals(originalKey)) storage.delete(originalKey);
         notifier.meetingReady(owner[0], job.getMeetingId(), title[0]);
     }
 

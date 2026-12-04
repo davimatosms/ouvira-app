@@ -38,6 +38,7 @@ class GroqSpeechToTextTest {
         AudioConverter converter = new AudioConverter() {
             public int durationSec(Path a) { return 700; }
             public Path toWav16kMono(Path a, Path d) { return a; }
+            public Path toOpus(Path a, Path d) { return a; }
             public List<Chunk> splitForTranscription(Path a, Path d) { return chunks; }
         };
         stt = new GroqSpeechToText(builder, converter, "chave", "whisper-large-v3", "https://groq.test/v1", sleeps::add, org.mockito.Mockito.mock(app.ouvira.api.service.GroqQuotaService.class));

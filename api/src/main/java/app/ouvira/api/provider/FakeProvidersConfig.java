@@ -56,6 +56,11 @@ public class FakeProvidersConfig {
             }
 
             @Override
+            public Path toOpus(Path audio, Path outDir) {
+                return audio;
+            }
+
+            @Override
             public List<Chunk> splitForTranscription(Path audio, Path outDir) {
                 return List.of(new Chunk(audio, 0));
             }

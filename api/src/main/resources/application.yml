@@ -45,10 +45,15 @@ ouvira:
   timezone: ${OUVIRA_TIMEZONE:America/Sao_Paulo}
   queue:
     default-audio-seconds: 1800   # duração assumida na previsão para jobs ainda não medidos
+  training:
+    # Versão do texto de aceite para treino de IA que o front mostra; é gravada como prova. Mude ao alterar o texto.
+    consent-version: ${TRAINING_CONSENT_VERSION:2026-12-04}
   worker:
     enabled: true
   audio:
-    ffmpeg-enabled: ${OUVIRA_AUDIO_FFMPEG_ENABLED:false}   # true usa ffmpeg/ffprobe de verdade
+    retention-days: ${AUDIO_RETENTION_DAYS:365}   # quanto tempo o áudio fica guardado na conta; depois um job diário apaga
+    purge-cron: ${AUDIO_PURGE_CRON:0 30 3 * * *}  # horário do job que apaga os áudios vencidos
+    ffmpeg-enabled:${OUVIRA_AUDIO_FFMPEG_ENABLED:false}   # true usa ffmpeg/ffprobe de verdade
     ffmpeg-path: ${FFMPEG_PATH:ffmpeg}
     ffprobe-path: ${FFPROBE_PATH:ffprobe}
   groq:
