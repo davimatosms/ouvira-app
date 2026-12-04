@@ -93,6 +93,55 @@ class SummaryServiceTest {
     }
 
     @Test
+    void jsonSemTopicosEPerguntasViraListasVazias() throws Exception {
+        MeetingSummary s = new ObjectMapper().readValue(
+                "{\"summaryMd\":\"R\",\"decisions\":[],\"tasks\":[]}", MeetingSummary.class);
+        assertEquals(List.of(), s.topics());
+        assertEquals(List.of(), s.openQuestions());
+    }
+
+    @Test
+    void jsonComTopicosEPerguntasEhLido() throws Exception {
+        MeetingSummary s = new ObjectMapper().readValue("""
+                {"summaryMd":"R","decisions":[],"tasks":[],
+                 "topics":[{"title":"Orçamento","startSec":10,"endSec":95}],
+                 "openQuestions":["Quem aprova a verba?"]}""", MeetingSummary.class);
+        assertEquals(new MeetingSummary.Topic("Orçamento", 10, 95), s.topics().get(0));
+        assertEquals(List.of("Quem aprova a verba?"), s.openQuestions());
+    }
+
+    @Test
+    void limpaTopicosEPerguntas() {
+        MeetingSummary raw = new MeetingSummary("R", List.of(), List.of(), List.of(
+                new MeetingSummary.Topic(" Depois ", 60, 120),
+                new MeetingSummary.Topic("Fim antes do início", 30, 10),
+                new MeetingSummary.Topic("  ", 0, 5),
+                new MeetingSummary.Topic("Sem início", null, 5)),
+                List.of("Quem paga?", "quem paga", " ", "E o prazo?"));
+
+        MeetingSummary clean = SummaryService.clean(raw);
+
+        assertEquals(List.of(new MeetingSummary.Topic("Fim antes do início", 30, 30),
+                new MeetingSummary.Topic("Depois", 60, 120)), clean.topics());
+        assertEquals(List.of("Quem paga?", "E o prazo?"), clean.openQuestions());
+    }
+
+    @Test
+    void limitaQuantidadeDeTopicos() {
+        List<MeetingSummary.Topic> many = new ArrayList<>();
+        for (int i = 0; i < 20; i++) many.add(new MeetingSummary.Topic("T" + i, i * 10, i * 10 + 9));
+        assertEquals(SummaryService.MAX_TOPICS, SummaryService.cleanTopics(many).size());
+    }
+
+    @Test
+    void promptPedeTopicosEPerguntasNaMesmaChamada() {
+        String p = service.mapPrompt("geral", "texto", 1, 1);
+        assertTrue(p.contains("\"topics\""));
+        assertTrue(p.contains("\"openQuestions\""));
+        assertTrue(service.reducePrompt("geral", List.of(result("P", List.of(), List.of()))).contains("topics"));
+    }
+
+    @Test
     void cadaTipoUsaSeuModelo() {
         for (String type : List.of("geral", "daily", "1:1", "entrevista", "aula", "cliente")) {
             String p = service.mapPrompt(type, "texto", 1, 1);

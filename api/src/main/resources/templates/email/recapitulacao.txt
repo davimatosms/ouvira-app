@@ -1,0 +1,18 @@
+{{intro}}
+
+RESUMO
+{{resumo}}
+
+DECISÕES
+{{decisoes}}
+
+TAREFAS
+{{tarefas}}
+
+{{perguntas}}Abrir a reunião:
+{{link}}
+
+Você recebeu este e-mail porque a recapitulação após cada reunião está ligada. Para desligar, ajuste suas preferências: {{preferencias}}
+O áudio já foi apagado; o conteúdo fica só no seu perfil.
+
+Equipe Ouvira

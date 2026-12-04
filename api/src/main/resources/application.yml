@@ -50,6 +50,8 @@ ouvira:
     consent-version: ${TRAINING_CONSENT_VERSION:2026-12-04}
   worker:
     enabled: true
+  weekly:
+    enabled: ${OUVIRA_WEEKLY_ENABLED:true}   # resumo da semana: sextas, 17h no OUVIRA_TIMEZONE
   audio:
     retention-days: ${AUDIO_RETENTION_DAYS:365}   # quanto tempo o áudio fica guardado na conta; depois um job diário apaga
     purge-cron: ${AUDIO_PURGE_CRON:0 30 3 * * *}  # horário do job que apaga os áudios vencidos

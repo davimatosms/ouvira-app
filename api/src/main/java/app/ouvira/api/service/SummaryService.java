@@ -10,6 +10,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -31,6 +32,8 @@ public class SummaryService {
     static final int BLOCK_TOKENS = 2_500;
     static final int CHARS_PER_TOKEN = 4;
     static final int MAX_DECISIONS = 8;
+    static final int MAX_TOPICS = 12;
+    static final int MAX_OPEN_QUESTIONS = 8;
 
     static final Set<String> TYPES = Set.of("geral", "daily", "1:1", "entrevista", "aula", "cliente");
 
@@ -166,7 +169,27 @@ public class SummaryService {
         for (MeetingSummary.Task t : s.tasks()) {
             if (seenTasks.add(key(t.text()))) tasks.add(t);
         }
-        return new MeetingSummary(s.summaryMd().trim(), decisions, tasks);
+        Set<String> seenQuestions = new LinkedHashSet<>();
+        List<String> questions = new ArrayList<>();
+        for (String q : s.openQuestions()) {
+            if (q != null && !q.isBlank() && seenQuestions.add(key(q)) && questions.size() < MAX_OPEN_QUESTIONS) {
+                questions.add(q.trim());
+            }
+        }
+        return new MeetingSummary(s.summaryMd().trim(), decisions, tasks, cleanTopics(s.topics()), questions);
+    }
+
+    /** Descarta tópicos sem título ou início, corrige fim antes do início, ordena pelo início e limita. */
+    static List<MeetingSummary.Topic> cleanTopics(List<MeetingSummary.Topic> topics) {
+        List<MeetingSummary.Topic> out = new ArrayList<>();
+        for (MeetingSummary.Topic t : topics) {
+            if (t == null || t.title() == null || t.title().isBlank() || t.startSec() == null) continue;
+            int start = Math.max(0, t.startSec());
+            int end = t.endSec() == null ? start : Math.max(start, t.endSec());
+            out.add(new MeetingSummary.Topic(t.title().trim(), start, end));
+        }
+        out.sort(Comparator.comparingInt(MeetingSummary.Topic::startSec));
+        return out.size() > MAX_TOPICS ? new ArrayList<>(out.subList(0, MAX_TOPICS)) : out;
     }
 
     private static String key(String text) {

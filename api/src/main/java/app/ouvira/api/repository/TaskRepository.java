@@ -13,6 +13,8 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
 
     List<Task> findByMeetingIdOrderByIdAsc(Long meetingId);
 
+    List<Task> findByMeetingIdInOrderByIdAsc(java.util.Collection<Long> meetingIds);
+
     @Query("""
             select t from Task t
             where t.meetingId in (select m.id from Meeting m where m.ownerId = :ownerId)

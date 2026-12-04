@@ -1,6 +1,8 @@
 package app.ouvira.api.service;
 
 import app.ouvira.api.dto.MeResponse;
+import app.ouvira.api.dto.PreferencesRequest;
+import app.ouvira.api.dto.PreferencesResponse;
 import app.ouvira.api.exception.UnauthorizedException;
 import app.ouvira.api.model.AppUser;
 import app.ouvira.api.repository.AppUserRepository;
@@ -42,6 +44,20 @@ public class UserService {
         AppUser user = find(userId);
         user.setNotifyEmail(notifyEmail);
         return MeResponse.of(users.save(user), minutesLimit);
+    }
+
+    public PreferencesResponse preferences(long userId) {
+        return PreferencesResponse.of(find(userId));
+    }
+
+    /** Só muda o que veio no corpo; campo ausente (null) fica como está. */
+    @Transactional
+    public PreferencesResponse updatePreferences(long userId, PreferencesRequest request) {
+        AppUser user = find(userId);
+        if (request.notifyEmail() != null) user.setNotifyEmail(request.notifyEmail());
+        if (request.recapEmail() != null) user.setRecapEmail(request.recapEmail());
+        if (request.weeklyEmail() != null) user.setWeeklyEmail(request.weeklyEmail());
+        return PreferencesResponse.of(users.save(user));
     }
 
     /** O banco apaga reuniões e dados ligados em cascata (ON DELETE CASCADE). */

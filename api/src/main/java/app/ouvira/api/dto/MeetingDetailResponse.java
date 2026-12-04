@@ -9,13 +9,15 @@ public record MeetingDetailResponse(Long id, String title, String type, String s
                                     List<SegmentResponse> segments, String summary, List<String> decisions,
                                     List<TaskResponse> tasks, Long queuePosition, String etaText,
                                     MeetingErrorCode errorCode, boolean audioAvailable,
-                                    OffsetDateTime audioExpiresAt) {
+                                    OffsetDateTime audioExpiresAt, List<TopicResponse> topics,
+                                    List<String> openQuestions, List<SpeakerStatResponse> speakerStats) {
+
     public MeetingDetailResponse(Long id, String title, String type, String status, Integer durationSec,
                                  OffsetDateTime createdAt, List<SpeakerResponse> speakers,
                                  List<SegmentResponse> segments, String summary, List<String> decisions,
                                  List<TaskResponse> tasks) {
         this(id, title, type, status, durationSec, createdAt, speakers, segments, summary, decisions, tasks, null, null,
-                null, false, null);
+                null, false, null, List.of(), List.of(), List.of());
     }
 
     public MeetingDetailResponse(Long id, String title, String type, String status, Integer durationSec,
@@ -24,6 +26,25 @@ public record MeetingDetailResponse(Long id, String title, String type, String s
                                  List<TaskResponse> tasks, Long queuePosition, String etaText,
                                  MeetingErrorCode errorCode) {
         this(id, title, type, status, durationSec, createdAt, speakers, segments, summary, decisions, tasks,
-                queuePosition, etaText, errorCode, false, null);
+                queuePosition, etaText, errorCode, false, null, List.of(), List.of(), List.of());
+    }
+
+    public MeetingDetailResponse(Long id, String title, String type, String status, Integer durationSec,
+                                 OffsetDateTime createdAt, List<SpeakerResponse> speakers,
+                                 List<SegmentResponse> segments, String summary, List<String> decisions,
+                                 List<TaskResponse> tasks, Long queuePosition, String etaText,
+                                 MeetingErrorCode errorCode, boolean audioAvailable, OffsetDateTime audioExpiresAt) {
+        this(id, title, type, status, durationSec, createdAt, speakers, segments, summary, decisions, tasks,
+                queuePosition, etaText, errorCode, audioAvailable, audioExpiresAt, List.of(), List.of(), List.of());
+    }
+
+    public MeetingDetailResponse(Long id, String title, String type, String status, Integer durationSec,
+                                 OffsetDateTime createdAt, List<SpeakerResponse> speakers,
+                                 List<SegmentResponse> segments, String summary, List<String> decisions,
+                                 List<TaskResponse> tasks, Long queuePosition, String etaText,
+                                 MeetingErrorCode errorCode, List<TopicResponse> topics,
+                                 List<String> openQuestions, List<SpeakerStatResponse> speakerStats) {
+        this(id, title, type, status, durationSec, createdAt, speakers, segments, summary, decisions, tasks,
+                queuePosition, etaText, errorCode, false, null, topics, openQuestions, speakerStats);
     }
 }

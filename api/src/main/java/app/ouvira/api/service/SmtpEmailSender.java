@@ -46,6 +46,16 @@ public class SmtpEmailSender implements EmailSender {
     }
 
     @Override
+    public void sendMeetingRecap(String to, MeetingRecap recap) {
+        send(composer.meetingRecap(to, recap));
+    }
+
+    @Override
+    public void sendWeeklyDigest(String to, WeeklyDigest digest) {
+        send(composer.weeklyDigest(to, digest));
+    }
+
+    @Override
     public void sendInvite(String to, String code, String link, Instant expiresAt) {
         send(composer.invite(to, code, link, expiresAt));
     }
