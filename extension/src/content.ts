@@ -32,7 +32,7 @@ function mount() {
   const root = host.attachShadow({ mode: "closed" });
   root.innerHTML = `<style>${PILL_CSS}</style><div class="pill" role="status"><span class="dot"></span>
    <span class="l">Ouvira gravando</span><span class="t">00:00</span>
-   <button title="Parar e enviar" aria-label="Parar e enviar"><i></i></button></div>`;
+   <button title="Parar" aria-label="Parar"><i></i></button></div>`;
   timeEl = root.querySelector(".t");
   labelEl = root.querySelector(".l");
   root.querySelector("button")!.addEventListener("click", () => chrome.runtime.sendMessage({ to: "background", type: "stop" }));

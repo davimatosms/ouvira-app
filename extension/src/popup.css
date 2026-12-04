@@ -6,7 +6,7 @@
 body{margin:0;width:360px;min-height:440px;background:var(--fundo);color:var(--texto);
  font-family:"Inter Variable",Inter,system-ui,sans-serif;font-size:14px;line-height:1.5}
 header{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--borda);height:52px}
-header .marca{flex:1;display:flex;color:var(--pri)}
+header .marca{flex:1;display:flex;align-items:center;height:auto;width:auto;margin:0;color:var(--pri)}
 header .logo{height:24px;width:auto}
 header b{font-size:17px;font-weight:800;letter-spacing:-.3px;flex:1}
 .avatar{width:28px;height:28px;border-radius:50%;background:var(--pri-suave);color:var(--pri-esc);border:1px solid var(--pri-borda);

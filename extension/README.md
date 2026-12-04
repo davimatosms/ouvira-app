@@ -1,6 +1,6 @@
 # Extensão Ouvira (Chrome, Manifest V3)
 
-Grava o áudio da aba da reunião (Meet, Teams, Zoom web) com `chrome.tabCapture` + documento offscreen (MediaRecorder, webm/opus), mistura o microfone se você permitir e envia para a API. A aba continua tocando o som. Uma pílula no Meet/Teams mostra o tempo e o botão de parar.
+Grava o áudio da aba da reunião (Meet, Teams, Zoom web) com `chrome.tabCapture` + documento offscreen (MediaRecorder, webm/opus), mistura o microfone se você permitir e salva na sua conta pela API assim que você para (sem enviar nada à mão; a Ouvira transcreve e resume sozinha). A aba continua tocando o som. Uma pílula no Meet/Teams mostra o tempo e o botão de parar.
 
 ## Buildar e carregar
 ```bash
@@ -14,7 +14,7 @@ Em `chrome://extensions`: ative o **Modo do desenvolvedor**, clique em **Carrega
 Sem `VITE_OUVIRA_API_URL` o build roda em modo demo, sem rede:
 1. Clique no ícone, em "Entrar com Google" (entra como usuário demo) ou informe um e-mail e use o código **123456**.
 2. Abra uma aba qualquer (ou um Meet) e clique em "Começar a gravar", marque "Já avisei" e grave.
-3. "Parar e enviar" simula o upload com progresso; o link "Abrir na Ouvira" aponta para `VITE_OUVIRA_APP_URL`.
+3. "Parar" simula o salvamento com progresso ("Salvando na sua conta…") e mostra "Pronto! A Ouvira já está transcrevendo"; o link "Abrir na Ouvira" aponta para `VITE_OUVIRA_APP_URL`.
 
 ## Configuração (variáveis de build, sem segredos)
 - `VITE_OUVIRA_API_URL`: URL da API (contrato em `docs/api-contrato.md`). A API precisa liberar CORS para `chrome-extension://<id>`.
@@ -24,5 +24,5 @@ Sem `VITE_OUVIRA_API_URL` o build roda em modo demo, sem rede:
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`).
 - Login por e-mail real: o contrato exige `turnstileToken`; a extensão ainda envia vazio.
-- Rota do app em "Abrir na Ouvira" (`/reunioes/{id}`) é suposição.
+- "Abrir na Ouvira" usa a rota real do app web, `/app/reuniao/?id={id}` (export estático do Next).
 - Permissão do microfone: o Chrome pode fechar o popup ao pedir; marque de novo depois de permitir.

@@ -202,8 +202,8 @@ function telaGravando(r: RecState) {
     <div class="rec"><span class="d"></span><span>${pausado ? "Pausada" : "Gravando"}</span><span class="sec" id="tempo">· ${fmtTime(elapsedMs(r))}</span></div>
     <p class="c sec" style="font-size:13px;font-weight:500">${esc(r.platform)} · ${esc(MEETING_TYPES.find((t) => t.value === r.type)?.label ?? "")}</p>
     <div class="card"><div class="onda">${Array.from({ length: 34 }, (_, i) => `<i style="animation-delay:${(i * 0.07).toFixed(2)}s;height:${20 + Math.abs(Math.sin(i * 0.55)) * 60}%"></i>`).join("")}</div></div>
-    <div class="row"><button class="btn sec" id="pausar" style="flex:.8">${pausado ? "Retomar" : "Pausar"}</button><button class="btn pri" id="parar">Parar e enviar</button></div>
-    <p class="nota">${LOCK}<span>O áudio vai ser apagado depois do processamento.</span></p>
+    <div class="row"><button class="btn sec" id="pausar" style="flex:.8">${pausado ? "Retomar" : "Pausar"}</button><button class="btn pri" id="parar">Parar</button></div>
+    <p class="nota">${LOCK}<span>O áudio fica guardado na sua conta por 1 ano e você pode apagar quando quiser.</span></p>
     <p class="c mudo">Pode trocar de aba: a gravação continua.</p></div>`);
   on("#pausar", () => send({ to: "background", type: pausado ? "resume" : "pause" }));
   on("#parar", () => send({ to: "background", type: "stop" }));
@@ -215,22 +215,22 @@ function telaEnviando(r: RecState) {
   const mb = (b: number) => (b / 1048576).toFixed(0);
   const pct = Math.round(r.progress * 100);
   app.innerHTML = shell(`
-    <h1 style="margin-top:8px">Enviando a reunião</h1>
+    <h1 style="margin-top:8px">Salvando na sua conta</h1>
     <p class="sec" style="font-size:13px;font-weight:500">${esc(r.title)} · ${fmtTime(r.accumulatedMs)}</p>
-    <div class="card"><div class="sec" style="font-weight:600;font-size:13px;margin-bottom:8px">Enviando o áudio${r.totalBytes ? ` · ${mb(r.uploadedBytes)} de ${mb(r.totalBytes)} MB` : ""} · ${pct}%</div>
+    <div class="card"><div class="sec" style="font-weight:600;font-size:13px;margin-bottom:8px">Salvando na sua conta…${r.totalBytes ? ` · ${mb(r.uploadedBytes)} de ${mb(r.totalBytes)} MB` : ""} · ${pct}%</div>
       <div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
       <p class="mudo" style="margin-top:8px">Mantenha a internet ligada até terminar.</p></div>
-    <div class="etapas"><b>Próximas etapas</b><span>1. Enviando · 2. Na fila · 3. Processando</span></div>
-    <p class="nota"><span>Depois do envio você pode fechar este popup. Avisamos por e-mail quando o resumo ficar pronto.</span></p>`);
+    <div class="etapas"><b>Próximas etapas</b><span>1. Salvando · 2. Transcrevendo · 3. Resumo pronto</span></div>
+    <p class="nota"><span>Quando terminar de salvar, a Ouvira começa a transcrever sozinha. Você pode fechar este popup.</span></p>`);
 }
 
 function telaEnviado(r: RecState) {
   app.innerHTML = shell(`
     <svg class="marca" style="height:130px" viewBox="0 0 512 512" aria-hidden="true"><path d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="var(--texto)"/><path d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="var(--pri)"/></svg>
-    <h1 class="c" style="font-size:22px">Reunião enviada!</h1>
-    <p class="c sec">Avisamos por e-mail quando o resumo ficar pronto.</p>
-    <a class="btn pri" id="abrir" href="${esc(`${config.appUrl}/reunioes/${r.meetingId ?? ""}`)}" target="_blank" rel="noopener">Abrir na Ouvira</a>
-    <button class="btn gho md" id="outra">Gravar outra reunião</button>`, "O áudio original será apagado depois do processamento");
+    <h1 class="c" style="font-size:22px">Pronto!</h1>
+    <p class="c sec">A Ouvira já está transcrevendo. Fica disponível em alguns minutos.</p>
+    <a class="btn pri" id="abrir" href="${esc(`${config.appUrl}/app/reuniao/?id=${encodeURIComponent(r.meetingId ?? "")}`)}" target="_blank" rel="noopener">Abrir na Ouvira</a>
+    <button class="btn gho md" id="outra">Gravar outra reunião</button>`, "O áudio fica guardado na sua conta por 1 ano; você pode apagar quando quiser");
   on("#avatar", async () => { await api.logout(); auth = null; render(); });
   on("#outra", async () => { await send({ to: "background", type: "dismiss" }); });
 }
