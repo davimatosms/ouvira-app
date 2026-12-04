@@ -32,6 +32,21 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
 
     @Query("""
             select t from Task t
+            where t.meetingId in (select mt.meetingId from MeetingTeam mt where mt.teamId = :teamId)
+            order by t.id desc
+            """)
+    List<Task> findAllByTeam(@Param("teamId") Long teamId);
+
+    @Query("""
+            select t from Task t
+            where t.done = :done
+              and t.meetingId in (select mt.meetingId from MeetingTeam mt where mt.teamId = :teamId)
+            order by t.id desc
+            """)
+    List<Task> findAllByTeamAndDone(@Param("teamId") Long teamId, @Param("done") boolean done);
+
+    @Query("""
+            select t from Task t
             where t.id = :id
               and t.meetingId in (select m.id from Meeting m where m.ownerId = :ownerId)
             """)

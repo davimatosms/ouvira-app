@@ -18,4 +18,11 @@ public interface EmailSender {
 
     /** Alerta operacional para o admin (falha de job, cota da Groq). */
     void sendAdminAlert(String to, String subject, String body);
+
+    /** Aviso de convite para uma equipe. Padrão: reaproveita o envio simples; quem quiser HTML sobrescreve. */
+    default void sendTeamInvite(String to, String teamName, String invitedBy, String link) {
+        sendAdminAlert(to, invitedBy + " convidou você para a equipe " + teamName,
+                invitedBy + " convidou você para a equipe \"" + teamName + "\" na Ouvira.\n\nPara aceitar ou recusar, entre em:\n"
+                        + link + "\n\nSe você não esperava este convite, é só ignorar.\n\nEquipe Ouvira");
+    }
 }

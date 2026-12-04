@@ -33,8 +33,11 @@ public class AudioService {
     private final JobQueueRepository jobs;
     private final AudioStorage storage;
     private final Clock clock;
+    private final MeetingAccess access;
 
-    public AudioService(MeetingRepository meetings, JobQueueRepository jobs, AudioStorage storage, Clock clock) {
+    public AudioService(MeetingRepository meetings, JobQueueRepository jobs, AudioStorage storage, Clock clock,
+                        MeetingAccess access) {
+        this.access = access;
         this.meetings = meetings;
         this.jobs = jobs;
         this.storage = storage;
@@ -56,8 +59,7 @@ public class AudioService {
 
     @Transactional(readOnly = true)
     public AudioFile open(long userId, long meetingId) {
-        Meeting meeting = meetings.findByIdAndOwnerId(meetingId, userId)
-                .orElseThrow(() -> new NotFoundException("Reunião não encontrada."));
+        Meeting meeting = access.requireAudioAccess(userId, meetingId);
         if (!meeting.hasAudio(OffsetDateTime.now(clock)) || !storage.exists(meeting.getAudioPath())) {
             throw new NotFoundException("O áudio desta reunião não está mais disponível.");
         }
@@ -70,8 +72,7 @@ public class AudioService {
     /** Apaga só o áudio; transcrição, resumo e tarefas continuam. Sem áudio, também responde 404. */
     @Transactional
     public void delete(long userId, long meetingId) {
-        Meeting meeting = meetings.findByIdAndOwnerId(meetingId, userId)
-                .orElseThrow(() -> new NotFoundException("Reunião não encontrada."));
+        Meeting meeting = access.requireAudioAccess(userId, meetingId);
         if (meeting.getAudioPath() == null) {
             throw new NotFoundException("Esta reunião não tem áudio guardado.");
         }

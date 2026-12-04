@@ -248,6 +248,14 @@ class IntegrationServiceTest {
     }
 
     @Test
+    void membroDeEquipeNaoExportaParaIntegracoes() {
+        when(meetings.findByIdAndOwnerId(5L, 2L)).thenReturn(Optional.empty());
+        when(meetings.findSharedWithMember(5L, 2L)).thenReturn(Optional.of(doneMeeting(1)));
+        assertThrows(NotFoundException.class, () -> service.export(2L, 5L, new ExportRequest("trello", "l1", "tarefas")));
+        verify(trello, never()).export(anyString(), anyString(), any());
+    }
+
+    @Test
     void validacoesDoExport() {
         Meeting queued = new Meeting(1L, "x", "geral", "upload");
         when(meetings.findByIdAndOwnerId(6L, 1L)).thenReturn(Optional.of(queued));

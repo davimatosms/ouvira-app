@@ -76,7 +76,10 @@ public class MeetingService {
 
     @Transactional(readOnly = true)
     public MeetingDetailResponse get(long userId, long id) {
-        return detail(find(userId, id));
+        // Leitura: a dona ou membro de equipe com a qual a reunião foi compartilhada (ver MeetingAccess).
+        return detail(meetings.findByIdAndOwnerId(id, userId)
+                .or(() -> meetings.findSharedWithMember(id, userId))
+                .orElseThrow(() -> new NotFoundException("Reunião não encontrada.")));
     }
 
     @Transactional

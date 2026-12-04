@@ -26,7 +26,7 @@ class AudioServiceTest {
     MeetingRepository meetings = mock(MeetingRepository.class);
     JobQueueRepository jobs = mock(JobQueueRepository.class);
     AudioStorage storage = mock(AudioStorage.class);
-    AudioService service = new AudioService(meetings, jobs, storage, clock);
+    AudioService service = new AudioService(meetings, jobs, storage, clock, new MeetingAccess(meetings));
 
     Meeting meetingWithAudio(OffsetDateTime expires) {
         Meeting m = new Meeting(1L, "Daily", "daily", "upload");
@@ -141,5 +141,16 @@ class AudioServiceTest {
 
     private static <T> T any() {
         return org.mockito.ArgumentMatchers.any();
+    }
+
+    @Test
+    void membroDeEquipeRecebe404NoAudioEnaoApaga() {
+        Meeting m = meetingWithAudio(inDays(5));
+        when(meetings.findByIdAndOwnerId(10L, 2L)).thenReturn(Optional.empty());
+        when(meetings.findSharedWithMember(10L, 2L)).thenReturn(Optional.of(m));
+        assertThrows(NotFoundException.class, () -> service.open(2L, 10L));
+        assertThrows(NotFoundException.class, () -> service.delete(2L, 10L));
+        verify(storage, never()).delete(anyString());
+        assertNotNull(m.getAudioPath());
     }
 }
