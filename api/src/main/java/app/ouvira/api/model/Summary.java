@@ -1,5 +1,6 @@
 package app.ouvira.api.model;
 
+import app.ouvira.api.dto.MeetingSummary;
 import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,6 +22,14 @@ public class Summary {
     @Column(name = "decisions_json", nullable = false, columnDefinition = "jsonb")
     private List<String> decisions = new ArrayList<>();
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "topics_json", nullable = false, columnDefinition = "jsonb")
+    private List<MeetingSummary.Topic> topics = new ArrayList<>();
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "open_questions_json", nullable = false, columnDefinition = "jsonb")
+    private List<String> openQuestions = new ArrayList<>();
+
     private String model;
 
     protected Summary() {}
@@ -36,7 +45,16 @@ public class Summary {
     public String getSummaryMd() { return summaryMd; }
     public void setSummaryMd(String summaryMd) { this.summaryMd = summaryMd; }
     public List<String> getDecisions() { return decisions; }
+    public List<MeetingSummary.Topic> getTopics() { return topics; }
+    public List<String> getOpenQuestions() { return openQuestions; }
     public String getModel() { return model; }
+
+    public void replace(String summaryMd, List<String> decisions, List<MeetingSummary.Topic> topics,
+                        List<String> openQuestions, String model) {
+        replace(summaryMd, decisions, model);
+        this.topics = topics == null ? new ArrayList<>() : new ArrayList<>(topics);
+        this.openQuestions = openQuestions == null ? new ArrayList<>() : new ArrayList<>(openQuestions);
+    }
 
     public void replace(String summaryMd, List<String> decisions, String model) {
         this.summaryMd = summaryMd;

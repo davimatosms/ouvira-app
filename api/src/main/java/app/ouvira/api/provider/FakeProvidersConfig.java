@@ -77,7 +77,11 @@ public class FakeProvidersConfig {
                                 + "concordou em priorizar os testes.",
                         List.of("Manter a data de lançamento.", "Priorizar os testes antes do lançamento."),
                         List.of(new MeetingSummary.Task("Fechar a documentação até sexta-feira", "Falante 2", null, 30),
-                                new MeetingSummary.Task("Avisar o time de suporte sobre as mudanças", null, null, 70)));
+                                new MeetingSummary.Task("Avisar o time de suporte sobre as mudanças", null, null, 70)),
+                        List.of(new MeetingSummary.Topic("Status do lançamento", 0, 30),
+                                new MeetingSummary.Topic("Documentação e testes", 30, 70),
+                                new MeetingSummary.Topic("Aviso ao suporte", 70, 90)),
+                        List.of("Quem vai avisar o time de suporte sobre as mudanças?"));
                 return schema.cast(result);
             }
         };

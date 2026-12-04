@@ -8,11 +8,30 @@ import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 
-/** Resultado do resumo de uma reunião: texto em markdown, decisões e tarefas. */
+/**
+ * Resultado do resumo de uma reunião: texto em markdown, decisões, tarefas, tópicos (início e fim em
+ * segundos) e perguntas em aberto. Tópicos e perguntas são opcionais no JSON do modelo.
+ */
 public record MeetingSummary(
         @NotBlank @Size(max = 6000) String summaryMd,
         @NotNull @Size(max = 8) List<@NotBlank @Size(max = 500) String> decisions,
-        @NotNull @Valid List<@Valid Task> tasks) {
+        @NotNull @Valid List<@Valid Task> tasks,
+        @Valid List<@Valid Topic> topics,
+        @Size(max = 8) List<@NotBlank @Size(max = 500) String> openQuestions) {
+
+    public MeetingSummary {
+        topics = topics == null ? List.of() : topics;
+        openQuestions = openQuestions == null ? List.of() : openQuestions;
+    }
+
+    public MeetingSummary(String summaryMd, List<String> decisions, List<Task> tasks) {
+        this(summaryMd, decisions, tasks, List.of(), List.of());
+    }
+
+    public record Topic(
+            @NotBlank @Size(max = 120) String title,
+            @NotNull @PositiveOrZero Integer startSec,
+            @NotNull @PositiveOrZero Integer endSec) {}
 
     public record Task(
             @NotBlank @Size(max = 500) String text,

@@ -172,9 +172,11 @@ public class MeetingPipeline {
             String model = summaryService.modelName();
             Summary summary = summaries.findById(meetingId).orElse(null);
             if (summary == null) {
-                summaries.save(new Summary(meetingId, result.summaryMd(), result.decisions(), model));
+                Summary created = new Summary(meetingId, result.summaryMd(), result.decisions(), model);
+                created.replace(result.summaryMd(), result.decisions(), result.topics(), result.openQuestions(), model);
+                summaries.save(created);
             } else {
-                summary.replace(result.summaryMd(), result.decisions(), model);
+                summary.replace(result.summaryMd(), result.decisions(), result.topics(), result.openQuestions(), model);
             }
 
             for (MeetingSummary.Task draft : result.tasks()) {

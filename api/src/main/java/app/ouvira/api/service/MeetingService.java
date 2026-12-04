@@ -6,6 +6,7 @@ import app.ouvira.api.dto.MeetingSummaryResponse;
 import app.ouvira.api.dto.QueueResponse;
 import app.ouvira.api.dto.SegmentResponse;
 import app.ouvira.api.dto.SpeakerResponse;
+import app.ouvira.api.dto.TopicResponse;
 import app.ouvira.api.dto.UpdateMeetingRequest;
 import app.ouvira.api.exception.ConflictException;
 import app.ouvira.api.exception.NotFoundException;
@@ -163,7 +164,8 @@ public class MeetingService {
         Map<Long, String> labels = new LinkedHashMap<>();
         speakerList.forEach(s -> labels.put(s.getId(), s.getLabel()));
         List<SegmentResponse> segmentResponses = new ArrayList<>();
-        for (Segment s : segments.findByMeetingIdOrderByStartMsAsc(m.getId())) {
+        List<Segment> segmentList = segments.findByMeetingIdOrderByStartMsAsc(m.getId());
+        for (Segment s : segmentList) {
             segmentResponses.add(new SegmentResponse(labels.get(s.getSpeakerId()),
                     s.getStartMs() / 1000, s.getEndMs() / 1000, s.getText()));
         }
@@ -174,7 +176,11 @@ public class MeetingService {
                 summary == null ? List.of() : List.copyOf(summary.getDecisions()),
                 tasks.findByMeetingIdOrderByIdAsc(m.getId()).stream()
                         .map(t -> TaskService.toResponse(t, m.getTitle())).toList(),
-                q == null ? null : q.queuePosition(), q == null ? null : q.etaText(), failureCode(m));
+                q == null ? null : q.queuePosition(), q == null ? null : q.etaText(), failureCode(m),
+                summary == null ? List.of() : summary.getTopics().stream()
+                        .map(t -> new TopicResponse(t.title(), t.startSec(), t.endSec())).toList(),
+                summary == null ? List.of() : List.copyOf(summary.getOpenQuestions()),
+                SpeakerStats.compute(speakerList, segmentList));
     }
 
     /** {@code errorCode} só quando a reunião falhou; falha antiga sem código vira {@code INTERNAL}. */
