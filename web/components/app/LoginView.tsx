@@ -374,7 +374,7 @@ export function LoginView() {
           )}
           {(step === "start" || step === "code") && <div className="mt-8 rounded-lg border border-line bg-bg p-4 text-[13px] leading-[1.5] text-ink-2 sm:p-5">
             <p className="mb-1 flex items-center gap-2 text-[14px] font-bold text-ink"><LockIcon className="size-4 shrink-0 text-azul" /> Seus dados, sob seu controle (LGPD)</p>
-            O áudio e a transcrição ficam só no seu perfil. Você pode ouvir de novo, exportar ou excluir tudo quando quiser.
+            O áudio fica guardado no seu perfil por 1 ano e a transcrição, até você apagar. Você pode ouvir de novo, exportar ou excluir tudo quando quiser.
           </div>}
         </div>
         <p className="mt-6 max-w-[480px] text-center text-[13px] text-mute">

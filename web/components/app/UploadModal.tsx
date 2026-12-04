@@ -224,7 +224,7 @@ export function UploadModal() {
         <p className="mt-1.5 text-[12px] text-mute">{typeHint}</p>
       </div>
 
-      <p className="mt-4 text-[12px] text-mute">Pode fechar esta janela depois de enviar. Avisamos quando a reunião estiver pronta, e o áudio fica guardado no seu perfil.</p>
+      <p className="mt-4 text-[12px] text-mute">Pode fechar esta janela depois de enviar. Avisamos quando a reunião estiver pronta, e o áudio fica guardado no seu perfil por 1 ano.</p>
       {withError && <Notice tone="error" className="mt-3">Algum arquivo não foi enviado. Confira a fila e tente de novo.</Notice>}
 
       <div className="-mx-6 mt-5 flex justify-end gap-2 border-t border-line px-6 pt-4">
