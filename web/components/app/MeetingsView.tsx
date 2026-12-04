@@ -1,34 +1,51 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar, cx } from "@/components/ui/primitives";
 import { IS_DEMO, api } from "@/lib/api";
 import { duration, plural, when } from "@/lib/format";
 import { useLoad } from "@/lib/useLoad";
-import type { MeetingSummary, Status } from "@/lib/types";
+import type { MeetingSummary, Scope, Status } from "@/lib/types";
 import { useApp } from "./AppProvider";
-import { ChevronIcon, MicIcon, SearchIcon } from "./icons";
-import { Button, Chips, EmptyState, Notice, PageHeader, Skeleton, StatusBadge } from "./ui";
+import { ChevronIcon, SearchIcon, UploadIcon } from "./icons";
+import { Button, Card, EmptyState, Notice, PageHeader, Select, Skeleton, StatusBadge, buttonClass } from "./ui";
 
 const FILTERS: { id: Status | ""; label: string }[] = [
   { id: "", label: "Todas" },
   { id: "DONE", label: "Prontas" },
   { id: "PROCESSING", label: "Processando" },
   { id: "QUEUED", label: "Na fila" },
-  { id: "FAILED", label: "Com falha" },
+  { id: "FAILED", label: "Falhas" },
 ];
-
+const PERIODS = [
+  { id: 0, label: "Período: tudo" },
+  { id: 7, label: "Período: 7 dias" },
+  { id: 30, label: "Período: 30 dias" },
+];
+const SORTS = [
+  { id: "data", label: "Ordenar: data" },
+  { id: "titulo", label: "Ordenar: título" },
+  { id: "duracao", label: "Ordenar: duração" },
+] as const;
+type Sort = (typeof SORTS)[number]["id"];
+const PAGE = 12;
 const LETTERS = "ABCDEF";
+/** Colunas da tabela no desktop: título, data, duração, falantes, status e seta. */
+const COLS = "md:grid-cols-[minmax(0,1fr)_150px_80px_110px_110px_20px]";
 
 /** Avatares dos falantes (a lista só traz a contagem, então usamos letras). */
 function SpeakerAvatars({ count }: { count: number }) {
-  const n = Math.min(count, 5);
+  const n = Math.min(count, 4);
   return (
-    <span className="flex -space-x-1.5" aria-hidden>
-      {Array.from({ length: n }, (_, i) => (
-        <Avatar key={i} letter={LETTERS[i]} speaker={i % 6} size={28} className="text-[12px] ring-2 ring-white" />
-      ))}
+    <span className="flex items-center" aria-label={plural(count, "falante", "falantes")}>
+      <span className="flex -space-x-1.5" aria-hidden>
+        {Array.from({ length: n }, (_, i) => (
+          <Avatar key={i} letter={LETTERS[i]} speaker={i % 6} size={24} className="text-[11px] font-semibold ring-[1.5px] ring-white" />
+        ))}
+      </span>
+      {count > 4 && <span className="ml-1.5 text-[12px] font-medium text-mute">+{count - 4}</span>}
     </span>
   );
 }
@@ -42,24 +59,38 @@ function Highlight({ text, term }: { text: string; term: string }) {
     <>
       {start > 0 && "…"}
       {text.slice(start, i)}
-      <strong className="font-bold text-azul-2">{text.slice(i, i + term.length)}</strong>
+      <strong className="font-semibold text-azul-2">{text.slice(i, i + term.length)}</strong>
       {text.slice(i + term.length, i + term.length + 80)}
     </>
   );
 }
 
 export function MeetingsView() {
+  const urlQ = useSearchParams().get("q") ?? "";
+  // A busca do topo (⌘K) manda ?q= para cá; a chave recria a tela com o novo termo.
+  return <MeetingsList key={urlQ} urlQ={urlQ} />;
+}
+
+function MeetingsList({ urlQ }: { urlQ: string }) {
   const { openUpload, tick, me, live } = useApp();
-  const [q, setQ] = useState("");
-  const [term, setTerm] = useState("");
+  const [q, setQ] = useState(urlQ);
+  const [term, setTerm] = useState(urlQ.trim());
   const [status, setStatus] = useState<Status | "">("");
+  const [scope, setScope] = useState<Scope>("mine");
+  const [period, setPeriod] = useState(0);
+  const [sort, setSort] = useState<Sort>("data");
+  const filterKey = `${term}|${status}|${scope}|${period}|${sort}`;
+  const [pageAt, setPageAt] = useState({ key: filterKey, n: 0 });
+  const page = pageAt.key === filterKey ? pageAt.n : 0;
+  const setPage = (n: number) => setPageAt({ key: filterKey, n });
+  // Ponto de extensão: o seletor Minhas | Equipe só aparece quando a conta tem equipes no JSON.
+  const hasTeams = !!me?.teams?.length;
 
   useEffect(() => {
     const t = setTimeout(() => setTerm(q.trim()), 300);
     return () => clearTimeout(t);
   }, [q]);
-
-  const { data, loading, error, reload } = useLoad(() => api.listMeetings(term, status), `${term}|${status}|${tick}`);
+  const { data, loading, error, reload } = useLoad(() => api.listMeetings(term, status, scope), `${term}|${status}|${scope}|${tick}`);
 
   // Demo: atualiza o progresso por consulta. Real: o progresso chega pelo SSE (live).
   const active = IS_DEMO && data?.some((x) => x.status === "PROCESSING");
@@ -68,90 +99,117 @@ export function MeetingsView() {
     const iv = setInterval(reload, 3000);
     return () => clearInterval(iv);
   }, [active, reload]);
-  const rows = data?.map((x) => {
+  const rows: MeetingSummary[] | undefined = data?.map((x) => {
     const l = live[x.id];
     return l && (x.status === "PROCESSING" || x.status === "QUEUED") && (l.status === "PROCESSING" || l.status === "QUEUED") ? { ...x, status: l.status, step: l.step, progress: l.progress } : x;
   });
 
   const searching = term.length > 0;
   const empty = !loading && data?.length === 0;
-  const totalEmpty = empty && !searching && !status;
+  const totalEmpty = empty && !searching && !status && scope === "mine";
   const queued = data?.filter((x) => x.status === "QUEUED").length ?? 0;
+
+  const cutoff = period ? new Date().getTime() - period * 86400000 : 0;
+  const shown = (rows ?? [])
+    .filter((r) => !cutoff || new Date(r.createdAt).getTime() >= cutoff)
+    .sort((a, b) => (sort === "titulo" ? a.title.localeCompare(b.title, "pt-BR") : sort === "duracao" ? b.durationSec - a.durationSec : new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+  const pages = Math.max(1, Math.ceil(shown.length / PAGE));
+  const cur = Math.min(page, pages - 1);
+  const slice = shown.slice(cur * PAGE, cur * PAGE + PAGE);
 
   return (
     <div>
-      <PageHeader title="Minhas reuniões" sub={me?.name ? `Olá, ${me.name.split(" ")[0]}. Aqui está tudo o que a Ouvira ouviu por você.` : undefined} action={<Button className="hidden lg:inline-flex" onClick={openUpload}>Enviar áudio</Button>} />
+      <PageHeader title="Reuniões" sub={data && !loading ? `${data.length} no total` : undefined} />
 
       {!totalEmpty && (
-        <>
-          <div className="relative mb-4">
-            <SearchIcon className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-dot" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Buscar nas reuniões" aria-label="Buscar nas reuniões" className="h-12 w-full rounded-full border border-line bg-white pl-12 pr-5 text-[16px] placeholder:text-dot focus:border-azul focus:outline-none focus:ring-4 focus:ring-azul-soft" />
+        <div className="mb-3 flex flex-wrap items-center gap-x-1 gap-y-2">
+          {hasTeams && (
+            <div role="group" aria-label="Escopo" className="mr-3 inline-flex rounded-md border border-track bg-white p-0.5">
+              {([["mine", "Minhas"], ["team", "Equipe"]] as const).map(([id, label]) => (
+                <button key={id} type="button" aria-pressed={scope === id} onClick={() => setScope(id)} className={cx("h-7 rounded px-3 text-[13px]", scope === id ? "bg-azul-soft font-semibold text-azul" : "font-medium text-ink-2 hover:bg-sand")}>{label}</button>
+              ))}
+            </div>
+          )}
+          <div role="group" aria-label="Filtrar por situação" className="flex flex-wrap gap-0.5">
+            {FILTERS.map((f) => (
+              <button key={f.id} type="button" aria-pressed={status === f.id} onClick={() => setStatus(f.id)} className={cx("h-[30px] rounded-md px-3 text-[13px] transition-colors", status === f.id ? "bg-azul-soft font-semibold text-azul" : "font-medium text-ink-2 hover:bg-sand")}>{f.label}</button>
+            ))}
           </div>
-          <Chips label="Filtrar por situação" items={FILTERS} value={status} onChange={setStatus} />
-        </>
-      )}
-
-      {queued > 0 && (
-        <Notice tone="warn" className="mt-5">
-          {plural(queued, "reunião na fila", "reuniões na fila")}: a cota gratuita de transcrição de hoje acabou. Ela será processada amanhã cedo.
-        </Notice>
-      )}
-      {error && !data && <Notice tone="error" className="mt-5">Não foi possível carregar suas reuniões. <button className="font-bold underline" onClick={reload}>Tentar de novo</button></Notice>}
-
-      {searching && !loading && !empty && (
-        <div className="mt-6">
-          <p className="text-[18px] font-bold">{plural(data?.length ?? 0, "reunião", "reuniões")} com “{term}”</p>
-          <p className="text-[14px] text-mute">A busca olha títulos, transcrições, decisões e tarefas.</p>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <div className="relative sm:hidden">
+              <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-mute" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Buscar" aria-label="Buscar nas reuniões" className="h-8 w-36 rounded-md border border-track bg-white pl-8 pr-2 text-[13px] focus:border-azul focus:outline-none focus:ring-2 focus:ring-azul-soft" />
+            </div>
+            <Select value={period} onChange={setPeriod} items={PERIODS} label="Período" />
+            <Select value={sort} onChange={setSort} items={[...SORTS]} label="Ordenar" />
+          </div>
         </div>
       )}
 
+      {queued > 0 && (
+        <Notice tone="warn" className="mb-3">
+          {plural(queued, "reunião na fila", "reuniões na fila")}: a cota gratuita de transcrição de hoje acabou. Ela será processada amanhã cedo.
+        </Notice>
+      )}
+      {error && !data && <Notice tone="error" className="mb-3">Não foi possível carregar suas reuniões. <button className="font-semibold underline" onClick={reload}>Tentar de novo</button></Notice>}
+
+      {searching && !loading && !empty && (
+        <p className="mb-3 text-[13px] text-ink-2">{plural(data?.length ?? 0, "reunião", "reuniões")} com “{term}”. A busca olha títulos, transcrições, decisões e tarefas.</p>
+      )}
+
       {loading && !data && (
-        <div className="mt-6 flex flex-col gap-3">
-          {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[88px]" />)}
+        <div className="flex flex-col gap-2">
+          {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-12" />)}
         </div>
       )}
 
       {totalEmpty && (
-        <EmptyState title="Nenhuma reunião ainda" text="Envie seu primeiro áudio e a Ouvira transcreve, separa quem falou e resume. O áudio é apagado depois.">
-          <Button size="lg" onClick={openUpload}>Enviar seu primeiro áudio</Button>
-          <p className="text-[13px] text-mute">Aceitamos MP3, WAV, M4A e MP4 · até 2 horas por reunião · 10 horas por mês grátis</p>
+        <EmptyState title="Nenhuma reunião ainda" text="Envie um arquivo de áudio ou vídeo para gerar a transcrição, o resumo e as tarefas. Você pode ouvir a reunião de novo quando quiser.">
+          <Button size="lg" onClick={openUpload}><UploadIcon className="size-4" /> Enviar áudio</Button>
+          <Link href="/app/conta/" className={buttonClass("secondary", "lg")}>Ver meu uso</Link>
+          <p className="mt-2 w-full text-[12px] text-mute">Formatos aceitos: MP3, M4A, WAV, WEBM, OGG e MP4, até 500 MB e 2 horas · 10 horas por mês grátis.</p>
         </EmptyState>
       )}
       {empty && !totalEmpty && (
-        <EmptyState marca={searching} title={searching ? `Nenhum resultado para “${term}”` : "Nada por aqui"} text={searching ? "Confira a ortografia ou tente uma palavra mais curta. A busca olha títulos, transcrições, decisões e tarefas." : "Nenhuma reunião com essa situação."}>
-          <Button variant="secondary" onClick={() => { setQ(""); setStatus(""); }}>{searching ? "Limpar busca" : "Ver todas"}</Button>
+        <EmptyState marca={false} title={searching ? `Nenhum resultado para “${term}”` : "Nada por aqui"} text={searching ? "Confira a ortografia ou tente uma palavra mais curta. A busca olha títulos, transcrições, decisões e tarefas." : "Nenhuma reunião com esses filtros."}>
+          <Button variant="secondary" onClick={() => { setQ(""); setStatus(""); setScope("mine"); }}>{searching ? "Limpar busca" : "Ver todas"}</Button>
         </EmptyState>
       )}
 
       {rows && rows.length > 0 && (
-        <>
-          {!searching && <p className="mb-3 mt-7 text-[12px] font-bold uppercase tracking-[0.1em] text-mute">Recentes</p>}
-          <ul className={cx("flex flex-col gap-3", searching && "mt-5")}>
-            {rows.map((r) => (
-              <li key={r.id}>
-                <Link href={`/app/reuniao/?id=${encodeURIComponent(r.id)}`} className="group flex items-start gap-3.5 rounded-[20px] border border-line bg-white p-3.5 shadow-soft transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-card sm:items-center sm:gap-4 sm:p-4">
-                  <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-azul-soft text-azul"><MicIcon className="size-5" /></span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-bold tracking-[-0.01em] sm:text-[17px]">{r.title}</p>
-                    <p className="mt-0.5 text-[12px] text-mute sm:mt-1 sm:text-[14px]">
-                      {when(r.createdAt)} · {duration(r.durationSec)}
-                      {r.status === "DONE" && r.speakers > 0 && <span className="hidden sm:inline"> · {plural(r.speakers, "falante", "falantes")}</span>}
-                    </p>
-                    {r.snippet && <p className="mt-1.5 line-clamp-2 text-[14px] text-ink-2"><Highlight text={r.snippet} term={term} /></p>}
-                    <div className="mt-2 flex items-center justify-between gap-3 sm:hidden">
-                      <StatusBadge status={r.status} />
-                      {r.status === "DONE" && r.speakers > 0 && <SpeakerAvatars count={r.speakers} />}
-                    </div>
+        <Card className="overflow-hidden">
+          <div role="row" className={cx("hidden h-9 items-center gap-4 border-b border-line bg-bg px-4 text-[12px] font-semibold tracking-[0.02em] text-mute md:grid", COLS)}>
+            <span>Título</span><span>Data</span><span>Duração</span><span>Falantes</span><span>Status</span><span />
+          </div>
+          {slice.length === 0 && <p className="px-4 py-10 text-center text-[13px] text-mute">Nenhuma reunião neste período.</p>}
+          <ul>
+            {slice.map((r) => (
+              <li key={r.id} className="border-b border-line last:border-b-0">
+                <Link href={`/app/reuniao/?id=${encodeURIComponent(r.id)}`} className={cx("group grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-2.5 transition-colors hover:bg-bg", COLS)}>
+                  <div className="min-w-0">
+                    <p className="truncate text-[14px] font-medium">{r.title}</p>
+                    <p className="text-[12px] text-mute md:hidden">{when(r.createdAt)} · {duration(r.durationSec)}</p>
+                    {r.snippet && <p className="mt-0.5 line-clamp-2 text-[13px] text-ink-2"><Highlight text={r.snippet} term={term} /></p>}
                   </div>
-                  {r.status === "DONE" && r.speakers > 0 && <span className="hidden sm:block"><SpeakerAvatars count={r.speakers} /></span>}
-                  <span className="hidden sm:block"><StatusBadge status={r.status} /></span>
-                  <ChevronIcon className="mt-2.5 size-5 shrink-0 text-dot transition-transform duration-300 group-hover:translate-x-0.5 sm:mt-0" />
+                  <span className="hidden text-[13px] text-ink-2 md:block">{when(r.createdAt)}</span>
+                  <span className="hidden text-[13px] tabular-nums text-ink-2 md:block">{duration(r.durationSec)}</span>
+                  <span className="hidden md:block">{r.status === "DONE" && r.speakers > 0 ? <SpeakerAvatars count={r.speakers} /> : <span className="text-[13px] text-mute">–</span>}</span>
+                  <span><StatusBadge status={r.status} /></span>
+                  <ChevronIcon className="hidden size-4 text-dot transition-transform group-hover:translate-x-0.5 md:block" />
                 </Link>
               </li>
             ))}
           </ul>
-        </>
+          <div className="flex h-11 items-center justify-between border-t border-line px-4">
+            <p className="text-[12px] text-mute" aria-live="polite">
+              {shown.length ? `${cur * PAGE + 1}–${cur * PAGE + slice.length} de ${plural(shown.length, "reunião", "reuniões")}` : "0 reuniões"}
+            </p>
+            <div className="flex gap-2">
+              <Button variant="secondary" size="sm" disabled={cur === 0} onClick={() => setPage(cur - 1)}>Anterior</Button>
+              <Button variant="secondary" size="sm" disabled={cur >= pages - 1} onClick={() => setPage(cur + 1)}>Próxima</Button>
+            </div>
+          </div>
+        </Card>
       )}
     </div>
   );

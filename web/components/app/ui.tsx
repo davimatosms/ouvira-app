@@ -210,3 +210,11 @@ export function Kbd({ children }: { children: ReactNode }) {
 }
 
 export const inputClass = "h-9 w-full rounded-md border border-track bg-white px-3 text-[14px] text-ink placeholder:text-placeholder transition-colors focus:border-azul focus:outline-none focus:ring-2 focus:ring-azul-soft";
+
+export function Select<T extends string | number>({ value, onChange, items, label }: { value: T; onChange: (v: T) => void; items: { id: T; label: string }[]; label: string }) {
+  return (
+    <select value={value} onChange={(e) => onChange((typeof value === "number" ? Number(e.target.value) : e.target.value) as T)} aria-label={label} className="h-8 rounded-md border border-track bg-white px-2.5 text-[13px] text-ink-2 focus:border-azul focus:outline-none focus:ring-2 focus:ring-azul-soft">
+      {items.map((it) => <option key={String(it.id)} value={it.id}>{it.label}</option>)}
+    </select>
+  );
+}
