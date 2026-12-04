@@ -10,9 +10,10 @@ import { FEATURES } from "@/lib/features";
 import { clock, duration, fullDate, initials, plural } from "@/lib/format";
 import { SPEAKERS } from "@/lib/tokens";
 import { useLoad } from "@/lib/useLoad";
-import type { IntegrationId, Meeting, Segment, Speaker, Task } from "@/lib/types";
+import type { CoachReport, Meeting, Segment, Speaker, Task } from "@/lib/types";
 import { useApp } from "./AppProvider";
-import { AlertIcon, CheckIcon, ChevronDownIcon, ChevronIcon, ClockIcon, CloseIcon, CopyIcon, DownloadIcon, EditIcon, PauseIcon, PlayIcon, SearchIcon, SendIcon, ShareIcon, TrashIcon, UploadIcon } from "./icons";
+import { AlertIcon, CheckIcon, ChevronIcon, ClockIcon, CloseIcon, CopyIcon, DownloadIcon, EditIcon, PauseIcon, PlayIcon, SearchIcon, SendIcon, ShareIcon, TrashIcon, UploadIcon } from "./icons";
+import { ExportModal } from "./ExportModal";
 import { ShareModal } from "./ShareModal";
 import { Button, Card, EmptyState, Modal, Notice, ProgressBar, SectionLabel, Skeleton, SoonBadge, Spinner, StatusBadge, buttonClass, inputClass } from "./ui";
 import { STEPS } from "@/lib/demo";
@@ -21,7 +22,6 @@ type Tab = "resumo" | "decisoes" | "tarefas" | "topicos" | "perguntas" | "tempo"
 const TAB_IDS: Tab[] = ["resumo", "decisoes", "tarefas", "topicos", "perguntas", "tempo", "coach"];
 
 const spName = (s: Speaker | undefined, label: string) => (s && !/^SPEAKER_/.test(s.name) ? s.name : `Falante ${Number(label.slice(-2)) || ""}`.trim());
-const INTEGRATIONS: Record<IntegrationId, string> = { notion: "Notion", trello: "Trello", slack: "Slack" };
 
 export function MeetingView() {
   const params = useSearchParams();
@@ -74,11 +74,11 @@ function transcriptText(m: Meeting) {
 
 function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting: Meeting; initialTab: Tab; at: number | null; onChange: (fn: (m: Meeting) => Meeting) => void; reload: () => void }) {
   const router = useRouter();
-  const { me, toast, bump, track, openUpload } = useApp();
+  const { toast, bump, track, openUpload } = useApp();
   const [tab, setTab] = useState<Tab>(initialTab);
   const [shareOpen, setShareOpen] = useState(false);
   const [delOpen, setDelOpen] = useState(false);
-  const [sendOpen, setSendOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const [seekTo, setSeekTo] = useState<number | null>(at);
   const [pos, setPos] = useState(at ?? 0);
   const [playing, setPlaying] = useState(false);
@@ -120,24 +120,14 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
     a.click();
     URL.revokeObjectURL(url);
   }
-  async function sendTo(id: IntegrationId) {
-    setSendOpen(false);
-    try {
-      await api.sendTo(m.id, id);
-      toast({ text: `Enviado para o ${INTEGRATIONS[id]}`, tone: "ok" });
-    } catch {
-      toast({ text: `Não foi possível enviar para o ${INTEGRATIONS[id]}.`, tone: "err" });
-    }
-  }
-
   const done = m.status === "DONE";
-  // Ponto de extensão: "Enviar para…" só aparece com integração conectada no JSON de /api/me.
-  const targets = (me?.integrations ?? []).filter((i) => i.connected);
+  // Só a dona edita, ouve o áudio, envia para integrações, usa o coach e reprocessa (a API responde 404 aos demais).
+  const owner = m.mine;
   const extraTabs: { id: Tab; label: string; n?: number }[] = [
     ...(m.topics?.length ? [{ id: "topicos" as const, label: "Tópicos", n: m.topics.length }] : []),
     ...(m.openQuestions?.length ? [{ id: "perguntas" as const, label: "Perguntas em aberto", n: m.openQuestions.length }] : []),
-    ...(m.speakingTime?.length ? [{ id: "tempo" as const, label: "Tempo de fala" }] : []),
-    ...(m.coach ? [{ id: "coach" as const, label: "Coach de fala" }] : []),
+    ...(m.speakerStats.length ? [{ id: "tempo" as const, label: "Tempo de fala" }] : []),
+    ...(owner && done ? [{ id: "coach" as const, label: "Coach de fala" }] : []),
   ];
   const tabs: { id: Tab; label: string; n?: number }[] = [{ id: "resumo", label: "Resumo" }, { id: "decisoes", label: "Decisões", n: m.decisions.length }, { id: "tarefas", label: "Tarefas", n: m.tasks.length }, ...extraTabs];
   const tabNow = tabs.some((t) => t.id === tab) ? tab : "resumo";
@@ -156,7 +146,7 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
           ) : (
             <h1 className="font-display flex items-center gap-1.5 text-[22px] font-extrabold leading-tight tracking-[-0.015em]">
               <span className="min-w-0 break-words">{m.title}</span>
-              <button type="button" onClick={() => setEditTitle(true)} aria-label="Renomear reunião" className="grid size-7 shrink-0 place-items-center rounded-md text-mute hover:bg-sand"><EditIcon className="size-4" /></button>
+              {owner && <button type="button" onClick={() => setEditTitle(true)} aria-label="Renomear reunião" className="grid size-7 shrink-0 place-items-center rounded-md text-mute hover:bg-sand"><EditIcon className="size-4" /></button>}
             </h1>
           )}
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-ink-2">
@@ -168,31 +158,20 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
         </div>
         {done && (
           <div className="flex flex-wrap items-center gap-2">
-            {targets.length > 0 && (
-              <div className="relative">
-                <Button variant="secondary" aria-haspopup="menu" aria-expanded={sendOpen} onClick={() => setSendOpen((o) => !o)}><SendIcon className="size-4" /> Enviar para… <ChevronDownIcon className="size-3.5" /></Button>
-                {sendOpen && (
-                  <div role="menu" className="absolute right-0 top-9 z-20 w-44 rounded-lg border border-line bg-white p-1">
-                    {targets.map((t) => (
-                      <button key={t.id} role="menuitem" type="button" onClick={() => void sendTo(t.id)} className="flex h-8 w-full items-center rounded-md px-2.5 text-left text-[13px] font-medium hover:bg-sand">{INTEGRATIONS[t.id]}</button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-            <Button variant="secondary" onClick={download}><UploadIcon className="size-4" /> Exportar</Button>
-            {FEATURES.share ? (
+            {owner && <Button variant="secondary" onClick={() => setExportOpen(true)}><SendIcon className="size-4" /> Enviar para…</Button>}
+            <Button variant="secondary" onClick={download}><DownloadIcon className="size-4" /> Baixar texto</Button>
+            {!owner ? null : FEATURES.share ? (
               <Button variant="secondary" onClick={() => setShareOpen(true)}><ShareIcon className="size-4" /> Compartilhar</Button>
             ) : (
               <Button variant="secondary" disabled title="Compartilhar por link chega em breve" aria-label="Compartilhar (em breve)"><ShareIcon className="size-4" /> Compartilhar <SoonBadge /></Button>
             )}
-            <Button variant="secondary" aria-label="Excluir reunião" onClick={() => setDelOpen(true)} className="!px-2.5"><TrashIcon className="size-4" /></Button>
+            {owner && <Button variant="secondary" aria-label="Excluir reunião" onClick={() => setDelOpen(true)} className="!px-2.5"><TrashIcon className="size-4" /></Button>}
           </div>
         )}
       </div>
 
       {(m.status === "PROCESSING" || m.status === "QUEUED") && <Processing m={m} />}
-      {m.status === "FAILED" && <Failed m={m} onRetry={async () => {
+      {m.status === "FAILED" && <Failed m={m} owner={owner} onRetry={async () => {
         try {
           const q = await api.reprocess(m.id);
           track(m.id, m.title, q);
@@ -224,17 +203,18 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
               {tabNow === "decisoes" && <DecisionsTab m={m} />}
               {tabNow === "tarefas" && <MeetingTasks m={m} onChange={onChange} seek={(s) => seek(s)} />}
               {tabNow === "topicos" && <TopicsTab m={m} seek={(s) => seek(s, true)} />}
-              {tabNow === "perguntas" && <OpenQuestionsTab m={m} seek={(s) => seek(s, true)} />}
+              {tabNow === "perguntas" && <OpenQuestionsTab m={m} />}
               {tabNow === "tempo" && <SpeakingTimeTab m={m} />}
-              {tabNow === "coach" && <CoachTab m={m} />}
+              {tabNow === "coach" && owner && <CoachTab meetingId={m.id} />}
             </div>
           </Card>
         </div>
       )}
 
-      <ShareModal open={shareOpen} onClose={() => setShareOpen(false)} meetingId={m.id} title={m.title} status={m.status} />
+      {owner && <ShareModal open={shareOpen} onClose={() => setShareOpen(false)} meetingId={m.id} title={m.title} status={m.status} />}
+      {owner && <ExportModal open={exportOpen} onClose={() => setExportOpen(false)} meeting={m} />}
       <Modal open={delOpen} onClose={() => setDelOpen(false)} title="Excluir esta reunião?" width={460}>
-        <p className="text-[14px] leading-[1.5] text-ink-2">Transcrição, resumo, tarefas e o áudio serão apagados, e os links compartilhados deixam de funcionar. Não dá para desfazer.</p>
+        <p className="text-[14px] leading-[1.5] text-ink-2">Transcrição, resumo, tarefas e o áudio guardado serão apagados, e os links compartilhados deixam de funcionar. Não dá para desfazer.</p>
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setDelOpen(false)}>Cancelar</Button>
           <Button variant="danger" onClick={() => void remove()}>Excluir reunião</Button>
@@ -346,14 +326,15 @@ function Player({ m, audio, pos, playing, setPlaying, setPos, onSeek, onRate, on
   const [src, setSrc] = useState<string | null>(null);
   const [rate, setRate] = useState(1);
   const [delAudio, setDelAudio] = useState(false);
-  const hasAudio = !!m.hasAudio && !IS_DEMO;
+  // Áudio guardado: só a dona ouve (a API nega aos demais).
+  const hasAudio = m.mine && m.audioAvailable;
 
   // Ponto de extensão: toca GET /api/meetings/{id}/audio (com Authorization) via blob.
   useEffect(() => {
     if (!hasAudio) return;
     let url: string | null = null;
     let off = false;
-    api.audioUrl(m.id).then((u) => {
+    api.audioUrl(m.id, m.durationSec).then((u) => {
       if (off) URL.revokeObjectURL(u);
       else {
         url = u;
@@ -365,7 +346,7 @@ function Player({ m, audio, pos, playing, setPlaying, setPos, onSeek, onRate, on
       if (url) URL.revokeObjectURL(url);
       setSrc(null);
     };
-  }, [hasAudio, m.id, toast]);
+  }, [hasAudio, m.id, m.durationSec, toast]);
 
   /** Fala que contém o instante (ou nenhuma, numa pausa). */
   const at = (sec: number) => turns.find((t) => t.start <= sec && sec < Math.max(t.end, t.start + 1));
@@ -409,7 +390,7 @@ function Player({ m, audio, pos, playing, setPlaying, setPos, onSeek, onRate, on
       await api.deleteAudio(m.id);
       audio.current?.pause();
       setPlaying(false);
-      onChange((x) => ({ ...x, hasAudio: false }));
+      onChange((x) => ({ ...x, audioAvailable: false, audioExpiresAt: undefined }));
       setDelAudio(false);
       toast({ text: "Áudio apagado. A transcrição continua aqui.", tone: "ok" });
     } catch {
@@ -454,12 +435,13 @@ function Player({ m, audio, pos, playing, setPlaying, setPos, onSeek, onRate, on
       </div>
       {hasAudio && (
         <div className="flex shrink-0 items-center gap-1">
+          {m.audioExpiresAt && <span className="hidden text-[12px] text-mute xl:inline">Guardado até {new Date(m.audioExpiresAt).toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" }).replace(/\./g, "")}</span>}
           <button type="button" onClick={cycleRate} aria-label={`Velocidade ${String(rate).replace(".", ",")}x`} className="h-7 rounded-md px-2 text-[12px] font-semibold text-ink-2 hover:bg-sand">{String(rate).replace(".", ",")}x</button>
           <button type="button" onClick={() => setDelAudio(true)} className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[12px] font-medium text-ink-2 hover:bg-sand"><TrashIcon className="size-3.5" /> Apagar áudio</button>
         </div>
       )}
       <Modal open={delAudio} onClose={() => setDelAudio(false)} title="Apagar o áudio?" width={440}>
-        <p className="text-[14px] leading-[1.5] text-ink-2">O arquivo de áudio será apagado do servidor e você não poderá mais ouvir a reunião. A transcrição, o resumo e as tarefas continuam no seu perfil.</p>
+        <p className="text-[14px] leading-[1.5] text-ink-2">O áudio guardado será apagado do servidor e você não poderá mais ouvir a reunião. A transcrição, o resumo e as tarefas continuam no seu perfil.</p>
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setDelAudio(false)}>Cancelar</Button>
           <Button variant="danger" onClick={() => void removeAudio()}>Apagar áudio</Button>
@@ -470,7 +452,7 @@ function Player({ m, audio, pos, playing, setPlaying, setPos, onSeek, onRate, on
 }
 
 /* ------------------------------------------------------------ Falhou */
-function Failed({ m, onRetry, onUpload, onDelete }: { m: Meeting; onRetry: () => Promise<void>; onUpload: () => void; onDelete: () => void }) {
+function Failed({ m, owner, onRetry, onUpload, onDelete }: { m: Meeting; owner: boolean; onRetry: () => Promise<void>; onUpload: () => void; onDelete: () => void }) {
   const [busy, setBusy] = useState(false);
   const f = failureOf(m.errorCode) ?? FAILURES.INTERNAL;
   const ActionIcon = f.action === "upload" ? UploadIcon : f.action === "wait" ? ClockIcon : AlertIcon;
@@ -486,12 +468,12 @@ function Failed({ m, onRetry, onUpload, onDelete }: { m: Meeting; onRetry: () =>
         <span aria-hidden className="grid size-10 place-items-center rounded-md bg-err-soft text-err"><ActionIcon className="size-5" /></span>
         <h2 id="falha-titulo" className="font-display mt-4 text-[20px] font-extrabold leading-[1.3] tracking-[-0.015em]">{f.title}</h2>
         <p className="mt-2 text-[14px] leading-[1.5] text-ink-2">{f.text}</p>
-        <div className="mt-5 flex flex-wrap items-center gap-2">
+        {owner && <div className="mt-5 flex flex-wrap items-center gap-2">
           <Button variant={f.action === "wait" ? "secondary" : "primary"} size="lg" disabled={busy} onClick={() => void act()}>
             {busy ? <Spinner /> : f.action === "upload" ? <UploadIcon className="size-4" /> : null} {f.actionLabel}
           </Button>
           <Button variant="secondary" size="lg" onClick={onDelete}>Excluir reunião</Button>
-        </div>
+        </div>}
         <p className="mt-4 text-[12px] text-mute">{f.hint}</p>
       </section>
       <Card className="p-6" aria-labelledby="falha-etapas">
@@ -641,7 +623,7 @@ function SummaryTab({ m, onChange }: { m: Meeting; onChange: (fn: (m: Meeting) =
       <section aria-labelledby="resumo-t">
         <div className="mb-2 flex items-center justify-between">
           <SectionLabel><span id="resumo-t">Resumo</span></SectionLabel>
-          {!editing && <button type="button" onClick={() => { setDraft(m.summary); setEditing(true); }} className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[12px] font-medium text-ink-2 hover:bg-sand"><EditIcon className="size-3.5" /> Editar</button>}
+          {!editing && m.mine && <button type="button" onClick={() => { setDraft(m.summary); setEditing(true); }} className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[12px] font-medium text-ink-2 hover:bg-sand"><EditIcon className="size-3.5" /> Editar</button>}
         </div>
         {editing ? (
           <>
@@ -667,12 +649,12 @@ function SummaryTab({ m, onChange }: { m: Meeting; onChange: (fn: (m: Meeting) =
       </section>
       <section aria-labelledby="falantes-t" className="border-t border-line pt-4">
         <SectionLabel className="mb-1"><span id="falantes-t">Falantes</span></SectionLabel>
-        <p className="mb-3 text-[12px] text-mute">Dê um nome e a transcrição inteira se atualiza.</p>
+        {m.mine && <p className="mb-3 text-[12px] text-mute">Dê um nome e a transcrição inteira se atualiza.</p>}
         <ul className="flex flex-col gap-2">
           {m.speakers.map((s) => (
             <li key={s.label} className="flex items-center gap-2.5">
               <Avatar letter={initials(spName(s, s.label))} speaker={s.color % 6} size={24} />
-              <input defaultValue={/^SPEAKER_/.test(s.name) ? "" : s.name} placeholder="Digite o nome…" aria-label={`Nome do ${s.label}`} maxLength={60} onBlur={(e) => { if (e.target.value.trim() !== (/^SPEAKER_/.test(s.name) ? "" : s.name)) void renameSpeaker(s.label, e.target.value); }} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} className={cx(inputClass, "h-8 text-[13px]")} />
+              <input defaultValue={/^SPEAKER_/.test(s.name) ? "" : s.name} placeholder={m.mine ? "Digite o nome…" : ""} readOnly={!m.mine} aria-label={`Nome do ${s.label}`} maxLength={60} onBlur={(e) => { if (e.target.value.trim() !== (/^SPEAKER_/.test(s.name) ? "" : s.name)) void renameSpeaker(s.label, e.target.value); }} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} className={cx(inputClass, "h-8 text-[13px]")} />
             </li>
           ))}
         </ul>
@@ -714,7 +696,7 @@ function TaskList({ tasks, m, onChange, seek }: { tasks: Task[]; m: Meeting; onC
         const sp = owner ? m.speakers.find((s) => s.name === owner || s.label === t.owner) : undefined;
         return (
           <li key={t.id} className="flex items-start gap-3 border-b border-line py-3 first:pt-0 last:border-b-0">
-            <input type="checkbox" checked={t.done} onChange={() => void toggle(t)} aria-label={`Concluir: ${t.text}`} className="mt-0.5 size-3.5 shrink-0 accent-azul" />
+            <input type="checkbox" checked={t.done} onChange={() => void toggle(t)} disabled={!m.mine} aria-label={`Concluir: ${t.text}`} className="mt-0.5 size-3.5 shrink-0 accent-azul" />
             <div className="min-w-0 flex-1">
               <p className={cx("text-[13px] leading-[19px]", t.done && "text-mute line-through")}>{t.text}</p>
               <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-mute">
@@ -745,23 +727,23 @@ function MeetingTasks({ m, onChange, seek }: { m: Meeting; onChange: (fn: (m: Me
       <SectionLabel className="mb-1"><span id="tar-t">Tarefas · {plural(open, "aberta", "abertas")}</span></SectionLabel>
       <p className="mb-3 text-[12px] text-mute">Sugeridas pela Ouvira a partir da conversa. Revise antes de compartilhar.</p>
       {m.tasks.length ? <TaskList tasks={m.tasks} m={m} onChange={onChange} seek={seek} /> : <p className="text-[13px] text-mute">Nenhuma tarefa por aqui.</p>}
-      <form className="mt-3" onSubmit={(e) => { e.preventDefault(); void add(); }}>
+      {m.mine && <form className="mt-3" onSubmit={(e) => { e.preventDefault(); void add(); }}>
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Nova tarefa (Enter para adicionar)" aria-label="Nova tarefa" maxLength={200} className={cx(inputClass, "h-8 text-[13px]")} />
-      </form>
+      </form>}
     </section>
   );
 }
 
-/* ------------------------------------------------------------ Abas opcionais (aparecem só se o dado vier no JSON) */
+/* ------------------------------------------------------------ Abas extras (tópicos, perguntas, tempo de fala, coach) */
 function TopicsTab({ m, seek }: { m: Meeting; seek: (s: number) => void }) {
   return (
     <section aria-labelledby="top-t">
-      <SectionLabel className="mb-3"><span id="top-t">Tópicos · {m.topics?.length ?? 0}</span></SectionLabel>
+      <SectionLabel className="mb-3"><span id="top-t">Tópicos · {m.topics.length}</span></SectionLabel>
       <ul className="flex flex-col">
-        {m.topics?.map((t, i) => (
+        {m.topics.map((t, i) => (
           <li key={i} className="flex items-baseline justify-between gap-3 border-b border-line py-2.5 text-[13px] last:border-b-0">
             <span className="font-medium">{t.title}</span>
-            <button type="button" onClick={() => seek(t.startSec)} className="shrink-0 text-[12px] font-medium tabular-nums text-azul-2 hover:underline">{clock(t.startSec)}{t.endSec ? ` – ${clock(t.endSec)}` : ""}</button>
+            <button type="button" onClick={() => seek(t.startSec)} className="shrink-0 text-[12px] font-medium tabular-nums text-azul-2 hover:underline">{clock(t.startSec)}{t.endSec > t.startSec ? ` – ${clock(t.endSec)}` : ""}</button>
           </li>
         ))}
       </ul>
@@ -769,45 +751,36 @@ function TopicsTab({ m, seek }: { m: Meeting; seek: (s: number) => void }) {
   );
 }
 
-function OpenQuestionsTab({ m, seek }: { m: Meeting; seek: (s: number) => void }) {
+function OpenQuestionsTab({ m }: { m: Meeting }) {
   return (
     <section aria-labelledby="perg-t">
-      <SectionLabel className="mb-3"><span id="perg-t">Perguntas em aberto · {m.openQuestions?.length ?? 0}</span></SectionLabel>
+      <SectionLabel className="mb-3"><span id="perg-t">Perguntas em aberto · {m.openQuestions.length}</span></SectionLabel>
       <ul className="flex flex-col gap-3">
-        {m.openQuestions?.map((q, i) => {
-          const sp = q.speaker ? m.speakers.find((s) => s.label === q.speaker) : undefined;
-          return (
-            <li key={i} className="text-[13px] leading-[19px]">
-              <p>{q.text}</p>
-              <p className="mt-0.5 flex items-center gap-2 text-[12px] text-mute">
-                {sp && <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full" style={{ background: SPEAKERS[sp.color % 6] }} />{spName(sp, sp.label)}</span>}
-                {q.startSec !== undefined && <button type="button" onClick={() => seek(q.startSec as number)} className="font-medium tabular-nums text-azul-2 hover:underline">{clock(q.startSec)}</button>}
-              </p>
-            </li>
-          );
-        })}
+        {m.openQuestions.map((q, i) => (
+          <li key={i} className="flex gap-2.5 text-[13px] leading-[19px]"><span aria-hidden className="mt-[7px] size-1 shrink-0 rounded-full bg-mute" />{q}</li>
+        ))}
       </ul>
     </section>
   );
 }
 
 function SpeakingTimeTab({ m }: { m: Meeting }) {
-  const total = m.speakingTime?.reduce((a, s) => a + s.seconds, 0) || 1;
   return (
     <section aria-labelledby="fala-t">
       <SectionLabel className="mb-3"><span id="fala-t">Tempo de fala por pessoa</span></SectionLabel>
       <ul className="flex flex-col gap-3.5">
-        {m.speakingTime?.map((s) => {
-          const sp = m.speakers.find((x) => x.label === s.speaker);
-          const pct = Math.round(s.percent ?? (s.seconds / total) * 100);
+        {m.speakerStats.map((s) => {
+          const sp = m.speakers.find((x) => x.label === s.label);
+          const pct = Math.round(s.percent);
+          const color = SPEAKERS[(sp?.color ?? 0) % 6];
           return (
-            <li key={s.speaker}>
+            <li key={s.label}>
               <div className="mb-1 flex items-center justify-between text-[13px]">
-                <span className="inline-flex items-center gap-2 font-medium"><span aria-hidden className="size-2 rounded-full" style={{ background: SPEAKERS[(sp?.color ?? 0) % 6] }} />{spName(sp, s.speaker)}</span>
-                <span className="tabular-nums text-mute">{clock(s.seconds)} · {pct}%</span>
+                <span className="inline-flex items-center gap-2 font-medium"><span aria-hidden className="size-2 rounded-full" style={{ background: color }} />{spName(sp, s.label)}</span>
+                <span className="tabular-nums text-mute">{clock(s.seconds)} · {pct}% · {plural(s.turns, "fala", "falas")}</span>
               </div>
-              <div role="progressbar" aria-label={`${spName(sp, s.speaker)}: ${pct}%`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-1 overflow-hidden rounded-full bg-neutral-soft">
-                <div className="h-full rounded-full" style={{ width: `${pct}%`, background: SPEAKERS[(sp?.color ?? 0) % 6] }} />
+              <div role="progressbar" aria-label={`${spName(sp, s.label)}: ${pct}%`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-1 overflow-hidden rounded-full bg-neutral-soft">
+                <div className="h-full rounded-full" style={{ width: `${pct}%`, background: color }} />
               </div>
             </li>
           );
@@ -817,25 +790,33 @@ function SpeakingTimeTab({ m }: { m: Meeting }) {
   );
 }
 
-function CoachTab({ m }: { m: Meeting }) {
-  const c = m.coach;
-  if (!c) return null;
+const num = (n: number, d = 1) => n.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+/** Coach: carregado só ao abrir a aba (GET /api/meetings/{id}/coach), só para a dona e com a reunião pronta. */
+function CoachTab({ meetingId }: { meetingId: string }) {
+  const { data, loading, error, reload } = useLoad<CoachReport>(() => api.getCoach(meetingId), `coach|${meetingId}`);
+  if (loading && !data) return <div className="flex flex-col gap-3"><Skeleton className="h-6 w-1/2" /><Skeleton className="h-40" /></div>;
+  if (error || !data) return <Notice tone="error">Não foi possível carregar o coach agora. <button type="button" onClick={reload} className="font-semibold underline">Tentar de novo</button></Notice>;
   return (
     <section aria-labelledby="coach-t" className="flex flex-col gap-4">
       <SectionLabel><span id="coach-t">Coach de fala</span></SectionLabel>
-      {c.summary && <p className="text-[13px] leading-[19px]">{c.summary}</p>}
-      {c.metrics && c.metrics.length > 0 && (
-        <dl className="grid grid-cols-2 gap-2">
-          {c.metrics.map((x) => (
-            <div key={x.label} className="rounded-md border border-line bg-bg px-3 py-2"><dt className="text-[12px] text-mute">{x.label}</dt><dd className="text-[15px] font-semibold">{x.value}</dd></div>
-          ))}
-        </dl>
-      )}
-      {c.tips.length > 0 && (
-        <ul className="space-y-2 text-[13px] leading-[19px]">
-          {c.tips.map((t, i) => <li key={i} className="flex gap-2.5"><span aria-hidden className="mt-[7px] size-1 shrink-0 rounded-full bg-mute" />{t}</li>)}
-        </ul>
-      )}
+      <p className="-mt-2 text-[12px] text-mute">Calculado só da transcrição, sem IA: ritmo, vícios de linguagem, monólogos e interrupções de cada pessoa.</p>
+      {data.speakers.map((c) => (
+        <div key={c.label} className="rounded-md border border-line p-3.5">
+          <p className="text-[13px] font-semibold">{/^SPEAKER_/.test(c.name) ? `Falante ${Number(c.label.slice(-2)) || ""}`.trim() : c.name} <span className="font-normal text-mute">· {clock(c.talkSeconds)} de fala ({Math.round(c.talkPercent)}%)</span></p>
+          <dl className="mt-2.5 grid grid-cols-2 gap-2">
+            {([
+              ["Ritmo", `${num(c.wordsPerMinute, 0)} palavras/min`],
+              ["Vícios de linguagem", `${c.fillerTotal} (${num(c.fillersPerMinute)}/min)`],
+              ["Maior monólogo", clock(c.longestMonologueSec)],
+              ["Interrupções", `${c.interruptionsMade} feitas · ${c.interruptionsReceived} recebidas`],
+            ] as const).map(([k, v]) => (
+              <div key={k} className="rounded-md bg-bg px-3 py-2"><dt className="text-[12px] text-mute">{k}</dt><dd className="text-[13px] font-semibold">{v}</dd></div>
+            ))}
+          </dl>
+          {c.fillers.length > 0 && <p className="mt-2.5 text-[12px] text-ink-2">Mais usados: {c.fillers.map((f) => `“${f.term}” ${f.count}x`).join(", ")}.</p>}
+        </div>
+      ))}
     </section>
   );
 }

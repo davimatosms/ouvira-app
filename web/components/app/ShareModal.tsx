@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { IS_DEMO, api, ApiError } from "@/lib/api";
-import type { ShareInfo, Status } from "@/lib/types";
+import type { MeetingTeam, ShareInfo, Status, Team } from "@/lib/types";
 import { CheckIcon, LinkIcon } from "./icons";
 import { Button, Chips, Modal, Notice, Spinner, Switch } from "./ui";
 
@@ -25,6 +25,57 @@ function errorText(e: unknown, acao: string) {
   if (e instanceof ApiError && e.status === 0) return e.message;
   if (e instanceof ApiError && e.status === 429) return e.message + rid;
   return `Não foi possível ${acao} agora. Tente de novo em instantes.${rid}`;
+}
+
+/** Compartilhar com equipes (POST/DELETE /api/meetings/{id}/teams/{teamId}): membros leem; o áudio fica só com a dona. */
+function TeamShare({ open, meetingId, status }: { open: boolean; meetingId: string; status: Status }) {
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [shared, setShared] = useState<MeetingTeam[]>([]);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    Promise.all([api.listTeams(), api.meetingTeams(meetingId)])
+      .then(([t, m]) => alive && (setTeams(t), setShared(m)))
+      .catch(() => alive && setError("Não foi possível carregar suas equipes."));
+    return () => {
+      alive = false;
+    };
+  }, [open, meetingId]);
+  if (!teams.length && !error) return null;
+  async function toggle(t: Team, on: boolean) {
+    setBusy(t.id);
+    setError("");
+    try {
+      if (on) setShared((l) => [...l.filter((x) => x.teamId !== t.id), { teamId: t.id, teamName: t.name, sharedAt: new Date().toISOString() }]);
+      else setShared((l) => l.filter((x) => x.teamId !== t.id));
+      if (on) await api.shareWithTeam(meetingId, t.id);
+      else await api.unshareWithTeam(meetingId, t.id);
+    } catch (e) {
+      setShared((l) => (on ? l.filter((x) => x.teamId !== t.id) : [...l, { teamId: t.id, teamName: t.name, sharedAt: new Date().toISOString() }]));
+      setError(e instanceof ApiError && e.status === 409 ? e.message : "Não foi possível mudar o compartilhamento. Tente de novo.");
+    }
+    setBusy("");
+  }
+  return (
+    <div className="mb-5 border-b border-line pb-5">
+      <p className="mb-1 text-[14px] font-bold">Equipes</p>
+      <p className="mb-3 text-[13px] text-ink-2">Os membros leem a transcrição, o resumo e as tarefas. O áudio fica só com você.</p>
+      <ul className="flex flex-col">
+        {teams.map((t) => {
+          const on = shared.some((x) => x.teamId === t.id);
+          return (
+            <li key={t.id} className="flex items-center justify-between gap-3 py-1.5">
+              <span className="text-[14px] font-medium">{t.name}</span>
+              <Switch checked={on} onChange={(v) => !busy && status === "DONE" && void toggle(t, v)} label={`Compartilhar com a equipe ${t.name}`} />
+            </li>
+          );
+        })}
+      </ul>
+      {error && <Notice tone="error" className="mt-3">{error}</Notice>}
+    </div>
+  );
 }
 
 export function ShareModal({ open, onClose, meetingId, title, status: realStatus = "DONE" }: { open: boolean; onClose: () => void; meetingId: string; title: string; status?: Status }) {
@@ -112,6 +163,7 @@ export function ShareModal({ open, onClose, meetingId, title, status: realStatus
           A reunião ainda está sendo processada. Quando ela ficar pronta, você pode gerar o link.
         </Notice>
       )}
+      <TeamShare open={open} meetingId={meetingId} status={status} />
       {loading ? (
         <div className="flex items-center gap-2 py-6 text-[14px] text-mute"><Spinner /> Carregando o link…</div>
       ) : (
