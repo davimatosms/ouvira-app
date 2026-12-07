@@ -52,6 +52,11 @@ As migrações Flyway (`src/main/resources/db/migration`) rodam na subida. Stack
 | `NOTION_CLIENT_ID` / `NOTION_CLIENT_SECRET` | vazio | integração pública do Notion; sem eles o Notion fica indisponível |
 | `TRELLO_API_KEY` | vazio | chave do Power-Up do Trello; sem ela o Trello fica indisponível |
 | `SLACK_CLIENT_ID` / `SLACK_CLIENT_SECRET` | vazio | app do Slack; sem eles o Slack fica indisponível |
+| `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` | vazio | OAuth da agenda Google (escopo `calendar.events.readonly`); sem eles o Google Calendar fica indisponível. Não é o `GOOGLE_CLIENT_ID` do login |
+| `MS_OAUTH_CLIENT_ID` / `MS_OAUTH_CLIENT_SECRET` | vazio | app do Microsoft Entra para o Outlook (Graph `Calendars.Read`); sem eles o Outlook fica indisponível |
+| `BOT_API_TOKEN` | vazio | segredo compartilhado com o contêiner `bot` (cabeçalho `X-Bot-Token`); vazio: `/api/internal/bot/**` responde 503 |
+| `BOT_MAX_CONCURRENT` | `2` | robôs ao mesmo tempo; o excedente espera até 3 min e depois recebe o aviso "sem vaga" |
+| `CALENDAR_DEMO_ENABLED` | `false` (`true` no perfil `local`) | liga a agenda de demonstração (sem OAuth), só para desenvolver |
 
 ## Endpoints
 - `POST /api/waitlist` `{ "email": "...", "source": "opcional" }`: `201 {"status":"ok"}`; `200` se já existe; `400` e-mail inválido; `429` acima de 5 por minuto por IP.
@@ -114,6 +119,24 @@ Gere antes a chave de cifragem: `export INTEGRATIONS_ENC_KEY=$(openssl rand -bas
 3. Em *Bot Token Scopes* adicione `chat:write`, `chat:write.public` (postar sem convidar o app) e `channels:read` (listar os canais).
 4. Em *Basic Information* copie *Client ID* e *Client Secret* para `SLACK_CLIENT_ID` e `SLACK_CLIENT_SECRET`.
 5. Para outros workspaces instalarem, ative **Manage Distribution > Activate Public Distribution** (gratuito, sem publicar no diretório).
+## Agenda e robô (Ouvira Notetaker, V18)
+
+O robô entra sozinho nas reuniões da agenda (Google Meet e Teams), grava e manda o áudio para o pipeline normal. Arquitetura, diagrama e roteiro de validação: `docs/arquitetura-integracoes.md`. Zoom: não implementado (`ZoomBot` é um stub); o Zoom exige token OBF e revisão de app desde 2026.
+
+Endpoints (login):
+- `GET /api/calendar/connections`, `GET /api/calendar/{tipo}/connect` (`{url}`), `GET /api/calendar/{tipo}/callback` (público, volta para `APP_URL/app/agenda?tipo=&status=ok|negado|erro`), `DELETE /api/calendar/{tipo}`, `POST /api/calendar/sync`. `tipo`: `google`, `outlook` (e `demo` se ligado).
+- `GET /api/calendar/events` (próximas reuniões com link e estado do robô) e `PATCH /api/calendar/events/{id}` `{autoJoin: true|false|null}`.
+- `GET|PUT /api/bot/settings` `{rule: TODAS|ORGANIZO|EXTERNOS|NENHUMA}`, `POST /api/bot/join` `{meetingUrl}` (201), `GET /api/bot/sessions`, `GET|DELETE /api/bot/sessions/{id}`.
+- Push (públicos): `POST /api/public/calendar/google/push` e `/microsoft/push`. O polling a cada 60 s cobre quem não receber push.
+- Interno (bot, `X-Bot-Token`): `POST /api/internal/bot/claim`, `/sessions/{id}/status`, `/sessions/{id}/audio`, `/sessions/{id}/opt-out`.
+
+Criar os apps (gratuito):
+1. **Google**: Google Cloud Console, novo projeto, ativar "Google Calendar API", tela de consentimento externa, escopo `https://www.googleapis.com/auth/calendar.events.readonly`, credencial "ID do cliente OAuth" (Aplicativo da Web) com redirect `<PUBLIC_API_URL>/api/calendar/google/callback`. O escopo é sensível: em produção exige verificação do app pelo Google (até lá, 100 usuários de teste). Preencha `GOOGLE_OAUTH_CLIENT_ID` e `GOOGLE_OAUTH_CLIENT_SECRET`.
+2. **Microsoft**: portal Entra, "Registros de aplicativo", contas de qualquer diretório e pessoais, redirect Web `<PUBLIC_API_URL>/api/calendar/outlook/callback`, permissões delegadas `offline_access Calendars.Read User.Read`, criar um segredo de cliente. Para uso fora do seu tenant, faça a verificação de publicador. Preencha `MS_OAUTH_CLIENT_ID` e `MS_OAUTH_CLIENT_SECRET`.
+3. Gere `INTEGRATIONS_ENC_KEY` (cifra os tokens da agenda, AES-GCM) e `BOT_API_TOKEN` (`openssl rand -hex 32`); o mesmo `BOT_API_TOKEN` vai para o contêiner `bot` (`infra/`).
+
+Webhooks (push) exigem `PUBLIC_API_URL` em https acessível pela internet; em dev local só o polling funciona.
+
 ## Coach de fala (V14)
 Calculado a partir da transcrição com tempos e falantes, sem LLM (`SpeechCoach`, classe pura). Por falante: palavras por minuto (sobre o tempo falado), vícios de linguagem (né, tipo, então, aí, assim, na verdade, basicamente, enfim, sabe, ééé/hã; regex com fronteira de palavra e filtros de falso positivo, como "um tipo de", "até então", "ele sabe", "assim como"), monólogo mais longo (segmentos seguidos do mesmo falante, pausa até 3 s) e interrupções (turno que começa antes de o anterior acabar ou menos de 0,3 s depois). O resultado fica em `coach_report` (JSONB, só rótulos; nomes e cores entram na leitura) e é recalculado se `SpeechCoach.VERSION` mudar.
 - `GET /api/meetings/{id}/coach` (só a dona; `404` de outra pessoa, `409` se a reunião não está `DONE`): `{meetingId, durationSec, speakers: [{label, name, color, talkSeconds, talkPercent, words, wordsPerMinute, fillers: [{term, count}], fillerTotal, fillersPerMinute, longestMonologueSec, interruptionsMade, interruptionsReceived}]}`.

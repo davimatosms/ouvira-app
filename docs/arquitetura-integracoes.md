@@ -198,6 +198,58 @@ O roteiro completo (Notion integração pública, Power-Up do Trello com origens
 - Pós-conexão: o web não deixa escolher um destino padrão; a pessoa escolhe a cada envio.
 - A página de retorno `/app/integracoes` foi testada só no demo e em testes de contrato com o front, não com um redirecionamento real.
 
+## Agenda e robô de reunião (Ouvira Notetaker)
+
+Como o read.ai: a pessoa conecta o Google Calendar ou o Outlook, e para cada reunião com link do Meet ou do Teams o robô "Ouvira Notetaker" entra no horário, grava, sai no fim e manda o áudio para o pipeline normal (transcrição, falantes, resumo). Zoom é um stub (`ZoomBot`): entrar como convidado exige token OBF e revisão de app.
+
+### Peças
+
+- **API** (V18, `V18__agenda_e_robo.sql`): `calendar_connection` (tokens cifrados com `INTEGRATIONS_ENC_KEY`), `calendar_event`, `bot_session` e `bot_settings`. `bot_session` é também a fila do `BOT_JOIN`: `lockNextDue` usa `FOR UPDATE SKIP LOCKED`.
+- **Provedores de agenda** (`CalendarProvider`): `GoogleCalendarProvider` (escopo `calendar.events.readonly`, `syncToken`, `events.watch`), `OutlookCalendarProvider` (Graph, delta, subscriptions) e `DemoCalendarProvider`. Sem push válido, `AgendaScheduler` faz polling a cada 60 s.
+- **`AutoJoinPolicy`**: a escolha no evento vence a regra da pessoa (todas, organizo, externos, nenhuma); Zoom nunca entra.
+- **`BotService`**: agenda a sessão cerca de 1 min antes, deduplica por `meeting_key` (ex. `MEET:abc-defg-hij`, janela de 30 min: a primeira sessão é a anfitriã, as outras seguem e recebem a reunião pelas equipes em comum), limita robôs simultâneos (`BOT_MAX_CONCURRENT`, padrão 2) e, sem vaga por 3 min, marca `LIMITE` com aviso em PT-BR.
+- **`bot/`** (Java 21, Playwright + Chromium, ARM64): `BotRunner` roda uma sessão por thread; `SessionMachine` (pura, testada) decide entrar, esperar, gravar e sair; `GoogleMeetBot` e `TeamsBot` têm uma classe `Sel` de seletores cada; `AudioRecorder` usa um sink PulseAudio por sessão e ffmpeg (Opus/Ogg mono 16 kHz). O bot não acessa o banco: fala com `/api/internal/bot/*` com `X-Bot-Token`.
+- **Web**: `/app/agenda` (conectar, regra, "Ouvira entra", "Enviar robô agora", robôs recentes). A lista de reuniões mostra a origem "Robô · Google Meet".
+
+### Sequência
+
+```mermaid
+sequenceDiagram
+  participant U as Pessoa
+  participant W as Web (/app/agenda)
+  participant A as API
+  participant C as Google/Outlook
+  participant B as Bot (Playwright)
+  participant P as Pipeline
+  U->>W: Conectar agenda
+  W->>A: GET /api/calendar/{tipo}/connect
+  A-->>U: redireciona ao consentimento
+  C-->>A: callback (código) -> tokens cifrados
+  C-->>A: push ou polling (syncToken/delta)
+  A->>A: evento com link -> AutoJoinPolicy -> bot_session AGENDADO
+  B->>A: claim (SKIP LOCKED, limite de robôs)
+  B->>C: entra como convidado (Meet/Teams), espera admissão (até 10 min)
+  B->>A: status ENTRANDO / SALA_DE_ESPERA / GRAVANDO
+  B->>B: grava (PulseAudio + ffmpeg), avisa no chat
+  B->>A: audio (UploadService.uploadFromBot)
+  A->>P: Meeting source=bot_meet/bot_teams -> transcrição, falantes, resumo
+  A-->>W: status PROCESSANDO -> CONCLUIDO
+```
+
+O robô sai quando a reunião acaba, quando fica sozinho, ao atingir o tempo máximo (240 min), se for removido, ou se alguém digita exatamente `/sair-ouvira` no chat: então apaga tudo (opt-out). Não admitido em 10 min: `NAO_ADMITIDO`.
+
+### Como validar o robô
+
+Nada disso rodou contra Meet, Teams, Google ou Microsoft reais; os seletores de `GoogleMeetBot.Sel` e `TeamsBot.Sel` são o ponto mais frágil.
+
+1. Suba a API com `INTEGRATIONS_ENC_KEY`, `BOT_API_TOKEN` e as credenciais OAuth; suba o `bot` (`COMPOSE_PROFILES=bot`, prefira `API_MEM_LIMIT=5g`).
+2. Crie uma reunião de teste no Meet com uma conta sua e mande o robô pela tela Agenda ("Enviar robô agora").
+3. Admita o "Ouvira Notetaker" na sala de espera. Confira os chips: entrando, aguardando admissão, gravando.
+4. Fale uns 30 s, depois encerre. Confira que chegou uma reunião com origem "Robô · Google Meet", transcrição e falantes.
+5. Repita no Teams (o organizador precisa permitir convidados anônimos e dispensar o lobby ou admitir).
+6. Teste `/sair-ouvira` no chat (some tudo), não admitir por 10 min (`NAO_ADMITIDO`) e duas reuniões ao mesmo tempo com o mesmo link (uma gravação só).
+7. Se um passo falhar, veja os screenshots de falha no volume `bot_debug`, ajuste a classe `Sel` e rode `bot/` com `./mvnw verify`.
+
 ## Outras funcionalidades: onde estão descritas
 
 Para não duplicar, a arquitetura do e-mail de recapitulação e do resumo da semana (`MeetingNotifier`, `WeeklyDigestService`), do coach de fala (`SpeechCoach`, `CoachService`), das equipes e do controle de acesso (`TeamService`, `MeetingAccess.requireAudioAccess`, `ScopeController`) e da retenção do áudio (`AudioService`, job diário) está na tabela "Recursos além do pipeline" da seção 4 de `docs/ouvira.md`. Rotas e detalhes finos: `api/README.md` e `docs/api-contrato.md`.

@@ -34,6 +34,7 @@ Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial**
 | Coach de fala e tendências | pronto | `SpeechCoach`, `CoachService`, `CoachController`; V14 | página 13, quadro 04 |
 | Equipes, convites, reuniões compartilhadas, `MeetingAccess` | parcial (ver lacunas) | `TeamController`, `TeamService`, `MeetingAccess`, `ScopeController`; V14 | página 13, quadros 09 a 11 |
 | Integrações Notion, Trello e Slack | parcial (nunca testadas contra o serviço real) | `IntegrationController`, `IntegrationService`, `TokenCipher`, `OAuthStateService`, `provider/*Exporter`; V13; web `IntegracoesView.tsx`, `ExportModal.tsx` | página 13, quadros 06 e 07 |
+| Agenda e robô de reunião (Ouvira Notetaker) | parcial (API, web e testes prontos; entrada real em Meet/Teams nunca testada; Zoom é stub) | `CalendarService`, `BotService`, `AgendaScheduler`, `provider/*CalendarProvider`, `BotInternalController`; `bot/`; V18; web `AgendaView.tsx` | — |
 | Extensão do Chrome | parcial (carrega sem compactação; não publicada) | `extension/src/*` | página "Extensão" (`docs/design/extensao/`) |
 | Web (Next.js, export estático) | pronto no demo; parcial contra a API real | `web/` | páginas 01 a 13 |
 | Deploy (docker-compose, Caddy, GitHub Actions, backup) | parcial (scripts prontos, VM inexistente) | `infra/`, `.github/workflows/deploy.yml`, `docs/deploy.md` | — |
@@ -69,6 +70,7 @@ Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial**
 - **Turnstile e SMTP:** sem `TURNSTILE_SECRET` a API aceita qualquer captcha; sem `SMTP_HOST` os e-mails (inclusive o código de login) só vão para o log.
 - **Modelos ONNX:** o `model.onnx` e o `tokenizer.json` do embedder (paraphrase-multilingual-MiniLM-L12-v2) e os modelos do sherpa-onnx precisam ser baixados; com `OUVIRA_EMBEDDING_ENABLED=false` vale o `FakeEmbedder`, que não serve em produção.
 - **Reuniões antigas** não são indexadas para o Perguntar sozinhas.
+- **Robô de reunião:** os seletores do Meet e do Teams e o áudio via PulseAudio nunca foram exercitados em reunião real; os provedores Google e Outlook só passaram por servidor simulado; o Dockerfile do `bot/` não foi construído (sem Docker no ambiente de desenvolvimento) e os testes `BotQueuePostgresIT` só rodam com `OUVIRA_IT`. Roteiro em `docs/arquitetura-integracoes.md`, "Como validar o robô".
 - **VM Oracle:** não criada; a disponibilidade da região ARM é incerta.
 
 ## O que o dono precisa providenciar (sem valores aqui)
@@ -85,6 +87,8 @@ Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial**
 | App público no Notion | exportar para o Notion | `NOTION_CLIENT_ID`, `NOTION_CLIENT_SECRET` |
 | Power-Up do Trello | exportar para o Trello | `TRELLO_API_KEY` |
 | App do Slack | exportar para o Slack | `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET` |
+| App OAuth do Google Calendar e app do Microsoft Entra | agenda e robô | `GOOGLE_OAUTH_CLIENT_ID/SECRET`, `MS_OAUTH_CLIENT_ID/SECRET` (passo a passo em `api/README.md`) |
+| Segredo do robô | API e contêiner `bot` | `BOT_API_TOKEN` (`openssl rand -hex 32`) |
 | Modelos ONNX | embeddings e diarização | `OUVIRA_EMBEDDING_ENABLED`, `OUVIRA_EMBEDDING_MODELS_DIR`, `OUVIRA_DIARIZATION_ENABLED` (o `Dockerfile` baixa os do sherpa) |
 | Subdomínio (DuckDNS ou domínio) e Cloudflare Pages | DNS e front | `docs/deploy.md`, `CORS_ORIGINS`, `PUBLIC_API_URL`, `APP_URL` |
 | Conta de desenvolvedor da Chrome Web Store | publicar a extensão | taxa única |
