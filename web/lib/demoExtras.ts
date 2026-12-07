@@ -1,4 +1,4 @@
-import type { CoachReport, CoachTrends, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, MeetingTeam, Preferences, Team, TeamInvite, TeamMember, TrainingConsent } from "./types";
+import type { CoachReport, CoachTrends, CoachWeekly, CoachWeek, MeetingInsights, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, MeetingTeam, Preferences, Team, TeamInvite, TeamMember, TrainingConsent } from "./types";
 
 /** Modo demo: estado em memória dos recursos de conta (preferências, integrações, equipes, coach). Mesmas formas da API. */
 const delay = (ms = 250) => new Promise((r) => setTimeout(r, ms));
@@ -71,6 +71,51 @@ const TRENDS: CoachTrends = {
     { meetingId: "cliente-marlin", title: "Reunião com cliente · Marlin", createdAt: iso(1), identified: true, speakerName: "Davi Matos", wordsPerMinute: 118.2, fillersPerMinute: 1.4, longestMonologueSec: 150, interruptionsMade: 3, interruptionsReceived: 2 },
   ],
 };
+
+// ---- sentimento e engajamento (estimativas fixas para a reunião de exemplo)
+const INSIGHTS: MeetingInsights = {
+  meetingId: "planejamento-x",
+  detailed: true,
+  tone: { label: "positivo", score: 0.35, reason: "Alinhamento tranquilo, com uma preocupação com o prazo." },
+  topics: [
+    { title: "Escopo", label: "positivo", score: 0.5 },
+    { title: "Prazo de entrega", label: "negativo", score: -0.4 },
+    { title: "Orçamento", label: "neutro", score: 0.05 },
+  ],
+  engagement: { score: 74, level: "alto", reasons: ["3 pessoas falaram", "Fala bem distribuída", "5 perguntas na reunião"] },
+  speakers: [
+    { label: "SPEAKER_01", name: "Davi Matos", color: "#0F766E", sentiment: { label: "positivo", score: 0.6, reason: "Animado com o escopo fechado." }, engagement: { score: 82, questions: 3, turns: 41, acknowledgments: 6, avgResponseSec: 1.4, talkPercent: 40, reasons: ["Participação equilibrada (40% da fala)", "Fez 3 perguntas", "Respondeu em 1,4 s, em média"] } },
+    { label: "SPEAKER_02", name: "SPEAKER_02", color: "#86198F", sentiment: { label: "negativo", score: -0.35, reason: "Preocupada com o prazo apertado." }, engagement: { score: 71, questions: 2, turns: 33, acknowledgments: 2, avgResponseSec: 2.1, talkPercent: 35, reasons: ["Participação equilibrada (35% da fala)", "Fez 2 perguntas", "Interrompeu 6 vezes"] } },
+    { label: "SPEAKER_03", name: "Carlos Lima", color: "#A16207", sentiment: { label: "neutro", score: 0.1, reason: "Falou de forma objetiva, sem emoção marcada." }, engagement: { score: 58, questions: 0, turns: 18, acknowledgments: 5, avgResponseSec: 3.6, talkPercent: 25, reasons: ["Falou pouco (25% da fala)", "Não fez perguntas", "5 respostas curtas de concordância"] } },
+  ],
+  note: "Estimativas a partir do que foi dito, sem vídeo. Ironia e o silêncio de quem só ouve não aparecem.",
+};
+const WEEKLY_BASE: Omit<CoachWeek, "weekStart">[] = [
+  { meetings: 3, identified: 3, wordsPerMinute: 138, fillersPerMinute: 1.9, longestMonologueSec: 240, interruptionsMade: 3.3, engagement: 61, sentiment: 0.1 },
+  { meetings: 4, identified: 3, wordsPerMinute: 134, fillersPerMinute: 1.7, longestMonologueSec: 225, interruptionsMade: 3, engagement: 63, sentiment: 0.15 },
+  { meetings: 0, identified: 0, wordsPerMinute: null, fillersPerMinute: null, longestMonologueSec: null, interruptionsMade: null, engagement: null, sentiment: null },
+  { meetings: 2, identified: 2, wordsPerMinute: 131, fillersPerMinute: 1.5, longestMonologueSec: 205, interruptionsMade: 2.5, engagement: 66, sentiment: 0.2 },
+  { meetings: 5, identified: 4, wordsPerMinute: 128, fillersPerMinute: 1.4, longestMonologueSec: 198, interruptionsMade: 2.6, engagement: 69, sentiment: 0.1 },
+  { meetings: 3, identified: 3, wordsPerMinute: 126, fillersPerMinute: 1.2, longestMonologueSec: 190, interruptionsMade: 2.1, engagement: 71, sentiment: 0.3 },
+  { meetings: 4, identified: 4, wordsPerMinute: 124, fillersPerMinute: 1.1, longestMonologueSec: 184, interruptionsMade: 2.3, engagement: 73, sentiment: 0.25 },
+  { meetings: 2, identified: 1, wordsPerMinute: 122, fillersPerMinute: 0.9, longestMonologueSec: 176, interruptionsMade: 1.8, engagement: 74, sentiment: 0.35 },
+];
+function weekly(weeks: number): CoachWeekly {
+  const monday = new Date();
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const series: CoachWeek[] = [];
+  for (let i = weeks - 1; i >= 0; i--) {
+    const d = new Date(monday);
+    d.setDate(d.getDate() - i * 7);
+    const base = i < WEEKLY_BASE.length ? WEEKLY_BASE[WEEKLY_BASE.length - 1 - i] : null;
+    const empty = { meetings: 0, identified: 0, wordsPerMinute: null, fillersPerMinute: null, longestMonologueSec: null, interruptionsMade: null, engagement: null, sentiment: null };
+    series.push({ weekStart: d.toISOString().slice(0, 10), ...(base ?? empty) });
+  }
+  const total = series.reduce((a, w) => a + w.meetings, 0);
+  const ident = series.reduce((a, w) => a + w.identified, 0);
+  return { weeks, note: `Você foi identificado em ${ident} de ${total} reuniões; nas outras, vale a média de todos. Renomeie seu falante com o seu nome para ver só os seus números.`, series };
+}
 
 export const demoExtras = {
   async getPreferences(): Promise<Preferences> {
@@ -175,6 +220,14 @@ export const demoExtras = {
   async coach(meetingId: string): Promise<CoachReport> {
     await delay(300);
     return { ...structuredClone(COACH), meetingId };
+  },
+  async insights(meetingId: string): Promise<MeetingInsights> {
+    await delay(300);
+    return { ...structuredClone(INSIGHTS), meetingId };
+  },
+  async coachWeekly(weeks: number): Promise<CoachWeekly> {
+    await delay(300);
+    return weekly(weeks);
   },
   async coachTrends(): Promise<CoachTrends> {
     await delay(300);
