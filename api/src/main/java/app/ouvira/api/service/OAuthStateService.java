@@ -33,16 +33,33 @@ public class OAuthStateService {
         this.clock = clock;
     }
 
+    /** State de uma conexão de agenda (Google, Outlook): o "tipo" vai com o prefixo CAL_ para não colidir com as integrações. */
+    public record RawState(long userId, String kind) {}
+
     public String issue(long userId, IntegrationType type) {
+        return issueRaw(userId, type.name());
+    }
+
+    public String issueRaw(long userId, String kind) {
         byte[] nonce = new byte[9];
         random.nextBytes(nonce);
-        String payload = userId + "." + type.name() + "." + (clock.instant().plus(VALIDITY).getEpochSecond()) + "."
+        String payload = userId + "." + kind + "." + (clock.instant().plus(VALIDITY).getEpochSecond()) + "."
                 + Base64.getUrlEncoder().withoutPadding().encodeToString(nonce);
         String b64 = Base64.getUrlEncoder().withoutPadding().encodeToString(payload.getBytes(StandardCharsets.UTF_8));
         return b64 + "." + sign(b64);
     }
 
     public Optional<State> verify(String state) {
+        return verifyRaw(state).flatMap(raw -> {
+            try {
+                return Optional.of(new State(raw.userId(), IntegrationType.valueOf(raw.kind())));
+            } catch (IllegalArgumentException e) {
+                return Optional.empty();
+            }
+        });
+    }
+
+    public Optional<RawState> verifyRaw(String state) {
         if (state == null) return Optional.empty();
         int dot = state.lastIndexOf('.');
         if (dot <= 0) return Optional.empty();
@@ -55,7 +72,7 @@ public class OAuthStateService {
             String[] parts = new String(Base64.getUrlDecoder().decode(b64), StandardCharsets.UTF_8).split("\\.");
             if (parts.length != 4) return Optional.empty();
             if (clock.instant().getEpochSecond() > Long.parseLong(parts[2])) return Optional.empty();
-            return Optional.of(new State(Long.parseLong(parts[0]), IntegrationType.valueOf(parts[1])));
+            return Optional.of(new RawState(Long.parseLong(parts[0]), parts[1]));
         } catch (IllegalArgumentException e) {
             return Optional.empty();
         }

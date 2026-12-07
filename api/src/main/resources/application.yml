@@ -123,6 +123,26 @@ ouvira:
     slack:
       client-id: ${SLACK_CLIENT_ID:}
       client-secret: ${SLACK_CLIENT_SECRET:}
+  calendar:
+    # Sem as variáveis, a agenda aparece como "indisponível" (a API sobe normalmente). Passo a passo no api/README.md.
+    google:
+      client-id: ${GOOGLE_OAUTH_CLIENT_ID:}
+      client-secret: ${GOOGLE_OAUTH_CLIENT_SECRET:}
+    microsoft:
+      client-id: ${MS_OAUTH_CLIENT_ID:}
+      client-secret: ${MS_OAUTH_CLIENT_SECRET:}
+    demo-enabled: ${CALENDAR_DEMO_ENABLED:false}   # agenda de mentira para dev e demonstração (o perfil local liga)
+    poll-minutes: ${CALENDAR_POLL_MINUTES:5}       # polling de reserva; com aviso em tempo real vira de hora em hora
+  bot:
+    enabled: ${OUVIRA_BOT_ENABLED:true}            # agendador do robô (o robô em si roda no serviço bot/)
+    api-token: ${BOT_API_TOKEN:}                   # segredo compartilhado com o serviço bot/; vazio desliga as rotas internas
+    max-concurrent: ${BOT_MAX_CONCURRENT:2}        # robôs ao mesmo tempo (a VM aguenta 2)
+    lead-seconds: 60                               # o robô entra 1 min antes do início
+    schedule-horizon-minutes: 15                   # sessões são criadas com até 15 min de antecedência
+    queue-grace-minutes: 3                         # sem vaga por mais que isso: a pessoa recebe o aviso
+    stale-minutes: 5                               # sem sinal de vida do robô por esse tempo: sessão com erro
+    max-duration-minutes: ${BOT_MAX_DURATION_MINUTES:240}
+    admit-timeout-minutes: ${BOT_ADMIT_TIMEOUT_MINUTES:10}
   share:
     rate-limit-per-minute: ${SHARE_RATE_LIMIT_PER_MINUTE:30}   # GET /api/public/share/{token}, por IP
   waitlist:

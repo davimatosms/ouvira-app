@@ -30,6 +30,7 @@ public class UploadService {
             "audio/webm", "video/webm", "audio/ogg", "application/ogg", "video/mp4");
     static final Set<String> TYPES = Set.of("geral", "daily", "1:1", "entrevista", "aula", "cliente");
     static final Set<String> SOURCES = Set.of("upload", "extension");
+    static final Set<String> BOT_SOURCES = Set.of("bot_meet", "bot_teams");
 
     private final AudioStorage storage;
     private final MeetingRepository meetings;
@@ -58,6 +59,15 @@ public class UploadService {
     }
 
     public QueueResponse upload(long userId, MultipartFile file, String title, String type, String source) {
+        return doUpload(userId, file, title, type, source, SOURCES);
+    }
+
+    /** Áudio gravado pelo robô: mesmo caminho do upload (cota, fila, pipeline), com a origem "bot_meet" ou "bot_teams". */
+    public QueueResponse uploadFromBot(long userId, MultipartFile file, String title, String source) {
+        return doUpload(userId, file, title, "geral", source, BOT_SOURCES);
+    }
+
+    private QueueResponse doUpload(long userId, MultipartFile file, String title, String type, String source, Set<String> allowedSources) {
         if (file == null || file.isEmpty()) {
             throw new InvalidUploadException("Envie um arquivo de áudio.");
         }
@@ -74,7 +84,7 @@ public class UploadService {
             throw new InvalidUploadException("Tipo de reunião inválido.");
         }
         String meetingSource = blank(source) ? "upload" : source.trim().toLowerCase(Locale.ROOT);
-        if (!SOURCES.contains(meetingSource)) {
+        if (!allowedSources.contains(meetingSource)) {
             throw new InvalidUploadException("Origem inválida. Use \"upload\" ou \"extension\".");
         }
         int monthlyMinutes = plans.monthlyMinutes(userId);

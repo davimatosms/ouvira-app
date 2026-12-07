@@ -63,6 +63,24 @@ jobs:
             api/target/failsafe-reports
           retention-days: 7
 
+  bot:
+    name: bot (Java 21, máquina de estados e cliente da API)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: bot
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: bot/pom.xml
+      # A entrada real em reuniões não roda aqui (precisa de Meet/Teams de verdade).
+      - run: ./mvnw -B verify
+
   web:
     name: web (Next.js)
     runs-on: ubuntu-latest

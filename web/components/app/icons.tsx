@@ -12,6 +12,7 @@ const mk = (d: string) => {
 };
 
 export const MeetingsIcon = mk("M4 6h16M4 12h16M4 18h10");
+export const CalendarIcon = mk("M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 4v4M16 4v4");
 export const TasksIcon = mk("M5 12.5l4.5 4.5L19 7.5");
 export const AskIcon = mk("M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z");
 export const UserIcon = mk("M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0");

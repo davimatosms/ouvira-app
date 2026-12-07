@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar, cx } from "@/components/ui/primitives";
 import { IS_DEMO, api } from "@/lib/api";
-import { duration, plural, when } from "@/lib/format";
+import { duration, plural, sourceLabel, when } from "@/lib/format";
 import { useLoad } from "@/lib/useLoad";
 import type { MeetingSummary, Scope, Status } from "@/lib/types";
 import { TeamInvitesList } from "./AccountExtras";
@@ -194,6 +194,7 @@ function MeetingsList({ urlQ }: { urlQ: string }) {
                   <div className="min-w-0">
                     <p className="truncate text-[14px] font-medium">{r.title}</p>
                     {r.ownerName && <p className="text-[12px] text-mute">{r.mine ? "Compartilhada por você" : `De ${r.ownerName}`}</p>}
+                    {sourceLabel(r.source) && <p className="text-[12px] text-mute">{sourceLabel(r.source)}</p>}
                     <p className="text-[12px] text-mute md:hidden">{when(r.createdAt)} · {duration(r.durationSec)}</p>
                     {r.snippet && <p className="mt-0.5 line-clamp-2 text-[13px] text-ink-2"><Highlight text={r.snippet} term={term} /></p>}
                   </div>
