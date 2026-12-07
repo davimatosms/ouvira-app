@@ -32,8 +32,30 @@ services:
       JWT_SECRET: ${JWT_SECRET:?}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
       PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8080}
+      INTEGRATIONS_ENC_KEY: ${INTEGRATIONS_ENC_KEY:-}
+      GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
+      MS_OAUTH_CLIENT_ID: ${MS_OAUTH_CLIENT_ID:-}
+      MS_OAUTH_CLIENT_SECRET: ${MS_OAUTH_CLIENT_SECRET:-}
+      BOT_API_TOKEN: ${BOT_API_TOKEN:-}
     ports:
       - "8080:8080"
+
+  # Ouvira Notetaker (robô do Meet/Teams). Só sobe com: docker compose --profile bot up --build
+  bot:
+    profiles: ["bot"]
+    build:
+      context: ../bot
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      OUVIRA_API_URL: http://api:8080
+      BOT_API_TOKEN: ${BOT_API_TOKEN:?defina BOT_API_TOKEN no .env}
+      BOT_MAX_CONCURRENT: ${BOT_MAX_CONCURRENT:-2}
+    shm_size: 1gb
+    mem_limit: 3g
+    cpus: 1.5
 
 volumes:
   pgdata:

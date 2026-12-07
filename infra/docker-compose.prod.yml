@@ -84,6 +84,14 @@ services:
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
       ALERT_DEDUP_WINDOW: ${ALERT_DEDUP_WINDOW:-PT6H}
       ALERT_GROQ_DAILY_THRESHOLD: ${ALERT_GROQ_DAILY_THRESHOLD:-0.8}
+      INTEGRATIONS_ENC_KEY: ${INTEGRATIONS_ENC_KEY:-}
+      # Agenda e robô (ver docs/arquitetura-integracoes.md). Sem as chaves OAuth a agenda aparece como indisponível.
+      GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
+      MS_OAUTH_CLIENT_ID: ${MS_OAUTH_CLIENT_ID:-}
+      MS_OAUTH_CLIENT_SECRET: ${MS_OAUTH_CLIENT_SECRET:-}
+      BOT_API_TOKEN: ${BOT_API_TOKEN:-}
+      BOT_MAX_CONCURRENT: ${BOT_MAX_CONCURRENT:-2}
     volumes:
       - audio:/data/audio
     mem_limit: ${API_MEM_LIMIT:-6g}
@@ -94,6 +102,28 @@ services:
       timeout: 5s
       retries: 5
       start_period: 180s
+    logging: *logging
+
+  # Ouvira Notetaker: robô que entra no Meet e no Teams. Opcional: ligue com COMPOSE_PROFILES=bot no .env
+  # (precisa de BOT_API_TOKEN, o mesmo da API). Dois Chromium ao mesmo tempo cabem em ~3 GB; com o robô ligado,
+  # baixe API_MEM_LIMIT para 5g. Sem portas publicadas: ele só fala com a API pela rede interna.
+  bot:
+    profiles: ["bot"]
+    image: ${BOT_IMAGE:-ghcr.io/davimatosms/ouvira-bot}:${BOT_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      OUVIRA_API_URL: http://api:8080
+      BOT_API_TOKEN: ${BOT_API_TOKEN:?defina BOT_API_TOKEN no .env para usar o robô}
+      BOT_MAX_CONCURRENT: ${BOT_MAX_CONCURRENT:-2}
+      BOT_HEADLESS: "false"
+    volumes:
+      - bot_debug:/data/bot/debug
+    shm_size: 1gb
+    mem_limit: ${BOT_MEM_LIMIT:-3g}
+    cpus: ${BOT_CPUS:-1.5}
     logging: *logging
 
   caddy:
@@ -123,5 +153,6 @@ services:
 volumes:
   pgdata:
   audio:
+  bot_debug:
   caddy_data:
   caddy_config:

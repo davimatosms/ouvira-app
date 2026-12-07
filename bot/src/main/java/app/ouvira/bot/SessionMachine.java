@@ -1,0 +1,133 @@
+package app.ouvira.bot;
+
+import java.time.Duration;
+import java.time.Instant;
+
+/**
+ * Máquina de estados de uma sessão do robô, sem nenhum acesso ao navegador (por isso dá para testar).
+ * O {@link BotRunner} traduz o que vê na página em {@link Signal}s e executa o {@link Step} devolvido.
+ *
+ * <pre>
+ * JOINING --lobby--> WAITING --admitido--> RECORDING --(todos saíram | fim | removido | tempo máximo)--> FINISHED(UPLOAD)
+ *    |                  |                      |
+ *    +-----------(recusado | tempo de admissão esgotado)--> FINISHED(NOT_ADMITTED)
+ *    qualquer fase: /sair-ouvira --> FINISHED(OPT_OUT)    pessoa tirou o robô --> FINISHED(DISCARD)    erro --> FINISHED(FAILED|UPLOAD)
+ * </pre>
+ */
+public final class SessionMachine {
+
+    public enum Phase { JOINING, WAITING, RECORDING, FINISHED }
+
+    /** O que aconteceu na reunião. */
+    public enum Signal { IN_LOBBY, ADMITTED, DENIED, REMOVED, MEETING_ENDED, OPT_OUT_COMMAND, STOP_REQUESTED, ERROR }
+
+    /** Como a sessão termina: o que fazer com o áudio. */
+    public enum Outcome {
+        /** Sobe o áudio e o pipeline normal roda. */
+        UPLOAD,
+        /** Ninguém admitiu o robô: não há áudio. */
+        NOT_ADMITTED,
+        /** A pessoa tirou o robô: descarta o que gravou. */
+        DISCARD,
+        /** Alguém digitou o comando de saída: descarta e manda a API apagar tudo. */
+        OPT_OUT,
+        /** Falhou antes de gravar. */
+        FAILED
+    }
+
+    /**
+     * Resultado de um evento. {@code report}: status a informar à API (null = nada a informar).
+     * {@code outcome}: não nulo quando a sessão terminou.
+     */
+    public record Step(Phase phase, String report, Outcome outcome, String detail) {
+        static final Step NONE = new Step(null, null, null, null);
+
+        public boolean changed() { return phase != null; }
+        public boolean finished() { return outcome != null; }
+    }
+
+    private final Duration maxDuration;
+    private final Duration admitTimeout;
+    private final Duration aloneGrace;
+    private final Instant startedAt;
+
+    private Phase phase = Phase.JOINING;
+    private Instant recordingSince;
+    private Instant aloneSince;
+
+    public SessionMachine(Instant startedAt, Duration maxDuration, Duration admitTimeout, Duration aloneGrace) {
+        this.startedAt = startedAt;
+        this.maxDuration = maxDuration;
+        this.admitTimeout = admitTimeout;
+        this.aloneGrace = aloneGrace;
+    }
+
+    public Phase phase() { return phase; }
+
+    public Step on(Signal signal, Instant now) {
+        if (phase == Phase.FINISHED) return Step.NONE;
+        return switch (signal) {
+            case IN_LOBBY -> phase == Phase.JOINING ? move(Phase.WAITING, "SALA_DE_ESPERA", null, null) : Step.NONE;
+            case ADMITTED -> phase == Phase.RECORDING ? Step.NONE : admitted(now);
+            case DENIED -> phase == Phase.RECORDING ? Step.NONE : notAdmitted("O anfitrião recusou a entrada do Ouvira Notetaker.");
+            case REMOVED -> phase == Phase.RECORDING
+                    ? finish("REMOVIDO", Outcome.UPLOAD, "O Ouvira foi removido da chamada.")
+                    : notAdmitted("O Ouvira foi removido da chamada antes de entrar.");
+            case MEETING_ENDED -> phase == Phase.RECORDING
+                    ? finish(null, Outcome.UPLOAD, null)
+                    : finish("ERRO", Outcome.FAILED, "A reunião terminou antes de o Ouvira entrar.");
+            case OPT_OUT_COMMAND -> finish("OPT_OUT", Outcome.OPT_OUT, "Um participante pediu para o Ouvira sair.");
+            case STOP_REQUESTED -> finish(null, Outcome.DISCARD, null);
+            case ERROR -> phase == Phase.RECORDING
+                    ? finish("ERRO", Outcome.UPLOAD, "O robô teve um problema e saiu; usei o áudio gravado até ali.")
+                    : finish("ERRO", Outcome.FAILED, "O robô não conseguiu entrar nesta reunião.");
+        };
+    }
+
+    /**
+     * Relógio da sessão. {@code others}: pessoas na chamada além do robô, ou -1 se não deu para contar
+     * (nesse caso o robô não sai por "ficou sozinho").
+     */
+    public Step tick(Instant now, int others) {
+        switch (phase) {
+            case FINISHED:
+                return Step.NONE;
+            case JOINING:
+            case WAITING:
+                if (Duration.between(startedAt, now).compareTo(admitTimeout) >= 0) {
+                    return notAdmitted("Ninguém admitiu o Ouvira Notetaker a tempo. Peça ao anfitrião para admitir o robô ou use a extensão nesta reunião.");
+                }
+                return Step.NONE;
+            case RECORDING:
+            default:
+                if (Duration.between(recordingSince, now).compareTo(maxDuration) >= 0) {
+                    return finish(null, Outcome.UPLOAD, "A reunião passou do tempo máximo do robô.");
+                }
+                if (others < 0) return Step.NONE;
+                if (others > 0) {
+                    aloneSince = null;
+                    return Step.NONE;
+                }
+                if (aloneSince == null) aloneSince = now;
+                return Duration.between(aloneSince, now).compareTo(aloneGrace) >= 0 ? finish(null, Outcome.UPLOAD, null) : Step.NONE;
+        }
+    }
+
+    private Step admitted(Instant now) {
+        recordingSince = now;
+        return move(Phase.RECORDING, "GRAVANDO", null, null);
+    }
+
+    private Step notAdmitted(String detail) {
+        return finish("NAO_ADMITIDO", Outcome.NOT_ADMITTED, detail);
+    }
+
+    private Step move(Phase next, String report, Outcome outcome, String detail) {
+        phase = next;
+        return new Step(next, report, outcome, detail);
+    }
+
+    private Step finish(String report, Outcome outcome, String detail) {
+        return move(Phase.FINISHED, report, outcome, detail);
+    }
+}

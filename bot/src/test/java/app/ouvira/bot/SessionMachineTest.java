@@ -1,0 +1,167 @@
+package app.ouvira.bot;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import app.ouvira.bot.SessionMachine.Outcome;
+import app.ouvira.bot.SessionMachine.Phase;
+import app.ouvira.bot.SessionMachine.Signal;
+import app.ouvira.bot.SessionMachine.Step;
+import java.time.Duration;
+import java.time.Instant;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class SessionMachineTest {
+
+    static final Instant T0 = Instant.parse("2026-12-07T12:00:00Z");
+    SessionMachine m;
+
+    @BeforeEach
+    void setUp() {
+        m = new SessionMachine(T0, Duration.ofHours(2), Duration.ofMinutes(10), Duration.ofSeconds(120));
+    }
+
+    static Instant at(long seconds) {
+        return T0.plusSeconds(seconds);
+    }
+
+    @Test
+    void caminhoFelizLobbyAdmissaoGravacaoEFimPorFicarSozinho() {
+        Step lobby = m.on(Signal.IN_LOBBY, at(5));
+        assertEquals(Phase.WAITING, lobby.phase());
+        assertEquals("SALA_DE_ESPERA", lobby.report());
+
+        Step admitted = m.on(Signal.ADMITTED, at(60));
+        assertEquals(Phase.RECORDING, admitted.phase());
+        assertEquals("GRAVANDO", admitted.report());
+
+        assertFalse(m.tick(at(120), 3).changed(), "com gente na chamada continua gravando");
+        assertFalse(m.tick(at(200), 0).changed(), "sozinho há 0 s");
+        assertFalse(m.tick(at(300), 0).changed(), "sozinho há 100 s: ainda dentro da tolerância");
+        Step end = m.tick(at(330), 0);
+        assertEquals(Outcome.UPLOAD, end.outcome());
+        assertEquals(Phase.FINISHED, m.phase());
+    }
+
+    @Test
+    void alguemVoltarZeraAContagemDeSozinho() {
+        m.on(Signal.ADMITTED, at(0));
+        m.tick(at(10), 0);
+        m.tick(at(100), 2);   // voltou gente
+        assertFalse(m.tick(at(200), 0).changed());
+        assertFalse(m.tick(at(300), 0).changed());
+        assertTrue(m.tick(at(330), 0).finished());
+    }
+
+    @Test
+    void naoSaiPorSozinhoQuandoNaoConsegueContar() {
+        m.on(Signal.ADMITTED, at(0));
+        assertFalse(m.tick(at(7000), -1).changed(), "contagem desconhecida (-1) nunca derruba o robô, só o tempo máximo");
+    }
+
+    @Test
+    void entraDireitoSemSalaDeEspera() {
+        assertEquals(Phase.RECORDING, m.on(Signal.ADMITTED, at(3)).phase());
+    }
+
+    @Test
+    void naoAdmitidoNoTempoLimite() {
+        m.on(Signal.IN_LOBBY, at(5));
+        assertFalse(m.tick(at(599), -1).changed());
+        Step s = m.tick(at(600), -1);
+        assertEquals(Outcome.NOT_ADMITTED, s.outcome());
+        assertEquals("NAO_ADMITIDO", s.report());
+        assertTrue(s.detail().contains("admitiu"));
+    }
+
+    @Test
+    void anfitriaoRecusouAEntrada() {
+        m.on(Signal.IN_LOBBY, at(5));
+        Step s = m.on(Signal.DENIED, at(20));
+        assertEquals(Outcome.NOT_ADMITTED, s.outcome());
+        assertEquals("NAO_ADMITIDO", s.report());
+    }
+
+    @Test
+    void removidoDuranteAGravacaoSobeOQueGravou() {
+        m.on(Signal.ADMITTED, at(0));
+        Step s = m.on(Signal.REMOVED, at(500));
+        assertEquals(Outcome.UPLOAD, s.outcome());
+        assertEquals("REMOVIDO", s.report());
+    }
+
+    @Test
+    void removidoNaSalaDeEsperaNaoTemAudio() {
+        m.on(Signal.IN_LOBBY, at(5));
+        assertEquals(Outcome.NOT_ADMITTED, m.on(Signal.REMOVED, at(30)).outcome());
+    }
+
+    @Test
+    void reuniaoEncerradaPeloAnfitriaoSobeOAudio() {
+        m.on(Signal.ADMITTED, at(0));
+        Step s = m.on(Signal.MEETING_ENDED, at(900));
+        assertEquals(Outcome.UPLOAD, s.outcome());
+        assertNull(s.report(), "fim normal não é erro nem aviso");
+    }
+
+    @Test
+    void reuniaoQueAcabouAntesDeEntrarFalha() {
+        m.on(Signal.IN_LOBBY, at(5));
+        assertEquals(Outcome.FAILED, m.on(Signal.MEETING_ENDED, at(30)).outcome());
+    }
+
+    @Test
+    void tempoMaximoEncerraEGuardaOAudio() {
+        m.on(Signal.ADMITTED, at(0));
+        assertFalse(m.tick(at(7199), 5).changed());
+        assertEquals(Outcome.UPLOAD, m.tick(at(7200), 5).outcome());
+    }
+
+    @Test
+    void comandoDeSairApagaTudoEmQualquerFase() {
+        m.on(Signal.ADMITTED, at(0));
+        Step s = m.on(Signal.OPT_OUT_COMMAND, at(100));
+        assertEquals(Outcome.OPT_OUT, s.outcome());
+
+        SessionMachine lobby = new SessionMachine(T0, Duration.ofHours(1), Duration.ofMinutes(10), Duration.ofSeconds(60));
+        lobby.on(Signal.IN_LOBBY, at(1));
+        assertEquals(Outcome.OPT_OUT, lobby.on(Signal.OPT_OUT_COMMAND, at(2)).outcome());
+    }
+
+    @Test
+    void pessoaTirouORoboDescartaOAudio() {
+        m.on(Signal.ADMITTED, at(0));
+        Step s = m.on(Signal.STOP_REQUESTED, at(100));
+        assertEquals(Outcome.DISCARD, s.outcome());
+    }
+
+    @Test
+    void erroGravandoAindaSobeOQueTem() {
+        m.on(Signal.ADMITTED, at(0));
+        Step s = m.on(Signal.ERROR, at(100));
+        assertEquals(Outcome.UPLOAD, s.outcome());
+        assertEquals("ERRO", s.report());
+    }
+
+    @Test
+    void erroAntesDeGravarFalha() {
+        Step s = m.on(Signal.ERROR, at(2));
+        assertEquals(Outcome.FAILED, s.outcome());
+        assertEquals("ERRO", s.report());
+    }
+
+    @Test
+    void depoisDeTerminarNadaMaisAcontece() {
+        m.on(Signal.OPT_OUT_COMMAND, at(1));
+        assertFalse(m.on(Signal.ADMITTED, at(2)).changed());
+        assertFalse(m.on(Signal.ERROR, at(3)).changed());
+        assertFalse(m.tick(at(99999), 0).changed());
+    }
+
+    @Test
+    void admitidoDeNovoNaoReiniciaAGravacao() {
+        m.on(Signal.ADMITTED, at(0));
+        assertFalse(m.on(Signal.ADMITTED, at(5)).changed());
+        assertFalse(m.on(Signal.IN_LOBBY, at(6)).changed());
+    }
+}

@@ -1,0 +1,109 @@
+package app.ouvira.bot;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Captura o áudio da reunião sem depender do navegador: cada sessão ganha um "sink" virtual do PulseAudio
+ * ({@code module-null-sink}); o Chromium daquela sessão toca nele (variável {@code PULSE_SINK}) e o ffmpeg grava o
+ * {@code .monitor} do sink em Opus/Ogg mono 16 kHz (o que o pipeline do Ouvira consome). Por ser um sink por sessão,
+ * dois robôs ao mesmo tempo não misturam o áudio. Funciona com Chromium não-headless sob Xvfb, em ARM64 e x86.
+ */
+public class AudioRecorder implements AutoCloseable {
+
+    private static final Logger log = LoggerFactory.getLogger(AudioRecorder.class);
+
+    private final String sinkName;
+    private final Path output;
+    private String moduleId;
+    private Process ffmpeg;
+
+    public AudioRecorder(long sessionId, Path workDir) {
+        this.sinkName = "ouvira_" + sessionId;
+        this.output = workDir.resolve("sessao-" + sessionId + ".ogg");
+    }
+
+    public String sinkName() { return sinkName; }
+
+    public Path output() { return output; }
+
+    /** Cria o sink e devolve o nome para o Chromium (PULSE_SINK). Chamar antes de abrir o navegador. */
+    public String createSink() throws IOException, InterruptedException {
+        Files.createDirectories(output.getParent());
+        moduleId = run(createSinkCommand(sinkName)).trim();
+        return sinkName;
+    }
+
+    /** Começa a gravar (quando o robô é admitido, para não guardar o silêncio da sala de espera). */
+    public void start() throws IOException {
+        ffmpeg = new ProcessBuilder(ffmpegCommand(sinkName, output)).redirectErrorStream(true)
+                .redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+        log.info("Gravando {} -> {}", sinkName, output);
+    }
+
+    /** Para o ffmpeg com "q" (fecha o arquivo direito) e devolve o arquivo, ou null se nada foi gravado. */
+    public Path stop() throws InterruptedException {
+        if (ffmpeg == null) return null;
+        try {
+            ffmpeg.getOutputStream().write('q');
+            ffmpeg.getOutputStream().flush();
+        } catch (IOException e) {
+            log.debug("ffmpeg já tinha terminado");
+        }
+        if (!ffmpeg.waitFor(15, TimeUnit.SECONDS)) ffmpeg.destroyForcibly().waitFor();
+        ffmpeg = null;
+        try {
+            return Files.exists(output) && Files.size(output) > 0 ? output : null;
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /** Apaga o arquivo gravado (opt-out ou robô removido a pedido). */
+    public void discard() {
+        try {
+            Files.deleteIfExists(output);
+        } catch (IOException e) {
+            log.warn("Não consegui apagar {}", output);
+        }
+    }
+
+    @Override
+    public void close() {
+        try {
+            if (ffmpeg != null) ffmpeg.destroyForcibly();
+            if (moduleId != null && !moduleId.isBlank()) run(List.of("pactl", "unload-module", moduleId.trim()));
+        } catch (IOException | InterruptedException e) {
+            log.warn("Falha ao desfazer o sink {}: {}", sinkName, e.getMessage());
+        }
+        moduleId = null;
+    }
+
+    static List<String> createSinkCommand(String sinkName) {
+        return List.of("pactl", "load-module", "module-null-sink", "sink_name=" + sinkName,
+                "sink_properties=device.description=" + sinkName);
+    }
+
+    static List<String> ffmpegCommand(String sinkName, Path output) {
+        List<String> cmd = new ArrayList<>(List.of("ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-f", "pulse", "-i", sinkName + ".monitor",
+                "-ac", "1", "-ar", "16000", "-c:a", "libopus", "-b:a", "32k", "-application", "voip"));
+        cmd.add(output.toString());
+        return cmd;
+    }
+
+    private static String run(List<String> command) throws IOException, InterruptedException {
+        Process p = new ProcessBuilder(command).redirectErrorStream(true).start();
+        String out = new String(p.getInputStream().readAllBytes());
+        if (!p.waitFor(15, TimeUnit.SECONDS) || p.exitValue() != 0) {
+            throw new IOException("Falhou: " + String.join(" ", command) + " -> " + out.trim());
+        }
+        return out;
+    }
+}

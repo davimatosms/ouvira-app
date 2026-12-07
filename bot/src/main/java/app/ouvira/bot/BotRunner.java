@@ -1,0 +1,246 @@
+package app.ouvira.bot;
+
+import app.ouvira.bot.SessionMachine.Outcome;
+import app.ouvira.bot.SessionMachine.Phase;
+import app.ouvira.bot.SessionMachine.Signal;
+import app.ouvira.bot.SessionMachine.Step;
+import app.ouvira.bot.platform.GoogleMeetBot;
+import app.ouvira.bot.platform.MeetingBot;
+import app.ouvira.bot.platform.TeamsBot;
+import app.ouvira.bot.platform.ZoomBot;
+import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.BrowserContext;
+import com.microsoft.playwright.BrowserType;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Playwright;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Roda uma sessão do início ao fim: abre o Chromium, entra na reunião, espera a admissão, avisa no chat, grava,
+ * vigia o chat e a chamada e, ao terminar, sobe o áudio (ou descarta, ou pede à API para apagar tudo no opt-out).
+ * As decisões ficam na {@link SessionMachine}; aqui só há ligação com o navegador, o ffmpeg e a API.
+ */
+public class BotRunner {
+
+    private static final Logger log = LoggerFactory.getLogger(BotRunner.class);
+    private static final Set<String> REPORTABLE = Set.of("ENTRANDO", "SALA_DE_ESPERA", "GRAVANDO", "NAO_ADMITIDO", "REMOVIDO", "ERRO");
+    private static final Duration LOOP = Duration.ofSeconds(2);
+    private static final Duration HEARTBEAT = Duration.ofSeconds(20);
+    /** Sozinho na chamada por este tempo: o robô sai (alguém pode ter caído e voltado). */
+    static final Duration ALONE_GRACE = Duration.ofSeconds(120);
+    private static final List<String> CHROMIUM_ARGS = List.of(
+            "--no-sandbox", "--disable-dev-shm-usage", "--autoplay-policy=no-user-gesture-required",
+            "--disable-blink-features=AutomationControlled", "--use-fake-ui-for-media-stream",
+            "--disable-features=TranslateUI", "--mute-audio=false");
+
+    private final BotConfig config;
+    private final ApiClient api;
+
+    public BotRunner(BotConfig config, ApiClient api) {
+        this.config = config;
+        this.api = api;
+    }
+
+    static MeetingBot platform(String name) {
+        return switch (name) {
+            case "MEET" -> new GoogleMeetBot();
+            case "TEAMS" -> new TeamsBot();
+            case "ZOOM" -> new ZoomBot();
+            default -> throw new IllegalArgumentException("Plataforma desconhecida: " + name);
+        };
+    }
+
+    public void run(ApiClient.Claim claim) {
+        long id = claim.sessionId();
+        log.info("Sessão {}: entrando em {} ({})", id, claim.platform(), claim.title());
+        SessionMachine machine = new SessionMachine(Instant.now(), Duration.ofMinutes(claim.maxMinutes()),
+                Duration.ofMinutes(claim.admitTimeoutMinutes()), ALONE_GRACE);
+        MeetingBot bot = platform(claim.platform());
+        try (AudioRecorder recorder = new AudioRecorder(id, config.workDir()); Playwright pw = Playwright.create()) {
+            String sink = recorder.createSink();
+            BrowserType.LaunchOptions options = new BrowserType.LaunchOptions().setHeadless(config.headless())
+                    .setArgs(CHROMIUM_ARGS).setEnv(Map.of("PULSE_SINK", sink));
+            try (Browser browser = pw.chromium().launch(options)) {
+                BrowserContext context = browser.newContext(new Browser.NewContextOptions().setLocale("en-US")
+                        .setViewportSize(1280, 720));
+                Page page = context.newPage();
+                Outcome outcome = drive(claim, machine, bot, page, recorder);
+                finish(claim, outcome, bot, page, recorder);
+            }
+        } catch (Exception e) {
+            log.error("Sessão {} falhou fora da reunião", id, e);
+            safeReport(id, "ERRO", "O robô não conseguiu iniciar o navegador ou o gravador de áudio.");
+        }
+    }
+
+    /** Laço principal: devolve como a sessão terminou. */
+    private Outcome drive(ApiClient.Claim claim, SessionMachine machine, MeetingBot bot, Page page, AudioRecorder recorder) {
+        long id = claim.sessionId();
+        try {
+            bot.join(page, claim.meetingUrl(), claim.botName());
+        } catch (RuntimeException e) {
+            log.warn("Sessão {}: não consegui entrar: {}", id, e.getMessage());
+            screenshot(page, id, "entrada");
+            Step step = machine.on(Signal.ERROR, Instant.now());
+            apply(id, step, bot, page, recorder);
+            return step.outcome();
+        }
+        Instant lastBeat = Instant.now();
+        while (true) {
+            Instant now = Instant.now();
+            Step step = Step.NONE;
+            try {
+                step = poll(machine, bot, page, now);
+                if (!step.changed() && Duration.between(lastBeat, now).compareTo(HEARTBEAT) >= 0) {
+                    lastBeat = now;
+                    if (heartbeat(id, machine.phase())) step = machine.on(Signal.STOP_REQUESTED, now);
+                }
+                if (!step.changed()) {
+                    List<String> chat = machine.phase() == Phase.RECORDING ? bot.newChatMessages(page) : List.of();
+                    if (chat.stream().anyMatch(ChatCommands::isOptOut)) step = machine.on(Signal.OPT_OUT_COMMAND, now);
+                }
+                if (!step.changed()) step = machine.tick(now, machine.phase() == Phase.RECORDING ? bot.othersCount(page) : -1);
+            } catch (RuntimeException e) {
+                log.warn("Sessão {}: erro no navegador: {}", id, e.getMessage());
+                screenshot(page, id, "erro");
+                step = machine.on(Signal.ERROR, now);
+            }
+            if (step.changed()) {
+                apply(id, step, bot, page, recorder);
+                if (step.finished()) return step.outcome();
+                lastBeat = now;
+            }
+            sleep(LOOP);
+        }
+    }
+
+    /** Lê a tela e a traduz em sinal para a máquina. */
+    private Step poll(SessionMachine machine, MeetingBot bot, Page page, Instant now) {
+        return switch (bot.state(page)) {
+            case LOBBY -> machine.on(Signal.IN_LOBBY, now);
+            case IN_CALL -> machine.on(Signal.ADMITTED, now);
+            case DENIED -> machine.on(Signal.DENIED, now);
+            case REMOVED -> machine.on(Signal.REMOVED, now);
+            case ENDED -> machine.on(Signal.MEETING_ENDED, now);
+            case UNKNOWN -> Step.NONE;
+        };
+    }
+
+    private void apply(long id, Step step, MeetingBot bot, Page page, AudioRecorder recorder) {
+        if (step.report() != null && REPORTABLE.contains(step.report())) safeReport(id, step.report(), step.detail());
+        if (step.phase() == Phase.RECORDING) {
+            try {
+                recorder.start();
+            } catch (Exception e) {
+                log.error("Sessão {}: ffmpeg não iniciou", id, e);
+            }
+            try {
+                bot.sendChat(page, config.chatNotice());   // o robô se anuncia antes de qualquer coisa
+            } catch (RuntimeException e) {
+                log.warn("Sessão {}: não consegui postar o aviso no chat: {}", id, e.getMessage());
+                screenshot(page, id, "aviso-chat");
+            }
+        }
+    }
+
+    private void finish(ApiClient.Claim claim, Outcome outcome, MeetingBot bot, Page page, AudioRecorder recorder) throws InterruptedException {
+        long id = claim.sessionId();
+        if (outcome == Outcome.OPT_OUT) {
+            try {
+                bot.sendChat(page, "Tudo certo: o Ouvira saiu e apagou esta gravação.");
+            } catch (RuntimeException ignored) {
+                // sair e apagar importam mais que a confirmação
+            }
+        }
+        try {
+            bot.leave(page);
+        } catch (RuntimeException e) {
+            log.debug("Sessão {}: não consegui clicar em sair: {}", id, e.getMessage());
+        }
+        Path audio = recorder.stop();
+        switch (outcome) {
+            case UPLOAD -> upload(id, audio, recorder);
+            case OPT_OUT -> {
+                recorder.discard();
+                try {
+                    api.optOut(id);
+                } catch (Exception e) {
+                    log.error("Sessão {}: a API não confirmou o opt-out; o áudio local já foi apagado", id, e);
+                }
+            }
+            case DISCARD -> recorder.discard();
+            case NOT_ADMITTED, FAILED -> recorder.discard();
+        }
+        log.info("Sessão {} terminou: {}", id, outcome);
+    }
+
+    private void upload(long id, Path audio, AudioRecorder recorder) {
+        if (audio == null) {
+            safeReport(id, "ERRO", "O robô entrou, mas não gravou nenhum áudio.");
+            return;
+        }
+        try {
+            long meetingId = api.uploadAudio(id, audio);
+            log.info("Sessão {}: áudio enviado (reunião {})", id, meetingId);
+            recorder.discard();
+        } catch (Exception e) {
+            log.error("Sessão {}: falha ao enviar o áudio; guardado em {}", id, config.debugDir(), e);
+            try {
+                Files.createDirectories(config.debugDir());
+                Files.move(audio, config.debugDir().resolve("pendente-" + audio.getFileName()));
+            } catch (Exception moveError) {
+                log.error("Sessão {}: nem consegui guardar o áudio pendente", id, moveError);
+            }
+        }
+    }
+
+    private boolean heartbeat(long id, Phase phase) {
+        String status = switch (phase) {
+            case JOINING -> "ENTRANDO";
+            case WAITING -> "SALA_DE_ESPERA";
+            default -> "GRAVANDO";
+        };
+        try {
+            return api.report(id, status, null);
+        } catch (Exception e) {
+            log.warn("Sessão {}: a API não respondeu ao sinal de vida: {}", id, e.getMessage());
+            return false;   // não derruba a gravação por causa de uma falha de rede
+        }
+    }
+
+    private void safeReport(long id, String status, String detail) {
+        try {
+            api.report(id, status, detail);
+        } catch (Exception e) {
+            log.warn("Sessão {}: não consegui informar {}: {}", id, status, e.getMessage());
+        }
+    }
+
+    private void screenshot(Page page, long id, String why) {
+        try {
+            Files.createDirectories(config.debugDir());
+            Path file = config.debugDir().resolve("sessao-" + id + "-" + why + "-" + Instant.now().getEpochSecond() + ".png");
+            page.screenshot(new Page.ScreenshotOptions().setPath(file).setFullPage(true));
+            log.info("Sessão {}: screenshot em {}", id, file);
+        } catch (Exception e) {
+            log.debug("Sessão {}: sem screenshot: {}", id, e.getMessage());
+        }
+    }
+
+    private static void sleep(Duration d) {
+        try {
+            Thread.sleep(d.toMillis());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrompido", e);
+        }
+    }
+}

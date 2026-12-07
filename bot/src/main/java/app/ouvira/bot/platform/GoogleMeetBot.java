@@ -1,0 +1,106 @@
+package app.ouvira.bot.platform;
+
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.WaitUntilState;
+import java.util.List;
+import java.util.regex.Pattern;
+
+/**
+ * Google Meet como convidado. TODOS os seletores do Meet ficam nesta classe (bloco {@link Sel}). A interface do
+ * Meet muda sem aviso e este arquivo foi escrito sem acesso a uma reunião real: antes de confiar, rode uma
+ * reunião de teste (ver docs/arquitetura-integracoes.md, "Como validar o robô") e ajuste o que falhar; os
+ * screenshots de falha ficam em BOT_DEBUG_DIR. O navegador abre em inglês (en-US) para os textos serem estáveis.
+ */
+public class GoogleMeetBot implements MeetingBot {
+
+    /** Seletores e textos do Meet (en-US). */
+    static final class Sel {
+        static final String NAME_INPUT = "input[aria-label*='Your name' i], input[placeholder*='Your name' i]";
+        static final String NO_MEDIA = "button:has-text('Continue without microphone and camera')";
+        static final String MIC_OFF = "[role=button][aria-label*='Turn off microphone' i], button[aria-label*='Turn off microphone' i]";
+        static final String CAM_OFF = "[role=button][aria-label*='Turn off camera' i], button[aria-label*='Turn off camera' i]";
+        static final String[] JOIN = {"button:has-text('Ask to join')", "button:has-text('Join now')", "button:has-text('Join')"};
+        static final String DISMISS = "button:has-text('Got it'), button:has-text('Dismiss')";
+        static final String LEAVE = "button[aria-label*='Leave call' i]";
+        static final String PEOPLE = "button[aria-label*='Show everyone' i], button[aria-label*='People' i]";
+        static final String CHAT_BUTTON = "button[aria-label*='Chat with everyone' i]";
+        static final String CHAT_INPUT = "textarea[aria-label*='Send a message' i]";
+        static final String CHAT_MESSAGES = "[data-message-text], div[jsname='dTKtvb']";
+        static final Pattern LOBBY = Pattern.compile("Asking to be let in|Someone will let you in|Waiting for the host|let you in soon", Pattern.CASE_INSENSITIVE);
+        static final Pattern DENIED = Pattern.compile("denied your request|You can't join this (video )?call|can't join", Pattern.CASE_INSENSITIVE);
+        static final Pattern REMOVED = Pattern.compile("removed from the (meeting|call)", Pattern.CASE_INSENSITIVE);
+        static final Pattern ENDED = Pattern.compile("meeting has ended|You left the meeting|call has ended|Return to home screen", Pattern.CASE_INSENSITIVE);
+
+        private Sel() {}
+    }
+
+    private int seenMessages;
+
+    @Override
+    public void join(Page page, String url, String botName) {
+        page.navigate(url, new Page.NavigateOptions().setWaitUntil(WaitUntilState.DOMCONTENTLOADED).setTimeout(60_000));
+        Dom.clickAny(page, 3000, Sel.DISMISS);
+        Dom.clickAny(page, 4000, Sel.NO_MEDIA);   // "continuar sem microfone e câmera", quando o Meet pergunta
+        Dom.waitAny(page, 30_000, "campo de nome do Meet", Sel.NAME_INPUT).fill(botName);
+        Dom.clickAny(page, 1500, Sel.MIC_OFF);
+        Dom.clickAny(page, 1500, Sel.CAM_OFF);
+        if (!Dom.clickAny(page, 15_000, Sel.JOIN)) throw new IllegalStateException("Não encontrei na tela: botão de entrar do Meet");
+    }
+
+    @Override
+    public PageState state(Page page) {
+        if (Dom.visible(page, Sel.LEAVE)) return PageState.IN_CALL;
+        if (Dom.textVisible(page, Sel.REMOVED)) return PageState.REMOVED;
+        if (Dom.textVisible(page, Sel.DENIED)) return PageState.DENIED;
+        if (Dom.textVisible(page, Sel.LOBBY)) return PageState.LOBBY;
+        if (Dom.textVisible(page, Sel.ENDED)) return PageState.ENDED;
+        return PageState.UNKNOWN;
+    }
+
+    @Override
+    public int othersCount(Page page) {
+        try {
+            Object n = page.evaluate("""
+                    (sel) => {
+                      const b = document.querySelector(sel);
+                      if (!b) return -1;
+                      const m = (b.innerText || b.getAttribute('aria-label') || '').match(/\\d+/);
+                      return m ? parseInt(m[0], 10) : -1;
+                    }""", Sel.PEOPLE);
+            int total = ((Number) n).intValue();
+            return total < 0 ? -1 : Math.max(0, total - 1);   // tira o próprio robô
+        } catch (RuntimeException e) {
+            return -1;
+        }
+    }
+
+    @Override
+    public void sendChat(Page page, String text) {
+        openChat(page);
+        var input = Dom.waitAny(page, 10_000, "campo do chat do Meet", Sel.CHAT_INPUT);
+        input.fill(text);
+        input.press("Enter");
+    }
+
+    @Override
+    public List<String> newChatMessages(Page page) {
+        try {
+            if (!Dom.visible(page, Sel.CHAT_INPUT)) openChat(page);
+            List<String> all = page.locator(Sel.CHAT_MESSAGES).allInnerTexts();
+            List<String> fresh = all.size() > seenMessages ? all.subList(seenMessages, all.size()) : List.of();
+            seenMessages = all.size();
+            return List.copyOf(fresh);
+        } catch (RuntimeException e) {
+            return List.of();
+        }
+    }
+
+    @Override
+    public void leave(Page page) {
+        Dom.clickAny(page, 2000, Sel.LEAVE);
+    }
+
+    private void openChat(Page page) {
+        if (!Dom.visible(page, Sel.CHAT_INPUT)) Dom.clickAny(page, 3000, Sel.CHAT_BUTTON);
+    }
+}
