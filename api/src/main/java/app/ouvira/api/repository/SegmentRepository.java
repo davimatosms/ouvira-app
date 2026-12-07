@@ -2,6 +2,7 @@ package app.ouvira.api.repository;
 
 import app.ouvira.api.model.Segment;
 import java.util.List;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -16,4 +17,18 @@ public interface SegmentRepository extends JpaRepository<Segment, Long> {
     @Modifying
     @Query("delete from Segment s where s.meetingId = :meetingId")
     void deleteAllByMeeting(@Param("meetingId") Long meetingId);
+
+    /** Trechos de transcrição que contêm {@code q}, só de reuniões legíveis por {@code userId}; {@code meetingId} 0 = todas. */
+    @Query("""
+            select s from Segment s
+            where lower(s.text) like lower(concat('%', :q, '%'))
+              and (:meetingId = 0 or s.meetingId = :meetingId)
+              and s.meetingId in (select m.id from Meeting m
+                                  where m.ownerId = :userId
+                                     or exists (select 1 from MeetingTeam mt, TeamMember tm
+                                                where mt.meetingId = m.id and tm.teamId = mt.teamId and tm.userId = :userId))
+            order by s.meetingId desc, s.startMs asc
+            """)
+    List<Segment> searchReadable(@Param("userId") Long userId, @Param("q") String q,
+                                 @Param("meetingId") Long meetingId, Pageable page);
 }
