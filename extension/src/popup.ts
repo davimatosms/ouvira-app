@@ -203,7 +203,7 @@ function telaGravando(r: RecState) {
     <p class="c sec" style="font-size:13px;font-weight:500">${esc(r.platform)} · ${esc(MEETING_TYPES.find((t) => t.value === r.type)?.label ?? "")}</p>
     <div class="card"><div class="onda">${Array.from({ length: 34 }, (_, i) => `<i style="animation-delay:${(i * 0.07).toFixed(2)}s;height:${20 + Math.abs(Math.sin(i * 0.55)) * 60}%"></i>`).join("")}</div></div>
     <div class="row"><button class="btn sec" id="pausar" style="flex:.8">${pausado ? "Retomar" : "Pausar"}</button><button class="btn pri" id="parar">Parar</button></div>
-    <p class="nota">${LOCK}<span>O áudio fica guardado na sua conta por 1 ano e você pode apagar quando quiser.</span></p>
+    <p class="nota">${LOCK}<span>O áudio fica guardado na sua conta por 7 dias no Grátis e 1 ano nos planos pagos, e você pode apagar quando quiser.</span></p>
     <p class="c mudo">Pode trocar de aba: a gravação continua.</p></div>`);
   on("#pausar", () => send({ to: "background", type: pausado ? "resume" : "pause" }));
   on("#parar", () => send({ to: "background", type: "stop" }));
@@ -230,7 +230,7 @@ function telaEnviado(r: RecState) {
     <h1 class="c" style="font-size:22px">Pronto!</h1>
     <p class="c sec">A Ouvira já está transcrevendo. Fica disponível em alguns minutos.</p>
     <a class="btn pri" id="abrir" href="${esc(`${config.appUrl}/app/reuniao/?id=${encodeURIComponent(r.meetingId ?? "")}`)}" target="_blank" rel="noopener">Abrir na Ouvira</a>
-    <button class="btn gho md" id="outra">Gravar outra reunião</button>`, "O áudio fica guardado na sua conta por 1 ano; você pode apagar quando quiser");
+    <button class="btn gho md" id="outra">Gravar outra reunião</button>`, "O áudio fica guardado na sua conta por 7 dias no Grátis e 1 ano nos planos pagos; você pode apagar quando quiser");
   on("#avatar", async () => { await api.logout(); auth = null; render(); });
   on("#outra", async () => { await send({ to: "background", type: "dismiss" }); });
 }

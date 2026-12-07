@@ -37,7 +37,7 @@ export default function Termos() {
       </ul>
 
       <h2>Seu conteúdo</h2>
-      <p>O conteúdo das suas reuniões é seu. Usamos só para prestar o serviço, como explicado na <a href="/privacidade">política de privacidade</a>: o áudio fica guardado na sua conta por 1 ano para você ouvir de novo (e você pode apagá-lo quando quiser), os dados ficam no seu perfil e nada é usado para treinar IA, a não ser que você aceite, de forma opcional e revogável, em Conta e uso.</p>
+      <p>O conteúdo das suas reuniões é seu. Usamos só para prestar o serviço, como explicado na <a href="/privacidade">política de privacidade</a>: o áudio fica guardado na sua conta por 7 dias no plano Grátis e por 1 ano nos planos pagos, que também permitem ouvir de novo (e você pode apagá-lo quando quiser, em qualquer plano), os dados ficam no seu perfil e nada é usado para treinar IA, a não ser que você aceite, de forma opcional e revogável, em Conta e uso.</p>
       <p>Quando você compartilha uma reunião com uma equipe ou por link, você decide quem lê e responde por isso. O áudio nunca é compartilhado: só quem gravou o ouve.</p>
 
       <h2>Sua conta</h2>

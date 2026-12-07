@@ -120,8 +120,8 @@ export function Welcome() {
               {step === 2 && (
                 <div className="text-center">
                   <span className="mx-auto mb-5 grid size-16 place-items-center rounded-full bg-azul-soft text-azul"><LockIcon className="size-7" /></span>
-                  <h1 className="font-display text-[26px] font-extrabold leading-[1.15] tracking-[-0.035em]">Seu áudio fica guardado no seu perfil por 1 ano</h1>
-                  <p className="mx-auto mt-2 max-w-[460px] text-[15px] leading-[1.5] text-ink-2">Você pode ouvir a reunião de novo, no trecho exato de cada fala, e apagar o áudio quando quiser. Ele é apagado sozinho depois de 1 ano. Nada treina IA sem a sua autorização.</p>
+                  <h1 className="font-display text-[26px] font-extrabold leading-[1.15] tracking-[-0.035em]">Seu áudio fica guardado no seu perfil</h1>
+                  <p className="mx-auto mt-2 max-w-[460px] text-[15px] leading-[1.5] text-ink-2">Fica 7 dias no plano Grátis e 1 ano nos planos pagos, que também deixam você ouvir a reunião de novo, no trecho exato de cada fala. Você apaga o áudio quando quiser. Nada treina IA sem a sua autorização.</p>
                   <div className="mt-5 rounded-lg border border-line bg-sand p-4 text-left text-[14px] leading-[1.5] text-ink-2">
                     <p className="font-bold text-ink">Mensagem para os participantes</p>
                     <p className="mt-1">“{MESSAGE}”</p>

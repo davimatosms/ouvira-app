@@ -4,7 +4,7 @@ import { Pendente } from "@/components/sections/Pendente";
 
 export const metadata: Metadata = {
   title: "Privacidade · Ouvira",
-  description: "Como a Ouvira trata seu áudio e seus dados: áudio guardado por 1 ano na sua conta (você apaga quando quiser), treino de IA só com o seu aceite e direitos da LGPD.",
+  description: "Como a Ouvira trata seu áudio e seus dados: áudio guardado na sua conta (7 dias no Grátis, 1 ano nos planos pagos; você apaga quando quiser), treino de IA só com o seu aceite e direitos da LGPD.",
   alternates: { canonical: "/privacidade" },
 };
 
@@ -28,8 +28,8 @@ export default function Privacidade() {
         <li><strong>Equipes e integrações:</strong> as equipes de que você faz parte e, se você conectar Notion, Trello ou Slack, o token de acesso a esse serviço, guardado cifrado.</li>
       </ul>
 
-      <h2>O áudio fica guardado por 1 ano</h2>
-      <p>Depois do processamento, o áudio continua na sua conta para você ouvir a reunião de novo, no trecho exato de cada fala. Ele é guardado por <strong>1 ano</strong> e apagado automaticamente quando o prazo acaba; a transcrição e o resumo continuam. Você pode <strong>apagar o áudio de uma reunião a qualquer momento</strong>, e excluir a reunião ou a conta apaga o áudio junto. Só quem gravou ouve o áudio: nem os membros de uma equipe nem quem abre um link de compartilhamento têm acesso a ele.</p>
+      <h2>Por quanto tempo o áudio fica guardado</h2>
+      <p>Depois do processamento, o áudio continua na sua conta. No plano <strong>Grátis</strong> ele é guardado por <strong>7 dias</strong>; nos <strong>planos pagos</strong>, por <strong>1 ano</strong>, e só os planos pagos deixam você ouvir a reunião de novo, no trecho exato de cada fala. O áudio é apagado automaticamente quando o prazo acaba; a transcrição e o resumo continuam. Se você voltar para o Grátis, os áudios guardados passam a valer pelo prazo de 7 dias a partir daquele dia, e avisamos você na página de planos. Você pode <strong>apagar o áudio de uma reunião a qualquer momento</strong>, e excluir a reunião ou a conta apaga o áudio junto. Só quem gravou ouve o áudio: nem os membros de uma equipe nem quem abre um link de compartilhamento têm acesso a ele.</p>
 
       <h2>Seus dados ficam no seu perfil</h2>
       <p>Transcrições e resumos pertencem à conta de quem gravou. Ninguém além de você os vê, a não ser que você compartilhe: com o link de um resumo (que você cria, pode desativar e pode limitar a 1, 7 ou 30 dias) ou com uma equipe, caso em que os membros leem a transcrição, o resumo e as tarefas daquela reunião. Ao sair da equipe, o que você compartilhou sai junto.</p>

@@ -165,7 +165,7 @@ export function AccountView() {
 
           <Card id="privacidade" className="scroll-mt-20" aria-labelledby="perigo-t">
             <div className={head}><h2 id="perigo-t" className="text-[14px] font-semibold">Dados e privacidade</h2></div>
-            <p className="px-5 pt-4 text-[12px] leading-[1.5] text-mute">O áudio das reuniões fica guardado na sua conta por 1 ano, para você ouvir de novo. Você pode apagar o áudio de uma reunião quando quiser (a transcrição continua), e ele é apagado de vez ao fim do prazo.</p>
+            <p className="px-5 pt-4 text-[12px] leading-[1.5] text-mute">O áudio das reuniões fica guardado na sua conta por 7 dias no plano Grátis e por 1 ano nos planos pagos (ouvir de novo é do Pro). Você pode apagar o áudio de uma reunião quando quiser, em qualquer plano (a transcrição continua), e ele é apagado de vez ao fim do prazo.</p>
             <div className="flex items-center justify-between gap-4 px-5 py-4">
               <div>
                 <p className="text-[13px] font-medium">Exportar meus dados</p>

@@ -25,7 +25,7 @@ export function RecordModal() {
           <li key={i} className="flex gap-3"><span className="grid size-6 shrink-0 place-items-center rounded-full bg-azul-soft text-[12px] font-bold text-azul">{i + 1}</span><span>{t}</span></li>
         ))}
       </ol>
-      <Notice tone="info" className="mt-4">O áudio fica guardado na sua conta por 1 ano e você pode apagar quando quiser.</Notice>
+      <Notice tone="info" className="mt-4">O áudio fica guardado na sua conta por 7 dias no Grátis e 1 ano nos planos pagos, e você pode apagar quando quiser.</Notice>
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
         <button type="button" className="text-[13px] font-medium text-ink-2 underline hover:text-ink" onClick={() => { closeRecord(); openUpload(); }}>Importar arquivo de áudio</button>
         <Button onClick={closeRecord}>Entendi</Button>
