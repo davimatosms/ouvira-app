@@ -12,7 +12,7 @@ Plataforma web que transforma reuniões em **transcrição separada por quem fal
 1. **Quem grava** (dono da conta) captura o áudio da reunião. O caminho principal é a **extensão do Chrome**: grava o áudio da aba (Meet, Teams, Zoom web) e, ao clicar em "Parar", envia sozinha para a conta (`POST /api/meetings`). Importar um arquivo pela web é o caminho secundário. Gravador desktop fica para depois.
 2. O servidor transcreve, identifica os falantes e gera resumo, decisões e tarefas.
 3. Tudo fica salvo **no perfil de quem gravou**: transcrição, resumo, decisões, tarefas e os nomes dados aos falantes.
-4. **O áudio fica guardado na conta de quem gravou, com prazo de retenção, e pode ser apagado a qualquer momento. Uso para treino de IA só com aceite opcional (desligado por padrão).** (`AUDIO_RETENTION_DAYS`, padrão 365; o áudio é guardado em Opus/Ogg para ocupar pouco disco; o aceite de treino é registrado com data e versão do texto, por causa da LGPD).
+4. **O áudio fica guardado na conta de quem gravou: 7 dias no plano Grátis e 1 ano nos planos pagos (ouvir de novo é recurso pago). Pode ser apagado a qualquer momento. Uso para treino de IA só com aceite opcional (desligado por padrão).** (`AUDIO_RETENTION_DAYS_FREE` 7 e `AUDIO_RETENTION_DAYS` 365; o áudio é guardado em Opus/Ogg para ocupar pouco disco; o aceite de treino é registrado com data e versão do texto, por causa da LGPD).
 5. Opcional: o dono gera um **link compartilhável** com o resumo pros participantes, que não precisam ter conta.
 6. Depois, ele pode **perguntar sobre todas as suas reuniões** ("o que ficou decidido sobre o prazo do projeto X?"), com resposta citando a reunião e o trecho.
 7. Extras inspirados no Read.ai, todos no código: **tópicos com marcação de tempo, perguntas em aberto e tempo de fala** por falante; **coach de fala** (ritmo, vícios de linguagem, interrupções); **e-mail de recapitulação** e **resumo da semana**; **enviar tarefas e resumo para Notion, Trello e Slack**; **equipes** com reuniões compartilhadas (o áudio nunca é compartilhado).
@@ -150,7 +150,7 @@ A diarização devolve `SPEAKER_00`, `SPEAKER_01`... O usuário renomeia na tela
 
 | Recurso | Como é construído | Onde |
 |---|---|---|
-| **Áudio guardado** | Ao fim do pipeline o áudio vira Opus/Ogg e fica em `AUDIO_DIR` (`AudioStorage`); `meeting.audio_expires_at` = hoje + `AUDIO_RETENTION_DAYS` (365). `GET /api/meetings/{id}/audio` serve com `Range`; `DELETE` apaga só o áudio. Job diário `AudioService` (cron `AUDIO_PURGE_CRON`, 03:30) apaga os vencidos e mantém a transcrição. | `AudioService`, `LocalAudioStorage`, V11 |
+| **Áudio guardado** | Ao fim do pipeline o áudio vira Opus/Ogg e fica em `AUDIO_DIR` (`AudioStorage`); `meeting.audio_expires_at` = hoje + a retenção do plano de quem gravou (7 dias no Grátis, 365 nos pagos; `PlanService`). `GET /api/meetings/{id}/audio` serve com `Range` e só nos planos pagos (`402` no Grátis); `DELETE` apaga só o áudio. Job diário `AudioService` (cron `AUDIO_PURGE_CRON`, 03:30) apaga os vencidos e mantém a transcrição. | `AudioService`, `LocalAudioStorage`, V11 |
 | **Aceite de treino de IA** | Desligado por padrão. `GET\|PUT /api/me/training-consent`; cada aceite e revogação vira linha em `training_consent_event` (data e versão do texto, `TRAINING_CONSENT_VERSION`); revogar marca `meeting.training_excluded_at`. **Ainda não existe pipeline de treino** (o TODO está em `TrainingConsentService`). | `TrainingConsentService`, V11 |
 | **Tópicos, perguntas em aberto, tempo de fala** | Tópicos e perguntas vêm do mesmo pedido do resumo (sem chamada extra, `summary.topics_json` e `open_questions_json`). O tempo de fala (`speakerStats`) é calculado na leitura (`SpeakerStats`). | `SummaryService`, V12 |
 | **E-mails** | `MeetingNotifier` manda a recapitulação (ou o aviso simples) quando a reunião fica pronta; `WeeklyDigestService` manda o resumo da semana às sextas 17h (`OUVIRA_TIMEZONE`), com descadastro por token HMAC (`GET /api/public/unsubscribe`). Preferências em `GET\|PUT /api/me/preferences`. SMTP é o Oracle Email Delivery; sem `SMTP_HOST` o e-mail só vai pro log. | `MeetingNotifier`, `WeeklyDigestService`, `EmailComposer`, `SmtpEmailSender`, V12 |
@@ -328,7 +328,7 @@ Legenda (estado em 04/12/2026): ✅ pronto no código e com testes · 🟡 pront
 - [x] Upload de arquivo → transcrição (Groq) → diarização (sherpa-onnx) → tela da reunião (🟡 sem execução real com a chave da Groq, ffmpeg e modelos sherpa)
 - [x] Renomear falantes
 - [x] Resumo, decisões e tarefas (Groq LLM)
-- [x] Guardar o áudio na conta (retenção de 1 ano configurável, apagar a qualquer momento, player com `Range` e posição acompanhando o áudio; 🟡 comportamento visual não conferido num navegador real)
+- [x] Guardar o áudio na conta (retenção por plano: 7 dias no Grátis e 1 ano nos pagos, apagar a qualquer momento, player só nos pagos, player com `Range` e posição acompanhando o áudio; 🟡 comportamento visual não conferido num navegador real)
 - [x] Controle de cota da Groq na fila (`groq_usage`, `GroqQuotaService`)
 - [x] Beta fechado: lista de espera, convites e feedback
 

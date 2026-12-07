@@ -1,6 +1,6 @@
 # Estado do desenvolvimento
 
-Atualizado em 04/12/2026. Fotografia do que existe **no código** (`api/`, `web/`, `extension/`, `infra/`), não do que está no ar: nada disto foi publicado ainda (a VM Oracle não existe). Visão geral e arquitetura: `docs/ouvira.md`. Integrações: `docs/arquitetura-integracoes.md`. Rotas: `docs/api-contrato.md` e `api/README.md`.
+Atualizado em 07/12/2026. Fotografia do que existe **no código** (`api/`, `web/`, `extension/`, `infra/`), não do que está no ar: nada disto foi publicado ainda (a VM Oracle não existe). Visão geral e arquitetura: `docs/ouvira.md`. Integrações: `docs/arquitetura-integracoes.md`. Rotas: `docs/api-contrato.md` e `api/README.md`.
 
 Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial** = implementado, mas falta uma peça ou uma validação real; **pendente** = não existe.
 
@@ -24,7 +24,9 @@ Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial**
 | Resumo, decisões, tarefas, templates por tipo | pronto (LLM só testado com mocks) | `SummaryService`, `GroqLlmClient`, `prompts/tipo-*.txt` | "05 · Reunião pronta" |
 | Renomear falantes, editar resumo | pronto | `PATCH /api/meetings/{id}` (`UpdateMeetingRequest`) | páginas 08, `app-web-v2` |
 | Cota da Groq na fila e limites por usuário | pronto | `GroqQuotaService`, `QueueService`, `UsageService`; V6 | página 08 (quadros "fila com posição", "teto diário") |
-| Áudio guardado 1 ano, tocar (Range), apagar, purga diária | pronto | `AudioService`, `LocalAudioStorage`, `MeetingController` (`/audio`); V11 | página 13, quadro "05 · reunião, áudio guardado" |
+| Áudio guardado por plano (7 dias no Grátis, 1 ano nos pagos), tocar (Range) só nos pagos, apagar sempre, purga diária, prazo recalculado ao mudar de plano | pronto | `AudioService`, `LocalAudioStorage`, `MeetingController` (`/audio`, `402 PLAN_REQUIRED` no Grátis); V11, V15; web `MeetingView.tsx` (player travado) | página 13, quadro "05 · reunião, áudio guardado" (falta o estado travado) |
+| Planos (Grátis, Pro, Equipe, Empresa), assinatura e licenças | pronto no código e nos testes; nunca rodou com o Stripe de verdade | `PlanService`, `PlanCatalog`, `Plan`, `Entitlement`, `Subscription`, `seat_assignment`; V15; web `PlansView.tsx` (`/app/planos`), `Pricing.tsx` (landing), `lib/plans.ts` | falta desenhar no FigCraft |
+| Cobrança pelo Stripe (checkout, portal, webhook) | parcial (webhook testado com assinatura HMAC real e eventos de exemplo; nenhuma chamada ao Stripe real) | `BillingService`, `BillingController`, `BillingProvider`, `StripeBillingProvider`, `FakeBillingProvider` (sem `STRIPE_SECRET_KEY`); `billing_event` | — |
 | Aceite opcional de treino de IA (desligado por padrão) | pronto o registro; pendente o uso | `TrainingConsentService`, `TrainingConsentController`; V11 | página 13, quadro "08 · conta" |
 | Tópicos com tempo, perguntas em aberto, tempo de fala | pronto | `SummaryService`, `SpeakerStats`; V12 | página 13, quadros 01 a 03 |
 | E-mail de recapitulação, resumo da semana, preferências, descadastro | parcial (nunca enviado por SMTP real) | `MeetingNotifier`, `WeeklyDigestService`, `EmailComposer`, `UnsubscribeController`; `templates/email/`; V12 | página 13, quadros 12 e 13 |
@@ -38,6 +40,7 @@ Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial**
 | Web (Next.js, export estático) | pronto no demo; parcial contra a API real | `web/` | páginas 01 a 13 |
 | Deploy (docker-compose, Caddy, GitHub Actions, backup) | parcial (scripts prontos, VM inexistente) | `infra/`, `.github/workflows/deploy.yml`, `docs/deploy.md` | — |
 | Pipeline de treino de IA com os áudios aceitos | pendente | TODO em `TrainingConsentService` | — |
+| Robô de agenda, notas ao vivo, MCP, webhooks de saída (planos pagos) | pendente (os direitos `BOT`, `LIVE_NOTES`, `INTEGRATIONS_FULL` já existem no `PlanService`, mas nenhum recurso os usa ainda) | — | — |
 | Gravador desktop, integração com o Arara | pendente | — | — |
 
 ## O que foi verificado e o que não foi
@@ -58,6 +61,7 @@ Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial**
 
 ## Lacunas conhecidas
 
+- **Planos e cobrança:** o checkout, o portal e o webhook nunca foram chamados contra o Stripe de verdade (só testes com eventos e assinatura gerados em código); os preços do Stripe precisam ser criados à mão (`api/README.md`). A V15 não rodou num Postgres real nesta rodada (`SchemaMigrationIT` roda no CI com `OUVIRA_IT=true`). Equipe e Empresa só podem ser assinadas por quem é dona de uma equipe; as licenças vão para a dona e para os membros por ordem de entrada, e quem passa do número de licenças fica sem plano pago (não há tela de distribuição de licenças). Nenhum recurso pago além do áudio e dos minutos está bloqueado ainda (robô, notas ao vivo, MCP, CRM não existem). Não há e-mail avisando do rebaixamento: o aviso do áudio aparece só em `/app/planos`. A página de planos ainda não está no FigCraft. Usuários antigos do Grátis com áudio de 1 ano só são ajustados quando mudam de plano.
 - **Equipe nas tarefas:** a API aceita `GET /api/tasks?scope=equipe:{id}` (`ScopeController`), mas `web/lib/api.ts` (`listTasks`) e `TasksView.tsx` não mandam o escopo.
 - **Convites e equipes:** a API tem cancelar convite (`DELETE /api/teams/{id}/invites/{inviteId}`) e renomear equipe (`PATCH /api/teams/{id}`); `web/lib/api.ts` não chama nenhum dos dois.
 - **Perguntar:** não há histórico de perguntas (nada é gravado) e as reuniões de equipe ficam fora da busca de propósito.
@@ -90,6 +94,8 @@ Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial**
 | Conta de desenvolvedor da Chrome Web Store | publicar a extensão | taxa única |
 | Secrets do GitHub (SSH da VM, `PROD_ENV`) | deploy | `docs/deploy.md`, seção 6 |
 | `ADMIN_EMAIL` / `ADMIN_EMAILS` | alertas e `/api/admin/**` | variáveis da API |
+| Conta Stripe (modo de teste, depois produção), 3 produtos com 6 preços, webhook | cobrar os planos pagos | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_*` (passo a passo em `api/README.md`) |
+| CNPJ ou MEI e nota fiscal de serviço | receber de clientes como empresa (ver item 11 do plano de paridade) | fora do código |
 
 Nunca commitar valores: use o `.env` da VM e os secrets do GitHub.
 
@@ -97,5 +103,6 @@ Nunca commitar valores: use o `.env` da VM e os secrets do GitHub.
 
 1. Criar a VM e subir a stack (`docs/deploy.md`), com Groq, SMTP e modelos ONNX; fazer um teste real do fluxo extensão → DONE.
 2. Criar os três apps de integração e testar um envio de cada.
-3. Fechar as lacunas de tela: escopo de equipe nas tarefas, cancelar convite, renomear equipe.
-4. Publicar a extensão e ligar o link no site.
+3. Criar a conta Stripe em modo de teste, os produtos e preços, e testar o fluxo `/app/planos` → pagamento → webhook → áudio liberado.
+4. Fechar as lacunas de tela: escopo de equipe nas tarefas, cancelar convite, renomear equipe.
+5. Publicar a extensão e ligar o link no site.

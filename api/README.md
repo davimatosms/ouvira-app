@@ -27,9 +27,13 @@ As migrações Flyway (`src/main/resources/db/migration`) rodam na subida. Stack
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` | vazio / `587` | com host: envio real (Oracle Email Delivery); sem host: o código aparece no log |
 | `MAIL_FROM` | `Ouvira <nao-responda@ouvira.app>` | remetente (precisa ser um sender aprovado) |
 | `AUDIO_DIR` | `./data/audio` | pasta do áudio: espera o processamento e depois fica guardado (Opus/Ogg) até o prazo de retenção ou até a pessoa apagar |
-| `AUDIO_RETENTION_DAYS` | `365` | dias que o áudio fica guardado na conta; um job diário (`AUDIO_PURGE_CRON`, padrão 03:30) apaga os vencidos e mantém a transcrição |
+| `AUDIO_RETENTION_DAYS_FREE` / `AUDIO_RETENTION_DAYS` | `7` / `365` | dias que o áudio fica guardado na conta no plano Grátis / nos planos pagos; um job diário (`AUDIO_PURGE_CRON`, padrão 03:30) apaga os vencidos e mantém a transcrição |
 | `TRAINING_CONSENT_VERSION` | `2026-12-04` | versão do texto de aceite de treino de IA; mude ao alterar o texto (gravada como prova) |
-| `MONTHLY_MINUTES` | `600` | limite mensal de áudio por usuário (upload e `usage.minutesLimit` de `/api/me`) |
+| `MONTHLY_MINUTES` (ou `PLAN_FREE_MINUTES`) | `300` | minutos de áudio por mês no plano Grátis (upload e `usage.minutesLimit` de `/api/me`) |
+| `PLAN_PRO_MINUTES` / `PLAN_EQUIPE_MINUTES` / `PLAN_EMPRESA_MINUTES` | `1200` / `2400` / `6000` | minutos por mês dos planos pagos (por pessoa; nas equipes, por licença) |
+| `STRIPE_SECRET_KEY` | vazio | com chave: cobrança real pelo Stripe; vazio: gateway de demonstração (ativa o plano sem cobrar) |
+| `STRIPE_WEBHOOK_SECRET` | vazio | segredo do endpoint do webhook (`whsec_...`); sem ele todo webhook é recusado |
+| `STRIPE_PRICE_PRO_MENSAL` / `_PRO_ANUAL` / `_EQUIPE_MENSAL` / `_EQUIPE_ANUAL` / `_EMPRESA_MENSAL` / `_EMPRESA_ANUAL` | vazio | ids dos preços (`price_...`) criados no Stripe; plano sem id responde 400 no checkout |
 | `DAILY_MINUTES_PER_USER` | `120` | teto diário de áudio por usuário (403 ao passar), para ninguém consumir a cota de todos |
 | `APP_URL` | `http://localhost:3000` | base do link do e-mail "reunião pronta" (`/app/reuniao?id=`) |
 | `OUVIRA_TIMEZONE` | `America/Sao_Paulo` | fuso do "dia" do usuário, do reset mensal e dos textos da previsão |
@@ -65,7 +69,7 @@ Sem `SMTP_HOST`, os e-mails (confirmação e código de login) são só escritos
   - `POST /api/meetings` (multipart `file`, `title`, `type`, `source`): `201 {id, status, queuePosition, etaText}`. Aceita mp3, m4a, wav, webm, ogg e mp4 até 500 MB; `403` se passar do limite mensal.
   - `GET /api/meetings?q=&status=`, `GET|PATCH|DELETE /api/meetings/{id}`.
   - `POST /api/meetings/{id}/reprocess`: `202`, só se `FAILED` e o áudio ainda existir.
-  - `GET /api/meetings/{id}/audio`: áudio guardado, só do dono (`404` para outra pessoa, sem áudio ou vencido), com `Range` (`206`) e `Content-Type` correto. `DELETE /api/meetings/{id}/audio`: `204`, apaga só o áudio. `GET /api/meetings/{id}` traz `audioAvailable` e `audioExpiresAt`.
+  - `GET /api/meetings/{id}/audio`: áudio guardado, só do dono (`404` para outra pessoa, sem áudio ou vencido), com `Range` (`206`) e `Content-Type` correto. **Só nos planos pagos: no Grátis responde `402` com `code: "PLAN_REQUIRED"`** e a mensagem "Ouvir de novo é do plano Pro...". `DELETE /api/meetings/{id}/audio`: `204`, apaga só o áudio (sempre permitido, em qualquer plano). `GET /api/meetings/{id}` traz `audioAvailable`, `audioExpiresAt` e `playbackAllowed` (o plano da dona deixa ouvir de novo).
   - `GET /api/meetings/{id}/events`: SSE `{status, step, progress}` (consulta a cada 2 s, fecha em `DONE` ou `FAILED`).
 - Aceite de treino de IA (opcional, desligado por padrão): `GET|PUT /api/me/training-consent` (`{accepted, acceptedAt, version, currentVersion}`; `PUT {accepted, version}`). Cada aceite e revogação vai para `training_consent_event`; revogar marca `meeting.training_excluded_at` (ainda não há pipeline de treino: o TODO está em `TrainingConsentService`).
 - Detalhe da reunião (`GET /api/meetings/{id}`), campos do relatório: `topics: [{title, startSec, endSec}]`, `openQuestions: [string]` e `speakerStats: [{label, seconds, percent, turns}]` (`label` = `speakers[].label`; `percent` com uma casa decimal sobre o tempo total de fala; `turns` = vezes em que a palavra passou ao falante). Tópicos e perguntas vêm do mesmo pedido do resumo à Groq (sem chamada extra); reuniões antigas devolvem listas vazias. `speakerStats` é calculado na leitura, então vale para reuniões antigas também.
@@ -76,6 +80,29 @@ Sem `SMTP_HOST`, os e-mails (confirmação e código de login) são só escritos
   - Indexação: ao fim do pipeline (`ChunkIndexer`), os trechos da transcrição viram `chunk` (~600 caracteres) com embedding de 384 dimensões; falhar ao indexar não derruba a reunião. Reuniões antigas não são indexadas sozinhas.
   - Embeddings: `Embedder`. Com `OUVIRA_EMBEDDING_ENABLED=true` e `model.onnx` + `tokenizer.json` (paraphrase-multilingual-MiniLM-L12-v2 exportado para ONNX) em `OUVIRA_EMBEDDING_MODELS_DIR` (`/opt/embeddings`), usa ONNX Runtime na JVM (`OnnxEmbedder`). Sem isso vale o `FakeEmbedder` (palavras em comum, só para dev e testes).
 - `GET /actuator/health`.
+
+## Planos e cobrança (V15)
+
+Quatro planos (`enum Plan`): Grátis, Pro (R$ 39 mensal, R$ 29 no anual), Equipe (R$ 59 / R$ 45, mínimo de 3 licenças) e Empresa (R$ 89 / R$ 69, mínimo de 10), por usuário por mês. Minutos por mês e retenção do áudio vêm da configuração (`PlanCatalog`: Grátis 300 min e 7 dias; Pro 1.200; Equipe 2.400 por licença; Empresa 6.000; pagos guardam o áudio por 365 dias). O `PlanService` é o único lugar que decide o que a pessoa pode fazer (`has(userId, Entitlement)`): vale o plano mais forte entre a assinatura pessoal (Pro) e as de equipes em que ela tem licença (`seat_assignment`). Assinatura `em_atraso` (pagamento falhou) ainda dá o plano enquanto o Stripe tenta cobrar; `cancelada` e `incompleta` não.
+
+- `GET /api/plans` (público): `[{code, name, priceMonthlyCents, priceAnnualCents, minSeats, monthlyMinutes, audioRetentionDays, audioReplay, entitlements}]`.
+- `GET /api/me/subscription`: `{plan, planName, source (PESSOAL|EQUIPE|null), teamId, interval, status, seats, seatsUsed, currentPeriodEnd, cancelAtPeriodEnd, canManage, monthlyMinutes, minutesUsed, audioRetentionDays, audioReplay, entitlements, audioNotice, provider}`.
+- `POST /api/billing/checkout {plan: PRO|EQUIPE|EMPRESA, interval: "mensal"|"anual", seats?, teamId?}` devolve `{url}` do pagamento. Equipe e Empresa exigem `teamId` de uma equipe da própria pessoa e `seats` maior ou igual ao mínimo. `409` se já há assinatura ativa (use o portal). A assinatura só é criada quando o webhook chega.
+- `POST /api/billing/portal` devolve `{url}` do portal do cliente (trocar cartão, mudar licenças, cancelar, faturas).
+- `POST /api/billing/webhook` (público; segurança = assinatura `Stripe-Signature` sobre o corpo cru, `400` se inválida): trata `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted` e `invoice.payment_failed`. Idempotente (`billing_event`). Outros tipos são ignorados com `200`.
+- Áudio e plano: ao mudar de plano, o `AudioService.applyPlanRetention` recalcula `audio_expires_at` das reuniões: pago estende para 1 ano a contar da gravação; voltar ao Grátis encurta para 7 dias **a partir de agora** e grava `app_user.audio_shortened_at`, que vira o `audioNotice` de `/api/me/subscription`.
+- Sem `STRIPE_SECRET_KEY` entra o `FakeBillingProvider` (dev e demo): o checkout ativa o plano na hora, sem cartão; o webhook fica desligado.
+
+### Configurar o Stripe (modo de teste primeiro)
+
+1. Crie a conta em stripe.com/br e fique no **modo de teste** (chave `sk_test_...`). Virar para produção exige CNPJ ou conta de pessoa física ativada, como em `docs/plano-paridade-readai.md`, item 11.
+2. **Produtos e preços** (Catálogo de produtos): crie três produtos, Ouvira Pro, Ouvira Equipe e Ouvira Empresa. Em cada um, dois preços **recorrentes em BRL, por unidade** (a quantidade é o número de licenças): mensal e anual. Valores por usuário: Pro 39 / 29 por mês; Equipe 59 / 45; Empresa 89 / 69. No preço anual, o Stripe pede o valor por ano: 348 (29 x 12), 540 (45 x 12) e 828 (69 x 12). Copie cada `price_...` para `STRIPE_PRICE_PRO_MENSAL`, `STRIPE_PRICE_PRO_ANUAL`, `STRIPE_PRICE_EQUIPE_MENSAL`, `STRIPE_PRICE_EQUIPE_ANUAL`, `STRIPE_PRICE_EMPRESA_MENSAL` e `STRIPE_PRICE_EMPRESA_ANUAL`.
+3. **Chave secreta:** Desenvolvedores, Chaves da API, `sk_test_...` em `STRIPE_SECRET_KEY` (só no `.env` da VM ou nos secrets do GitHub; nunca no repositório).
+4. **Webhook:** Desenvolvedores, Webhooks, adicionar endpoint `https://<api>/api/billing/webhook` com os eventos `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted` e `invoice.payment_failed`. Copie o "Segredo de assinatura" (`whsec_...`) para `STRIPE_WEBHOOK_SECRET`. Em desenvolvimento local: `stripe listen --forward-to localhost:8080/api/billing/webhook` mostra o `whsec_...` temporário.
+5. **Portal do cliente:** Configurações, Billing, Portal do cliente: ligue atualizar forma de pagamento, ver faturas e cancelar assinatura (e, se quiser, mudar a quantidade de licenças).
+6. Teste com o cartão `4242 4242 4242 4242`: assine na página `/app/planos/`, confira `GET /api/me/subscription` e o player do áudio liberado. Reenvie um evento pelo painel e veja que ele não duplica nada. Só depois troque para as chaves `sk_live_...` e recrie preços e webhook em produção.
+
+Impostos e nota fiscal não estão cobertos; veja os custos e a formalização no item 11 do plano de paridade.
 
 ## Integrações: enviar tarefas e resumo (Notion, Trello, Slack)
 O usuário conecta o serviço uma vez e depois envia, de cada reunião pronta, as **tarefas pendentes** (uma página ou card por tarefa) ou o **resumo** (uma página, um card ou uma mensagem). Cada serviço é um `TaskExporter` em `provider/` (`NotionExporter`, `TrelloExporter`, `SlackExporter`). Os tokens ficam cifrados com AES-256-GCM (`INTEGRATIONS_ENC_KEY`, amarrados ao usuário e ao serviço) na tabela `integration` (V13); toda consulta filtra pelo dono. Sem as variáveis de um serviço, ele aparece com `available: false` e a API segue normal (as rotas dele respondem `503` com `code: INTEGRATION_UNAVAILABLE`).
@@ -133,7 +160,7 @@ Pastas de equipe com papéis `dono` e `membro`. Quem não é membro recebe `404`
 - **Perguntar não muda:** `AskService`/`ChunkRepository` continuam só com `chunk.owner_id` da própria pessoa; reuniões de equipe não entram na busca.
 
 ## Fila e worker
-O upload grava o áudio (`AudioStorage`, disco local) e cria `meeting` + `job` na mesma transação. O `JobWorker` (`@Scheduled`, um job por vez) pega o próximo com `SELECT ... FOR UPDATE SKIP LOCKED`, roda o `MeetingPipeline` (PREPARE, TRANSCRIBE, DIARIZE, ALIGN, SUMMARIZE, SAVE, FINALIZE) e, no fim, guarda o áudio na reunião (convertido para Opus/Ogg mono 32 kbps; se a conversão falhar, fica o original), marca `DONE` e soma a duração em `app_user.monthly_seconds_used`. Falha: até 3 tentativas com espera crescente, depois `FAILED` (o áudio fica, para reprocessar). O áudio guardado vence em `AUDIO_RETENTION_DAYS` (`meeting.audio_expires_at`); `AudioService` apaga os vencidos todo dia, e excluir a reunião, o áudio ou a conta apaga os arquivos. Job com lock de mais de 30 min volta para a fila. `ouvira.worker.enabled=false` desliga o worker.
+O upload grava o áudio (`AudioStorage`, disco local) e cria `meeting` + `job` na mesma transação. O `JobWorker` (`@Scheduled`, um job por vez) pega o próximo com `SELECT ... FOR UPDATE SKIP LOCKED`, roda o `MeetingPipeline` (PREPARE, TRANSCRIBE, DIARIZE, ALIGN, SUMMARIZE, SAVE, FINALIZE) e, no fim, guarda o áudio na reunião (convertido para Opus/Ogg mono 32 kbps; se a conversão falhar, fica o original), marca `DONE` e soma a duração em `app_user.monthly_seconds_used`. Falha: até 3 tentativas com espera crescente, depois `FAILED` (o áudio fica, para reprocessar). O áudio guardado vence pelo plano de quem gravou: 7 dias no Grátis (`AUDIO_RETENTION_DAYS_FREE`) e 365 nos pagos (`AUDIO_RETENTION_DAYS`), gravado em `meeting.audio_expires_at`; `AudioService` apaga os vencidos todo dia, e excluir a reunião, o áudio ou a conta apaga os arquivos. Job com lock de mais de 30 min volta para a fila. `ouvira.worker.enabled=false` desliga o worker.
 
 ## Pipeline de áudio real (etapa 5)
 - **PREPARE**: ffprobe mede a duração (acima de 2 h falha sem nova tentativa) e o ffmpeg gera um WAV 16 kHz mono numa pasta temporária, apagada no fim (também em caso de erro).
