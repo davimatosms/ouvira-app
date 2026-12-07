@@ -1,6 +1,8 @@
 import { DEMO_CODE, demo, demoInviteCheck, demoUser, demoUserFor } from "./demo";
 import { demoAudioBlob, demoExtras } from "./demoExtras";
-import type { Answer, CoachReport, CoachTrends, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, Me, Meeting, MeetingSummary, MeetingTeam, MeetingType, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Task, Team, TeamInvite, TeamMember, TrainingConsent, User } from "./types";
+import { demoCheckout, demoPortal, demoSubscription } from "./demoPlan";
+import { PLAN_CATALOG } from "./plans";
+import type { Answer, CheckoutInput, CoachReport, CoachTrends, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, Me, Meeting, MeetingSummary, MeetingTeam, MeetingType, Plan, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Subscription, Task, Team, TeamInvite, TeamMember, TrainingConsent, User } from "./types";
 
 export const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
 export const IS_DEMO = !BASE;
@@ -88,13 +90,14 @@ export function stepNumber(step: string | null | undefined): number {
     default: return 1;
   }
 }
-type RawMeeting = { id: number; title: string; type: MeetingType; status: Status; durationSec: number | null; createdAt: string; speakers: RawSpeaker[]; segments: Segment[]; summary: string | null; decisions: string[]; tasks: RawTask[]; queuePosition?: number | null; etaText?: string | null; errorCode?: string | null; audioAvailable?: boolean; audioExpiresAt?: string | null; topics?: Meeting["topics"]; openQuestions?: string[]; speakerStats?: Meeting["speakerStats"]; mine?: boolean };
+type RawMeeting = { id: number; title: string; type: MeetingType; status: Status; durationSec: number | null; createdAt: string; speakers: RawSpeaker[]; segments: Segment[]; summary: string | null; decisions: string[]; tasks: RawTask[]; queuePosition?: number | null; etaText?: string | null; errorCode?: string | null; audioAvailable?: boolean; audioExpiresAt?: string | null; playbackAllowed?: boolean; topics?: Meeting["topics"]; openQuestions?: string[]; speakerStats?: Meeting["speakerStats"]; mine?: boolean };
 const toMeeting = (m: RawMeeting): Meeting => ({
   id: String(m.id), title: m.title, type: m.type, status: m.status, durationSec: m.durationSec ?? 0, createdAt: m.createdAt,
   speakers: (m.speakers ?? []).map(toSpeaker), segments: m.segments ?? [], summary: m.summary ?? "", decisions: m.decisions ?? [], tasks: (m.tasks ?? []).map(toTask),
   queuePosition: m.queuePosition ?? undefined, etaText: m.etaText ?? undefined, errorCode: m.errorCode || undefined,
   // `mine` vem do detalhe; sem o campo (API antiga), vale como dona.
   mine: m.mine ?? true, audioAvailable: !!m.audioAvailable, audioExpiresAt: m.audioExpiresAt ?? undefined,
+  playbackAllowed: !!m.playbackAllowed,
   topics: m.topics ?? [], openQuestions: m.openQuestions ?? [], speakerStats: m.speakerStats ?? [],
 });
 const id = (v: number | string) => String(v);
@@ -310,6 +313,7 @@ export const api = {
       throw new ApiError("Sem conexão com o servidor. Confira sua internet e tente de novo.", 0);
     }
     if (res.status === 401) expireSession();
+    if (res.status === 402) throw new ApiError("Ouvir de novo é do plano Pro.", 402, "PLAN_REQUIRED");
     if (!res.ok) throw new ApiError(res.status === 404 ? "O áudio desta reunião não está mais disponível." : "Não foi possível carregar o áudio.", res.status);
     return URL.createObjectURL(await res.blob());
   },
@@ -329,6 +333,38 @@ export const api = {
     if (IS_DEMO) return demoExtras.coachTrends();
     const r = await req<Omit<CoachTrends, "meetings"> & { meetings: (Omit<CoachTrends["meetings"][number], "meetingId"> & { meetingId: number })[] }>("/api/me/coach/trends");
     return { ...r, meetings: r.meetings.map((m) => ({ ...m, meetingId: id(m.meetingId) })) };
+  },
+
+  // ---- planos e cobrança
+  /** GET /api/plans (público): catálogo com preços em centavos. */
+  async plans(): Promise<Plan[]> {
+    if (IS_DEMO) return PLAN_CATALOG;
+    return req<Plan[]>("/api/plans");
+  },
+  /** GET /api/me/subscription: plano em vigor, licenças, uso do mês e aviso do áudio. */
+  async subscription(): Promise<Subscription> {
+    if (IS_DEMO) return demoSubscription();
+    const r = await req<Omit<Subscription, "teamId"> & { teamId: number | null }>("/api/me/subscription");
+    return { ...r, teamId: r.teamId == null ? null : id(r.teamId) };
+  },
+  /** POST /api/billing/checkout: devolve o endereço do pagamento (Stripe). No demo ativa o plano na hora. */
+  async checkout(input: CheckoutInput): Promise<string> {
+    if (IS_DEMO) {
+      await wait(500);
+      demoCheckout(input);
+      return "/app/planos/?assinatura=ok";
+    }
+    const r = await req<{ url: string }>("/api/billing/checkout", { method: "POST", json: { plan: input.plan, interval: input.interval, seats: input.seats, teamId: input.teamId ? Number(input.teamId) : undefined } });
+    return r.url;
+  },
+  /** POST /api/billing/portal: endereço do portal do cliente (trocar cartão, cancelar, faturas). */
+  async billingPortal(): Promise<string> {
+    if (IS_DEMO) {
+      await wait(400);
+      demoPortal();
+      return "/app/planos/";
+    }
+    return (await req<{ url: string }>("/api/billing/portal", { method: "POST" })).url;
   },
 
   // ---- integrações (Notion, Trello, Slack)

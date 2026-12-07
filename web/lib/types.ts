@@ -6,6 +6,28 @@ export type Me = User & {
   usage: { minutesUsed: number; minutesLimit: number };
   notifyEmail?: boolean;
 };
+/** Planos e cobrança (GET /api/plans, GET /api/me/subscription). Preços em centavos de real, por usuário por mês. */
+export type PlanCode = "FREE" | "PRO" | "EQUIPE" | "EMPRESA";
+export type BillingInterval = "mensal" | "anual";
+export type Plan = {
+  code: PlanCode; name: string; priceMonthlyCents: number; priceAnnualCents: number; minSeats: number;
+  monthlyMinutes: number; audioRetentionDays: number; audioReplay: boolean; entitlements: string[];
+};
+export type Subscription = {
+  plan: PlanCode; planName: string;
+  /** PESSOAL (assinatura da própria pessoa), EQUIPE (licença de uma equipe) ou null (Grátis). */
+  source: "PESSOAL" | "EQUIPE" | null; teamId: string | null;
+  interval: BillingInterval | null; status: "incompleta" | "ativa" | "em_atraso" | "cancelada" | null;
+  seats: number; seatsUsed: number; currentPeriodEnd: string | null; cancelAtPeriodEnd: boolean;
+  /** Só quem paga (dono da assinatura) abre o portal. */
+  canManage: boolean; monthlyMinutes: number; minutesUsed: number; audioRetentionDays: number; audioReplay: boolean;
+  entitlements: string[];
+  /** Aviso depois de voltar para o Grátis: o áudio guardado passou a vencer em poucos dias. */
+  audioNotice: string | null;
+  /** `demo` quando a API roda sem Stripe (nada é cobrado). */
+  provider: string | null;
+};
+export type CheckoutInput = { plan: Exclude<PlanCode, "FREE">; interval: BillingInterval; seats?: number; teamId?: string };
 /** GET/PUT /api/me/preferences. */
 export type Preferences = { notifyEmail: boolean; recapEmail: boolean; weeklyEmail: boolean };
 /** GET/PUT /api/me/training-consent. Aceitar exige `version = currentVersion`. */
@@ -77,6 +99,8 @@ export type Meeting = {
   /** Há áudio guardado dentro do prazo; `audioExpiresAt` é o fim do prazo (ISO). */
   audioAvailable: boolean;
   audioExpiresAt?: string;
+  /** O plano da dona deixa ouvir o áudio de novo (planos pagos). No Grátis o player fica travado. */
+  playbackAllowed: boolean;
   topics: Topic[];
   openQuestions: string[];
   speakerStats: SpeakerStat[];

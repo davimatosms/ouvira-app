@@ -9,7 +9,7 @@ import { FEATURES } from "@/lib/features";
 import { hoursText, initials } from "@/lib/format";
 import { useApp } from "./AppProvider";
 import { FeedbackModal } from "./FeedbackModal";
-import { AskIcon, BellIcon, CloseIcon, FeedbackIcon, LogoutIcon, MeetingsIcon, MenuIcon, MicIcon, SearchIcon, TasksIcon, UserIcon } from "./icons";
+import { AskIcon, BellIcon, CardIcon, CloseIcon, FeedbackIcon, LogoutIcon, MeetingsIcon, MenuIcon, MicIcon, SearchIcon, TasksIcon, UserIcon } from "./icons";
 import { Kbd, ProgressBar, SoonBadge, buttonClass } from "./ui";
 import { RecordModal } from "./RecordModal";
 import { UploadModal } from "./UploadModal";
@@ -18,6 +18,7 @@ const NAV = [
   { href: "/app/", label: "Reuniões", Icon: MeetingsIcon, match: (p: string) => p === "/app/" || p === "/app" || p.startsWith("/app/reuniao") },
   { href: "/app/tarefas/", label: "Tarefas", Icon: TasksIcon, match: (p: string) => p.startsWith("/app/tarefas") },
   { href: "/app/perguntar/", label: "Perguntar", Icon: AskIcon, match: (p: string) => p.startsWith("/app/perguntar"), soon: !FEATURES.ask },
+  { href: "/app/planos/", label: "Planos", Icon: CardIcon, match: (p: string) => p.startsWith("/app/planos") },
   { href: "/app/conta/", label: "Conta e uso", Icon: UserIcon, match: (p: string) => p.startsWith("/app/conta") },
 ];
 

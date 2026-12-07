@@ -1,3 +1,4 @@
+import { demoPlaybackAllowed } from "./demoPlan";
 import type { Answer, Meeting, MeetingSummary, MeetingType, Me, PublicShare, ShareInfo, Segment, Speaker, Task, User } from "./types";
 
 /** Modo demo: dados simulados em memória (mesmas formas do contrato da API). */
@@ -33,7 +34,7 @@ const mk = (
   extra: Partial<Row> = {},
 ): Row => ({
   id, title, type, status: "DONE", durationSec, createdAt, speakers, segments, summary, decisions,
-  mine: true, audioAvailable: false, topics: [], openQuestions: [], speakerStats: [],
+  mine: true, audioAvailable: false, playbackAllowed: false, topics: [], openQuestions: [], speakerStats: [],
   tasks: tasks.map(([text, owner, due, done, startSec], i) => ({ id: `${id}-t${i + 1}`, meetingId: id, meetingTitle: title, text, owner, due, done, startSec })),
   ...extra,
 });
@@ -123,6 +124,7 @@ function view(r: Row, now = Date.now()): Row {
       r.step = Math.min(3, Math.floor(p * 4) + 1);
     }
   }
+  r.playbackAllowed = r.audioAvailable && demoPlaybackAllowed();
   return r;
 }
 
@@ -189,7 +191,7 @@ export const demo = {
     const id = `up-${++counter}`;
     const t = title.trim() || file.name.replace(/\.[^.]+$/, "");
     const d = durationSec || 20 * 60;
-    db = [{ id, mine: true, audioAvailable: false, topics: [], openQuestions: [], speakerStats: [], title: t, type, status: "PROCESSING", durationSec: d, createdAt: new Date().toISOString(), speakers: [], segments: [], summary: "", decisions: [], tasks: [], startedAt: Date.now(), step: 1, progress: 0 }, ...db];
+    db = [{ id, mine: true, audioAvailable: false, playbackAllowed: false, topics: [], openQuestions: [], speakerStats: [], title: t, type, status: "PROCESSING", durationSec: d, createdAt: new Date().toISOString(), speakers: [], segments: [], summary: "", decisions: [], tasks: [], startedAt: Date.now(), step: 1, progress: 0 }, ...db];
     usageMinutes += Math.round(d / 60);
     return { id };
   },
