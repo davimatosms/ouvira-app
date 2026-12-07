@@ -1,0 +1,216 @@
+package app.ouvira.api.provider;
+
+import static app.ouvira.api.provider.ProviderCalls.enc;
+
+import app.ouvira.api.exception.IntegrationProviderException;
+import app.ouvira.api.exception.IntegrationProviderException.Kind;
+import app.ouvira.api.model.CalendarType;
+import app.ouvira.api.service.MeetingLinks;
+import com.fasterxml.jackson.databind.JsonNode;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClient;
+
+/**
+ * Google Calendar (OAuth 2.0 web). Escopo único: {@code calendar.events.readonly}, o mais estreito que ainda traz
+ * os eventos em que a pessoa foi convidada, com o link do Meet ({@code hangoutLink}/{@code conferenceData}) e os
+ * convidados. Sincronização incremental com {@code syncToken}; avisos em tempo real com {@code events.watch}.
+ * É um escopo sensível: o app precisa passar pela verificação do Google (ver api/README.md).
+ */
+@Component
+public class GoogleCalendarProvider implements CalendarProvider {
+
+    static final String SCOPE = "https://www.googleapis.com/auth/calendar.events.readonly";
+    private static final String SERVICE = "Google Calendar";
+    private static final String API = "https://www.googleapis.com";
+
+    private static final class GoneException extends RuntimeException {}
+
+    private final RestClient http;
+    private final RestClient oauth;
+    private final String clientId;
+    private final String clientSecret;
+
+    @Autowired
+    public GoogleCalendarProvider(RestClient.Builder builder,
+                                  @Value("${ouvira.calendar.google.client-id:}") String clientId,
+                                  @Value("${ouvira.calendar.google.client-secret:}") String clientSecret) {
+        this(ProviderCalls.withTimeout(builder.clone()), clientId, clientSecret, API, "https://oauth2.googleapis.com");
+    }
+
+    GoogleCalendarProvider(RestClient.Builder builder, String clientId, String clientSecret, String apiUrl, String oauthUrl) {
+        this.http = builder.clone().baseUrl(apiUrl).build();
+        this.oauth = builder.clone().baseUrl(oauthUrl).build();
+        this.clientId = clientId == null ? "" : clientId;
+        this.clientSecret = clientSecret == null ? "" : clientSecret;
+    }
+
+    @Override
+    public CalendarType type() { return CalendarType.GOOGLE; }
+
+    @Override
+    public boolean available() { return !clientId.isBlank() && !clientSecret.isBlank(); }
+
+    @Override
+    public String authorizationUrl(String state, String callbackUrl) {
+        return "https://accounts.google.com/o/oauth2/v2/auth?client_id=" + enc(clientId)
+                + "&redirect_uri=" + enc(callbackUrl) + "&response_type=code&scope=" + enc(SCOPE)
+                + "&access_type=offline&prompt=consent&state=" + enc(state);
+    }
+
+    @Override
+    public Tokens exchange(String code, String callbackUrl) {
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        form.add("code", code);
+        form.add("client_id", clientId);
+        form.add("client_secret", clientSecret);
+        form.add("redirect_uri", callbackUrl);
+        form.add("grant_type", "authorization_code");
+        return token(form, null);
+    }
+
+    @Override
+    public Tokens refresh(String refreshToken) {
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        form.add("refresh_token", refreshToken);
+        form.add("client_id", clientId);
+        form.add("client_secret", clientSecret);
+        form.add("grant_type", "refresh_token");
+        return token(form, refreshToken);
+    }
+
+    private Tokens token(MultiValueMap<String, String> form, String keepRefresh) {
+        JsonNode body = ProviderCalls.run(SERVICE, () -> {
+            try {
+                return oauth.post().uri("/token").contentType(MediaType.APPLICATION_FORM_URLENCODED).body(form)
+                        .retrieve().body(JsonNode.class);
+            } catch (HttpClientErrorException e) {
+                if (e.getResponseBodyAsString().contains("invalid_grant")) {
+                    throw new AccessRevokedException("O Google Calendar foi desconectado. Conecte de novo.");
+                }
+                throw e;
+            }
+        });
+        String access = body.path("access_token").asText("");
+        if (access.isBlank()) throw new IntegrationProviderException(Kind.FAILED, "O Google não devolveu o acesso. Tente conectar de novo.");
+        String refresh = body.path("refresh_token").asText(keepRefresh);
+        Instant expires = Instant.now().plusSeconds(body.path("expires_in").asLong(3600));
+        return new Tokens(access, refresh, expires, body.path("scope").asText(SCOPE), null);
+    }
+
+    @Override
+    public SyncResult sync(String accessToken, String syncToken, Instant from, Instant to, String accountEmail) {
+        try {
+            return list(accessToken, syncToken, from, to);
+        } catch (GoneException e) {
+            return list(accessToken, null, from, to);   // syncToken venceu: recomeça do zero
+        }
+    }
+
+    private SyncResult list(String token, String syncToken, Instant from, Instant to) {
+        List<EventData> events = new ArrayList<>();
+        String pageToken = null;
+        String nextSync = null;
+        String account = null;
+        for (int page = 0; page < 20; page++) {
+            StringBuilder uri = new StringBuilder("/calendar/v3/calendars/primary/events?singleEvents=true&showDeleted=true&maxResults=250");
+            if (syncToken != null) uri.append("&syncToken=").append(enc(syncToken));
+            else uri.append("&timeMin=").append(enc(from.toString())).append("&timeMax=").append(enc(to.toString()));
+            if (pageToken != null) uri.append("&pageToken=").append(enc(pageToken));
+            String u = uri.toString();
+            JsonNode body = ProviderCalls.run(SERVICE, () -> {
+                try {
+                    return http.get().uri(u).header("Authorization", "Bearer " + token).retrieve().body(JsonNode.class);
+                } catch (HttpClientErrorException.Gone e) {
+                    throw new GoneException();
+                }
+            });
+            events.addAll(parseEvents(body));
+            String summary = body.path("summary").asText("");
+            if (summary.contains("@")) account = summary;
+            pageToken = body.path("nextPageToken").asText(null);
+            if (pageToken == null) {
+                nextSync = body.path("nextSyncToken").asText(null);
+                break;
+            }
+        }
+        return new SyncResult(events, nextSync, syncToken == null, account);
+    }
+
+    /** Converte a resposta de {@code events.list} (testável com JSON de exemplo). */
+    public static List<EventData> parseEvents(JsonNode body) {
+        List<EventData> out = new ArrayList<>();
+        for (JsonNode e : body.path("items")) {
+            String id = e.path("id").asText("");
+            if (id.isBlank()) continue;
+            boolean cancelled = "cancelled".equals(e.path("status").asText());
+            Instant start = time(e.path("start"));
+            Instant end = time(e.path("end"));
+            if (cancelled) {
+                out.add(new EventData(id, null, start, end, null, null, false, List.of(), true));
+                continue;
+            }
+            if (!e.path("start").has("dateTime") || start == null || end == null) continue;   // evento de dia inteiro: não tem reunião
+            List<String> candidates = new ArrayList<>();
+            candidates.add(e.path("hangoutLink").asText(null));
+            for (JsonNode ep : e.path("conferenceData").path("entryPoints")) {
+                if ("video".equals(ep.path("entryPointType").asText())) candidates.add(ep.path("uri").asText(null));
+            }
+            candidates.add(e.path("location").asText(null));
+            candidates.add(e.path("description").asText(null));
+            String url = MeetingLinks.find(candidates.toArray(String[]::new)).map(MeetingLinks.Link::url).orElse(null);
+
+            List<Attendee> attendees = new ArrayList<>();
+            for (JsonNode a : e.path("attendees")) {
+                if (a.path("resource").asBoolean(false)) continue;   // sala de reunião
+                String email = a.path("email").asText("");
+                if (!email.isBlank()) attendees.add(new Attendee(email, a.path("displayName").asText(null), a.path("self").asBoolean(false)));
+            }
+            JsonNode org = e.path("organizer");
+            out.add(new EventData(id, e.path("summary").asText(null), start, end, url,
+                    org.path("email").asText(null), org.path("self").asBoolean(false), attendees, false));
+        }
+        return out;
+    }
+
+    private static Instant time(JsonNode node) {
+        String dt = node.path("dateTime").asText(null);
+        if (dt != null) return OffsetDateTime.parse(dt).toInstant();
+        String date = node.path("date").asText(null);
+        return date == null ? null : LocalDate.parse(date).atStartOfDay().toInstant(ZoneOffset.UTC);
+    }
+
+    @Override
+    public Optional<Watch> watch(String accessToken, String notificationUrl, String clientToken) {
+        if (!notificationUrl.startsWith("https://")) return Optional.empty();   // o Google só avisa em HTTPS
+        Map<String, Object> req = Map.of("id", UUID.randomUUID().toString(), "type", "web_hook",
+                "address", notificationUrl, "token", clientToken, "params", Map.of("ttl", "604800"));
+        JsonNode body = ProviderCalls.run(SERVICE, () -> http.post().uri("/calendar/v3/calendars/primary/events/watch")
+                .header("Authorization", "Bearer " + accessToken).contentType(MediaType.APPLICATION_JSON)
+                .body(req).retrieve().body(JsonNode.class));
+        long expiration = body.path("expiration").asLong(0);
+        return Optional.of(new Watch(body.path("id").asText(), body.path("resourceId").asText(null),
+                expiration > 0 ? Instant.ofEpochMilli(expiration) : Instant.now().plusSeconds(604800)));
+    }
+
+    @Override
+    public void stopWatch(String accessToken, String watchId, String resourceId) {
+        ProviderCalls.run(SERVICE, () -> http.post().uri("/calendar/v3/channels/stop")
+                .header("Authorization", "Bearer " + accessToken).contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("id", watchId, "resourceId", resourceId == null ? "" : resourceId)).retrieve().toBodilessEntity());
+    }
+}
