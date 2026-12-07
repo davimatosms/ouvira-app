@@ -23,6 +23,10 @@ spring:
     properties:
       mail.smtp.auth: true
       mail.smtp.starttls.enable: true
+  task:
+    scheduling:
+      pool:
+        size: 2   # o worker da fila pode ficar minutos num job; os webhooks não esperam por ele
   servlet:
     multipart:
       max-file-size: 500MB

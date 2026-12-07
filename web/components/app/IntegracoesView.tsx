@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import type { IntegrationId } from "@/lib/types";
 import { IntegrationsCard } from "./AccountExtras";
+import { McpCard, WebhooksCard } from "./DeveloperCards";
 import { INTEGRATION_NAMES } from "./ExportModal";
 import { Notice, PageHeader, Spinner, buttonClass } from "./ui";
 
@@ -51,8 +52,10 @@ export function IntegracoesView() {
         {nome && status === "negado" && <Notice tone="warn">A conexão com o {nome} foi cancelada. Nada foi conectado; você pode tentar de novo abaixo.</Notice>}
         {nome && status === "erro" && <Notice tone="error">Não foi possível conectar o {nome} agora. Tente de novo abaixo; se continuar, fale com o suporte.</Notice>}
       </div>
-      <div className="max-w-[900px]">
+      <div className="flex max-w-[900px] flex-col gap-4">
         <IntegrationsCard reloadKey={version} />
+        <McpCard />
+        <WebhooksCard />
         <div className="mt-4 flex gap-2">
           <Link href="/app/" className={buttonClass("primary", "md")}>Ir para as reuniões</Link>
           <button type="button" onClick={() => router.push("/app/conta/")} className={buttonClass("secondary", "md")}>Conta e uso</button>

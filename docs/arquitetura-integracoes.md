@@ -1,4 +1,4 @@
-# Arquitetura das integrações (Notion, Trello e Slack)
+# Arquitetura das integrações (Notion, Trello, Slack, webhooks e MCP)
 
 Estado em 04/12/2026. Tudo abaixo existe no código de `api/` e `web/`; **nada foi testado contra os serviços reais** (só com servidor simulado nos testes `NotionExporterTest`, `TrelloExporterTest`, `SlackExporterTest`, `IntegrationServiceTest`, `IntegrationControllerTest`). Visão geral do produto: `docs/ouvira.md`. Estado de cada funcionalidade: `docs/estado-do-desenvolvimento.md`.
 
@@ -189,8 +189,55 @@ O roteiro completo (Notion integração pública, Power-Up do Trello com origens
 - Gere antes `INTEGRATIONS_ENC_KEY` (`openssl rand -base64 32`) e guarde: se mudar, todos reconectam.
 - Defina as variáveis só no `.env` da VM ou nos secrets do GitHub; nunca no repositório.
 
+## Webhooks de saída
+
+O Ouvira avisa um endereço da pessoa quando algo acontece. Serve para Zapier, Make, n8n ou um servidor próprio.
+
+**Eventos:** `meeting.ready` (resumo, decisões, perguntas em aberto e tarefas, sem transcrição e sem áudio), `meeting.failed` (com o `errorCode`), `tasks.created` (só quando a IA achou tarefas) e `webhook.test` (botão "Testar").
+
+**Rotas** (`WebhookController`, JWT): `GET/POST /api/webhooks`, `PATCH/DELETE /api/webhooks/{id}` (`active: true` reativa e zera as falhas), `POST /api/webhooks/{id}/test` (enfileira e devolve a entrega, 202) e `GET /api/webhooks/{id}/deliveries` (as 50 últimas). Até 5 webhooks por pessoa. O segredo (`whsec_...`) aparece só na resposta da criação.
+
+**Peças:** `WebhookService` (cadastro e publicação do evento: grava uma linha em `webhook_delivery` por endpoint inscrito), `WebhookDeliveryService` (envio), `WebhookWorker` (`@Scheduled`, a cada 5 s, e limpeza diária do registro com mais de 30 dias), `provider/UrlGuard` e `provider/SafeWebhookSender` (SSRF), `WebhookSigner` (assinatura). A publicação é chamada em `MeetingPipeline.finish` (pronta e tarefas) e em `JobWorker` (falha definitiva) e nunca derruba o job.
+
+**Fila:** a mesma ideia da tabela `job`, em tabela própria (`webhook_delivery`): `SELECT ... FOR UPDATE SKIP LOCKED` numa transação curta marca `PROCESSING`, o POST roda fora da transação e o resultado volta em outra. Tabela própria porque o `JobWorker` roda o pipeline de áudio para qualquer linha de `job`, e uma entrega lenta não pode ficar atrás de uma transcrição (o agendador tem 2 threads: `spring.task.scheduling.pool.size`). Entrega presa em `PROCESSING` por mais de 10 min volta para a fila.
+
+**Assinatura:** cabeçalho `Ouvira-Signature: t=<unix>,v1=<hex>`, onde `hex` é HMAC-SHA256 de `"<t>.<corpo>"` com o segredo do endpoint. Também vão `Ouvira-Event` e `Ouvira-Delivery` (id). Quem recebe confere o hash em tempo constante e rejeita `t` com mais de poucos minutos (replay). O segredo fica cifrado no banco (`TokenCipher`, mesma `INTEGRATIONS_ENC_KEY`; sem a chave, criar webhook devolve 503).
+
+**Tentativas:** sucesso é qualquer 2xx. Falha (outro código, timeout, erro de conexão) reagenda com espera de 1 min, 5 min, 30 min e 2 h; na 5ª falha a entrega fica `FAILED`. Um 3xx conta como falha (não seguimos redirecionamento). Cada falha soma em `failure_count` do endpoint e um sucesso zera; a 15ª falha seguida (`ouvira.webhooks.disable-after-failures`) desativa o endpoint com o motivo, e a pessoa reativa na tela. Entregas pendentes de um endpoint desativado ou apagado viram `FAILED` sem envio.
+
+**SSRF:** só `https`, sem usuário na URL. No cadastro e a cada tentativa o nome é resolvido por nós e **todos** os endereços precisam ser públicos (bloqueados: loopback, `0.0.0.0`, privados, CGNAT, link-local e metadados de nuvem `169.254.x`, multicast, reservados, ULA e link-local IPv6, e IPv4 embutido em IPv6). Se um só for interno, recusa (cobre DNS com resposta mista). A conexão vai para o IP validado, não para o nome, então trocar o DNS depois da checagem não ajuda; o certificado é conferido contra o nome (`SafeWebhookSender` abre o socket TLS à mão por isso, o `HttpClient` do Java não deixa fixar o IP). Sem redirecionamento, timeout de conexão de 5 s e de leitura de 10 s, corpo da resposta nunca é lido. Destino interno na entrega falha de vez, sem nova tentativa.
+
+**Modelo (V17):** `webhook_endpoint(id, owner_id, url, secret_enc, events, active, failure_count, disabled_reason, created_at)` e `webhook_delivery(id, endpoint_id, event, payload_json, status, attempts, next_try_at, locked_at, last_status_code, last_error, created_at, delivered_at)`.
+
+**Fica para depois:** app oficial no Zapier (REST hooks e OAuth), eventos de outras coisas além de reunião e tarefa, reenvio manual de uma entrega, rotação do segredo.
+
+## Servidor MCP (Claude e ChatGPT)
+
+O Ouvira é um servidor MCP remoto em `POST /mcp` (transporte **Streamable HTTP**, sem sessão e sem SSE: cada POST traz uma mensagem JSON-RPC 2.0 e a resposta volta como `application/json`; notificações voltam 202; `GET` e `DELETE` voltam 405, que o transporte permite). Versões do protocolo aceitas: 2025-06-18, 2025-03-26 e 2024-11-05.
+
+**Sem o SDK oficial:** implementamos à mão o subconjunto de ferramentas (`initialize`, `notifications/*`, `ping`, `tools/list`, `tools/call`, lote de mensagens) em `McpServer`. O SDK Java traria um transporte de servlet próprio, mais dependências e outra camada de segurança para quatro métodos. Os testes cobrem o formato das respostas e dos erros (-32700, -32600, -32601, -32602, -32603).
+
+**Autenticação:** token pessoal (`ouv_...`, 256 bits aleatórios) no cabeçalho `Authorization: Bearer`. Criar e revogar na tela Integrações (`GET /api/mcp`, `POST /api/mcp/tokens`, `DELETE /api/mcp/tokens/{id}`, JWT). O token aparece uma vez; no banco fica só o SHA-256 (`mcp_token`, V17) e o prefixo para a pessoa reconhecer. Até 10 ativos por pessoa; último uso atualizado no máximo a cada 5 min. A rota `/mcp` fica fora do JWT do app (`SecurityConfig`) e a checagem é do `McpController`; sem token válido, 401 com `WWW-Authenticate: Bearer`. **OAuth 2.1 fica para depois** (o plano de paridade prevê o Ouvira como servidor de autorização, que também destrava o Zapier): sem ele, os conectores que só sabem fazer o fluxo OAuth precisam de um cabeçalho ou "chave de acesso" manual; confirmar na versão atual de cada serviço.
+
+**Ferramentas** (todas só leitura, `readOnlyHint`):
+
+| Ferramenta | O que faz |
+|---|---|
+| `listar_reunioes` | Filtros `busca` (título), `status`, `desde`, `ate` (AAAA-MM-DD), `limite` (até 50). Reuniões da pessoa e as compartilhadas com as equipes dela. |
+| `obter_reuniao` | Resumo, decisões, tarefas, tópicos, perguntas em aberto e falantes; `incluir_transcricao` traz a transcrição (cortada em 30 mil caracteres). Usa `MeetingService.get`, que respeita o acesso (404 fora dele). |
+| `buscar_transcricao` | Falas que contêm o termo, com reunião, falante e tempo; opcionalmente numa reunião só (checada por `MeetingAccess.readable`). |
+| `perguntar` | `AskService.ask` com fontes. Gasta a cota gratuita da Groq, então o limite por token vale; cota esgotada vira erro de ferramenta, não de protocolo. |
+| `listar_tarefas` | Filtros `concluidas` e `reuniao_id`. Sem `reuniao_id`, só as tarefas das reuniões da própria pessoa. |
+
+**Acesso:** a regra é a do `MeetingAccess` (dona e equipes com quem a reunião foi compartilhada). O áudio **nunca** é exposto por nenhuma ferramenta (nem o caminho, nem o prazo). Limite de uso: 60 chamadas por minuto por token (`ouvira.mcp.rate-limit-per-minute`, chave pelo hash do token) e 300 por minuto por IP (`ouvira.mcp.ip-rate-limit-per-minute`, contra chute de token).
+
+**Conectar:** a URL é `PUBLIC_API_URL` + `/mcp` e precisa ser pública em HTTPS (a conexão sai da nuvem da Anthropic ou da OpenAI, não do computador da pessoa). No Claude: Configurações, Conectores, conector personalizado. No ChatGPT: modo desenvolvedor, conector MCP. As telas dos dois mudam; conferir antes de divulgar.
+
+**Limites conhecidos:** `perguntar` busca só nas reuniões da própria pessoa (as compartilhadas ficam fora do índice, como na tela Perguntar); sem `Origin` validado (a autenticação é por token, não por cookie); sem notificação de lista de ferramentas alterada.
+
 ## Falta ou não foi testado
 
+- Webhooks e MCP: testados só com mocks e servidor simulado. Nenhuma entrega foi feita para um destino real, e nenhum Claude ou ChatGPT conectou no `/mcp` de verdade; as consultas JPA novas (`searchReadable` em `MeetingRepository` e `SegmentRepository`) e a migração V17 não rodaram contra um Postgres (sem Docker neste ambiente), só passam na compilação. Rodar os testes `*IT` (`OUVIRA_IT=true`) antes de publicar.
 - Nenhum app OAuth foi criado e nenhum envio foi feito contra Notion, Trello ou Slack reais; formatos de bloco do Notion, `due` do Trello e `chat.postMessage` do Slack só passaram por servidor simulado.
 - Distribuição pública do app do Slack e revisão do Notion para integração pública (campos de privacidade e termos): conferir as exigências atuais antes do lançamento.
 - Sem rotação de chave de cifragem, sem renovação de token (o Slack só expira se o app ligar rotação de tokens, e o código não trata `refresh_token`), sem state de uso único, sem marca de "já enviado" e sem retentativa.

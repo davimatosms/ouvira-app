@@ -38,6 +38,13 @@ export type IntegrationId = "notion" | "trello" | "slack";
 export type Integration = { tipo: IntegrationId; name: string; available: boolean; connected: boolean; account: string | null; connectedAt: string | null };
 /** GET /api/integrations/{tipo}/targets (`detail`: quadro do Trello, por exemplo). */
 export type IntegrationTarget = { id: string; name: string; detail: string | null };
+/** Eventos de webhook (API: /api/webhooks). */
+export type WebhookEvent = "meeting.ready" | "meeting.failed" | "tasks.created";
+export type Webhook = { id: string; url: string; events: WebhookEvent[]; active: boolean; failureCount: number; disabledReason: string | null; createdAt: string; /** Só na criação: aparece uma vez. */ secret?: string };
+export type WebhookDelivery = { id: string; event: string; status: "PENDING" | "PROCESSING" | "SUCCESS" | "FAILED"; attempts: number; statusCode: number | null; error: string | null; createdAt: string; nextTryAt: string | null; deliveredAt: string | null };
+/** Servidor MCP (Claude e ChatGPT): GET /api/mcp. `token` só vem na criação. */
+export type McpToken = { id: string; name: string; prefix: string; createdAt: string; lastUsedAt: string | null; token?: string };
+export type McpInfo = { serverUrl: string; tokens: McpToken[] };
 export type ExportContent = "tarefas" | "resumo";
 export type ExportResult = { tipo: IntegrationId; conteudo: ExportContent; created: number; url: string | null };
 /** Papéis da equipe na API: `dono` e `membro`. */

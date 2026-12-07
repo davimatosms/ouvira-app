@@ -51,6 +51,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/plans").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/billing/webhook").permitAll()
                         .requestMatchers("/api/waitlist/**", "/api/waitlist", "/api/auth/**", "/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
+                        // servidor MCP: autenticado por token pessoal (ouv_...), checado no McpController
+                        .requestMatchers("/mcp").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o
@@ -60,12 +62,13 @@ public class SecurityConfig {
     }
 
     /**
-     * Nas rotas públicas o header Authorization é ignorado: quem abre um link compartilhado com uma
+     * Nas rotas públicas (e em /mcp, que usa token próprio, não JWT) o header Authorization é ignorado aqui: quem abre um link compartilhado com uma
      * sessão vencida no navegador não deve receber 401.
      */
     static BearerTokenResolver bearerTokenResolver() {
         DefaultBearerTokenResolver resolver = new DefaultBearerTokenResolver();
-        return request -> request.getRequestURI().startsWith("/api/public/") ? null : resolver.resolve(request);
+        return request -> request.getRequestURI().startsWith("/api/public/") || request.getRequestURI().equals("/mcp")
+                ? null : resolver.resolve(request);
     }
 
     static Converter<Jwt, AbstractAuthenticationToken> authUserConverter(AdminAccess admins) {

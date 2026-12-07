@@ -4,6 +4,7 @@ import app.ouvira.api.model.Meeting;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -65,4 +66,18 @@ public interface MeetingRepository extends JpaRepository<Meeting, Long> {
     @Modifying
     @Query("update Meeting m set m.step = :step, m.progress = :progress where m.id = :id")
     void updateProgress(@Param("id") Long id, @Param("step") String step, @Param("progress") int progress);
+
+    /** Reuniões legíveis por {@code userId} (as dele e as compartilhadas com as equipes dele), com filtros; {@code q} e {@code status} vazios = sem filtro. */
+    @Query("""
+            select m from Meeting m
+            where (m.ownerId = :userId
+                   or exists (select 1 from MeetingTeam mt, TeamMember tm
+                              where mt.meetingId = m.id and tm.teamId = mt.teamId and tm.userId = :userId))
+              and lower(coalesce(m.title, '')) like lower(concat('%', :q, '%'))
+              and (:status = '' or m.status = :status)
+              and m.createdAt >= :from and m.createdAt < :to
+            order by m.createdAt desc, m.id desc
+            """)
+    List<Meeting> searchReadable(@Param("userId") Long userId, @Param("q") String q, @Param("status") String status,
+                                 @Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to, Pageable page);
 }
