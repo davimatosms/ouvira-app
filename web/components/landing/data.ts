@@ -3,6 +3,7 @@
 export const NAV_LINKS = [
   { href: "#como-funciona", label: "Como funciona" },
   { href: "#recursos", label: "Recursos" },
+  { href: "#planos", label: "Planos" },
   { href: "#privacidade", label: "Privacidade" },
   { href: "#duvidas", label: "Dúvidas" },
 ];
@@ -40,7 +41,7 @@ export const TASKS = [
 export const FACTS = [
   { icon: "lingua", t: "Português", d: "Transcrição, resumo e tarefas feitos para reuniões em português do Brasil." },
   { icon: "relogio", t: "Até 2 h", d: "Por reunião, num arquivo só. Quem falou o quê do começo ao fim." },
-  { icon: "guardado", t: "Áudio por 1 ano", d: "Fica guardado na sua conta para você ouvir de novo. Você apaga quando quiser." },
+  { icon: "guardado", t: "Áudio guardado", d: "7 dias no Grátis e 1 ano nos planos pagos, na sua conta. Você apaga quando quiser." },
   { icon: "arquivo", t: "Qualquer gravação", d: "Grave com a extensão no Meet, no Teams ou no Zoom. Já tem um áudio do celular? Importe o arquivo." },
 ] as const;
 
@@ -72,7 +73,7 @@ export const PIPELINE = [
 ] as const;
 
 export const PRIVACY = [
-  { t: "Áudio guardado por 1 ano", d: "Fica na sua conta para você ouvir de novo e some sozinho depois de 1 ano. Você pode apagar o áudio de uma reunião quando quiser; a transcrição continua." },
+  { t: "Áudio guardado na sua conta", d: "Fica 7 dias no plano Grátis e 1 ano nos planos pagos, que também deixam você ouvir de novo. Some sozinho no fim do prazo, e você pode apagar o áudio de uma reunião quando quiser; a transcrição continua." },
   { t: "Tudo na sua conta", d: "Transcrição e resumo ficam com quem gravou. Você apaga uma reunião, ou a conta inteira, quando quiser." },
   { t: "IA só com o seu aceite", d: "Nada é usado para treinar IA, a menos que você aceite. A opção é opcional, nasce desligada e você revoga quando quiser." },
   { t: "Não vendemos dados", d: "Seus dados não são vendidos nem repassados. E tudo conforme a LGPD." },
@@ -94,7 +95,7 @@ export const FAQ = [
   },
   {
     q: "Meus dados estão seguros?",
-    a: "O áudio fica guardado na sua conta por 1 ano, só você o ouve, e você pode apagá-lo quando quiser. A transcrição fica só no seu perfil. Nada é usado para treinar IA sem o seu aceite opcional, e você pode pedir exportação ou exclusão dos dados, como manda a LGPD.",
+    a: "O áudio fica guardado na sua conta por 7 dias no plano Grátis e por 1 ano nos planos pagos (ouvir de novo é do Pro), só você o ouve, e você pode apagá-lo quando quiser. A transcrição fica só no seu perfil. Nada é usado para treinar IA sem o seu aceite opcional, e você pode pedir exportação ou exclusão dos dados, como manda a LGPD.",
   },
   { q: "Preciso avisar os participantes?", a: "Sim. Quem grava precisa avisar quem está na reunião (e, em muitos casos, é uma obrigação)." },
 ];
