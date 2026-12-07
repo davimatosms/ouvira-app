@@ -1,6 +1,11 @@
 package app.ouvira.api.service;
 
 import app.ouvira.api.exception.NotFoundException;
+import app.ouvira.api.exception.PaymentRequiredException;
+import app.ouvira.api.model.AppUser;
+import app.ouvira.api.model.Entitlement;
+import app.ouvira.api.model.Plan;
+import app.ouvira.api.repository.AppUserRepository;
 import app.ouvira.api.model.Job;
 import app.ouvira.api.model.Meeting;
 import app.ouvira.api.provider.AudioStorage;
@@ -34,10 +39,14 @@ public class AudioService {
     private final AudioStorage storage;
     private final Clock clock;
     private final MeetingAccess access;
+    private final PlanService plans;
+    private final AppUserRepository users;
 
     public AudioService(MeetingRepository meetings, JobQueueRepository jobs, AudioStorage storage, Clock clock,
-                        MeetingAccess access) {
+                        MeetingAccess access, PlanService plans, AppUserRepository users) {
         this.access = access;
+        this.plans = plans;
+        this.users = users;
         this.meetings = meetings;
         this.jobs = jobs;
         this.storage = storage;
@@ -60,6 +69,7 @@ public class AudioService {
     @Transactional(readOnly = true)
     public AudioFile open(long userId, long meetingId) {
         Meeting meeting = access.requireAudioAccess(userId, meetingId);
+        if (!playbackAllowed(userId)) throw new PaymentRequiredException(PlanService.audioLockedMessage());
         if (!meeting.hasAudio(OffsetDateTime.now(clock)) || !storage.exists(meeting.getAudioPath())) {
             throw new NotFoundException("O áudio desta reunião não está mais disponível.");
         }
@@ -67,6 +77,41 @@ public class AudioService {
                 : contentTypeOf(meeting.getAudioPath());
         long size = meeting.getAudioSizeBytes() != null ? meeting.getAudioSizeBytes() : 0;
         return new AudioFile(storage.resolve(meeting.getAudioPath()), type, size);
+    }
+
+    /** Ouvir de novo é recurso dos planos pagos. Apagar o áudio nunca depende do plano. */
+    public boolean playbackAllowed(long userId) {
+        return plans.has(userId, Entitlement.AUDIO_REPLAY);
+    }
+
+    /**
+     * Ajusta o prazo dos áudios guardados ao plano atual. Pagos: no mínimo 1 ano a partir da gravação. Rebaixamento
+     * para o Grátis: o prazo encurta a partir de agora (7 dias) e a pessoa vê o aviso em "Meu plano".
+     */
+    @Transactional
+    public void applyPlanRetention(long userId) {
+        Plan plan = plans.planOf(userId);
+        int days = plans.audioRetentionDays(plan);
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        boolean shortened = false;
+        for (Meeting meeting : meetings.findByOwnerIdAndAudioPathIsNotNull(userId)) {
+            OffsetDateTime current = meeting.getAudioExpiresAt();
+            if (plan.isPaid()) {
+                OffsetDateTime base = meeting.getCreatedAt() != null ? meeting.getCreatedAt() : now;
+                OffsetDateTime target = base.plusDays(days);
+                if (current == null || target.isAfter(current)) meeting.setAudioExpiresAt(target);
+            } else {
+                OffsetDateTime target = now.plusDays(days);
+                if (current == null || current.isAfter(target)) {
+                    meeting.setAudioExpiresAt(target);
+                    shortened = true;
+                }
+            }
+        }
+        AppUser user = users.findById(userId).orElse(null);
+        if (user == null) return;
+        if (shortened) user.setAudioShortenedAt(now.toInstant());
+        else if (plan.isPaid()) user.setAudioShortenedAt(null);
     }
 
     /** Apaga só o áudio; transcrição, resumo e tarefas continuam. Sem áudio, também responde 404. */

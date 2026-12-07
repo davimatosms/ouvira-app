@@ -47,6 +47,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/public/**").permitAll()
                         // volta do OAuth (Notion, Slack): vem do navegador sem JWT; o usuário vai no state assinado
                         .requestMatchers(HttpMethod.GET, "/api/integrations/*/callback").permitAll()
+                        // catálogo de planos e webhook do gateway (a segurança dele é a assinatura do corpo)
+                        .requestMatchers(HttpMethod.GET, "/api/plans").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/billing/webhook").permitAll()
                         .requestMatchers("/api/waitlist/**", "/api/waitlist", "/api/auth/**", "/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())

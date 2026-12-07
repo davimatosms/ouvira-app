@@ -43,10 +43,11 @@ public class MeetingService {
     private final JobQueueRepository jobs;
     private final AudioStorage storage;
     private final QueueService queue;
+    private final PlanService plans;
 
     public MeetingService(MeetingRepository meetings, SpeakerRepository speakers, SegmentRepository segments,
                           SummaryRepository summaries, TaskRepository tasks, JobQueueRepository jobs,
-                          AudioStorage storage, QueueService queue) {
+                          AudioStorage storage, QueueService queue, PlanService plans) {
         this.meetings = meetings;
         this.speakers = speakers;
         this.segments = segments;
@@ -55,6 +56,7 @@ public class MeetingService {
         this.jobs = jobs;
         this.storage = storage;
         this.queue = queue;
+        this.plans = plans;
     }
 
     @Transactional(readOnly = true)
@@ -188,7 +190,8 @@ public class MeetingService {
                 summary == null ? List.of() : summary.getTopics().stream()
                         .map(t -> new TopicResponse(t.title(), t.startSec(), t.endSec())).toList(),
                 summary == null ? List.of() : List.copyOf(summary.getOpenQuestions()),
-                SpeakerStats.compute(speakerList, segmentList), mine);
+                SpeakerStats.compute(speakerList, segmentList), mine,
+                audio && plans.has(m.getOwnerId(), app.ouvira.api.model.Entitlement.AUDIO_REPLAY));
     }
 
     /** {@code errorCode} só quando a reunião falhou; falha antiga sem código vira {@code INTERNAL}. */

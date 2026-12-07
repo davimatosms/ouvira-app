@@ -67,11 +67,14 @@ public class TeamService {
     private final EmailSender email;
     private final Clock clock;
     private final String appUrl;
+    private final PlanService plans;
 
     public TeamService(TeamRepository teams, TeamMemberRepository members, TeamInviteRepository invites,
                        MeetingTeamRepository shares, MeetingRepository meetings, SpeakerRepository speakers,
                        TaskRepository tasks, AppUserRepository users, EmailSender email, Clock clock,
+                       PlanService plans,
                        @Value("${ouvira.app-url:http://localhost:3000}") String appUrl) {
+        this.plans = plans;
         this.teams = teams;
         this.members = members;
         this.invites = invites;
@@ -158,6 +161,7 @@ public class TeamService {
         if (targetUserId != userId) requireOwner(me);
         shares.deleteSharedBy(teamId, targetUserId);
         members.delete(target);
+        plans.onMemberRemoved(teamId, targetUserId);
     }
 
     // ---- convites ----
@@ -216,6 +220,7 @@ public class TeamService {
         invite.respond(TeamInvite.ACEITO, OffsetDateTime.now(clock));
         if (members.findByTeamIdAndUserId(invite.getTeamId(), userId).isEmpty()) {
             members.save(new TeamMember(invite.getTeamId(), userId, TeamMember.MEMBRO));
+            plans.onMemberJoined(invite.getTeamId(), userId);
         }
         return get(userId, invite.getTeamId());
     }

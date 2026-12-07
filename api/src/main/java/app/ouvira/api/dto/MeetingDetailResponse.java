@@ -11,7 +11,21 @@ public record MeetingDetailResponse(Long id, String title, String type, String s
                                     MeetingErrorCode errorCode, boolean audioAvailable,
                                     OffsetDateTime audioExpiresAt, List<TopicResponse> topics,
                                     List<String> openQuestions, List<SpeakerStatResponse> speakerStats,
-                                    boolean mine) {
+                                    boolean mine, boolean playbackAllowed) {
+
+    /** Sem a informação do plano: o player fica travado ({@code playbackAllowed = false}). */
+    public MeetingDetailResponse(Long id, String title, String type, String status, Integer durationSec,
+                                 OffsetDateTime createdAt, List<SpeakerResponse> speakers,
+                                 List<SegmentResponse> segments, String summary, List<String> decisions,
+                                 List<TaskResponse> tasks, Long queuePosition, String etaText,
+                                 MeetingErrorCode errorCode, boolean audioAvailable,
+                                 OffsetDateTime audioExpiresAt, List<TopicResponse> topics,
+                                 List<String> openQuestions, List<SpeakerStatResponse> speakerStats,
+                                 boolean mine) {
+        this(id, title, type, status, durationSec, createdAt, speakers, segments, summary, decisions, tasks,
+                queuePosition, etaText, errorCode, audioAvailable, audioExpiresAt, topics, openQuestions,
+                speakerStats, mine, false);
+    }
 
     public MeetingDetailResponse(Long id, String title, String type, String status, Integer durationSec,
                                  OffsetDateTime createdAt, List<SpeakerResponse> speakers,

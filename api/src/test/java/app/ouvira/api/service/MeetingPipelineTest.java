@@ -2,6 +2,7 @@ package app.ouvira.api.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -49,6 +50,7 @@ class MeetingPipelineTest {
     MeetingNotifier notifier = mock(MeetingNotifier.class);
     ChunkIndexer indexer = mock(ChunkIndexer.class);
     app.ouvira.api.provider.AudioConverter converter = mock(app.ouvira.api.provider.AudioConverter.class);
+    PlanService plans = mock(PlanService.class);
     MeetingPipeline pipeline;
 
     Job job = spy(new Job(10L, "a.mp3"));
@@ -56,8 +58,9 @@ class MeetingPipelineTest {
 
     @BeforeEach
     void setUp() {
+        when(plans.audioRetentionDays(anyLong())).thenReturn(365);
         pipeline = new MeetingPipeline(stt, diarizer, summaryService, storage, converter, meetings, speakers, segments, summaries, tasks,
-                jobs, usage, notifier, indexer, mock(PlatformTransactionManager.class), 365);
+                jobs, usage, notifier, indexer, mock(PlatformTransactionManager.class), plans);
         doReturn(5L).when(job).getId();
         doReturn(10L).when(meeting).getId();
         when(converter.durationSec(any())).thenReturn(62);

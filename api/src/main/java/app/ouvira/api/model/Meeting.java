@@ -99,6 +99,7 @@ public class Meeting {
     public Long getAudioSizeBytes() { return audioSizeBytes; }
     public String getAudioContentType() { return audioContentType; }
     public OffsetDateTime getAudioExpiresAt() { return audioExpiresAt; }
+    public void setAudioExpiresAt(OffsetDateTime at) { this.audioExpiresAt = at; }
     public OffsetDateTime getTrainingExcludedAt() { return trainingExcludedAt; }
     public void setTrainingExcludedAt(OffsetDateTime at) { this.trainingExcludedAt = at; }
 

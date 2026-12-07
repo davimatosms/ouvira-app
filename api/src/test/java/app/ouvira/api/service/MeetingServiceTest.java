@@ -37,11 +37,12 @@ class MeetingServiceTest {
     JobQueueRepository jobs = mock(JobQueueRepository.class);
     AudioStorage storage = mock(AudioStorage.class);
     QueueService queue = mock(QueueService.class);
+    PlanService plans = mock(PlanService.class);
     MeetingService service;
 
     @BeforeEach
     void setUp() {
-        service = new MeetingService(meetings, speakers, segments, summaries, tasks, jobs, storage, queue);
+        service = new MeetingService(meetings, speakers, segments, summaries, tasks, jobs, storage, queue, plans);
     }
 
     private Meeting meeting(String status) {

@@ -64,7 +64,7 @@ public class MeetingPipeline {
     private final MeetingNotifier notifier;
     private final ChunkIndexer indexer;
     private final TransactionTemplate tx;
-    private final int retentionDays;
+    private final PlanService plans;
 
     /** O áudio que fica guardado: chave no storage, tamanho e tipo. */
     record KeptAudio(String key, long sizeBytes, String contentType) {}
@@ -75,8 +75,8 @@ public class MeetingPipeline {
                            SummaryRepository summaries, TaskRepository tasks, JobQueueRepository jobs,
                            UsageService usage, MeetingNotifier notifier, ChunkIndexer indexer,
                            PlatformTransactionManager txManager,
-                           @org.springframework.beans.factory.annotation.Value("${ouvira.audio.retention-days:365}") int retentionDays) {
-        this.retentionDays = retentionDays;
+                           PlanService plans) {
+        this.plans = plans;
         this.speechToText = speechToText;
         this.diarizer = diarizer;
         this.summaryService = summaryService;
@@ -243,7 +243,7 @@ public class MeetingPipeline {
             title[0] = meeting.getTitle();
             String previous = meeting.getAudioPath();
             meeting.attachAudio(kept.key(), kept.sizeBytes(), kept.contentType(),
-                    java.time.OffsetDateTime.now().plusDays(retentionDays));
+                    java.time.OffsetDateTime.now().plusDays(plans.audioRetentionDays(meeting.getOwnerId())));
             if (previous != null && !previous.equals(kept.key())) storage.delete(previous);
             meeting.setStatus(Meeting.DONE);
             meeting.setStep("DONE");

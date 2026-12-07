@@ -45,12 +45,13 @@ class TeamServiceTest {
     TaskRepository tasks = mock(TaskRepository.class);
     AppUserRepository users = mock(AppUserRepository.class);
     EmailSender email = mock(EmailSender.class);
+    PlanService plans = mock(PlanService.class);
     TeamService service;
 
     @BeforeEach
     void setUp() {
         service = new TeamService(teams, members, invites, shares, meetings, speakers, tasks, users, email,
-                Clock.fixed(Instant.parse("2026-12-01T12:00:00Z"), ZoneOffset.UTC), "http://app");
+                Clock.fixed(Instant.parse("2026-12-01T12:00:00Z"), ZoneOffset.UTC), plans, "http://app");
         Team team = spy(new Team("Produto", DONO));
         doReturn(TEAM).when(team).getId();
         when(teams.findById(TEAM)).thenReturn(Optional.of(team));

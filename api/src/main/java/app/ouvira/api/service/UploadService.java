@@ -38,13 +38,13 @@ public class UploadService {
     private final AudioConverter converter;
     private final QueueService queue;
     private final TransactionTemplate tx;
-    private final int monthlyMinutes;
+    private final PlanService plans;
     private final int dailyMinutes;
 
     public UploadService(AudioStorage storage, MeetingRepository meetings, JobQueueRepository jobs,
                          UsageService usage, QueueService queue, PlatformTransactionManager txManager,
                          AudioConverter converter,
-                         @Value("${ouvira.limits.monthly-minutes:600}") int monthlyMinutes,
+                         PlanService plans,
                          @Value("${ouvira.limits.daily-minutes-per-user:120}") int dailyMinutes) {
         this.storage = storage;
         this.meetings = meetings;
@@ -53,7 +53,7 @@ public class UploadService {
         this.queue = queue;
         this.tx = new TransactionTemplate(txManager);
         this.converter = converter;
-        this.monthlyMinutes = monthlyMinutes;
+        this.plans = plans;
         this.dailyMinutes = dailyMinutes;
     }
 
@@ -77,6 +77,7 @@ public class UploadService {
         if (!SOURCES.contains(meetingSource)) {
             throw new InvalidUploadException("Origem inválida. Use \"upload\" ou \"extension\".");
         }
+        int monthlyMinutes = plans.monthlyMinutes(userId);
         if (usage.secondsUsedThisMonth(userId) >= monthlyMinutes * 60L) {
             throw new QuotaExceededException(monthlyMinutes);
         }

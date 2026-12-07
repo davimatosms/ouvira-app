@@ -15,35 +15,34 @@ public class UserService {
 
     private final AppUserRepository users;
     private final UsageService usage;
-    private final int minutesLimit;
+    private final PlanService plans;
 
     private final AudioService audio;
 
-    public UserService(AppUserRepository users, UsageService usage, AudioService audio,
-                       @Value("${ouvira.usage.monthly-minutes-limit:600}") int minutesLimit) {
+    public UserService(AppUserRepository users, UsageService usage, AudioService audio, PlanService plans) {
         this.users = users;
         this.audio = audio;
         this.usage = usage;
-        this.minutesLimit = minutesLimit;
+        this.plans = plans;
     }
 
     public MeResponse me(long userId) {
         usage.resetIfNewMonth(userId);
-        return MeResponse.of(find(userId), minutesLimit);
+        return MeResponse.of(find(userId), plans.monthlyMinutes(userId));
     }
 
     @Transactional
     public MeResponse rename(long userId, String name) {
         AppUser user = find(userId);
         user.setName(name.trim());
-        return MeResponse.of(users.save(user), minutesLimit);
+        return MeResponse.of(users.save(user), plans.monthlyMinutes(userId));
     }
 
     @Transactional
     public MeResponse setNotifyEmail(long userId, boolean notifyEmail) {
         AppUser user = find(userId);
         user.setNotifyEmail(notifyEmail);
-        return MeResponse.of(users.save(user), minutesLimit);
+        return MeResponse.of(users.save(user), plans.monthlyMinutes(userId));
     }
 
     public PreferencesResponse preferences(long userId) {

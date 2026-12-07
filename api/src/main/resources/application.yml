@@ -39,7 +39,6 @@ ouvira:
   storage:
     dir: ${AUDIO_DIR:./data/audio}
   limits:
-    monthly-minutes: ${MONTHLY_MINUTES:600}
     daily-minutes-per-user: ${DAILY_MINUTES_PER_USER:120}   # teto diário por usuário (a cota da Groq é de todos)
   app-url: ${APP_URL:http://localhost:3000}   # base do link do e-mail "reunião pronta" e dos links compartilhados (/c/#token)
   timezone: ${OUVIRA_TIMEZONE:America/Sao_Paulo}
@@ -52,8 +51,28 @@ ouvira:
     enabled: true
   weekly:
     enabled: ${OUVIRA_WEEKLY_ENABLED:true}   # resumo da semana: sextas, 17h no OUVIRA_TIMEZONE
+  plans:
+    # Minutos de reunião por mês, por pessoa (por licença nas equipes). Ver docs/plano-paridade-readai.md, item 11.
+    free-minutes: ${PLAN_FREE_MINUTES:${MONTHLY_MINUTES:300}}
+    pro-minutes: ${PLAN_PRO_MINUTES:1200}
+    equipe-minutes: ${PLAN_EQUIPE_MINUTES:2400}
+    empresa-minutes: ${PLAN_EMPRESA_MINUTES:6000}
+    # Quanto tempo o áudio fica guardado na conta; depois um job diário apaga. Grátis 7 dias, pagos 1 ano.
+    free-audio-days: ${AUDIO_RETENTION_DAYS_FREE:7}
+    paid-audio-days: ${AUDIO_RETENTION_DAYS:365}
+  billing:
+    # Sem STRIPE_SECRET_KEY entra o gateway de demonstração (ativa o plano sem cobrar). Passo a passo no api/README.md.
+    stripe:
+      secret-key: ${STRIPE_SECRET_KEY:}
+      webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+      prices:
+        pro-mensal: ${STRIPE_PRICE_PRO_MENSAL:}
+        pro-anual: ${STRIPE_PRICE_PRO_ANUAL:}
+        equipe-mensal: ${STRIPE_PRICE_EQUIPE_MENSAL:}
+        equipe-anual: ${STRIPE_PRICE_EQUIPE_ANUAL:}
+        empresa-mensal: ${STRIPE_PRICE_EMPRESA_MENSAL:}
+        empresa-anual: ${STRIPE_PRICE_EMPRESA_ANUAL:}
   audio:
-    retention-days: ${AUDIO_RETENTION_DAYS:365}   # quanto tempo o áudio fica guardado na conta; depois um job diário apaga
     purge-cron: ${AUDIO_PURGE_CRON:0 30 3 * * *}  # horário do job que apaga os áudios vencidos
     ffmpeg-enabled:${OUVIRA_AUDIO_FFMPEG_ENABLED:false}   # true usa ffmpeg/ffprobe de verdade
     ffmpeg-path: ${FFMPEG_PATH:ffmpeg}
@@ -111,8 +130,6 @@ ouvira:
     code-pepper: ${CODE_PEPPER:}
     google-client-id: ${GOOGLE_CLIENT_ID:}
     turnstile-secret: ${TURNSTILE_SECRET:}
-  usage:
-    monthly-minutes-limit: ${MONTHLY_MINUTES:600}  # mesmo valor de ouvira.limits.monthly-minutes
   mail:
     from: ${MAIL_FROM:Ouvira <nao-responda@ouvira.app>}
     contact: ${MAIL_CONTACT:contato@ouvira.app}   # {{contato}} no rodapé dos e-mails em HTML

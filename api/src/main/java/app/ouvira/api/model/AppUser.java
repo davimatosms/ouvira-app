@@ -48,7 +48,13 @@ public class AppUser {
     @Column(name = "weekly_sent_at")
     private Instant weeklySentAt;
 
+    @Column(name = "audio_shortened_at")
+    private Instant audioShortenedAt;
+
     protected AppUser() {}
+
+    public Instant getAudioShortenedAt() { return audioShortenedAt; }
+    public void setAudioShortenedAt(Instant at) { this.audioShortenedAt = at; }
 
     public AppUser(String email) {
         this.email = email;

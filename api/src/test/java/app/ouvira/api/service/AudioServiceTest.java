@@ -8,6 +8,7 @@ import app.ouvira.api.exception.NotFoundException;
 import app.ouvira.api.model.Job;
 import app.ouvira.api.model.Meeting;
 import app.ouvira.api.provider.AudioStorage;
+import app.ouvira.api.repository.AppUserRepository;
 import app.ouvira.api.repository.JobQueueRepository;
 import app.ouvira.api.repository.MeetingRepository;
 import java.nio.file.Path;
@@ -26,7 +27,15 @@ class AudioServiceTest {
     MeetingRepository meetings = mock(MeetingRepository.class);
     JobQueueRepository jobs = mock(JobQueueRepository.class);
     AudioStorage storage = mock(AudioStorage.class);
-    AudioService service = new AudioService(meetings, jobs, storage, clock, new MeetingAccess(meetings));
+    PlanService plans = mock(PlanService.class);
+    AppUserRepository users = mock(AppUserRepository.class);
+    AudioService service = new AudioService(meetings, jobs, storage, clock, new MeetingAccess(meetings), plans, users);
+
+    @org.junit.jupiter.api.BeforeEach
+    void paidByDefault() {
+        // os testes antigos valem para plano pago; o plano Grátis tem testes próprios mais abaixo
+        when(plans.has(anyLong(), any())).thenReturn(true);
+    }
 
     Meeting meetingWithAudio(OffsetDateTime expires) {
         Meeting m = new Meeting(1L, "Daily", "daily", "upload");

@@ -2,6 +2,7 @@ package app.ouvira.api.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
@@ -28,11 +29,13 @@ class UploadServiceTest {
     UsageService usage = mock(UsageService.class);
     AudioConverter converter = mock(AudioConverter.class);
     QueueService queue = mock(QueueService.class);
+    PlanService plans = mock(PlanService.class);
     UploadService service;
 
     @BeforeEach
     void setUp() throws Exception {
-        service = new UploadService(storage, meetings, jobs, usage, queue, mock(PlatformTransactionManager.class), converter, 600, 120);
+        service = new UploadService(storage, meetings, jobs, usage, queue, mock(PlatformTransactionManager.class), converter, plans, 120);
+        when(plans.monthlyMinutes(anyLong())).thenReturn(600);
         when(storage.save(any(), anyString())).thenReturn("abc.mp3");
         when(meetings.save(any(Meeting.class))).thenAnswer(i -> i.getArgument(0));
         when(jobs.save(any(Job.class))).thenAnswer(i -> i.getArgument(0));
