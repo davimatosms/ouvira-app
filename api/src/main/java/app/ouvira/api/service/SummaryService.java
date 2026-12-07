@@ -176,7 +176,7 @@ public class SummaryService {
                 questions.add(q.trim());
             }
         }
-        return new MeetingSummary(s.summaryMd().trim(), decisions, tasks, cleanTopics(s.topics()), questions);
+        return new MeetingSummary(s.summaryMd().trim(), decisions, tasks, cleanTopics(s.topics()), questions, s.sentiment());
     }
 
     /** Descarta tópicos sem título ou início, corrige fim antes do início, ordena pelo início e limita. */
