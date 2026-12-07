@@ -4,4 +4,5 @@ Abaixo estão resumos parciais (em JSON) de partes consecutivas da MESMA reuniã
 - tasks: sem duplicatas (junte as que dizem a mesma coisa, mantendo o startSec da primeira vez que apareceu).
 - topics: junte os tópicos de todas as partes em ordem cronológica, no máximo 10; una os vizinhos que tratam do mesmo assunto (começo do primeiro, fim do último). Mantenha startSec e endSec em segundos, como vieram.
 - openQuestions: junte as perguntas sem resposta, sem duplicatas, no máximo 8; tire as que outra parte respondeu.
+- sentiment: combine os sentimentos das partes: para cada falante (mesmo número em speaker) e cada tópico, a média ponderada pela duração das partes; tone é o clima geral. Mantenha score entre -1 e 1 e reason em uma frase.
 Use apenas o que está nos resumos parciais. Não invente nada.

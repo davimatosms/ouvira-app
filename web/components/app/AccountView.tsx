@@ -25,7 +25,7 @@ const SECTIONS = [
   ["preferencias", "Preferências"],
   ["integracoes", "Integrações"],
   ["equipes", "Equipes"],
-  ["coach", "Coach de fala"],
+  ["coach", "Coaching Trends"],
   ["privacidade", "Dados e privacidade"],
 ] as const;
 

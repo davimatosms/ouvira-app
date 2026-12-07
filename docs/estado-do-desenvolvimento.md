@@ -34,6 +34,7 @@ Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial**
 | Tela de tarefas | parcial (só as minhas) | `TaskController`, `TaskService`; web `TasksView.tsx` | `app-web-pro/07-tarefas` |
 | Link compartilhável (público, sem login) | pronto | `ShareController`, `ShareService`; V8; web `/c/` | página "11 · Compartilhar" |
 | Coach de fala e tendências | pronto | `SpeechCoach`, `CoachService`, `CoachController`; V14 | página 13, quadro 04 |
+| Sentimento, engajamento e Coaching Trends semanal (Fase 1 do plano de paridade) | pronto no código, só testado com unitários e demo | sentimento no JSON do resumo (`MeetingSentiment`, `summary.sentiment_json`), engajamento em `SpeechCoach` (`VERSION` 2), `GET /api/meetings/{id}/engajamento`, `GET /api/me/coach/trends/semanal?semanas=N`; V16 | sem design no FigCraft ainda |
 | Equipes, convites, reuniões compartilhadas, `MeetingAccess` | parcial (ver lacunas) | `TeamController`, `TeamService`, `MeetingAccess`, `ScopeController`; V14 | página 13, quadros 09 a 11 |
 | Integrações Notion, Trello e Slack | parcial (nunca testadas contra o serviço real) | `IntegrationController`, `IntegrationService`, `TokenCipher`, `OAuthStateService`, `provider/*Exporter`; V13; web `IntegracoesView.tsx`, `ExportModal.tsx` | página 13, quadros 06 e 07 |
 | Extensão do Chrome | parcial (carrega sem compactação; não publicada) | `extension/src/*` | página "Extensão" (`docs/design/extensao/`) |
@@ -55,7 +56,8 @@ Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial**
 - Notion, Trello e Slack contra os serviços de verdade (só testes com servidor simulado). Nenhum app OAuth foi criado ainda.
 - E-mail por SMTP real (Oracle Email Delivery) e o agendamento da sexta às 17h em produção.
 - Extensão de ponta a ponta com API real: captura da aba, permissão de microfone e CORS para `chrome-extension://<id>`.
-- Web contra a API real nas telas novas (coach, equipes, integrações): só no demo.
+- Web contra a API real nas telas novas (coach, equipes, integrações, sentimento e engajamento): só no demo.
+- A consulta SQL semanal do Coaching Trends só tem teste de integração (`CoachTrendsPostgresIT`, exige `OUVIRA_IT=true` e Postgres); não rodou fora do CI. Privacidade: a dona vê o engajamento e o sentimento de cada falante; membro de equipe vê só os agregados da reunião e a própria linha (falante com o seu nome).
 - Conferência visual no navegador, contraste e responsivo das telas novas além do que o `plano-desenvolvimento.md` registra.
 - Deploy na VM Oracle, backup e restore.
 

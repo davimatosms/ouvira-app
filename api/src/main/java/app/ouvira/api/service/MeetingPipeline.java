@@ -181,9 +181,11 @@ public class MeetingPipeline {
             if (summary == null) {
                 Summary created = new Summary(meetingId, result.summaryMd(), result.decisions(), model);
                 created.replace(result.summaryMd(), result.decisions(), result.topics(), result.openQuestions(), model);
+                created.setSentiment(result.sentiment());
                 summaries.save(created);
             } else {
                 summary.replace(result.summaryMd(), result.decisions(), result.topics(), result.openQuestions(), model);
+                summary.setSentiment(result.sentiment());
             }
 
             for (MeetingSummary.Task draft : result.tasks()) {

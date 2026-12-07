@@ -14,6 +14,7 @@ import type { CoachReport, Meeting, Segment, Speaker, Task } from "@/lib/types";
 import { useApp } from "./AppProvider";
 import { AlertIcon, CheckIcon, ChevronIcon, ClockIcon, CloseIcon, CopyIcon, DownloadIcon, EditIcon, PauseIcon, PlayIcon, SearchIcon, LockIcon, SendIcon, ShareIcon, TrashIcon, UploadIcon } from "./icons";
 import { ExportModal } from "./ExportModal";
+import { EngagementChip, EngagementDetail, MeetingMoodBar, MoodChip, levelOf, useInsights } from "./Insights";
 import { ShareModal } from "./ShareModal";
 import { Button, Card, EmptyState, Modal, Notice, ProgressBar, SectionLabel, Skeleton, SoonBadge, Spinner, StatusBadge, buttonClass, inputClass } from "./ui";
 import { STEPS } from "@/lib/demo";
@@ -774,20 +775,29 @@ function OpenQuestionsTab({ m }: { m: Meeting }) {
 }
 
 function SpeakingTimeTab({ m }: { m: Meeting }) {
+  const insights = useInsights(m.id);
   return (
     <section aria-labelledby="fala-t">
       <SectionLabel className="mb-3"><span id="fala-t">Tempo de fala por pessoa</span></SectionLabel>
+      {insights && <div className="mb-4"><MeetingMoodBar data={insights} /></div>}
       <ul className="flex flex-col gap-3.5">
         {m.speakerStats.map((s) => {
           const sp = m.speakers.find((x) => x.label === s.label);
           const pct = Math.round(s.percent);
           const color = SPEAKERS[(sp?.color ?? 0) % 6];
+          const ins = insights?.speakers.find((x) => x.label === s.label);
           return (
             <li key={s.label}>
               <div className="mb-1 flex items-center justify-between text-[13px]">
                 <span className="inline-flex items-center gap-2 font-medium"><span aria-hidden className="size-2 rounded-full" style={{ background: color }} />{spName(sp, s.label)}</span>
                 <span className="tabular-nums text-mute">{clock(s.seconds)} · {pct}% · {plural(s.turns, "fala", "falas")}</span>
               </div>
+              {ins && (ins.sentiment || ins.engagement) && (
+                <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
+                  {ins.sentiment && <MoodChip mood={ins.sentiment} />}
+                  {ins.engagement && <EngagementChip score={ins.engagement.score} level={levelOf(ins.engagement.score)} />}
+                </div>
+              )}
               <div role="progressbar" aria-label={`${spName(sp, s.label)}: ${pct}%`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-1 overflow-hidden rounded-full bg-neutral-soft">
                 <div className="h-full rounded-full" style={{ width: `${pct}%`, background: color }} />
               </div>
@@ -804,13 +814,17 @@ const num = (n: number, d = 1) => n.toLocaleString("pt-BR", { minimumFractionDig
 /** Coach: carregado só ao abrir a aba (GET /api/meetings/{id}/coach), só para a dona e com a reunião pronta. */
 function CoachTab({ meetingId }: { meetingId: string }) {
   const { data, loading, error, reload } = useLoad<CoachReport>(() => api.getCoach(meetingId), `coach|${meetingId}`);
+  const insights = useInsights(meetingId);
   if (loading && !data) return <div className="flex flex-col gap-3"><Skeleton className="h-6 w-1/2" /><Skeleton className="h-40" /></div>;
   if (error || !data) return <Notice tone="error">Não foi possível carregar o coach agora. <button type="button" onClick={reload} className="font-semibold underline">Tentar de novo</button></Notice>;
   return (
     <section aria-labelledby="coach-t" className="flex flex-col gap-4">
       <SectionLabel><span id="coach-t">Coach de fala</span></SectionLabel>
-      <p className="-mt-2 text-[12px] text-mute">Calculado só da transcrição, sem IA: ritmo, vícios de linguagem, monólogos e interrupções de cada pessoa.</p>
-      {data.speakers.map((c) => (
+      <p className="-mt-2 text-[12px] text-mute">Calculado só da transcrição, sem IA: ritmo, vícios de linguagem, monólogos e interrupções de cada pessoa. Clima e engajamento são estimativas da fala.</p>
+      {insights && <MeetingMoodBar data={insights} />}
+      {data.speakers.map((c) => {
+        const ins = insights?.speakers.find((x) => x.label === c.label);
+        return (
         <div key={c.label} className="rounded-md border border-line p-3.5">
           <p className="text-[13px] font-semibold">{/^SPEAKER_/.test(c.name) ? `Falante ${Number(c.label.slice(-2)) || ""}`.trim() : c.name} <span className="font-normal text-mute">· {clock(c.talkSeconds)} de fala ({Math.round(c.talkPercent)}%)</span></p>
           <dl className="mt-2.5 grid grid-cols-2 gap-2">
@@ -824,8 +838,19 @@ function CoachTab({ meetingId }: { meetingId: string }) {
             ))}
           </dl>
           {c.fillers.length > 0 && <p className="mt-2.5 text-[12px] text-ink-2">Mais usados: {c.fillers.map((f) => `“${f.term}” ${f.count}x`).join(", ")}.</p>}
+          {ins && (ins.sentiment || ins.engagement) && (
+            <div className="mt-2.5 border-t border-line pt-2.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {ins.sentiment && <MoodChip mood={ins.sentiment} prefix="Clima" />}
+                {ins.engagement && <EngagementChip score={ins.engagement.score} level={levelOf(ins.engagement.score)} />}
+              </div>
+              {ins.sentiment?.reason && <p className="mt-1.5 text-[12px] leading-[1.5] text-ink-2">{ins.sentiment.reason}</p>}
+              {ins.engagement && <EngagementDetail e={ins.engagement} />}
+            </div>
+          )}
         </div>
-      ))}
+        );
+      })}
     </section>
   );
 }

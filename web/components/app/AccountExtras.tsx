@@ -247,30 +247,78 @@ export function IntegrationsCard({ reloadKey = 0 }: { reloadKey?: number }) {
   );
 }
 
-/* ---------------------------------------------------------------- Coach: evolução */
+/* ---------------------------------------------------------------- Coaching Trends */
+const PERIODS = [4, 12, 26] as const;
+type Metric = { key: "wordsPerMinute" | "fillersPerMinute" | "longestMonologueSec" | "interruptionsMade" | "engagement" | "sentiment"; title: string; hint: string; fmt: (v: number) => string };
+const nf = (v: number, d = 1) => v.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
+const METRICS: Metric[] = [
+  { key: "wordsPerMinute", title: "Ritmo", hint: "palavras por minuto", fmt: (v) => `${nf(v, 0)} pal/min` },
+  { key: "fillersPerMinute", title: "Vícios de linguagem", hint: "por minuto; menos é melhor", fmt: (v) => `${nf(v)}/min` },
+  { key: "longestMonologueSec", title: "Maior monólogo", hint: "menos é melhor", fmt: (v) => clock(Math.round(v)) },
+  { key: "interruptionsMade", title: "Interrupções feitas", hint: "por reunião", fmt: (v) => nf(v) },
+  { key: "engagement", title: "Engajamento", hint: "0 a 100, estimado pela fala", fmt: (v) => nf(v, 0) },
+  { key: "sentiment", title: "Sentimento", hint: "-1 a 1, estimado pela fala", fmt: (v) => `${v > 0 ? "+" : ""}${nf(v, 2)}` },
+];
+
+/** Linha simples em SVG puro; semanas sem reunião (nulas) quebram a linha. */
+function Sparkline({ points, label }: { points: (number | null)[]; label: string }) {
+  const W = 220, H = 48, P = 4;
+  const vals = points.filter((v): v is number => v !== null);
+  if (vals.length === 0) return <div className="grid h-12 place-items-center rounded-md bg-bg text-[11px] text-mute">Sem dados</div>;
+  const min = Math.min(...vals), max = Math.max(...vals), span = max - min || 1;
+  const x = (i: number) => P + (points.length === 1 ? (W - 2 * P) / 2 : (i * (W - 2 * P)) / (points.length - 1));
+  const y = (v: number) => H - P - ((v - min) / span) * (H - 2 * P);
+  let d = "", pen = false;
+  points.forEach((v, i) => {
+    if (v === null) { pen = false; return; }
+    d += `${pen ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)} `;
+    pen = true;
+  });
+  const lastIdx = points.reduce((acc, v, i) => (v !== null ? i : acc), -1);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-12 w-full text-azul">
+      <path d={d} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      {points.map((v, i) => v !== null && <circle key={i} cx={x(i)} cy={y(v)} r={i === lastIdx ? 3 : 1.8} fill="currentColor" />)}
+    </svg>
+  );
+}
+
 export function CoachTrendsCard() {
-  const { data, loading, error } = useLoad(() => api.coachTrends(), "coach-tendencias");
-  const n = (v: number, d = 1) => v.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const [weeks, setWeeks] = useState<number>(12);
+  const { data, loading, error } = useLoad(() => api.coachWeekly(weeks), `coach-trends|${weeks}`);
+  const withData = data?.series.filter((w) => w.meetings > 0) ?? [];
   return (
     <Card id="coach" className="scroll-mt-20" aria-labelledby="coach-tt">
-      <div className={head}><h2 id="coach-tt" className="text-[14px] font-semibold">Coach de fala: sua evolução</h2></div>
-      {loading && !data ? <Skeleton className="m-5 h-24" /> : error || !data ? <Notice tone="error" className="m-5">Não foi possível carregar o coach agora.</Notice> : data.meetingsConsidered === 0 ? (
-        <p className="px-5 py-4 text-[13px] text-mute">Quando você tiver reuniões prontas, a média das últimas 10 aparece aqui.</p>
+      <div className={head}>
+        <h2 id="coach-tt" className="text-[14px] font-semibold">Coaching Trends</h2>
+        <div role="group" aria-label="Período" className="flex gap-1">
+          {PERIODS.map((p) => (
+            <button key={p} type="button" aria-pressed={weeks === p} onClick={() => setWeeks(p)} className={`h-7 rounded-md px-2.5 text-[12px] font-semibold ${weeks === p ? "bg-navy text-white" : "text-ink-2 hover:bg-sand"}`}>{p} semanas</button>
+          ))}
+        </div>
+      </div>
+      {loading && !data ? <Skeleton className="m-5 h-24" /> : error || !data ? <Notice tone="error" className="m-5">Não foi possível carregar o coach agora.</Notice> : withData.length === 0 ? (
+        <p className="px-5 py-4 text-[13px] text-mute">Quando você tiver reuniões prontas neste período, a evolução semana a semana aparece aqui.</p>
       ) : (
         <div className="px-5 py-4">
-          <p className="text-[12px] leading-[1.5] text-mute">{data.note} Base: {data.meetingsIdentified} de {data.meetingsConsidered} reuniões.</p>
-          <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {([
-              ["Ritmo", `${n(data.averages.wordsPerMinute, 0)} palavras/min`],
-              ["Vícios de linguagem", `${n(data.averages.fillersPerMinute)}/min`],
-              ["Maior monólogo", clock(Math.round(data.averages.longestMonologueSec))],
-              ["Interrupções feitas", n(data.averages.interruptionsMade)],
-              ["Interrupções recebidas", n(data.averages.interruptionsReceived)],
-            ] as const).map(([k, v]) => (
-              <div key={k} className="rounded-md bg-bg px-3 py-2"><dt className="text-[12px] text-mute">{k}</dt><dd className="text-[14px] font-semibold">{v}</dd></div>
-            ))}
-          </dl>
-          {data.topFillers.length > 0 && <p className="mt-3 text-[12px] text-ink-2">Mais usados: {data.topFillers.map((f) => `“${f.term}” ${f.count}x`).join(", ")}.</p>}
+          <p className="text-[12px] leading-[1.5] text-mute">{data.note} Só você vê estes números; engajamento e sentimento são estimativas a partir da fala.</p>
+          <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {METRICS.map((mt) => {
+              const pts = data.series.map((w) => w[mt.key]);
+              const last = [...pts].reverse().find((v): v is number => v !== null);
+              return (
+                <li key={mt.key} className="rounded-md bg-bg px-3 py-2.5">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-[12px] font-semibold text-ink-2">{mt.title}</span>
+                    <span className="text-[14px] font-semibold tabular-nums">{last === undefined ? "" : mt.fmt(last)}</span>
+                  </div>
+                  <Sparkline points={pts} label={`${mt.title} por semana, últimas ${data.weeks} semanas`} />
+                  <p className="text-[11px] text-mute">{mt.hint}</p>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-3 text-[11px] text-mute">Um ponto por semana (segunda-feira), de {when(`${data.series[0].weekStart}T12:00:00`)} até {when(`${data.series[data.series.length - 1].weekStart}T12:00:00`)}. Semana sem reunião fica em branco.</p>
         </div>
       )}
     </Card>

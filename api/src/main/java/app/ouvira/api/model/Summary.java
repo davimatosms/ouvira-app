@@ -1,5 +1,6 @@
 package app.ouvira.api.model;
 
+import app.ouvira.api.dto.MeetingSentiment;
 import app.ouvira.api.dto.MeetingSummary;
 import jakarta.persistence.*;
 import java.util.ArrayList;
@@ -30,6 +31,10 @@ public class Summary {
     @Column(name = "open_questions_json", nullable = false, columnDefinition = "jsonb")
     private List<String> openQuestions = new ArrayList<>();
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "sentiment_json", columnDefinition = "jsonb")
+    private MeetingSentiment sentiment;
+
     private String model;
 
     protected Summary() {}
@@ -48,6 +53,8 @@ public class Summary {
     public List<MeetingSummary.Topic> getTopics() { return topics; }
     public List<String> getOpenQuestions() { return openQuestions; }
     public String getModel() { return model; }
+    public MeetingSentiment getSentiment() { return sentiment; }
+    public void setSentiment(MeetingSentiment sentiment) { this.sentiment = sentiment; }
 
     public void replace(String summaryMd, List<String> decisions, List<MeetingSummary.Topic> topics,
                         List<String> openQuestions, String model) {

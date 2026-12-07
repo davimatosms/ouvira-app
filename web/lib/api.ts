@@ -2,7 +2,7 @@ import { DEMO_CODE, demo, demoInviteCheck, demoUser, demoUserFor } from "./demo"
 import { demoAudioBlob, demoExtras } from "./demoExtras";
 import { demoCheckout, demoPortal, demoSubscription } from "./demoPlan";
 import { PLAN_CATALOG } from "./plans";
-import type { Answer, CheckoutInput, CoachReport, CoachTrends, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, Me, Meeting, MeetingSummary, MeetingTeam, MeetingType, Plan, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Subscription, Task, Team, TeamInvite, TeamMember, TrainingConsent, User } from "./types";
+import type { Answer, CheckoutInput, CoachReport, CoachTrends, CoachWeekly, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, Me, Meeting, MeetingInsights, MeetingSummary, MeetingTeam, MeetingType, Plan, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Subscription, Task, Team, TeamInvite, TeamMember, TrainingConsent, User } from "./types";
 
 export const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
 export const IS_DEMO = !BASE;
@@ -365,6 +365,17 @@ export const api = {
       return "/app/planos/";
     }
     return (await req<{ url: string }>("/api/billing/portal", { method: "POST" })).url;
+  },
+  /** GET /api/meetings/{id}/engajamento: dona e membros de equipe (cada um vê o que a regra de privacidade permite). */
+  async getInsights(meetingId: string): Promise<MeetingInsights> {
+    if (IS_DEMO) return demoExtras.insights(meetingId);
+    const r = await req<Omit<MeetingInsights, "meetingId"> & { meetingId: number }>(`/api/meetings/${encodeURIComponent(meetingId)}/engajamento`);
+    return { ...r, meetingId: id(r.meetingId) };
+  },
+  /** GET /api/me/coach/trends/semanal?semanas=N (1 a 52): Coaching Trends. */
+  async coachWeekly(weeks: number): Promise<CoachWeekly> {
+    if (IS_DEMO) return demoExtras.coachWeekly(weeks);
+    return req<CoachWeekly>(`/api/me/coach/trends/semanal?semanas=${weeks}`);
   },
 
   // ---- integrações (Notion, Trello, Slack)

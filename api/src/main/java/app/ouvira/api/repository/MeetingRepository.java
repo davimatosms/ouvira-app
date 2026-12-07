@@ -59,6 +59,8 @@ public interface MeetingRepository extends JpaRepository<Meeting, Long> {
 
     List<Meeting> findTop10ByOwnerIdAndStatusOrderByCreatedAtDescIdDesc(Long ownerId, String status);
 
+    List<Meeting> findByOwnerIdAndStatusAndCreatedAtGreaterThanEqual(Long ownerId, String status, java.time.OffsetDateTime from);
+
     @Transactional
     @Modifying
     @Query("update Meeting m set m.step = :step, m.progress = :progress where m.id = :id")

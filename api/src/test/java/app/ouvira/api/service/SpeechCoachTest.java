@@ -125,4 +125,65 @@ class SpeechCoachTest {
         SpeakerStats a = of(SpeechCoach.analyze(List.of(new Turn("A", 5, 5, "oi"))), "A");
         assertEquals(0.0, a.wordsPerMinute());
     }
+
+    // ---- engajamento ----
+
+    @Test
+    void conversaEquilibradaComPerguntasEngajaMaisQueMonologo() {
+        List<SpeakerStats> conversa = SpeechCoach.analyze(List.of(
+                new Turn("A", 0, 10_000, "Vamos revisar o prazo da entrega, o que vocês acham disso?"),
+                new Turn("B", 10_500, 20_000, "Acho que dá, mas precisamos de mais gente no projeto."),
+                new Turn("A", 20_500, 22_000, "Certo."),
+                new Turn("B", 22_500, 30_000, "E o orçamento, já foi aprovado ou ainda não?"),
+                new Turn("A", 30_500, 40_000, "Foi aprovado ontem pela diretoria.")));
+        List<SpeakerStats> monologo = SpeechCoach.analyze(List.of(
+                new Turn("A", 0, 100_000, "Vou apresentar tudo sem parar, são muitos pontos importantes aqui."),
+                new Turn("B", 100_200, 101_000, "Ok.")));
+
+        var a = of(conversa, "A").engagement();
+        var b = of(conversa, "B").engagement();
+        assertTrue(a.score() > 60, "score A = " + a.score());
+        assertTrue(b.score() > 60, "score B = " + b.score());
+        assertEquals(1, a.questions());
+        assertEquals(1, b.questions());
+        assertEquals(1, a.acknowledgments());
+        assertNotNull(b.avgResponseSec());
+        assertEquals(0.5, b.avgResponseSec(), 0.01);
+        assertFalse(a.reasons().isEmpty());
+
+        var dominante = of(monologo, "A").engagement();
+        assertTrue(dominante.score() < a.score());
+        assertTrue(SpeechCoach.meetingEngagement(monologo).score() < SpeechCoach.meetingEngagement(conversa).score());
+        assertEquals("baixo", SpeechCoach.meetingEngagement(monologo).level());
+    }
+
+    @Test
+    void interrupcoesDemaisDescontamEPontuacaoFicaEntreZeroECem() {
+        java.util.List<Turn> t = new java.util.ArrayList<>();
+        int ms = 0;
+        for (int i = 0; i < 12; i++) {
+            t.add(new Turn(i % 2 == 0 ? "A" : "B", ms, ms + 4_000, "falando um pouco sobre o assunto do dia"));
+            ms += 3_900;   // cada turno começa antes de o anterior acabar
+        }
+        for (SpeakerStats s : SpeechCoach.analyze(t)) {
+            assertTrue(s.engagement().score() >= 0 && s.engagement().score() <= 100);
+            assertTrue(s.engagement().reasons().stream().anyMatch(r -> r.startsWith("Interrompeu")));
+        }
+    }
+
+    @Test
+    void umFalanteSoNaoQuebraNemGanhaPontosDeEquilibrio() {
+        List<SpeakerStats> solo = SpeechCoach.analyze(List.of(new Turn("A", 0, 30_000, "Gravando uma nota para mim.")));
+        var e = of(solo, "A").engagement();
+        assertNull(e.avgResponseSec());
+        assertTrue(e.score() <= 30);
+        var m = SpeechCoach.meetingEngagement(solo);
+        assertEquals("baixo", m.level());
+        assertTrue(m.reasons().get(0).contains("Só uma pessoa"));
+    }
+
+    @Test
+    void semFalasOEngajamentoDaReuniaoEVazio() {
+        assertEquals(0, SpeechCoach.meetingEngagement(List.of()).score());
+    }
 }

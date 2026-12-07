@@ -122,6 +122,26 @@ export type CoachTrends = {
   topFillers: FillerCount[];
   meetings: { meetingId: string; title: string; createdAt: string; identified: boolean; speakerName: string | null; wordsPerMinute: number; fillersPerMinute: number; longestMonologueSec: number; interruptionsMade: number; interruptionsReceived: number }[];
 };
+/** GET /api/meetings/{id}/engajamento: sentimento e engajamento estimados só pela fala (sem vídeo). */
+export type Mood = { label: "positivo" | "neutro" | "negativo"; score: number; reason: string | null };
+export type SpeakerEngagement = { score: number; questions: number; turns: number; acknowledgments: number; avgResponseSec: number | null; talkPercent: number; reasons: string[] };
+export type MeetingInsights = {
+  meetingId: string;
+  /** Só a dona vê todos os falantes; membro de equipe vê os agregados e, no máximo, a própria linha. */
+  detailed: boolean;
+  tone: Mood | null;
+  topics: { title: string; label: Mood["label"]; score: number }[];
+  engagement: { score: number; level: "alto" | "médio" | "baixo"; reasons: string[] };
+  speakers: { label: string; name: string; color: string; sentiment: Mood | null; engagement: SpeakerEngagement | null }[];
+  note: string;
+};
+/** GET /api/me/coach/trends/semanal?semanas=N: uma linha por semana (segunda-feira), métricas nulas sem reunião. */
+export type CoachWeek = {
+  weekStart: string; meetings: number; identified: number;
+  wordsPerMinute: number | null; fillersPerMinute: number | null; longestMonologueSec: number | null;
+  interruptionsMade: number | null; engagement: number | null; sentiment: number | null;
+};
+export type CoachWeekly = { weeks: number; note: string; series: CoachWeek[] };
 
 export type Citation = { meetingId: string; meetingTitle: string; startSec: number; quote: string };
 export type Answer = { answer: string; citations: Citation[] };
