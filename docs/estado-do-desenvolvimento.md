@@ -34,6 +34,8 @@ Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial**
 | Coach de fala e tendências | pronto | `SpeechCoach`, `CoachService`, `CoachController`; V14 | página 13, quadro 04 |
 | Equipes, convites, reuniões compartilhadas, `MeetingAccess` | parcial (ver lacunas) | `TeamController`, `TeamService`, `MeetingAccess`, `ScopeController`; V14 | página 13, quadros 09 a 11 |
 | Integrações Notion, Trello e Slack | parcial (nunca testadas contra o serviço real) | `IntegrationController`, `IntegrationService`, `TokenCipher`, `OAuthStateService`, `provider/*Exporter`; V13; web `IntegracoesView.tsx`, `ExportModal.tsx` | página 13, quadros 06 e 07 |
+| Webhooks de saída (reunião pronta, falhou, tarefas criadas) | parcial (nunca enviado a um destino real; V17 não rodou em Postgres) | `WebhookController`, `WebhookService`, `WebhookDeliveryService`, `WebhookWorker`, `UrlGuard`, `SafeWebhookSender`; V17; web `DeveloperCards.tsx` | — |
+| Servidor MCP para Claude e ChatGPT (token pessoal, sem OAuth ainda) | parcial (nunca conectado a um cliente real) | `McpController`, `McpServer`, `McpTools`, `McpTokenService`, `McpTokenController`; V17; web `DeveloperCards.tsx` | — |
 | Extensão do Chrome | parcial (carrega sem compactação; não publicada) | `extension/src/*` | página "Extensão" (`docs/design/extensao/`) |
 | Web (Next.js, export estático) | pronto no demo; parcial contra a API real | `web/` | páginas 01 a 13 |
 | Deploy (docker-compose, Caddy, GitHub Actions, backup) | parcial (scripts prontos, VM inexistente) | `infra/`, `.github/workflows/deploy.yml`, `docs/deploy.md` | — |
@@ -63,6 +65,7 @@ Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial**
 - **Perguntar:** não há histórico de perguntas (nada é gravado) e as reuniões de equipe ficam fora da busca de propósito.
 - **Treino de IA:** só o aceite e o registro existem.
 - **Integrações:** sem renovação de token (Notion e Trello não expiram na configuração usada; Slack só se o rotation de tokens for ligado no app), sem reenvio idempotente (exportar duas vezes cria duplicatas) e sem fila de retentativa. Ver `docs/arquitetura-integracoes.md`.
+- **Webhooks e MCP:** o MCP usa token pessoal (sem OAuth 2.1, então o login com um clique no Claude e no ChatGPT e o app do Zapier dependem de uma etapa futura); `perguntar` no MCP não enxerga reuniões de equipe; a V17 e as consultas novas só foram testadas com mocks. Ver `docs/arquitetura-integracoes.md`.
 - **Alertas** (`AdminAlertService`) deduplicam em memória: reiniciar zera.
 - **Chrome Web Store:** a extensão ainda não está publicada (taxa única de desenvolvedor); hoje só pelo modo desenvolvedor. O link no site e no app ainda não tem destino.
 - **Google client id:** `extension/src/config.ts` tem placeholder; sem ele "Entrar com Google" só funciona no demo. A extensão também envia `turnstileToken` vazio no login por e-mail.
