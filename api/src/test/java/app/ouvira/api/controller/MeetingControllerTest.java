@@ -252,6 +252,16 @@ class MeetingControllerTest {
     }
 
     @Test
+    void audioNoPlanoGratisDa402ComCodigoEMensagemEmPortugues() throws Exception {
+        when(audio.open(1L, 10L)).thenThrow(new app.ouvira.api.exception.PaymentRequiredException(
+                "Ouvir de novo é do plano Pro. Faça o upgrade para ouvir o áudio guardado."));
+        mvc.perform(get("/api/meetings/10/audio").with(ana()))
+                .andExpect(status().isPaymentRequired())
+                .andExpect(jsonPath("$.code").value("PLAN_REQUIRED"))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("plano Pro")));
+    }
+
+    @Test
     void audioComRangeRetorna206ComOTrecho() throws Exception {
         when(audio.open(1L, 10L)).thenReturn(new app.ouvira.api.service.AudioService.AudioFile(oggFile(), "audio/ogg", 10));
         mvc.perform(get("/api/meetings/10/audio").header("Range", "bytes=2-5").with(ana()))

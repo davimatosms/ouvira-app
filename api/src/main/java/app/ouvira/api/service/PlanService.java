@@ -5,7 +5,6 @@ import app.ouvira.api.dto.SubscriptionResponse;
 import app.ouvira.api.model.AppUser;
 import app.ouvira.api.model.Entitlement;
 import app.ouvira.api.model.Plan;
-import app.ouvira.api.model.SeatAssignment;
 import app.ouvira.api.model.Subscription;
 import app.ouvira.api.model.Team;
 import app.ouvira.api.model.TeamMember;
@@ -149,7 +148,7 @@ public class PlanService {
         Set<Long> touched = new HashSet<>();
         if (!sub.isTeam()) return touched;
         long teamId = sub.getOwnerId();
-        List<Long> current = seats.findByTeamId(teamId).stream().map(SeatAssignment::getUserId).toList();
+        List<Long> current = seats.userIdsOf(teamId);
         touched.addAll(current);
         if (!sub.grantsPlan()) return touched;
         List<TeamMember> ordered = members.findByTeamIdOrderByIdAsc(teamId).stream()
@@ -163,7 +162,7 @@ public class PlanService {
             if (!keep.contains(userId)) seats.deleteByTeamIdAndUserId(teamId, userId);
         }
         for (Long userId : keep) {
-            if (!current.contains(userId)) seats.save(new SeatAssignment(teamId, userId));
+            if (!current.contains(userId)) seats.assign(teamId, userId);
         }
         touched.addAll(keep);
         return touched;
@@ -174,7 +173,7 @@ public class PlanService {
     public void onMemberJoined(long teamId, long userId) {
         subscriptions.findCurrent(Subscription.TEAM, teamId).filter(Subscription::grantsPlan).ifPresent(sub -> {
             if (!seats.existsByTeamIdAndUserId(teamId, userId) && seats.countByTeamId(teamId) < sub.getSeats()) {
-                seats.save(new SeatAssignment(teamId, userId));
+                seats.assign(teamId, userId);
             }
         });
     }

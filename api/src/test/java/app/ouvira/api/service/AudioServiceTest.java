@@ -162,4 +162,76 @@ class AudioServiceTest {
         verify(storage, never()).delete(anyString());
         assertNotNull(m.getAudioPath());
     }
+
+    // ---- plano ----
+
+    @Test
+    void planoGratisNaoOuveDeNovoMasPodeApagar() {
+        when(plans.has(anyLong(), any())).thenReturn(false);
+        when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(meetingWithAudio(inDays(5))));
+
+        var e = assertThrows(app.ouvira.api.exception.PaymentRequiredException.class, () -> service.open(1L, 10L));
+        assertTrue(e.getMessage().contains("plano Pro"));
+        verify(storage, never()).resolve(any());
+        assertFalse(service.playbackAllowed(1L));
+
+        service.delete(1L, 10L);   // apagar é sempre permitido
+        verify(storage).delete("a.ogg");
+    }
+
+    @Test
+    void rebaixarParaGratisEncurtaOPrazoAPartirDeAgoraEAvisa() {
+        when(plans.planOf(1L)).thenReturn(app.ouvira.api.model.Plan.FREE);
+        when(plans.audioRetentionDays(app.ouvira.api.model.Plan.FREE)).thenReturn(7);
+        Meeting longo = meetingWithAudio(inDays(300));
+        Meeting curto = meetingWithAudio(inDays(2));
+        when(meetings.findByOwnerIdAndAudioPathIsNotNull(1L)).thenReturn(List.of(longo, curto));
+        app.ouvira.api.model.AppUser user = new app.ouvira.api.model.AppUser("a@b.c");
+        when(users.findById(1L)).thenReturn(Optional.of(user));
+
+        service.applyPlanRetention(1L);
+
+        assertEquals(inDays(7), longo.getAudioExpiresAt());
+        assertEquals(inDays(2), curto.getAudioExpiresAt());   // quem já vencia antes não muda
+        assertEquals(NOW, user.getAudioShortenedAt());
+    }
+
+    @Test
+    void rebaixarSemNadaParaEncurtarNaoCriaAviso() {
+        when(plans.planOf(1L)).thenReturn(app.ouvira.api.model.Plan.FREE);
+        when(plans.audioRetentionDays(app.ouvira.api.model.Plan.FREE)).thenReturn(7);
+        when(meetings.findByOwnerIdAndAudioPathIsNotNull(1L)).thenReturn(List.of(meetingWithAudio(inDays(3))));
+        app.ouvira.api.model.AppUser user = new app.ouvira.api.model.AppUser("a@b.c");
+        when(users.findById(1L)).thenReturn(Optional.of(user));
+
+        service.applyPlanRetention(1L);
+
+        assertNull(user.getAudioShortenedAt());
+    }
+
+    @Test
+    void assinarUmPlanoPagoEstendeOPrazoELimpaOAviso() {
+        when(plans.planOf(1L)).thenReturn(app.ouvira.api.model.Plan.PRO);
+        when(plans.audioRetentionDays(app.ouvira.api.model.Plan.PRO)).thenReturn(365);
+        Meeting m = meetingWithAudio(inDays(2));
+        when(meetings.findByOwnerIdAndAudioPathIsNotNull(1L)).thenReturn(List.of(m));
+        app.ouvira.api.model.AppUser user = new app.ouvira.api.model.AppUser("a@b.c");
+        user.setAudioShortenedAt(NOW);
+        when(users.findById(1L)).thenReturn(Optional.of(user));
+
+        service.applyPlanRetention(1L);
+
+        // sem data de criação conhecida (entidade nova), conta a partir de agora
+        assertEquals(inDays(365), m.getAudioExpiresAt());
+        assertNull(user.getAudioShortenedAt());
+    }
+
+    @Test
+    void purgaApagaOsVencidosDoGratisEDosPagos() {
+        Meeting vencido = meetingWithAudio(inDays(-1));
+        when(meetings.findByAudioPathIsNotNullAndAudioExpiresAtBefore(any())).thenReturn(List.of(vencido));
+        assertEquals(1, service.purgeExpired());
+        verify(storage).delete("a.ogg");
+        assertNull(vencido.getAudioPath());
+    }
 }

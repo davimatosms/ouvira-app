@@ -1,18 +1,41 @@
 package app.ouvira.api.repository;
 
-import app.ouvira.api.model.SeatAssignment;
 import java.util.List;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
 
-public interface SeatAssignmentRepository extends JpaRepository<SeatAssignment, SeatAssignment.Key> {
+/** Licenças das assinaturas de equipe entregues a membros (tabela {@code seat_assignment}). */
+@Repository
+public class SeatAssignmentRepository {
 
-    List<SeatAssignment> findByTeamId(Long teamId);
+    private final JdbcClient jdbc;
 
-    long countByTeamId(Long teamId);
+    public SeatAssignmentRepository(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
 
-    boolean existsByTeamIdAndUserId(Long teamId, Long userId);
+    public List<Long> userIdsOf(long teamId) {
+        return jdbc.sql("SELECT user_id FROM seat_assignment WHERE team_id = :t ORDER BY assigned_at, user_id")
+                .param("t", teamId).query(Long.class).list();
+    }
 
-    @Transactional
-    void deleteByTeamIdAndUserId(Long teamId, Long userId);
+    public long countByTeamId(long teamId) {
+        return jdbc.sql("SELECT count(*) FROM seat_assignment WHERE team_id = :t").param("t", teamId)
+                .query(Long.class).single();
+    }
+
+    public boolean existsByTeamIdAndUserId(long teamId, long userId) {
+        return jdbc.sql("SELECT count(*) FROM seat_assignment WHERE team_id = :t AND user_id = :u")
+                .param("t", teamId).param("u", userId).query(Long.class).single() > 0;
+    }
+
+    public void assign(long teamId, long userId) {
+        jdbc.sql("INSERT INTO seat_assignment (team_id, user_id) VALUES (:t, :u) ON CONFLICT DO NOTHING")
+                .param("t", teamId).param("u", userId).update();
+    }
+
+    public void deleteByTeamIdAndUserId(long teamId, long userId) {
+        jdbc.sql("DELETE FROM seat_assignment WHERE team_id = :t AND user_id = :u")
+                .param("t", teamId).param("u", userId).update();
+    }
 }

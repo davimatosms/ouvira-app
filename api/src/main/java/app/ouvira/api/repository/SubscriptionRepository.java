@@ -16,10 +16,10 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
     Optional<Subscription> findCurrent(@Param("type") String ownerType, @Param("id") Long ownerId);
 
     /** Assinaturas de equipe que dão plano a quem tem licença em alguma equipe. */
-    @Query("""
-            select s from Subscription s
-            where s.ownerType = 'TEAM' and s.status in ('ativa', 'em_atraso')
-              and exists (select 1 from SeatAssignment a where a.teamId = s.ownerId and a.userId = :userId)
+    @Query(nativeQuery = true, value = """
+            select s.* from subscription s
+            where s.owner_type = 'TEAM' and s.status in ('ativa', 'em_atraso')
+              and exists (select 1 from seat_assignment a where a.team_id = s.owner_id and a.user_id = :userId)
             """)
     List<Subscription> findTeamPlansWithSeat(@Param("userId") Long userId);
 
