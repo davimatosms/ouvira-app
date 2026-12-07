@@ -1,6 +1,6 @@
 import { DEMO_CODE, demo, demoInviteCheck, demoUser, demoUserFor } from "./demo";
 import { demoAudioBlob, demoExtras } from "./demoExtras";
-import type { Answer, CoachReport, CoachTrends, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, Me, Meeting, MeetingSummary, MeetingTeam, MeetingType, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Task, Team, TeamInvite, TeamMember, TrainingConsent, User } from "./types";
+import type { Answer, CoachReport, CoachTrends, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, Me, Meeting, MeetingSummary, MeetingTeam, MeetingType, McpInfo, McpToken, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Task, Team, TeamInvite, TeamMember, TrainingConsent, User, Webhook, WebhookDelivery, WebhookEvent } from "./types";
 
 export const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
 export const IS_DEMO = !BASE;
@@ -367,6 +367,57 @@ export const api = {
   async sendTo(meetingId: string, tipo: IntegrationId, targetId: string, conteudo: ExportContent, tasksOpen = 0): Promise<ExportResult> {
     if (IS_DEMO) return demoExtras.export(tipo, conteudo, tasksOpen);
     return req<ExportResult>(`/api/meetings/${encodeURIComponent(meetingId)}/export`, { method: "POST", json: { tipo, targetId, conteudo } });
+  },
+
+  // ---- webhooks de saída e servidor MCP (Integrações)
+  /** GET /api/webhooks. */
+  async webhooks(): Promise<Webhook[]> {
+    if (IS_DEMO) return demoExtras.webhooks();
+    return (await req<(Omit<Webhook, "id"> & { id: number })[]>("/api/webhooks")).map((w) => ({ ...w, id: id(w.id) }));
+  },
+  /** POST /api/webhooks { url, events }. O `secret` volta só aqui. */
+  async createWebhook(url: string, events: WebhookEvent[]): Promise<Webhook> {
+    if (IS_DEMO) return demoExtras.createWebhook(url, events);
+    const w = await req<Omit<Webhook, "id"> & { id: number }>("/api/webhooks", { method: "POST", json: { url, events } });
+    return { ...w, id: id(w.id) };
+  },
+  /** PATCH /api/webhooks/{id}: `active: true` reativa e zera as falhas. */
+  async updateWebhook(webhookId: string, p: { url?: string; events?: WebhookEvent[]; active?: boolean }): Promise<Webhook> {
+    if (IS_DEMO) return demoExtras.updateWebhook(webhookId, p);
+    const w = await req<Omit<Webhook, "id"> & { id: number }>(`/api/webhooks/${encodeURIComponent(webhookId)}`, { method: "PATCH", json: p });
+    return { ...w, id: id(w.id) };
+  },
+  /** DELETE /api/webhooks/{id}. */
+  async deleteWebhook(webhookId: string): Promise<void> {
+    if (IS_DEMO) return demoExtras.deleteWebhook(webhookId);
+    await req<void>(`/api/webhooks/${encodeURIComponent(webhookId)}`, { method: "DELETE" });
+  },
+  /** POST /api/webhooks/{id}/test: enfileira um evento de teste; o resultado aparece nas entregas. */
+  async testWebhook(webhookId: string): Promise<void> {
+    if (IS_DEMO) return demoExtras.testWebhook(webhookId);
+    await req<unknown>(`/api/webhooks/${encodeURIComponent(webhookId)}/test`, { method: "POST" });
+  },
+  /** GET /api/webhooks/{id}/deliveries: as 50 últimas. */
+  async webhookDeliveries(webhookId: string): Promise<WebhookDelivery[]> {
+    if (IS_DEMO) return demoExtras.deliveries(webhookId);
+    return (await req<(Omit<WebhookDelivery, "id"> & { id: number })[]>(`/api/webhooks/${encodeURIComponent(webhookId)}/deliveries`)).map((d) => ({ ...d, id: id(d.id) }));
+  },
+  /** GET /api/mcp: URL do servidor MCP e tokens ativos. */
+  async mcpInfo(): Promise<McpInfo> {
+    if (IS_DEMO) return demoExtras.mcpInfo();
+    const r = await req<{ serverUrl: string; tokens: (Omit<McpToken, "id"> & { id: number })[] }>("/api/mcp");
+    return { ...r, tokens: r.tokens.map((t) => ({ ...t, id: id(t.id) })) };
+  },
+  /** POST /api/mcp/tokens { name }. O `token` volta só aqui. */
+  async createMcpToken(name: string): Promise<McpToken> {
+    if (IS_DEMO) return demoExtras.createMcpToken(name);
+    const t = await req<Omit<McpToken, "id"> & { id: number }>("/api/mcp/tokens", { method: "POST", json: { name } });
+    return { ...t, id: id(t.id) };
+  },
+  /** DELETE /api/mcp/tokens/{id}. */
+  async revokeMcpToken(tokenId: string): Promise<void> {
+    if (IS_DEMO) return demoExtras.revokeMcpToken(tokenId);
+    await req<void>(`/api/mcp/tokens/${encodeURIComponent(tokenId)}`, { method: "DELETE" });
   },
 
   // ---- equipes

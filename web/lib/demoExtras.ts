@@ -1,4 +1,4 @@
-import type { CoachReport, CoachTrends, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, MeetingTeam, Preferences, Team, TeamInvite, TeamMember, TrainingConsent } from "./types";
+import type { CoachReport, CoachTrends, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, MeetingTeam, McpInfo, McpToken, Preferences, Team, TeamInvite, TeamMember, TrainingConsent, Webhook, WebhookDelivery, WebhookEvent } from "./types";
 
 /** Modo demo: estado em memória dos recursos de conta (preferências, integrações, equipes, coach). Mesmas formas da API. */
 const delay = (ms = 250) => new Promise((r) => setTimeout(r, ms));
@@ -32,6 +32,18 @@ const TARGETS: Record<IntegrationId, IntegrationTarget[]> = {
   trello: [{ id: "t1", name: "A fazer", detail: "Quadro Produto" }, { id: "t2", name: "Em andamento", detail: "Quadro Produto" }],
   slack: [{ id: "s1", name: "#produto", detail: null }],
 };
+
+// ---- webhooks e MCP (demo: em memória)
+let webhookList: Webhook[] = [
+  { id: "w1", url: "https://hooks.zapier.com/hooks/catch/123456/abcdef/", events: ["meeting.ready", "tasks.created"], active: true, failureCount: 0, disabledReason: null, createdAt: iso(6) },
+];
+let deliveryList: WebhookDelivery[] = [
+  { id: "d2", event: "tasks.created", status: "SUCCESS", attempts: 1, statusCode: 200, error: null, createdAt: iso(1), nextTryAt: null, deliveredAt: iso(1) },
+  { id: "d1", event: "meeting.ready", status: "SUCCESS", attempts: 1, statusCode: 200, error: null, createdAt: iso(1), nextTryAt: null, deliveredAt: iso(1) },
+];
+let mcpTokens: McpToken[] = [{ id: "m1", name: "Claude", prefix: "ouv_a1B2", createdAt: iso(3), lastUsedAt: iso(0) }];
+let demoSeq = 10;
+const randomToken = () => "ouv_" + Array.from({ length: 43 }, () => "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"[Math.floor(Math.random() * 62)]).join("");
 
 // ---- equipes e convites
 let teams: Team[] = [
@@ -90,6 +102,52 @@ export const demoExtras = {
     const next: TrainingConsent = accepted ? { accepted: true, acceptedAt: new Date().toISOString(), version: CURRENT_VERSION, currentVersion: CURRENT_VERSION } : { accepted: false, acceptedAt: null, version: null, currentVersion: CURRENT_VERSION };
     write(CONSENT_KEY, next);
     return next;
+  },
+
+  async webhooks(): Promise<Webhook[]> {
+    await delay(200);
+    return structuredClone(webhookList);
+  },
+  async createWebhook(url: string, events: WebhookEvent[]): Promise<Webhook> {
+    await delay(300);
+    if (!url.startsWith("https://")) throw new Error("A URL precisa começar com https://.");
+    const w: Webhook = { id: `w${++demoSeq}`, url, events, active: true, failureCount: 0, disabledReason: null, createdAt: new Date().toISOString() };
+    webhookList = [...webhookList, w];
+    return { ...w, secret: "whsec_" + randomToken().slice(4, 36) };
+  },
+  async updateWebhook(id: string, p: { url?: string; events?: WebhookEvent[]; active?: boolean }): Promise<Webhook> {
+    await delay(200);
+    webhookList = webhookList.map((w) => (w.id === id ? { ...w, ...(p.url ? { url: p.url } : {}), ...(p.events ? { events: p.events } : {}), ...(p.active === undefined ? {} : { active: p.active, failureCount: 0, disabledReason: p.active ? null : "Desativado por você." }) } : w));
+    return structuredClone(webhookList.find((w) => w.id === id)!);
+  },
+  async deleteWebhook(id: string): Promise<void> {
+    await delay(200);
+    webhookList = webhookList.filter((w) => w.id !== id);
+  },
+  async testWebhook(id: string): Promise<void> {
+    await delay(300);
+    deliveryList = [{ id: `d${++demoSeq}`, event: "webhook.test", status: "SUCCESS", attempts: 1, statusCode: 200, error: null, createdAt: new Date().toISOString(), nextTryAt: null, deliveredAt: new Date().toISOString() }, ...deliveryList];
+    void id;
+  },
+  async deliveries(id: string): Promise<WebhookDelivery[]> {
+    await delay(200);
+    void id;
+    return structuredClone(deliveryList);
+  },
+  async mcpInfo(): Promise<McpInfo> {
+    await delay(200);
+    return { serverUrl: "https://api.ouvira.app/mcp", tokens: structuredClone(mcpTokens) };
+  },
+  async createMcpToken(name: string): Promise<McpToken> {
+    await delay(300);
+    const token = randomToken();
+    const t: McpToken = { id: `m${++demoSeq}`, name, prefix: token.slice(0, 8), createdAt: new Date().toISOString(), lastUsedAt: null };
+    mcpTokens = [t, ...mcpTokens];
+    return { ...t, token };
+  },
+  async revokeMcpToken(id: string): Promise<void> {
+    await delay(200);
+    mcpTokens = mcpTokens.filter((t) => t.id !== id);
   },
 
   async integrations(): Promise<Integration[]> {
