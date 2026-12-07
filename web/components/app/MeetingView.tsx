@@ -12,7 +12,7 @@ import { SPEAKERS } from "@/lib/tokens";
 import { useLoad } from "@/lib/useLoad";
 import type { CoachReport, Meeting, Segment, Speaker, Task } from "@/lib/types";
 import { useApp } from "./AppProvider";
-import { AlertIcon, CheckIcon, ChevronIcon, ClockIcon, CloseIcon, CopyIcon, DownloadIcon, EditIcon, PauseIcon, PlayIcon, SearchIcon, SendIcon, ShareIcon, TrashIcon, UploadIcon } from "./icons";
+import { AlertIcon, CheckIcon, ChevronIcon, ClockIcon, CloseIcon, CopyIcon, DownloadIcon, EditIcon, PauseIcon, PlayIcon, SearchIcon, LockIcon, SendIcon, ShareIcon, TrashIcon, UploadIcon } from "./icons";
 import { ExportModal } from "./ExportModal";
 import { ShareModal } from "./ShareModal";
 import { Button, Card, EmptyState, Modal, Notice, ProgressBar, SectionLabel, Skeleton, SoonBadge, Spinner, StatusBadge, buttonClass, inputClass } from "./ui";
@@ -289,7 +289,7 @@ function Processing({ m }: { m: Meeting }) {
         </Card>
         <div className="rounded-lg border border-line bg-ceu-2 p-5">
           <p className="flex items-center gap-2 text-[13px] font-semibold"><ClockIcon className="size-4 text-azul" /> Você pode sair desta página</p>
-          <p className="mt-2 text-[13px] leading-[1.5] text-ink-2">Avisamos por e-mail quando a reunião estiver pronta. O áudio fica guardado no seu perfil para você ouvir de novo.</p>
+          <p className="mt-2 text-[13px] leading-[1.5] text-ink-2">Avisamos por e-mail quando a reunião estiver pronta. O áudio fica guardado no seu perfil: 7 dias no Grátis e 1 ano nos planos pagos.</p>
         </div>
       </div>
     </div>
@@ -326,8 +326,11 @@ function Player({ m, audio, pos, playing, setPlaying, setPos, onSeek, onRate, on
   const [src, setSrc] = useState<string | null>(null);
   const [rate, setRate] = useState(1);
   const [delAudio, setDelAudio] = useState(false);
-  // Áudio guardado: só a dona ouve (a API nega aos demais).
-  const hasAudio = m.mine && m.audioAvailable;
+  // Áudio guardado: só a dona ouve (a API nega aos demais) e só nos planos pagos (402 no Grátis).
+  const stored = m.mine && m.audioAvailable;
+  const hasAudio = stored && m.playbackAllowed;
+  const locked = stored && !m.playbackAllowed;
+  const keptUntil = m.audioExpiresAt ? new Date(m.audioExpiresAt).toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" }).replace(/\./g, "") : null;
 
   // Ponto de extensão: toca GET /api/meetings/{id}/audio (com Authorization) via blob.
   useEffect(() => {
@@ -406,6 +409,12 @@ function Player({ m, audio, pos, playing, setPlaying, setPos, onSeek, onRate, on
           {playing ? <PauseIcon className="size-3.5" /> : <PlayIcon className="size-3.5 translate-x-px" />}
         </button>
       )}
+      {locked && (
+        <p className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-2">
+          <span className="inline-flex items-center gap-1.5 font-medium text-ink"><LockIcon className="size-3.5" /> Ouvir de novo é do plano Pro</span>
+          <Link href="/app/planos/" className={buttonClass("primary", "sm")}>Fazer upgrade</Link>
+        </p>
+      )}
       <div className="w-[104px] shrink-0">
         <p className="text-[13px] font-medium tabular-nums">{clock(show)} <span className="font-normal text-mute">/ {clock(total)}</span></p>
         <p className="truncate text-[11px] font-medium" style={{ color: cur ? SPEAKERS[cur.color] : undefined }}>{cur?.name ?? (show === 0 ? "início" : "pausa")}</p>
@@ -433,15 +442,15 @@ function Player({ m, audio, pos, playing, setPlaying, setPos, onSeek, onRate, on
         <span aria-hidden className="pointer-events-none absolute top-1/2 h-[22px] w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-azul" style={{ left: `${(pos / total) * 100}%` }} />
         {hover !== null && <span aria-hidden className="pointer-events-none absolute top-1/2 h-[22px] w-px -translate-x-1/2 -translate-y-1/2 bg-ink/40" style={{ left: `${(hover / total) * 100}%` }} />}
       </div>
-      {hasAudio && (
+      {stored && (
         <div className="flex shrink-0 items-center gap-1">
-          {m.audioExpiresAt && <span className="hidden text-[12px] text-mute xl:inline">Guardado até {new Date(m.audioExpiresAt).toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" }).replace(/\./g, "")}</span>}
-          <button type="button" onClick={cycleRate} aria-label={`Velocidade ${String(rate).replace(".", ",")}x`} className="h-7 rounded-md px-2 text-[12px] font-semibold text-ink-2 hover:bg-sand">{String(rate).replace(".", ",")}x</button>
+          {keptUntil && <span className={cx("text-[12px] text-mute", locked ? "" : "hidden xl:inline")}>Áudio guardado até {keptUntil}</span>}
+          {hasAudio && <button type="button" onClick={cycleRate} aria-label={`Velocidade ${String(rate).replace(".", ",")}x`} className="h-7 rounded-md px-2 text-[12px] font-semibold text-ink-2 hover:bg-sand">{String(rate).replace(".", ",")}x</button>}
           <button type="button" onClick={() => setDelAudio(true)} className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[12px] font-medium text-ink-2 hover:bg-sand"><TrashIcon className="size-3.5" /> Apagar áudio</button>
         </div>
       )}
       <Modal open={delAudio} onClose={() => setDelAudio(false)} title="Apagar o áudio?" width={440}>
-        <p className="text-[14px] leading-[1.5] text-ink-2">O áudio guardado será apagado do servidor e você não poderá mais ouvir a reunião. A transcrição, o resumo e as tarefas continuam no seu perfil.</p>
+        <p className="text-[14px] leading-[1.5] text-ink-2">O áudio guardado será apagado do servidor. A transcrição, o resumo e as tarefas continuam no seu perfil.</p>
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setDelAudio(false)}>Cancelar</Button>
           <Button variant="danger" onClick={() => void removeAudio()}>Apagar áudio</Button>
