@@ -7,6 +7,8 @@ spring:
     username: ${DB_USER:ouvira}
     password: ${DB_PASSWORD}
 ouvira:
+  calendar:
+    demo-enabled: ${CALENDAR_DEMO_ENABLED:true}   # só no perfil local: agenda de demonstração
   cors-origins: ${CORS_ORIGINS:http://localhost:3000}
   auth:
     # Gere com: openssl rand -hex 32
