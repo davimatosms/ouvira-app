@@ -1,4 +1,4 @@
-import type { CoachReport, CoachTrends, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, MeetingTeam, Preferences, Team, TeamInvite, TeamMember, TrainingConsent } from "./types";
+import type { AutoJoinRule, BotSession, BotSettings, BotStatus, CalendarConnection, CalendarEvent, CalendarId, CoachReport, CoachTrends, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, MeetingTeam, Preferences, Team, TeamInvite, TeamMember, TrainingConsent } from "./types";
 
 /** Modo demo: estado em memória dos recursos de conta (preferências, integrações, equipes, coach). Mesmas formas da API. */
 const delay = (ms = 250) => new Promise((r) => setTimeout(r, ms));
@@ -19,6 +19,56 @@ function write(key: string, v: unknown) {
   try {
     window.localStorage.setItem(key, JSON.stringify(v));
   } catch {}
+}
+
+// ---- agenda e robô (demo): Google conectado com cinco reuniões, uma delas gravando agora
+const isoAt = (daysAgo: number, h: number, m: number) => {
+  const d = new Date(Date.now() - daysAgo * 86400000);
+  d.setHours(h, m, 0, 0);
+  return d.toISOString();
+};
+const minutes = (m: number) => new Date(Date.now() + m * 60000).toISOString();
+let calendars: CalendarConnection[] = [
+  { tipo: "google", label: "Google Calendar", available: true, connected: true, accountEmail: "voce@empresa.com.br", lastSyncedAt: iso(0), needsReconnect: false },
+  { tipo: "outlook", label: "Outlook", available: true, connected: false, accountEmail: null, lastSyncedAt: null, needsReconnect: false },
+];
+let botRule: AutoJoinRule = "TODAS";
+type DemoEvent = CalendarEvent;
+const ev = (id: string, title: string, start: number, len: number, platform: CalendarEvent["platform"], organizerSelf: boolean, externalGuests: boolean, attendeeCount: number): DemoEvent => ({
+  id, provider: "google", title, startsAt: minutes(start), endsAt: minutes(start + len), platform,
+  platformLabel: { MEET: "Google Meet", TEAMS: "Microsoft Teams", ZOOM: "Zoom" }[platform], meetingUrl: platform === "ZOOM" ? "https://us02web.zoom.us/j/81234567890" : platform === "TEAMS" ? "https://teams.microsoft.com/l/meetup-join/demo" : "https://meet.google.com/abc-defg-hij",
+  organizerSelf, externalGuests, attendeeCount, autoJoin: null, willJoin: false, supported: platform !== "ZOOM",
+  sessionId: null, botStatus: null, botDetail: null, meetingId: null,
+});
+let agenda: DemoEvent[] = [
+  ev("e1", "Revisão semanal do time", -12, 40, "MEET", false, false, 6),
+  ev("e2", "Daily · Time de Produto", 8, 15, "MEET", true, false, 4),
+  ev("e3", "Reunião com cliente · Marlin", 120, 60, "TEAMS", false, true, 3),
+  ev("e4", "Planejamento do trimestre", 26 * 60, 60, "MEET", true, false, 5),
+  ev("e5", "Workshop de produto", 30 * 60, 60, "ZOOM", true, true, 8),
+];
+const WILL = (e: CalendarEvent, rule: AutoJoinRule) => e.supported && (e.autoJoin ?? (rule === "TODAS" || (rule === "ORGANIZO" && e.organizerSelf) || (rule === "EXTERNOS" && e.externalGuests)));
+/** Estado do robô de cada evento: o que entra em até 15 min já está agendado; o que começou há pouco está gravando. */
+function refreshAgenda() {
+  agenda = agenda.map((e) => {
+    const will = WILL(e, botRule);
+    const start = new Date(e.startsAt).getTime() - Date.now();
+    const status: BotStatus | null = !will ? null : start <= 0 ? "GRAVANDO" : start <= 15 * 60000 ? "AGENDADO" : null;
+    return { ...e, willJoin: will, botStatus: status, sessionId: status ? `s-${e.id}` : null, botDetail: null };
+  });
+}
+type DemoSession = BotSession & { _t0?: number };
+let demoSessions: DemoSession[] = [
+  { id: "h1", platform: "MEET", platformLabel: "Google Meet", title: "Daily · Time de Produto", startsAt: isoAt(0, 9, 30), status: "CONCLUIDO", detail: null, meetingId: "daily-produto", manual: false, sharedWithOther: false, joinedAt: isoAt(0, 9, 29), leftAt: isoAt(0, 9, 50), timeline: [] },
+  { id: "h2", platform: "TEAMS", platformLabel: "Microsoft Teams", title: "Reunião com cliente · Marlin", startsAt: isoAt(1, 16, 0), status: "CONCLUIDO", detail: null, meetingId: "cliente-marlin", manual: false, sharedWithOther: false, joinedAt: isoAt(1, 15, 59), leftAt: isoAt(1, 16, 52), timeline: [] },
+  { id: "h3", platform: "MEET", platformLabel: "Google Meet", title: "Alinhamento com fornecedor", startsAt: isoAt(2, 11, 0), status: "NAO_ADMITIDO", detail: "Ninguém admitiu o Ouvira Notetaker a tempo. Peça ao anfitrião para admitir o robô ou use a extensão nesta reunião.", meetingId: null, manual: true, sharedWithOther: false, joinedAt: null, leftAt: isoAt(2, 11, 10), timeline: [] },
+];
+/** Robô enviado agora: AGENDADO → ENTRANDO → SALA_DE_ESPERA → GRAVANDO conforme o tempo passa. */
+function liveStatus(s: DemoSession): DemoSession {
+  if (!s._t0 || ["CANCELADO"].includes(s.status)) return s;
+  const t = (Date.now() - s._t0) / 1000;
+  const status: BotStatus = t < 3 ? "AGENDADO" : t < 7 ? "ENTRANDO" : t < 12 ? "SALA_DE_ESPERA" : "GRAVANDO";
+  return { ...s, status };
 }
 
 // ---- integrações: Notion conectado, Trello disponível, Slack ainda sem chaves (available: false)
@@ -90,6 +140,62 @@ export const demoExtras = {
     const next: TrainingConsent = accepted ? { accepted: true, acceptedAt: new Date().toISOString(), version: CURRENT_VERSION, currentVersion: CURRENT_VERSION } : { accepted: false, acceptedAt: null, version: null, currentVersion: CURRENT_VERSION };
     write(CONSENT_KEY, next);
     return next;
+  },
+
+  // ---- agenda e robô
+  async calendarConnections(): Promise<CalendarConnection[]> {
+    await delay(200);
+    return structuredClone(calendars);
+  },
+  async connectCalendar(tipo: CalendarId): Promise<void> {
+    await delay(500);
+    calendars = calendars.map((c) => (c.tipo === tipo ? { ...c, connected: true, accountEmail: tipo === "outlook" ? "voce@empresa.com.br" : c.accountEmail, lastSyncedAt: new Date().toISOString() } : c));
+  },
+  async disconnectCalendar(tipo: CalendarId): Promise<void> {
+    await delay(200);
+    calendars = calendars.map((c) => (c.tipo === tipo ? { ...c, connected: false, accountEmail: null, lastSyncedAt: null } : c));
+  },
+  async calendarEvents(): Promise<CalendarEvent[]> {
+    await delay(250);
+    refreshAgenda();
+    return structuredClone(agenda.filter((e) => new Date(e.endsAt).getTime() > Date.now() && calendars.some((c) => c.connected && c.tipo === e.provider)));
+  },
+  async setEventAutoJoin(eventId: string, autoJoin: boolean | null): Promise<CalendarEvent> {
+    await delay(200);
+    agenda = agenda.map((e) => (e.id === eventId ? { ...e, autoJoin } : e));
+    refreshAgenda();
+    return structuredClone(agenda.find((e) => e.id === eventId)!);
+  },
+  async botSettings(): Promise<BotSettings> {
+    await delay(150);
+    return { rule: botRule, botName: "Ouvira Notetaker", maxConcurrent: 2 };
+  },
+  async saveBotRule(rule: AutoJoinRule): Promise<BotSettings> {
+    await delay(200);
+    botRule = rule;
+    refreshAgenda();
+    return { rule, botName: "Ouvira Notetaker", maxConcurrent: 2 };
+  },
+  async joinBot(meetingUrl: string): Promise<BotSession> {
+    await delay(400);
+    const url = meetingUrl.trim();
+    const platform = /meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}/i.test(url) ? "MEET" : /teams\.(microsoft|live)\.com/i.test(url) ? "TEAMS" : null;
+    if (/zoom\.us\//i.test(url)) throw new Error("O robô do Ouvira ainda não entra em reuniões do Zoom. Use a extensão do Chrome para gravar esta reunião.");
+    if (!platform) throw new Error("Cole um link de reunião do Google Meet ou do Microsoft Teams.");
+    const s: DemoSession = { id: `m${Date.now()}`, platform, platformLabel: platform === "MEET" ? "Google Meet" : "Microsoft Teams", title: `Reunião no ${platform === "MEET" ? "Google Meet" : "Microsoft Teams"}`, startsAt: new Date().toISOString(), status: "AGENDADO", detail: null, meetingId: null, manual: true, sharedWithOther: false, joinedAt: null, leftAt: null, timeline: [], _t0: Date.now() };
+    demoSessions = [s, ...demoSessions];
+    return liveStatus(s);
+  },
+  async botSessions(): Promise<BotSession[]> {
+    await delay(200);
+    return structuredClone(demoSessions.map(liveStatus).map(({ _t0, ...s }) => (void _t0, s)));
+  },
+  async cancelBotSession(sessionId: string): Promise<BotSession> {
+    await delay(200);
+    demoSessions = demoSessions.map((s) => (s.id === sessionId ? { ...s, _t0: undefined, status: "CANCELADO", detail: "Você tirou o robô desta reunião." } : s));
+    const { _t0, ...found } = demoSessions.find((s) => s.id === sessionId)!;
+    void _t0;
+    return structuredClone(found);
   },
 
   async integrations(): Promise<Integration[]> {

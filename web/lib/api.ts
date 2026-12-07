@@ -1,6 +1,6 @@
 import { DEMO_CODE, demo, demoInviteCheck, demoUser, demoUserFor } from "./demo";
 import { demoAudioBlob, demoExtras } from "./demoExtras";
-import type { Answer, CoachReport, CoachTrends, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, Me, Meeting, MeetingSummary, MeetingTeam, MeetingType, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Task, Team, TeamInvite, TeamMember, TrainingConsent, User } from "./types";
+import type { Answer, AutoJoinRule, BotSession, BotSettings, CalendarConnection, CalendarEvent, CalendarId, CoachReport, CoachTrends, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, Me, Meeting, MeetingSource, MeetingSummary, MeetingTeam, MeetingType, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Task, Team, TeamInvite, TeamMember, TrainingConsent, User } from "./types";
 
 export const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
 export const IS_DEMO = !BASE;
@@ -175,6 +175,11 @@ function demoInvite(inviteCode: string | undefined, email: string | null) {
   if (code) throw new ApiError(INVITE_MSG[code], 403, code, "demo-req-0001");
 }
 
+type RawCalendarEvent = Omit<CalendarEvent, "id" | "sessionId" | "meetingId"> & { id: number; sessionId: number | null; meetingId: number | null };
+const toCalendarEvent = (e: RawCalendarEvent): CalendarEvent => ({ ...e, id: id(e.id), sessionId: e.sessionId == null ? null : id(e.sessionId), meetingId: e.meetingId == null ? null : id(e.meetingId) });
+type RawBotSession = Omit<BotSession, "id" | "meetingId"> & { id: number; meetingId: number | null };
+const toBotSession = (b: RawBotSession): BotSession => ({ ...b, id: id(b.id), meetingId: b.meetingId == null ? null : id(b.meetingId) });
+
 export const api = {
   // ---- autenticação
   async loginGoogle(idToken: string, inviteCode?: string): Promise<User> {
@@ -270,8 +275,8 @@ export const api = {
     if (IS_DEMO) return demo.list(q, status, scope);
     const p = new URLSearchParams({ q, status });
     if (scope !== "minhas") p.set("scope", scope);
-    const r = await req<{ id: number; title: string; type: MeetingType; durationSec: number | null; createdAt: string; status: Status; speakers: RawSpeaker[]; mine?: boolean; ownerName?: string | null }[]>(`/api/meetings?${p}`);
-    return r.map((m) => ({ id: id(m.id), title: m.title, type: m.type, durationSec: m.durationSec ?? 0, createdAt: m.createdAt, status: m.status, speakers: m.speakers?.length ?? 0, mine: m.mine, ownerName: m.ownerName }));
+    const r = await req<{ id: number; title: string; type: MeetingType; durationSec: number | null; createdAt: string; status: Status; speakers: RawSpeaker[]; mine?: boolean; ownerName?: string | null; source?: MeetingSource }[]>(`/api/meetings?${p}`);
+    return r.map((m) => ({ id: id(m.id), title: m.title, type: m.type, durationSec: m.durationSec ?? 0, createdAt: m.createdAt, status: m.status, speakers: m.speakers?.length ?? 0, mine: m.mine, ownerName: m.ownerName, source: m.source }));
   },
   async getMeeting(id: string): Promise<Meeting | null> {
     if (IS_DEMO) return demo.get(id);
@@ -367,6 +372,66 @@ export const api = {
   async sendTo(meetingId: string, tipo: IntegrationId, targetId: string, conteudo: ExportContent, tasksOpen = 0): Promise<ExportResult> {
     if (IS_DEMO) return demoExtras.export(tipo, conteudo, tasksOpen);
     return req<ExportResult>(`/api/meetings/${encodeURIComponent(meetingId)}/export`, { method: "POST", json: { tipo, targetId, conteudo } });
+  },
+
+  // ---- agenda e robô (Ouvira Notetaker)
+  /** GET /api/calendar/connections: Google, Outlook (e a agenda de demonstração, se o servidor a liga). */
+  async calendarConnections(): Promise<CalendarConnection[]> {
+    if (IS_DEMO) return demoExtras.calendarConnections();
+    return req<CalendarConnection[]>("/api/calendar/connections");
+  },
+  /** GET /api/calendar/{tipo}/connect -> { url }. No demo conecta na hora e devolve `null`. */
+  async connectCalendar(tipo: CalendarId): Promise<string | null> {
+    if (IS_DEMO) {
+      await demoExtras.connectCalendar(tipo);
+      return null;
+    }
+    return (await req<{ url: string }>(`/api/calendar/${tipo}/connect`)).url;
+  },
+  /** DELETE /api/calendar/{tipo}. */
+  async disconnectCalendar(tipo: CalendarId): Promise<void> {
+    if (IS_DEMO) return demoExtras.disconnectCalendar(tipo);
+    await req<void>(`/api/calendar/${tipo}`, { method: "DELETE" });
+  },
+  /** POST /api/calendar/sync: busca a agenda agora e devolve as próximas reuniões. */
+  async syncCalendar(): Promise<CalendarEvent[]> {
+    if (IS_DEMO) return demoExtras.calendarEvents();
+    return (await req<RawCalendarEvent[]>("/api/calendar/sync", { method: "POST" })).map(toCalendarEvent);
+  },
+  /** GET /api/calendar/events: próximas reuniões com link e o estado do robô. */
+  async calendarEvents(): Promise<CalendarEvent[]> {
+    if (IS_DEMO) return demoExtras.calendarEvents();
+    return (await req<RawCalendarEvent[]>("/api/calendar/events")).map(toCalendarEvent);
+  },
+  /** PATCH /api/calendar/events/{id} { autoJoin }: true entra, false não entra, null volta a valer a regra. */
+  async setEventAutoJoin(eventId: string, autoJoin: boolean | null): Promise<CalendarEvent> {
+    if (IS_DEMO) return demoExtras.setEventAutoJoin(eventId, autoJoin);
+    return toCalendarEvent(await req<RawCalendarEvent>(`/api/calendar/events/${encodeURIComponent(eventId)}`, { method: "PATCH", json: { autoJoin } }));
+  },
+  /** GET /api/bot/settings. */
+  async botSettings(): Promise<BotSettings> {
+    if (IS_DEMO) return demoExtras.botSettings();
+    return req<BotSettings>("/api/bot/settings");
+  },
+  /** PUT /api/bot/settings { rule }. */
+  async saveBotRule(rule: AutoJoinRule): Promise<BotSettings> {
+    if (IS_DEMO) return demoExtras.saveBotRule(rule);
+    return req<BotSettings>("/api/bot/settings", { method: "PUT", json: { rule } });
+  },
+  /** POST /api/bot/join { meetingUrl }: "Enviar robô agora". */
+  async joinBot(meetingUrl: string): Promise<BotSession> {
+    if (IS_DEMO) return demoExtras.joinBot(meetingUrl);
+    return toBotSession(await req<RawBotSession>("/api/bot/join", { method: "POST", json: { meetingUrl } }));
+  },
+  /** GET /api/bot/sessions: robôs recentes e em andamento. */
+  async botSessions(): Promise<BotSession[]> {
+    if (IS_DEMO) return demoExtras.botSessions();
+    return (await req<RawBotSession[]>("/api/bot/sessions")).map(toBotSession);
+  },
+  /** DELETE /api/bot/sessions/{id}: tira o robô da reunião. */
+  async cancelBotSession(sessionId: string): Promise<BotSession> {
+    if (IS_DEMO) return demoExtras.cancelBotSession(sessionId);
+    return toBotSession(await req<RawBotSession>(`/api/bot/sessions/${encodeURIComponent(sessionId)}`, { method: "DELETE" }));
   },
 
   // ---- equipes

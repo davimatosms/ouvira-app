@@ -70,7 +70,7 @@ public class MeetingService {
         return found.stream()
                 .map(m -> new MeetingSummaryResponse(m.getId(), m.getTitle(), m.getType(), m.getDurationS(),
                         m.getCreatedAt(), m.getStatus(),
-                        SpeakerPalette.toResponses(byMeeting.getOrDefault(m.getId(), List.of()))))
+                        SpeakerPalette.toResponses(byMeeting.getOrDefault(m.getId(), List.of())), m.getSource()))
                 .toList();
     }
 

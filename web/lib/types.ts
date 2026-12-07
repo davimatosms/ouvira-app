@@ -16,6 +16,32 @@ export type IntegrationId = "notion" | "trello" | "slack";
 export type Integration = { tipo: IntegrationId; name: string; available: boolean; connected: boolean; account: string | null; connectedAt: string | null };
 /** GET /api/integrations/{tipo}/targets (`detail`: quadro do Trello, por exemplo). */
 export type IntegrationTarget = { id: string; name: string; detail: string | null };
+/** Origem do áudio de uma reunião. */
+export type MeetingSource = "upload" | "extension" | "bot_meet" | "bot_teams" | "bot_zoom";
+
+// ---- agenda e robô (Ouvira Notetaker)
+/** `tipo` das agendas na API. `demo` é a agenda de mentira (só dev e demonstração). */
+export type CalendarId = "google" | "outlook" | "demo";
+/** GET /api/calendar/connections. `needsReconnect`: o acesso foi revogado e precisa conectar de novo. */
+export type CalendarConnection = { tipo: CalendarId; label: string; available: boolean; connected: boolean; accountEmail: string | null; lastSyncedAt: string | null; needsReconnect: boolean };
+/** Quando o robô entra sozinho (`GET/PUT /api/bot/settings`). */
+export type AutoJoinRule = "TODAS" | "ORGANIZO" | "EXTERNOS" | "NENHUMA";
+export type BotSettings = { rule: AutoJoinRule; botName: string; maxConcurrent: number };
+export type MeetingPlatform = "MEET" | "TEAMS" | "ZOOM";
+/** Linha do tempo do robô numa reunião. */
+export type BotStatus = "AGENDADO" | "ENTRANDO" | "SALA_DE_ESPERA" | "GRAVANDO" | "PROCESSANDO" | "CONCLUIDO" | "NAO_ADMITIDO" | "REMOVIDO" | "OPT_OUT" | "CANCELADO" | "LIMITE" | "ERRO";
+/** GET /api/calendar/events. `autoJoin`: escolha neste evento (null = vale a regra); `willJoin`: resultado final. */
+export type CalendarEvent = {
+  id: string; provider: CalendarId | null; title: string; startsAt: string; endsAt: string;
+  platform: MeetingPlatform; platformLabel: string; meetingUrl: string; organizerSelf: boolean; externalGuests: boolean; attendeeCount: number;
+  autoJoin: boolean | null; willJoin: boolean; supported: boolean;
+  sessionId: string | null; botStatus: BotStatus | null; botDetail: string | null; meetingId: string | null;
+};
+export type BotSession = {
+  id: string; platform: MeetingPlatform; platformLabel: string; title: string; startsAt: string; status: BotStatus; detail: string | null;
+  meetingId: string | null; manual: boolean; sharedWithOther: boolean; joinedAt: string | null; leftAt: string | null;
+  timeline: { status: BotStatus; at: string; detail: string | null }[];
+};
 export type ExportContent = "tarefas" | "resumo";
 export type ExportResult = { tipo: IntegrationId; conteudo: ExportContent; created: number; url: string | null };
 /** Papéis da equipe na API: `dono` e `membro`. */
@@ -48,6 +74,8 @@ export type MeetingSummary = {
   mine?: boolean;
   /** Só no escopo de equipe: nome de quem gravou. */
   ownerName?: string | null;
+  /** De onde veio o áudio (API: `upload`, `extension`, `bot_meet`, `bot_teams`). */
+  source?: MeetingSource;
 };
 
 export type Speaker = { label: string; name: string; color: number };

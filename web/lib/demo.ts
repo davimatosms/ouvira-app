@@ -1,4 +1,4 @@
-import type { Answer, Meeting, MeetingSummary, MeetingType, Me, PublicShare, ShareInfo, Segment, Speaker, Task, User } from "./types";
+import type { Answer, Meeting, MeetingSource, MeetingSummary, MeetingType, Me, PublicShare, ShareInfo, Segment, Speaker, Task, User } from "./types";
 
 /** Modo demo: dados simulados em memória (mesmas formas do contrato da API). */
 export const DEMO_CODE = "123456";
@@ -15,7 +15,7 @@ const iso = (daysAgo: number, h: number, m: number) => {
 const sp = (...names: string[]): Speaker[] => names.map((name, i) => ({ label: `SPEAKER_0${i + 1}`, name, color: i }));
 const seg = (speaker: string, startSec: number, text: string): Segment => ({ speaker, startSec, endSec: startSec + 20, text });
 
-type Row = Meeting & { startedAt?: number; processMs?: number; failed?: boolean; share?: ShareInfo | null; teamIds?: string[]; ownerName?: string };
+type Row = Meeting & { source?: MeetingSource; startedAt?: number; processMs?: number; failed?: boolean; share?: ShareInfo | null; teamIds?: string[]; ownerName?: string };
 
 const planejamentoSegs: Segment[] = [
   seg("SPEAKER_01", 12, "Bom dia, pessoal. Vamos revisar o prazo do Projeto X. Hoje a entrega está marcada para 12 de dezembro."),
@@ -48,12 +48,13 @@ const rows: Row[] = [
     "A equipe fez a rodada diária. O checkout com Pix está quase pronto, a migração do banco precisa de revisão e os ajustes de acessibilidade entram na sequência.\n- Checkout com Pix falta só o teste no sandbox\n- Migração do banco aguarda revisão da Bruna",
     ["Bruna revisa a migração do banco ainda hoje."],
     [["Testar Pix no banco sandbox", "Ana Souza", "Hoje", false, 22], ["Revisar a migração do banco", "Bruna Reis", "Hoje", false, 98]],
-    { audioAvailable: true, audioExpiresAt: iso(-365, 9, 30) }),
+    { audioAvailable: true, audioExpiresAt: iso(-365, 9, 30), source: "bot_meet" }),
   mk("cliente-marlin", "Reunião com cliente · Marlin", "cliente", 52 * 60, iso(1, 16, 0), sp("Davi Matos", "Paula Marlin", "Carlos Lima"),
     [seg("SPEAKER_01", 8, "Obrigado por reservar o horário. A ideia é alinhar a data de entrega e o ambiente de testes."), seg("SPEAKER_02", 1328, "Vamos pedir a homologação do ambiente até quinta-feira. Do nosso lado, a data de 26 de dezembro está confirmada."), seg("SPEAKER_03", 1400, "Perfeito. Preciso só do acesso ao ambiente de testes para fechar os cenários.")],
     "Reunião de alinhamento com a Marlin. O cliente confirmou a data de 26 de dezembro e vai liberar o ambiente de testes.\n- Homologação do ambiente pedida até quinta-feira\n- Acesso ao ambiente de testes pendente",
     ["Data de entrega de 26 de dezembro confirmada pelo cliente."],
-    [["Responder dúvidas da homologação", "Davi Matos", "Esta semana", false, 1328], ["Pedir acesso ao ambiente de testes", "Carlos Lima", null, false, 1400]]),
+    [["Responder dúvidas da homologação", "Davi Matos", "Esta semana", false, 1328], ["Pedir acesso ao ambiente de testes", "Carlos Lima", null, false, 1400]],
+    { source: "bot_teams" }),
   mk("planejamento-x", "Planejamento do Projeto X", "geral", 72 * 60, iso(5, 14, 30), sp("Davi Matos", "SPEAKER_02", "Carlos Lima"), planejamentoSegs,
     "A equipe revisou o cronograma do Projeto X e concluiu que a homologação do cliente coloca em risco a entrega de 12 de dezembro. O grupo decidiu adiar a entrega para 26 de dezembro e congelar o escopo.\n- Homologação do cliente prevista para a próxima semana\n- Escopo congelado a partir de 5 de dezembro",
     ["Entrega do Projeto X movida de 12 para 26 de dezembro.", "Escopo congelado a partir de 5 de dezembro."],
@@ -163,7 +164,7 @@ export const demo = {
       .sort((a, b) => b.r.createdAt.localeCompare(a.r.createdAt))
       .map(({ r, snippet }) => ({
         id: r.id, title: r.title, type: r.type, durationSec: r.durationSec, createdAt: r.createdAt, status: r.status,
-        speakers: r.speakers.length || 2, snippet, step: r.step, progress: r.progress,
+        speakers: r.speakers.length || 2, snippet, step: r.step, progress: r.progress, source: r.source ?? "upload",
         ...(teamId ? { mine: r.mine, ownerName: r.mine ? "Você" : r.ownerName } : {}),
       }));
   },

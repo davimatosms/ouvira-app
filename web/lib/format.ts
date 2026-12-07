@@ -51,3 +51,14 @@ export function initials(name: string): string {
 export function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
+
+/** Origem do áudio para a lista de reuniões: só o robô e a extensão aparecem; upload é o padrão e fica sem rótulo. */
+export function sourceLabel(source: string | undefined): string | null {
+  switch (source) {
+    case "bot_meet": return "Robô · Google Meet";
+    case "bot_teams": return "Robô · Microsoft Teams";
+    case "bot_zoom": return "Robô · Zoom";
+    case "extension": return "Extensão do Chrome";
+    default: return null;
+  }
+}
