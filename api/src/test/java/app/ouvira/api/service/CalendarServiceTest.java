@@ -1,0 +1,263 @@
+package app.ouvira.api.service;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.*;
+
+import app.ouvira.api.model.AutoJoinRule;
+import app.ouvira.api.model.CalendarConnection;
+import app.ouvira.api.model.CalendarEvent;
+import app.ouvira.api.model.CalendarType;
+import app.ouvira.api.model.MeetingPlatform;
+import app.ouvira.api.provider.CalendarProvider;
+import app.ouvira.api.provider.CalendarProvider.Attendee;
+import app.ouvira.api.provider.CalendarProvider.EventData;
+import app.ouvira.api.provider.CalendarProvider.SyncResult;
+import app.ouvira.api.provider.CalendarProvider.Tokens;
+import app.ouvira.api.repository.CalendarConnectionRepository;
+import app.ouvira.api.repository.CalendarEventRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.PlatformTransactionManager;
+
+class CalendarServiceTest {
+
+    static final Instant NOW = Instant.parse("2026-12-07T12:00:00Z");
+    static final String MEET = "https://meet.google.com/abc-defg-hij";
+
+    CalendarProvider provider = mock(CalendarProvider.class);
+    CalendarConnectionRepository connections = mock(CalendarConnectionRepository.class);
+    CalendarEventRepository events = mock(CalendarEventRepository.class);
+    BotService bots = mock(BotService.class);
+    TokenCipher cipher = new TokenCipher(Base64.getEncoder().encodeToString(new byte[32]));
+    OAuthStateService states = new OAuthStateService("segredo-de-teste-com-mais-de-32-caracteres", Clock.fixed(NOW, ZoneOffset.UTC));
+    CalendarService service;
+    CalendarConnection conn;
+
+    @BeforeEach
+    void setUp() {
+        when(provider.type()).thenReturn(CalendarType.GOOGLE);
+        when(provider.available()).thenReturn(true);
+        service = new CalendarService(List.of(provider), connections, events, bots, cipher, states, new ObjectMapper(),
+                Clock.fixed(NOW, ZoneOffset.UTC), mock(PlatformTransactionManager.class),
+                "segredo-de-teste-com-mais-de-32-caracteres", "https://app.test", "https://api.test", 5);
+        conn = new CalendarConnection(7L, CalendarType.GOOGLE);
+        ReflectionTestUtils.setField(conn, "id", 3L);
+        conn.setTokens(cipher.encrypt("access", "7:CAL:GOOGLE"), cipher.encrypt("refresh", "7:CAL:GOOGLE"),
+                OffsetDateTime.ofInstant(NOW.plusSeconds(3600), ZoneOffset.UTC), "scope", "ana@empresa.com");
+        when(bots.ruleOf(7L)).thenReturn(AutoJoinRule.TODAS);
+        when(events.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(events.findByConnectionIdAndExternalId(anyLong(), any())).thenReturn(Optional.empty());
+        when(events.findByConnectionId(3L)).thenReturn(List.of());
+    }
+
+    static EventData data(String id, String url, boolean cancelled, Attendee... attendees) {
+        return new EventData(id, "Reunião " + id, NOW.plusSeconds(600), NOW.plusSeconds(2400), url, "ana@empresa.com", true,
+                List.of(attendees), cancelled);
+    }
+
+    void providerReturns(boolean full, EventData... data) {
+        when(provider.sync(any(), any(), any(), any(), any())).thenReturn(new SyncResult(List.of(data), "NEXT", full, null));
+    }
+
+    @Test
+    void sincronizaGuardaEventosComLinkEReavaliaORobo() {
+        providerReturns(true, data("e1", MEET, false, new Attendee("ana@empresa.com", "Ana", true), new Attendee("bia@empresa.com", "Bia", false)),
+                data("e2", null, false));
+
+        assertEquals(1, service.sync(conn));
+
+        ArgumentCaptor<CalendarEvent> c = ArgumentCaptor.forClass(CalendarEvent.class);
+        verify(events).save(c.capture());
+        CalendarEvent ev = c.getValue();
+        assertEquals("e1", ev.getExternalId());
+        assertEquals(MeetingPlatform.MEET, ev.getPlatform());
+        assertEquals(MEET, ev.getMeetingUrl());
+        assertTrue(ev.isOrganizerSelf());
+        assertFalse(ev.isExternalGuests(), "bia é da mesma empresa");
+        verify(bots).reconcile(eq(ev), eq(AutoJoinRule.TODAS), any());
+        assertEquals("NEXT", conn.getSyncToken());
+        assertNotNull(conn.getLastSyncedAt());
+    }
+
+    @Test
+    void convidadoDeOutroDominioMarcaExterno() {
+        providerReturns(false, data("e1", MEET, false, new Attendee("ana@empresa.com", null, true), new Attendee("carlos@cliente.com.br", null, false)));
+        service.sync(conn);
+        ArgumentCaptor<CalendarEvent> c = ArgumentCaptor.forClass(CalendarEvent.class);
+        verify(events).save(c.capture());
+        assertTrue(c.getValue().isExternalGuests());
+    }
+
+    @Test
+    void emEmailAbertoQualquerOutroConvidadoContaComoExterno() {
+        EventData d = data("e1", MEET, false, new Attendee("ana@gmail.com", null, true), new Attendee("bia@gmail.com", null, false));
+        assertTrue(CalendarService.hasExternalGuests("ana@gmail.com", d));
+        assertFalse(CalendarService.hasExternalGuests("ana@gmail.com", data("e2", MEET, false, new Attendee("ana@gmail.com", null, true))));
+    }
+
+    @Test
+    void eventoCanceladoNaAgendaSomeEORoboNaoEntra() {
+        CalendarEvent existing = new CalendarEvent(7L, 3L, "e1");
+        ReflectionTestUtils.setField(existing, "id", 50L);
+        when(events.findByConnectionIdAndExternalId(3L, "e1")).thenReturn(Optional.of(existing));
+        providerReturns(false, data("e1", null, true));
+
+        service.sync(conn);
+
+        verify(bots).cancelForEvent(eq(50L), any());
+        verify(events).delete(existing);
+        verify(events, never()).save(any());
+    }
+
+    @Test
+    void sincronizacaoCompletaApagaOQueSumiuDaAgendaNoFuturo() {
+        CalendarEvent sumiu = new CalendarEvent(7L, 3L, "velho");
+        sumiu.update("x", OffsetDateTime.ofInstant(NOW.plusSeconds(3600), ZoneOffset.UTC), OffsetDateTime.ofInstant(NOW.plusSeconds(7200), ZoneOffset.UTC),
+                MEET, MeetingPlatform.MEET, null, false, false, "[]");
+        ReflectionTestUtils.setField(sumiu, "id", 60L);
+        CalendarEvent passado = new CalendarEvent(7L, 3L, "passado");
+        passado.update("y", OffsetDateTime.ofInstant(NOW.minusSeconds(7200), ZoneOffset.UTC), OffsetDateTime.ofInstant(NOW.minusSeconds(3600), ZoneOffset.UTC),
+                MEET, MeetingPlatform.MEET, null, false, false, "[]");
+        when(events.findByConnectionId(3L)).thenReturn(List.of(sumiu, passado));
+        providerReturns(true, data("e1", MEET, false));
+
+        service.sync(conn);
+
+        verify(events).delete(sumiu);
+        verify(events, never()).delete(passado);
+    }
+
+    @Test
+    void acessoRevogadoMarcaReconexaoSemDerrubar() {
+        when(provider.sync(any(), any(), any(), any(), any())).thenThrow(new CalendarProvider.AccessRevokedException("revogado"));
+        assertEquals(0, service.sync(conn));
+        assertEquals("RECONNECT", conn.getLastError());
+    }
+
+    @Test
+    void tokenVencidoERenovadoComORefreshToken() {
+        conn.setTokens(conn.getAccessTokenEnc(), null, OffsetDateTime.ofInstant(NOW.minusSeconds(10), ZoneOffset.UTC), null, null);
+        when(provider.refresh("refresh")).thenReturn(new Tokens("novo", null, NOW.plusSeconds(3600), "scope", null));
+        providerReturns(false);
+
+        service.sync(conn);
+
+        verify(provider).sync(eq("novo"), any(), any(), any(), any());
+        assertEquals(OffsetDateTime.ofInstant(NOW.plusSeconds(3600), ZoneOffset.UTC), conn.getTokenExpiresAt());
+    }
+
+    @Test
+    void tokensFicamCifradosNoBanco() {
+        assertFalse(conn.getAccessTokenEnc().contains("access"));
+        assertFalse(conn.getRefreshTokenEnc().contains("refresh"));
+    }
+
+    @Test
+    void alternarOEventoReavaliaORoboComAEscolhaDaPessoa() {
+        CalendarEvent ev = new CalendarEvent(7L, 3L, "e1");
+        ev.update("Daily", OffsetDateTime.ofInstant(NOW.plusSeconds(600), ZoneOffset.UTC), OffsetDateTime.ofInstant(NOW.plusSeconds(2400), ZoneOffset.UTC),
+                MEET, MeetingPlatform.MEET, "x@y.com", false, false, "[]");
+        ReflectionTestUtils.setField(ev, "id", 9L);
+        when(events.findByIdAndOwnerId(9L, 7L)).thenReturn(Optional.of(ev));
+        when(bots.forEvent(9L)).thenReturn(Optional.empty());
+        when(connections.findById(3L)).thenReturn(Optional.of(conn));
+
+        var response = service.toggle(7L, 9L, false);
+
+        assertEquals(Boolean.FALSE, ev.getAutoJoin());
+        assertFalse(response.willJoin());
+        verify(bots).reconcile(eq(ev), eq(AutoJoinRule.TODAS), any());
+    }
+
+    @Test
+    void avisoDoGoogleSoVaiComOTokenDoCanal() {
+        conn.setWatch("canal-1", "res", OffsetDateTime.ofInstant(NOW.plusSeconds(86400 * 3), ZoneOffset.UTC));
+        when(connections.findByWatchId("canal-1")).thenReturn(Optional.of(conn));
+        when(connections.findById(3L)).thenReturn(Optional.of(conn));
+        providerReturns(false);
+
+        service.handleGooglePush("canal-1", "token-errado", "exists");
+        verify(provider, never()).sync(any(), any(), any(), any(), any());
+
+        service.handleGooglePush("canal-1", service.pushToken(3L), "exists");
+        verify(provider).sync(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void avisoDeSyncInicialDoGoogleEIgnorado() {
+        service.handleGooglePush("canal-1", service.pushToken(3L), "sync");
+        verify(provider, never()).sync(any(), any(), any(), any(), any());
+        verifyNoInteractions(connections);
+    }
+
+    @Test
+    void conexaoIndisponivelSemVariaveisDeAmbiente() {
+        when(provider.available()).thenReturn(false);
+        assertThrows(app.ouvira.api.exception.IntegrationUnavailableException.class, () -> service.connectUrl(7L, "google"));
+        when(provider.available()).thenReturn(true);
+        when(provider.authorizationUrl(any(), any())).thenReturn("https://accounts.google.com/auth");
+        assertEquals("https://accounts.google.com/auth", service.connectUrl(7L, "google").url());
+    }
+
+    @Test
+    void callbackComStateInvalidoOuDeOutroTipoVoltaComErro() {
+        String stateOutroTipo = states.issueRaw(7L, "CAL_OUTLOOK");
+        assertEquals("https://app.test/app/agenda?tipo=google&status=erro", service.handleCallback("google", "code", stateOutroTipo, null));
+        assertEquals("https://app.test/app/agenda?tipo=google&status=erro", service.handleCallback("google", "code", "lixo", null));
+        verify(provider, never()).exchange(any(), any());
+    }
+
+    @Test
+    void callbackBemSucedidoSalvaTokensCifradosESincroniza() {
+        when(connections.findByOwnerIdAndProvider(7L, CalendarType.GOOGLE)).thenReturn(Optional.empty());
+        when(connections.save(any())).thenAnswer(inv -> {
+            CalendarConnection c = inv.getArgument(0);
+            ReflectionTestUtils.setField(c, "id", 3L);
+            return c;
+        });
+        when(provider.exchange(any(), any())).thenReturn(new Tokens("acc", "ref", NOW.plusSeconds(3600), "scope", null));
+        providerReturns(true, data("e1", MEET, false));
+        String state = states.issueRaw(7L, "CAL_GOOGLE");
+
+        String url = service.handleCallback("google", "code", state, null);
+
+        assertEquals("https://app.test/app/agenda?tipo=google&status=ok", url);
+        ArgumentCaptor<CalendarConnection> c = ArgumentCaptor.forClass(CalendarConnection.class);
+        verify(connections, atLeastOnce()).save(c.capture());
+        CalendarConnection saved = c.getAllValues().get(0);
+        assertNotEquals("acc", saved.getAccessTokenEnc());
+        verify(provider).exchange("code", "https://api.test/api/calendar/google/callback");
+        verify(events).save(any());
+    }
+
+    @Test
+    void usuarioNegouAcessoNaTelaDoGoogle() {
+        String state = states.issueRaw(7L, "CAL_GOOGLE");
+        assertEquals("https://app.test/app/agenda?tipo=google&status=negado", service.handleCallback("google", null, state, "access_denied"));
+    }
+
+    @Test
+    void listaMostraAsAgendasEEsconderADemonstracaoDesligada() {
+        when(connections.findByOwnerId(7L)).thenReturn(new ArrayList<>(List.of(conn)));
+        var list = service.list(7L);
+        assertEquals(2, list.size());
+        assertEquals("google", list.get(0).tipo());
+        assertTrue(list.get(0).connected());
+        assertEquals("ana@empresa.com", list.get(0).accountEmail());
+        assertFalse(list.get(1).connected(), "Outlook sem provider fica indisponível");
+        assertFalse(list.get(1).available());
+    }
+}
