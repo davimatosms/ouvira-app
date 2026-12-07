@@ -57,7 +57,7 @@ class MeetingPipelineTest {
     @BeforeEach
     void setUp() {
         pipeline = new MeetingPipeline(stt, diarizer, summaryService, storage, converter, meetings, speakers, segments, summaries, tasks,
-                jobs, usage, notifier, indexer, mock(PlatformTransactionManager.class), 365);
+                jobs, usage, notifier, mock(WebhookService.class), indexer, mock(PlatformTransactionManager.class), 365);
         doReturn(5L).when(job).getId();
         doReturn(10L).when(meeting).getId();
         when(converter.durationSec(any())).thenReturn(62);

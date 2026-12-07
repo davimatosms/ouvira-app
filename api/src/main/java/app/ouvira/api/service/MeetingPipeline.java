@@ -62,6 +62,7 @@ public class MeetingPipeline {
     private final JobQueueRepository jobs;
     private final UsageService usage;
     private final MeetingNotifier notifier;
+    private final WebhookService webhooks;
     private final ChunkIndexer indexer;
     private final TransactionTemplate tx;
     private final int retentionDays;
@@ -73,7 +74,7 @@ public class MeetingPipeline {
                            AudioConverter converter,
                            MeetingRepository meetings, SpeakerRepository speakers, SegmentRepository segments,
                            SummaryRepository summaries, TaskRepository tasks, JobQueueRepository jobs,
-                           UsageService usage, MeetingNotifier notifier, ChunkIndexer indexer,
+                           UsageService usage, MeetingNotifier notifier, WebhookService webhooks, ChunkIndexer indexer,
                            PlatformTransactionManager txManager,
                            @org.springframework.beans.factory.annotation.Value("${ouvira.audio.retention-days:365}") int retentionDays) {
         this.retentionDays = retentionDays;
@@ -90,6 +91,7 @@ public class MeetingPipeline {
         this.jobs = jobs;
         this.usage = usage;
         this.notifier = notifier;
+        this.webhooks = webhooks;
         this.indexer = indexer;
         this.tx = new TransactionTemplate(txManager);
     }
@@ -266,6 +268,7 @@ public class MeetingPipeline {
         // O original só sai quando a versão leve foi guardada; senão o próprio original é o áudio guardado.
         if (!kept.key().equals(originalKey)) storage.delete(originalKey);
         notifier.meetingReady(owner[0], job.getMeetingId(), title[0]);
+        webhooks.meetingReady(owner[0], job.getMeetingId());
     }
 
     // ---- apoio ----

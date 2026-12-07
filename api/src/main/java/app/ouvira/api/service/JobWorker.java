@@ -39,12 +39,13 @@ public class JobWorker {
     private final MeetingPipeline pipeline;
     private final GroqQuotaService quota;
     private final AdminAlertService alerts;
+    private final WebhookService webhooks;
     private final TransactionTemplate tx;
     private final boolean enabled;
     private final Duration stuckAfter;
 
     public JobWorker(JobQueueRepository jobs, MeetingRepository meetings, MeetingPipeline pipeline,
-                     PlatformTransactionManager txManager, GroqQuotaService quota, AdminAlertService alerts,
+                     PlatformTransactionManager txManager, GroqQuotaService quota, AdminAlertService alerts, WebhookService webhooks,
                      @Value("${ouvira.worker.enabled:true}") boolean enabled,
                      @Value("${ouvira.worker.stuck-minutes:30}") long stuckMinutes) {
         this.jobs = jobs;
@@ -52,6 +53,7 @@ public class JobWorker {
         this.pipeline = pipeline;
         this.quota = quota;
         this.alerts = alerts;
+        this.webhooks = webhooks;
         this.tx = new TransactionTemplate(txManager);
         this.enabled = enabled;
         this.stuckAfter = Duration.ofMinutes(stuckMinutes);
@@ -178,6 +180,7 @@ public class JobWorker {
 
     /** Alerta ao admin quando o job falha de vez. Deduplicado por código de erro (uma vez por janela). */
     private void alertFailed(Job job, MeetingErrorCode code, String message) {
+        meetings.findById(job.getMeetingId()).ifPresent(m -> webhooks.meetingFailed(m.getOwnerId(), job.getMeetingId(), code.name()));
         alerts.alert("job-failed:" + code,
                 "Job falhou: " + code,
                 "O job " + job.getId() + " (reunião " + job.getMeetingId() + ") falhou de vez com " + code

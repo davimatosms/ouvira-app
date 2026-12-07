@@ -33,7 +33,7 @@ class JobWorkerTest {
 
     @BeforeEach
     void setUp() {
-        worker = new JobWorker(jobs, meetings, pipeline, mock(PlatformTransactionManager.class), quota, alerts, true, 30);
+        worker = new JobWorker(jobs, meetings, pipeline, mock(PlatformTransactionManager.class), quota, alerts, mock(WebhookService.class), true, 30);
         doReturn(5L).when(job).getId();
         when(jobs.save(any(Job.class))).thenAnswer(i -> i.getArgument(0));
         when(jobs.findById(5L)).thenReturn(Optional.of(job));
@@ -63,7 +63,7 @@ class JobWorkerTest {
 
     @Test
     void desligadoNaoConsultaAFila() {
-        new JobWorker(jobs, meetings, pipeline, mock(PlatformTransactionManager.class), quota, alerts, false, 30).poll();
+        new JobWorker(jobs, meetings, pipeline, mock(PlatformTransactionManager.class), quota, alerts, mock(WebhookService.class), false, 30).poll();
         verifyNoInteractions(jobs);
     }
 
