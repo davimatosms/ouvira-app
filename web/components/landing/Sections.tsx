@@ -36,10 +36,10 @@ function StepArt({ k }: { k: number }) {
   if (k === 0)
     return (
       <div className="ld-shadow-3 flex w-[260px] items-center gap-3.5 rounded-2xl bg-white p-2.5 pr-5">
-        <FactIcon name="arquivo" className="size-10" />
+        <FactIcon name="relogio" className="size-10" />
         <span className="text-left">
-          <b className="block text-[14px]">daily-produto.m4a</b>
-          <span className="text-[12px] font-medium text-ardosia">48 min · 23 MB</span>
+          <b className="block text-[14px]">Daily do produto · 10:00</b>
+          <span className="text-[12px] font-medium text-ardosia">Google Meet · Ouvira entra</span>
         </span>
       </div>
     );
@@ -83,11 +83,11 @@ export function HowItWorks() {
           <div>
             <Tag>Como funciona</Tag>
             <H2 id="como-titulo" className="mt-5 lg:mt-8">
-              Três passos. <span className="lg:block">Nenhum bot na call.</span>
+              Três passos. <span className="lg:block">Conecte a agenda e pronto.</span>
             </H2>
           </div>
           <p className="text-[16px] leading-[1.5] text-ardosia lg:pb-3 lg:text-[18px]">
-            Ninguém novo entra na sua reunião: você envia a gravação e a Ouvira faz o resto.
+            O assistente da Ouvira entra nas reuniões marcadas, grava e entrega o resumo. Prefere sem assistente? Grave com a extensão.
           </p>
         </Reveal>
         <ol className="mt-8 grid gap-4 md:grid-cols-3 lg:mt-14 lg:gap-6">
@@ -132,7 +132,7 @@ export function Features() {
             </H2>
           </div>
           <p className="text-[16px] leading-[1.5] text-ardosia lg:pb-3 lg:text-[18px]">
-            Grave com a extensão e receba a conversa separada por falante, com resumo, decisões e tarefas.
+            Conecte a agenda ou grave com a extensão e receba a conversa separada por falante, com resumo, decisões e tarefas.
           </p>
         </Reveal>
 
@@ -149,11 +149,11 @@ export function Features() {
             </div>
           </Reveal>
 
-          <Reveal delay={90} className="relative min-h-[360px] overflow-hidden rounded-[26px] bg-azul p-5 text-white lg:min-h-[400px] lg:rounded-[32px] lg:p-10">
+          <Reveal delay={90} className="relative flex min-h-[360px] flex-col overflow-hidden rounded-[26px] bg-azul p-5 text-white lg:min-h-[400px] lg:rounded-[32px] lg:p-10">
             <h3 className="font-display text-[28px] font-extrabold leading-[1.05] tracking-[-0.03em] lg:text-[36px]">
               Tarefas com <span className="block">dono e prazo.</span>
             </h3>
-            <div aria-hidden className="absolute inset-x-[18px] top-[124px] lg:left-[52px] lg:right-[-14px] lg:top-[156px]" style={{ rotate: "-4deg" }}>
+            <div aria-hidden className="mx-auto mt-8 flex w-full max-w-[440px] flex-1 items-center px-2 lg:mt-10 lg:px-4" style={{ rotate: "-3deg" }}>
               <TasksCard className="ld-shadow" n={3} />
             </div>
           </Reveal>

@@ -49,7 +49,7 @@ export const FACTS = [
 export const CTA_NOTES = ["Grátis no beta", "Sem cartão de crédito", "Não precisa instalar: funciona no navegador"];
 
 export const STEPS = [
-  { t: "Grave com a extensão", d: "Clique na extensão do Chrome no Meet, no Teams ou no Zoom e, no fim, em Parar. A reunião vai direto para a sua conta, sem enviar nada.", soon: "" },
+  { t: "Conecte a agenda", d: "Ligue o Google Calendar ou o Outlook. O assistente da Ouvira entra sozinho nas reuniões do Meet e do Teams e avisa todos no chat.", soon: "" },
   { t: "Separamos quem fala", d: "Transcrevemos em português e separamos cada falante, com horário em cada fala.", soon: "" },
   { t: "Receba o resumo", d: "Resumo, decisões e tarefas prontos, com aviso por e-mail quando terminar.", soon: "" },
 ];
@@ -85,10 +85,10 @@ export const FAQ = [
     a: "Sim, durante o beta. A capacidade é limitada, então as vagas entram aos poucos: deixe seu e-mail na lista de espera e avisamos quando abrir.",
   },
   {
-    q: "Precisa de bot na reunião?",
-    a: "Não. Você grava com a extensão do Chrome e, ao parar, a reunião vai direto para a sua conta: ninguém novo entra na sua call.",
+    q: "Como a Ouvira entra na reunião?",
+    a: "Conecte o Google Calendar ou o Outlook: o assistente da Ouvira entra sozinho nas reuniões do Meet e do Teams, avisa todos no chat e qualquer participante pode tirá-lo. Se preferir sem assistente, grave com a extensão do Chrome.",
   },
-  { q: "Funciona com Zoom?", a: "Sim, no Zoom web, com a extensão. Se você grava o Zoom no app, também dá para importar o arquivo de áudio ou vídeo." },
+  { q: "Funciona com Zoom?", a: "Sim, no Zoom web, com a extensão. O assistente no Zoom chega depois. Se você grava o Zoom no app, também dá para importar o arquivo de áudio ou vídeo." },
   {
     q: "Quanto tempo leva?",
     a: "Alguns minutos. Se a cota diária de processamento já tiver acabado, sua reunião entra na fila e sai no dia seguinte. Pode fechar a aba: avisamos por e-mail quando o resumo estiver pronto.",
