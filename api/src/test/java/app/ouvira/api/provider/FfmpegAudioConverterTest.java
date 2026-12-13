@@ -29,6 +29,14 @@ class FfmpegAudioConverterTest {
     }
 
     @Test
+    void ffprobeComErroViraAudioInvalidoPermanente() {
+        var ex = assertThrows(PermanentJobException.class, () -> converter("Failed to find two consecutive MPEG audio frames", 1)
+                .durationSec(Path.of("a.mp3")));
+        assertEquals(app.ouvira.api.model.MeetingErrorCode.AUDIO_INVALID, ex.getCode());
+        assertEquals("Não foi possível ler este arquivo de áudio. Ele pode estar corrompido.", ex.getMessage());
+    }
+
+    @Test
     void medeADuracaoArredondandoPraCima() {
         assertEquals(1801, converter("1800.40", 0).durationSec(Path.of("a.mp3")));
     }

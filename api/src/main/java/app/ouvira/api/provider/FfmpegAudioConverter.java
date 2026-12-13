@@ -43,7 +43,7 @@ public class FfmpegAudioConverter implements AudioConverter {
     @Override
     public int durationSec(Path audio) {
         CommandRunner.Result r = exec(List.of(ffprobe, "-v", "error", "-show_entries", "format=duration",
-                "-of", "default=noprint_wrappers=1:nokey=1", audio.toString()));
+                "-of", "default=noprint_wrappers=1:nokey=1", audio.toString()), true);
         try {
             return (int) Math.ceil(Double.parseDouble(r.output().trim()));
         } catch (NumberFormatException e) {
@@ -89,9 +89,18 @@ public class FfmpegAudioConverter implements AudioConverter {
     }
 
     private CommandRunner.Result exec(List<String> command) {
+        return exec(command, false);
+    }
+
+    /** {@code probe}: código de saída diferente de zero significa que o arquivo não é um áudio legível (falha permanente). */
+    private CommandRunner.Result exec(List<String> command, boolean probe) {
         try {
             CommandRunner.Result r = runner.run(command, timeout);
             if (r.exitCode() != 0) {
+                if (probe) {
+                    throw new PermanentJobException(MeetingErrorCode.AUDIO_INVALID,
+                            "Não foi possível ler este arquivo de áudio. Ele pode estar corrompido.");
+                }
                 throw new IllegalStateException("%s terminou com código %d: %s"
                         .formatted(command.get(0), r.exitCode(), r.output()));
             }

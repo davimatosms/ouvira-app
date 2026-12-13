@@ -114,6 +114,20 @@ class JobWorkerTest {
     }
 
     @Test
+    void audioInvalidoFalhaDeVezSemTentarNemAlertarOAdmin() {
+        job.setAttempts(1);
+        doThrow(new PermanentJobException(MeetingErrorCode.AUDIO_INVALID, "Não foi possível ler este arquivo de áudio."))
+                .when(pipeline).run(job);
+
+        worker.process(job);
+
+        assertEquals(Job.FAILED, job.getStatus());
+        assertEquals(MeetingErrorCode.AUDIO_INVALID, meeting.getErrorCode());
+        verify(pipeline, times(1)).run(job);
+        verifyNoInteractions(alerts);
+    }
+
+    @Test
     void cotaDoFornecedorReagendaSemGastarTentativa() {
         job.setAttempts(2);
         doThrow(new RateLimitedException("cota", 120)).when(pipeline).run(job);

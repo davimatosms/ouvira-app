@@ -181,6 +181,8 @@ public class JobWorker {
     /** Alerta ao admin quando o job falha de vez. Deduplicado por código de erro (uma vez por janela). */
     private void alertFailed(Job job, MeetingErrorCode code, String message) {
         meetings.findById(job.getMeetingId()).ifPresent(m -> webhooks.meetingFailed(m.getOwnerId(), job.getMeetingId(), code.name()));
+        // Arquivo ilegível é erro de quem enviou, não do sistema: avisa a pessoa (webhook) mas não acorda o admin.
+        if (code == MeetingErrorCode.AUDIO_INVALID) return;
         alerts.alert("job-failed:" + code,
                 "Job falhou: " + code,
                 "O job " + job.getId() + " (reunião " + job.getMeetingId() + ") falhou de vez com " + code
