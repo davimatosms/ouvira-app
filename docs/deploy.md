@@ -105,7 +105,7 @@ Postgres 1 GB. O robô de agenda fica desligado; se ligar (`COMPOSE_PROFILES=bot
 | Nome | Tipo | Obrigatório | Valor |
 |---|---|---|---|
 | `DEPLOY_HOST` | secret | sim | `189.12.119.127` |
-| `DEPLOY_USER` | secret | sim | `ouvira` |
+| `DEPLOY_USER` | **variável** | sim | `ouvira` (não use secret: o GitHub esconderia "ouvira" no nome da imagem e o build quebra) |
 | `DEPLOY_SSH_KEY` | secret | sim | conteúdo da chave **privada** `ouvira_deploy` |
 | `DEPLOY_KNOWN_HOSTS` | secret | recomendado | saída do `ssh-keyscan -H <IP>`; sem ele o workflow confia no primeiro acesso |
 | `PROD_ENV` | secret | não | `.env` inteiro de produção (ver passo 4) |

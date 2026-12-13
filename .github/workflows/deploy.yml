@@ -1,12 +1,13 @@
 # Deploy na VPS (Hostinger, x86_64): build amd64 -> GHCR -> SSH -> infra/scripts/deploy.sh.
 #
-# Fica inativo (pula sem falhar) enquanto os secrets DEPLOY_HOST, DEPLOY_USER e
+# Fica inativo (pula sem falhar) enquanto DEPLOY_HOST, DEPLOY_USER e
 # DEPLOY_SSH_KEY não existirem. Passo a passo em docs/deploy.md.
 #
-# Secrets:  DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY (obrigatórios)
+# Secrets:  DEPLOY_HOST, DEPLOY_SSH_KEY (obrigatórios)
 #           DEPLOY_KNOWN_HOSTS (recomendado; sem ele usa ssh-keyscan)
 #           PROD_ENV (opcional; conteúdo inteiro do .env de produção)
-# Variáveis: DEPLOY_PATH (padrão /srv/apps/ouvira), DEPLOY_SSH_PORT (padrão 22)
+# Variáveis: DEPLOY_USER (obrigatória; variável, não secret: um secret "ouvira" mascara o nome
+#            da imagem ghcr.io/<dono>/ouvira-api e esvazia os outputs), DEPLOY_PATH (padrão /srv/apps/ouvira), DEPLOY_SSH_PORT (padrão 22)
 name: Deploy
 
 on:
@@ -53,7 +54,7 @@ jobs:
       - id: check
         env:
           HOST: ${{ secrets.DEPLOY_HOST }}
-          USER_: ${{ secrets.DEPLOY_USER }}
+          USER_: ${{ vars.DEPLOY_USER || secrets.DEPLOY_USER }}
           KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           ACAO: ${{ inputs.acao || 'deploy' }}
           TAG_INPUT: ${{ inputs.tag }}
@@ -72,7 +73,7 @@ jobs:
             echo "pronto=true" >> "$GITHUB_OUTPUT"
           else
             echo "pronto=false" >> "$GITHUB_OUTPUT"
-            msg="Deploy desativado: faltam os secrets DEPLOY_HOST, DEPLOY_USER e/ou DEPLOY_SSH_KEY (ver docs/deploy.md)."
+            msg="Deploy desativado: faltam DEPLOY_HOST, DEPLOY_SSH_KEY (secrets) e/ou DEPLOY_USER (variável) (ver docs/deploy.md)."
             echo "::notice::$msg"
             echo "$msg" >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -133,7 +134,7 @@ jobs:
       DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/srv/apps/ouvira' }}
       SSH_PORT: ${{ vars.DEPLOY_SSH_PORT || '22' }}
       HOST: ${{ secrets.DEPLOY_HOST }}
-      USER_: ${{ secrets.DEPLOY_USER }}
+      USER_: ${{ vars.DEPLOY_USER || secrets.DEPLOY_USER }}
       API_IMAGE: ${{ needs.config.outputs.imagem }}
       TAG: ${{ needs.config.outputs.tag }}
     steps:
