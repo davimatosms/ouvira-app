@@ -9,7 +9,7 @@ Plataforma web de transcrição e resumo de reuniões em PT-BR, com separação 
 - **Backend em Java 21 + Spring Boot 3.** Sem Python no MVP: transcrição via API da Groq, diarização e embeddings via ONNX (sherpa-onnx) dentro da JVM.
 - **Backend segue o padrão MVC**, em camadas: `controller` (só HTTP) → `service` (regras de negócio) → `repository` (Spring Data JPA), com `model` (entidades), `dto` (requests/responses em records; controllers nunca expõem entidades), `config`, `exception` (`@RestControllerAdvice`, erros em PT-BR) e `provider` (interfaces e implementações dos fornecedores). A View é o front Next.js; a API responde JSON.
 - **Banco:** PostgreSQL + pgvector. A fila de jobs também é o Postgres (`FOR UPDATE SKIP LOCKED`), sem RabbitMQ.
-- **Hospedagem:** uma VM ARM do Oracle Always Free (2 OCPUs, 12 GB de RAM), com `docker-compose` e Caddy. Rodar um job de cada vez.
+- **Hospedagem:** VPS da Hostinger (KVM 2: 2 vCPUs, 8 GB, x86_64), dividida com outros sites; `docker-compose` com a API em `127.0.0.1:8080` atrás do Nginx da VPS (certbot). Rodar um job de cada vez. Passo a passo em `docs/deploy.md`.
 - **O áudio fica guardado na conta de quem gravou: 7 dias no plano Grátis e 1 ano nos planos pagos (ouvir de novo é recurso pago). Pode ser apagado a qualquer momento. Uso para treino de IA só com aceite opcional (desligado por padrão).** Os dados ficam no perfil de quem gravou.
 - **Não usar o Gemini no plano gratuito** (os dados podem ser usados pelo Google). Groq é o fornecedor de IA.
 - Fornecedores ficam atrás das interfaces `SpeechToText`, `Diarizer` e `LlmClient`.

@@ -1,6 +1,6 @@
 # Estado do desenvolvimento
 
-Atualizado em 07/12/2026. Fotografia do que existe **no código** (`api/`, `web/`, `extension/`, `infra/`), não do que está no ar: nada disto foi publicado ainda (a VM Oracle não existe). Visão geral e arquitetura: `docs/ouvira.md`. Integrações: `docs/arquitetura-integracoes.md`. Rotas: `docs/api-contrato.md` e `api/README.md`.
+Atualizado em 07/12/2026. Fotografia do que existe **no código** (`api/`, `web/`, `extension/`, `infra/`), não do que está no ar: a API está sendo publicada na VPS da Hostinger (12/12/2026, `docs/deploy.md`). Visão geral e arquitetura: `docs/ouvira.md`. Integrações: `docs/arquitetura-integracoes.md`. Rotas: `docs/api-contrato.md` e `api/README.md`.
 
 Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial** = implementado, mas falta uma peça ou uma validação real; **pendente** = não existe.
 
@@ -42,7 +42,7 @@ Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial**
 | Agenda e robô de reunião (Ouvira Notetaker) | parcial (API, web e testes prontos; entrada real em Meet/Teams nunca testada; Zoom é stub) | `CalendarService`, `BotService`, `AgendaScheduler`, `provider/*CalendarProvider`, `BotInternalController`; `bot/`; V18; web `AgendaView.tsx` | — |
 | Extensão do Chrome | parcial (carrega sem compactação; não publicada) | `extension/src/*` | página "Extensão" (`docs/design/extensao/`) |
 | Web (Next.js, export estático) | pronto no demo; parcial contra a API real | `web/` | páginas 01 a 13 |
-| Deploy (docker-compose, Caddy, GitHub Actions, backup) | parcial (scripts prontos, VM inexistente) | `infra/`, `.github/workflows/deploy.yml`, `docs/deploy.md` | — |
+| Deploy (docker-compose, Caddy, GitHub Actions, backup) | parcial (VPS Hostinger preparada em 12/12; GitHub Actions ainda sem secrets) | `infra/`, `.github/workflows/deploy.yml`, `docs/deploy.md` | — |
 | Pipeline de treino de IA com os áudios aceitos | pendente | TODO em `TrainingConsentService` | — |
 | Robô de agenda, notas ao vivo, MCP, webhooks de saída (planos pagos) | pendente (os direitos `BOT`, `LIVE_NOTES`, `INTEGRATIONS_FULL` já existem no `PlanService`, mas nenhum recurso os usa ainda) | — | — |
 | Gravador desktop, integração com o Arara | pendente | — | — |
@@ -80,13 +80,13 @@ Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial**
 - **Modelos ONNX:** o `model.onnx` e o `tokenizer.json` do embedder (paraphrase-multilingual-MiniLM-L12-v2) e os modelos do sherpa-onnx precisam ser baixados; com `OUVIRA_EMBEDDING_ENABLED=false` vale o `FakeEmbedder`, que não serve em produção.
 - **Reuniões antigas** não são indexadas para o Perguntar sozinhas.
 - **Robô de reunião:** os seletores do Meet e do Teams e o áudio via PulseAudio nunca foram exercitados em reunião real; os provedores Google e Outlook só passaram por servidor simulado; o Dockerfile do `bot/` não foi construído (sem Docker no ambiente de desenvolvimento) e os testes `BotQueuePostgresIT` só rodam com `OUVIRA_IT`. Roteiro em `docs/arquitetura-integracoes.md`, "Como validar o robô".
-- **VM Oracle:** não criada; a disponibilidade da região ARM é incerta.
+- **VPS Hostinger:** dividida com outros sites (8 GB); limites de memória menores que os planejados para a Oracle.
 
 ## O que o dono precisa providenciar (sem valores aqui)
 
 | Item | Para que serve | Variável ou lugar |
 |---|---|---|
-| Conta Oracle Cloud (VM ARM Always Free) | hospedar tudo | `docs/deploy.md` |
+| VPS Hostinger (KVM 2) | hospedar a API | `docs/deploy.md` |
 | Chave da Groq | Whisper e LLM | `GROQ_API_KEY` |
 | Segredos de `.env` | JWT e banco | `JWT_SECRET`, `DB_PASSWORD`, `CODE_PEPPER` (`openssl rand -hex 32`) |
 | OAuth Client ID do Google (tipo Web) | login Google no web e na extensão | `GOOGLE_CLIENT_ID`, `VITE_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_*` do web |
@@ -110,7 +110,7 @@ Nunca commitar valores: use o `.env` da VM e os secrets do GitHub.
 
 ## Próximos passos sugeridos
 
-1. Criar a VM e subir a stack (`docs/deploy.md`), com Groq, SMTP e modelos ONNX; fazer um teste real do fluxo extensão → DONE.
+1. Subir a stack na VPS (`docs/deploy.md`), com Groq, SMTP e modelos ONNX; fazer um teste real do fluxo extensão → DONE.
 2. Criar os três apps de integração e testar um envio de cada.
 3. Criar a conta Stripe em modo de teste, os produtos e preços, e testar o fluxo `/app/planos` → pagamento → webhook → áudio liberado.
 4. Fechar as lacunas de tela: escopo de equipe nas tarefas, cancelar convite, renomear equipe.

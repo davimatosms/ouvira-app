@@ -1,121 +1,91 @@
-# Deploy (VM Oracle Always Free + Cloudflare Pages)
+# Deploy (VPS Hostinger + Cloudflare Pages)
 
-Tudo aqui cabe no free tier. A API (Java 21), o Postgres com pgvector e o Caddy rodam numa VM ARM do
-Oracle Always Free com `docker compose`; o front (`web/`, export estático do Next.js) vai para o
-Cloudflare Pages. O deploy da API é feito pelo GitHub Actions por SSH.
+A API (Java 21) e o Postgres com pgvector rodam com `docker compose` na VPS da Hostinger (KVM 2:
+2 vCPUs, 8 GB, x86_64, Ubuntu), a mesma que já serve outros sites. O Nginx da própria VPS faz o
+HTTPS (certbot) e repassa para a API em `127.0.0.1:8080`. O front (`web/`, export estático do
+Next.js) vai para o Cloudflare Pages. O deploy da API é feito pelo GitHub Actions por SSH.
 
 ```
 GitHub (push na main)
-  └─ Actions: build linux/arm64 ─► GHCR (ghcr.io/<dono>/ouvira-api:sha-xxxxxxx)
-              └─ SSH na VM ─► /opt/ouvira/scripts/deploy.sh sha-xxxxxxx
+  └─ Actions: build linux/amd64 ─► GHCR (ghcr.io/<dono>/ouvira-api:sha-xxxxxxx)
+              └─ SSH (usuário ouvira) ─► /srv/apps/ouvira/scripts/deploy.sh sha-xxxxxxx
                                backup ─► pull ─► sobe a API (Flyway migra) ─► healthcheck ─► (rollback)
 
-VM Oracle (Ubuntu, ARM)                    Cloudflare Pages
-  Caddy :80/:443 (HTTPS automático)          web/out (NEXT_PUBLIC_API_URL=https://api.<domínio>)
-   └─ api:8080 (Spring Boot)
-       └─ db:5432 (Postgres 16 + pgvector)
-  cron 03:00 ─► scripts/backup.sh ─► /var/backups/ouvira (+ Object Storage, opcional)
+VPS Hostinger (Ubuntu, x86_64)                       Cloudflare Pages
+  Nginx :80/:443 (certbot) ── outros sites            web/out (NEXT_PUBLIC_API_URL=https://ouvira-api.matosstudio.tech)
+   └─ ouvira-api.matosstudio.tech ─► 127.0.0.1:8080 (api, Spring Boot)
+                                       └─ db:5432 (Postgres 16 + pgvector, rede interna)
+  cron 03:00 ─► scripts/backup.sh ─► /var/backups/ouvira
 ```
 
 | Arquivo | Para quê |
 |---|---|
-| `api/Dockerfile` | Imagem multi-arch (arm64/amd64): JRE 21, ffmpeg, jars e modelos do sherpa-onnx |
-| `infra/docker-compose.prod.yml` | `db` + `api` + `caddy`, volumes, healthchecks, limites de memória |
-| `infra/Caddyfile` | HTTPS automático, uploads de 500 MB, SSE, Actuator fechado para fora (só `/actuator/health`) |
+| `api/Dockerfile` | Imagem (amd64; também builda arm64): JRE 21, ffmpeg, jars e modelos do sherpa-onnx |
+| `infra/docker-compose.prod.yml` | `db` + `api` (+ `caddy` e `bot` opcionais por perfil), volumes, healthchecks, limites de memória |
+| `infra/nginx/ouvira-api.conf` | Site do Nginx da VPS: uploads de 500 MB, SSE, Actuator fechado para fora (só `/actuator/health`) |
+| `infra/Caddyfile` | Só com `COMPOSE_PROFILES=caddy`, numa máquina sem outro proxy nas portas 80/443 |
 | `infra/.env.prod.example` | Modelo do `.env` de produção (sem valores reais) |
 | `infra/scripts/deploy.sh` | Deploy com backup antes, healthcheck e rollback automático |
-| `infra/scripts/backup.sh` / `restore.sh` | `pg_dump` com rotação e envio opcional ao Object Storage / restauração |
-| `.github/workflows/deploy.yml` | Build arm64 → GHCR → deploy por SSH (pula enquanto não houver secrets) |
-| `.github/workflows/infra.yml` | Valida tudo sem a VM: lint, build arm64, e deploy/backup/restore/rollback num runner |
+| `infra/scripts/backup.sh` / `restore.sh` | `pg_dump` com rotação (e envio opcional a um bucket) / restauração |
+| `.github/workflows/deploy.yml` | Build amd64 → GHCR → deploy por SSH (pula enquanto não houver secrets) |
+| `.github/workflows/infra.yml` | Valida tudo sem a VPS: lint, build, e deploy/backup/restore/rollback num runner |
 
 O `infra/docker-compose.yml` continua sendo o de desenvolvimento local.
 
 ---
 
-## 1. Criar a VM
+## 1. A VPS
 
-1. Conta no [Oracle Cloud](https://cloud.oracle.com) (pede cartão só para verificação; nada é cobrado
-   se você ficar nos recursos "Always Free"). Escolha a **região de casa** com cuidado: o Always Free
-   só vale nela. `sa-saopaulo-1` ou `sa-vinhedo-1` dão latência menor no Brasil.
-2. **Compute → Instances → Create instance**:
-   - Image: **Canonical Ubuntu 24.04** (aarch64).
-   - Shape: **VM.Standard.A1.Flex** (Ampere, "Always Free-eligible"). Use o máximo grátis da conta:
-     hoje 2 OCPUs e 12 GB (a Oracle reduziu de 4/24 em jun/2026; se a sua conta ainda tiver 4/24,
-     use e ajuste os limites no `.env`, ver passo 5).
-   - Boot volume: até 200 GB no total são grátis; 100 GB sobra.
-   - Networking: VCN nova com sub-rede **pública** e "Assign a public IPv4 address".
-   - SSH keys: cole a sua chave pública pessoal (para você entrar).
-   - Se aparecer "Out of capacity", tente outro Availability Domain ou mais tarde.
-3. Reserve o IP: **Networking → IP Management → Reserved Public IPs** e troque o IP efêmero da VNIC
-   pelo reservado (também é grátis). Assim o DNS não quebra se a VM for recriada.
+- Hostinger KVM 2, `srv2259766.hstgr.cloud`, IP `189.12.119.127`, Ubuntu, Docker e Nginx já instalados,
+  swap de 2 GB já ativo. Outros sites na mesma máquina: `matosstudio.tech` e
+  `analytics.matosstudio.tech` (Umami em `127.0.0.1:3100`). Não mexa nas portas 80/443 nem nos sites
+  deles: o Ouvira entra só como mais um site do Nginx.
+- O firewall da Hostinger (painel → VPS → Firewall) precisa deixar 22, 80 e 443 abertas (já estão).
 
-## 2. Abrir as portas
-
-São duas camadas:
-
-1. **Security List** da sub-rede (Networking → VCN → Security Lists → Default): adicione regras de
-   *ingress* `0.0.0.0/0` TCP **80** e TCP **443** (e UDP **443** para HTTP/3, opcional). A 22 já vem
-   aberta; se puder, restrinja ao seu IP (mas o GitHub Actions precisa entrar: ver passo 6).
-2. **Firewall do Ubuntu**: a imagem da Oracle vem com regras de `iptables` que rejeitam tudo além da
-   22. O Docker publica as portas pela cadeia `FORWARD` (que ele mesmo libera), mas abra também na
-   `INPUT` para não ter surpresa:
-   ```bash
-   sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
-   sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
-   sudo iptables -I INPUT 6 -m state --state NEW -p udp --dport 443 -j ACCEPT
-   sudo netfilter-persistent save
-   ```
-
-## 3. Preparar a VM
+## 2. Usuário e pastas
 
 ```bash
-ssh ubuntu@<IP>
-sudo apt-get update && sudo apt-get -y upgrade
-# Docker Engine + plugin compose (repositório oficial, arm64)
-curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker ubuntu          # saia e entre de novo no SSH
-# Pastas do Ouvira e dos backups
-sudo install -d -o ubuntu -g ubuntu -m 755 /opt/ouvira
-sudo install -d -o ubuntu -g ubuntu -m 700 /var/backups/ouvira
-# Swap de 2 GB (folga para picos do build de índice / JVM)
-sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile \
-  && sudo swapon /swapfile && echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
-# Atualizações de segurança automáticas
-sudo apt-get install -y unattended-upgrades
+ssh root@189.12.119.127
+useradd -m -s /bin/bash -G docker ouvira
+install -d -o ouvira -g ouvira -m 750 /srv/apps/ouvira
+install -d -o ouvira -g ouvira -m 700 /var/backups/ouvira
 ```
 
-**Usuário de deploy**: pode ser o próprio `ubuntu`, mas o ideal é uma chave só para o GitHub Actions:
+Chave só para o GitHub Actions:
 
 ```bash
 # Na sua máquina:
 ssh-keygen -t ed25519 -N '' -C 'github-actions-ouvira' -f ouvira_deploy
-ssh-copy-id -i ouvira_deploy.pub ubuntu@<IP>
-ssh-keyscan -H <IP>            # saída = secret DEPLOY_KNOWN_HOSTS
+ssh-copy-id -i ouvira_deploy.pub ouvira@189.12.119.127
+ssh-keyscan -H 189.12.119.127     # saída = secret DEPLOY_KNOWN_HOSTS
 ```
 
-## 4. DNS
+## 3. DNS e HTTPS (Nginx + certbot)
 
-Crie um registro **A** `api.<seu-domínio>` → IP público da VM (o reservado).
+1. DNS do `matosstudio.tech` (hPanel → Domínios → DNS): registro **A** `ouvira-api` → `189.12.119.127`.
+2. Na VPS, como root:
+   ```bash
+   sed 's/server_name API_DOMAIN;/server_name ouvira-api.matosstudio.tech;/' \
+     /srv/apps/ouvira/nginx/ouvira-api.conf > /etc/nginx/sites-available/ouvira-api
+   ln -s /etc/nginx/sites-available/ouvira-api /etc/nginx/sites-enabled/
+   nginx -t && systemctl reload nginx
+   certbot --nginx -d ouvira-api.matosstudio.tech --redirect
+   ```
+   O certbot renova sozinho (timer do systemd). Ao mudar o `ouvira-api.conf` no repositório, aplique
+   a mudança à mão em `/etc/nginx/sites-available/ouvira-api` (o certbot acrescentou o bloco 443 lá).
 
-- Se o domínio estiver na **Cloudflare**, deixe esse registro como **DNS only (nuvem cinza)**. O proxy
-  grátis da Cloudflare limita o corpo da requisição a 100 MB, e o upload aceita até 500 MB. O Caddy
-  cuida do HTTPS (Let's Encrypt) sozinho na primeira subida, desde que o DNS já resolva e a porta 80
-  esteja aberta.
-- Sem domínio próprio, um subdomínio grátis de DNS dinâmico (ex.: DuckDNS) também funciona com o Caddy.
-
-## 5. `.env` de produção
+## 4. `.env` de produção
 
 Parta de `infra/.env.prod.example`. Duas opções (escolha uma):
 
-- **Na VM**: `scp infra/.env.prod.example ubuntu@<IP>:/opt/ouvira/.env`, edite lá e `chmod 600`.
+- **Na VPS**: copie para `/srv/apps/ouvira/.env`, edite lá e `chmod 600` (dono `ouvira`).
 - **No GitHub**: guarde o conteúdo inteiro no secret `PROD_ENV`; cada deploy reescreve
-  `/opt/ouvira/.env` com ele (bom para não depender da VM). Mudou uma variável? Atualize o secret e
-  rode o workflow de novo.
+  `/srv/apps/ouvira/.env` com ele. Mudou uma variável? Atualize o secret e rode o workflow de novo.
 
 Gere os segredos com `openssl rand -hex 24` (senha do banco) e `openssl rand -hex 32` (`JWT_SECRET`).
-O mínimo para subir: `API_DOMAIN`, `ACME_EMAIL`, `APP_URL`, `CORS_ORIGINS`, `POSTGRES_PASSWORD`,
-`JWT_SECRET`. O resto (Groq, SMTP, Google, Turnstile) pode ficar vazio: a API usa os providers
-falsos e escreve os e-mails no log. A lista completa de variáveis da API está em `api/README.md`.
+O mínimo para subir: `API_DOMAIN`, `APP_URL`, `CORS_ORIGINS`, `POSTGRES_PASSWORD`, `JWT_SECRET`.
+O resto (Groq, SMTP, Google, Turnstile) pode ficar vazio: a API usa os providers falsos e escreve os
+e-mails no log. A lista completa de variáveis da API está em `api/README.md`.
 
 **Beta fechado (etapa 10)**: `BETA_INVITE_ONLY=true` deixa entrar pela primeira vez só quem tem
 convite (quem já tem conta continua entrando). `BETA_INVITE_DAYS` é a validade do convite (padrão 14).
@@ -124,10 +94,9 @@ convite (quem já tem conta continua entrando). `BETA_INVITE_DAYS` é a validade
 `ALERT_DEDUP_WINDOW` (padrão `PT6H`). `ADMIN_EMAILS` (vírgulas; vazio = `ADMIN_EMAIL`) diz quem acessa
 `/api/admin/**`. Sem SMTP, convites e alertas vão só para o log.
 
-**Memória**: os padrões cabem em 12 GB (API 6 GB com heap de 60%, Postgres 2 GB, Caddy 256 MB, o
-resto para o SO e o cache de disco). Numa VM de 24 GB / 4 OCPUs: `API_MEM_LIMIT=12g`, `API_CPUS=3`,
-`DB_MEM_LIMIT=4g`, `DB_SHARED_BUFFERS=1GB`, `DB_EFFECTIVE_CACHE_SIZE=3GB`. O worker processa um job
-por vez de qualquer forma.
+**Memória**: a VPS tem 8 GB e é dividida com outros sites. Padrões: API 3 GB (heap de 60%),
+Postgres 1 GB. O robô de agenda fica desligado; se ligar (`COMPOSE_PROFILES=bot`), use 1 robô com
+`BOT_MEM_LIMIT=2g`. O worker processa um job por vez de qualquer forma.
 
 ## 6. Secrets e variáveis do GitHub
 
@@ -135,32 +104,32 @@ por vez de qualquer forma.
 
 | Nome | Tipo | Obrigatório | Valor |
 |---|---|---|---|
-| `DEPLOY_HOST` | secret | sim | IP público (reservado) ou `api.<domínio>` |
-| `DEPLOY_USER` | secret | sim | `ubuntu` (ou o usuário de deploy) |
+| `DEPLOY_HOST` | secret | sim | `189.12.119.127` |
+| `DEPLOY_USER` | secret | sim | `ouvira` |
 | `DEPLOY_SSH_KEY` | secret | sim | conteúdo da chave **privada** `ouvira_deploy` |
 | `DEPLOY_KNOWN_HOSTS` | secret | recomendado | saída do `ssh-keyscan -H <IP>`; sem ele o workflow confia no primeiro acesso |
-| `PROD_ENV` | secret | não | `.env` inteiro de produção (ver passo 5) |
-| `DEPLOY_PATH` | variável | não | padrão `/opt/ouvira` |
+| `PROD_ENV` | secret | não | `.env` inteiro de produção (ver passo 4) |
+| `DEPLOY_PATH` | variável | não | padrão `/srv/apps/ouvira` |
 | `DEPLOY_SSH_PORT` | variável | não | padrão `22` |
 
 Enquanto `DEPLOY_HOST`, `DEPLOY_USER` e `DEPLOY_SSH_KEY` não existirem, o workflow **Deploy** só
 registra um aviso e termina com sucesso, sem build nem deploy.
 
 A imagem vai para o GHCR com o `GITHUB_TOKEN` (não precisa de secret). Repositório privado tem 500 MB
-grátis de pacotes: o workflow apaga as versões antigas e guarda as 5 últimas. A VM faz login no GHCR
+grátis de pacotes: o workflow apaga as versões antigas e guarda as 5 últimas. A VPS faz login no GHCR
 só durante o deploy, com o token do próprio job.
 
 O SSH precisa estar aberto para os IPs do GitHub Actions (eles mudam; ver
 `https://api.github.com/meta`, chave `actions`). O mais simples é deixar a 22 aberta só com chave
-(senha já vem desativada na imagem da Oracle).
+(confira `PasswordAuthentication no` no `/etc/ssh/sshd_config`).
 
 ## 7. Primeiro deploy
 
-1. Confira: DNS resolvendo para a VM, portas 80/443 abertas, `.env` na VM (ou secret `PROD_ENV`).
+1. Confira: DNS resolvendo para a VPS, site do Nginx com HTTPS, `.env` na VPS (ou secret `PROD_ENV`).
 2. GitHub → *Actions* → **Deploy** → *Run workflow* (`acao = deploy`). Ou faça um push na `main`
    mexendo em `api/` ou `infra/`.
-3. O workflow: build arm64 → publica `ghcr.io/<dono>/ouvira-api:sha-xxxxxxx` e `:latest` → copia
-   `docker-compose.prod.yml`, `Caddyfile` e `scripts/` para `/opt/ouvira` → roda
+3. O workflow: build amd64 → publica `ghcr.io/<dono>/ouvira-api:sha-xxxxxxx` e `:latest` → copia
+   `docker-compose.prod.yml`, `Caddyfile`, `nginx/` e `scripts/` para `/srv/apps/ouvira` → roda
    `scripts/deploy.sh sha-xxxxxxx`.
 4. Teste: `curl https://api.<domínio>/actuator/health` → `{"status":"UP"}`.
 
@@ -174,19 +143,19 @@ O que o `deploy.sh` faz:
    o container reiniciar).
 5. Se não ficar saudável, **volta sozinho para a tag anterior** e o workflow falha. Se a versão nova
    já tinha aplicado uma migração incompatível com a anterior, restaure o backup `pre-deploy`.
-6. Registra a tag ativa e a anterior em `/opt/ouvira/.deploy.env` e apaga imagens velhas.
+6. Registra a tag ativa e a anterior em `/srv/apps/ouvira/.deploy.env` e apaga imagens velhas.
 
 ### Rollback
 
-- **Para a versão anterior**: *Run workflow* com `acao = rollback`, ou na VM:
-  `cd /opt/ouvira && ./scripts/deploy.sh rollback`.
+- **Para a versão anterior**: *Run workflow* com `acao = rollback`, ou na VPS:
+  `cd /srv/apps/ouvira && ./scripts/deploy.sh rollback`.
 - **Para uma tag específica** já publicada: `acao = tag`, `tag = sha-xxxxxxx`.
 - **Dados**: `./scripts/restore.sh /var/backups/ouvira/ouvira-pre-deploy-<data>.dump`.
 
-### Operação na VM
+### Operação na VPS
 
 ```bash
-cd /opt/ouvira
+cd /srv/apps/ouvira
 alias dc='docker compose -f docker-compose.prod.yml --env-file .env --env-file .deploy.env'
 dc ps                     # estado e healthchecks
 dc logs -f api            # logs em JSON (rotacionados: 3 x 10 MB por serviço)
@@ -220,15 +189,15 @@ curl -sS "$API/api/admin/feedback?limit=50" -H "Authorization: Bearer $TOKEN"
 válido, guarda em `BACKUP_DIR` (padrão `/var/backups/ouvira`) e apaga os locais com mais de
 `BACKUP_KEEP_DAYS` dias (padrão 7). O áudio não entra: fica em `AUDIO_DIR` (volume próprio, com prazo de retenção), e a retenção é o limite do que se perde.
 
-Agende na VM (`crontab -e` do usuário de deploy):
+Agende na VPS (`crontab -e` do usuário de deploy):
 
 ```cron
-0 3 * * * /opt/ouvira/scripts/backup.sh >> /var/backups/ouvira/backup.log 2>&1
+0 3 * * * /srv/apps/ouvira/scripts/backup.sh >> /var/backups/ouvira/backup.log 2>&1
 ```
 
-### Cópia fora da VM (Oracle Object Storage, Always Free)
+### Cópia fora da VPS (opcional: bucket com URL de pré-autenticação, ex.: Oracle Object Storage)
 
-O Always Free inclui 20 GB de Object Storage. Sem CLI nem chave de API na VM, usando uma URL de
+O Always Free inclui 20 GB de Object Storage. Sem CLI nem chave de API na VPS, usando uma URL de
 pré-autenticação (PAR):
 
 1. **Storage → Buckets → Create bucket** `ouvira-backups` (Standard, privado), na região de casa.
@@ -245,7 +214,7 @@ ou o arquivo para o `restore.sh`.
 ### Restore
 
 ```bash
-cd /opt/ouvira
+cd /srv/apps/ouvira
 ./scripts/restore.sh /var/backups/ouvira/ouvira-diario-20261201T030000Z.dump
 ./scripts/restore.sh 'https://objectstorage.<região>.oraclecloud.com/p/<par>/n/<ns>/b/ouvira-backups/o/<arquivo>.dump'
 ```
@@ -292,17 +261,14 @@ CORS_ORIGINS=https://<domínio>,https://www.<domínio>,https://<projeto>.pages.d
   `X-Request-Id` (o token vai no `Authorization`, sem cookies). `X-Request-Id` também vem exposto na
   resposta, para o front mostrar ou mandar no suporte.
 
-## 10. O que só dá para validar com a VM
+## 10. O que só dá para validar na VPS
 
 O workflow **Infra** sobe a stack de produção num runner x86 (deploy, HTTPS do Caddy com certificado
 interno, CORS, Flyway, backup, restore, deploy quebrado com rollback automático e rollback manual) e
-faz o build arm64 com QEMU, conferindo ffmpeg e os arquivos do sherpa. Falta conferir na VM:
+faz o build arm64 com QEMU, conferindo ffmpeg e os arquivos do sherpa. Falta conferir na VPS:
 
-- Certificado real do Let's Encrypt (DNS + portas 80/443).
-- A imagem arm64 rodando em Ampere de verdade: carga do nativo `linux-aarch64` do sherpa-onnx numa
-  diarização real, tempo e memória por hora de áudio (etapa 2 do plano).
-- Limites de memória sob carga (upload de 500 MB + job rodando).
-- Envio do backup para o Object Storage pela PAR.
-- Deploy por SSH a partir do GitHub Actions e pull do GHCR na VM.
-- Cron do backup e reinício automático após reboot da VM (`restart: unless-stopped` + Docker no boot).
-- E-mails de convite e de alerta saindo de verdade pelo SMTP (Oracle Email Delivery).
+- Diarização real com o nativo `linux-x64` do sherpa-onnx: tempo e memória por hora de áudio.
+- Limites de memória sob carga (upload de 500 MB + job rodando) sem apertar os outros sites da VPS.
+- Deploy por SSH a partir do GitHub Actions e pull do GHCR na VPS.
+- Cron do backup e reinício automático após reboot da VPS (`restart: unless-stopped` + Docker no boot).
+- E-mails de convite e de alerta saindo de verdade pelo SMTP.
