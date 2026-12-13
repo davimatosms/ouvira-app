@@ -9,6 +9,10 @@ const title = "Ouvira · Transcrição e resumo de reuniões em português";
 const description =
   "Transcrição em português com quem falou o quê, resumo, decisões e tarefas. Sem bot entrando na sua call. Entre na lista do beta gratuito.";
 
+// Métricas de uso (Umami, sem cookies). Só entra quando as duas variáveis existem no build.
+const umamiSrc = process.env.NEXT_PUBLIC_UMAMI_SRC;
+const umamiWebsiteId = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
+
 const ogAlt = "Ouvira: a reunião acabou. O resumo já está pronto.";
 
 export const metadata: Metadata = {
@@ -53,6 +57,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="pt-BR" className={`${inter.variable} ${bricolage.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+        {umamiSrc && umamiWebsiteId ? (
+          <script defer src={umamiSrc} data-website-id={umamiWebsiteId} data-do-not-track="true" />
+        ) : null}
       </head>
       <body>{children}</body>
     </html>
