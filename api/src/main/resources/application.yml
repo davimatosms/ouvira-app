@@ -78,7 +78,7 @@ ouvira:
         empresa-anual: ${STRIPE_PRICE_EMPRESA_ANUAL:}
   audio:
     purge-cron: ${AUDIO_PURGE_CRON:0 30 3 * * *}  # horário do job que apaga os áudios vencidos
-    ffmpeg-enabled:${OUVIRA_AUDIO_FFMPEG_ENABLED:false}   # true usa ffmpeg/ffprobe de verdade
+    ffmpeg-enabled: ${OUVIRA_AUDIO_FFMPEG_ENABLED:false}   # true usa ffmpeg/ffprobe de verdade
     ffmpeg-path: ${FFMPEG_PATH:ffmpeg}
     ffprobe-path: ${FFPROBE_PATH:ffprobe}
   groq:
