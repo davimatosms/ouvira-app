@@ -236,6 +236,10 @@ estático e troca atômica de `/srv/apps/ouvira/web`. Variáveis do repositório
 `WEB_TURNSTILE_SITE_KEY`. Na API: `APP_URL=https://ouvira.matosstudio.tech` e o mesmo domínio em
 `CORS_ORIGINS`.
 
+**Login sem SMTP (só na fase de teste):** com `SMTP_HOST` vazio a API escreve o código de login no
+log. Peça o código na tela de entrar e rode `ssh root@189.12.119.127 /srv/apps/ouvira/scripts/codigo-login.sh <e-mail>`:
+ele mostra o último código dos últimos 15 min daquele e-mail.
+
 Métricas de funcionamento (contas, reuniões por status, falhas por código, tempos, fila, Groq,
 feedback): `/app/admin/` no front, para os e-mails de `ADMIN_EMAILS`.
 
