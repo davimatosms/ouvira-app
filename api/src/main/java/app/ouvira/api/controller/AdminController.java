@@ -1,11 +1,13 @@
 package app.ouvira.api.controller;
 
 import app.ouvira.api.dto.AdminFeedbackResponse;
+import app.ouvira.api.dto.AdminMetricsResponse;
 import app.ouvira.api.dto.InviteBatchRequest;
 import app.ouvira.api.dto.InviteBatchResponse;
 import app.ouvira.api.dto.InviteResponse;
 import app.ouvira.api.exception.BadRequestException;
 import app.ouvira.api.model.Invite;
+import app.ouvira.api.service.AdminMetricsService;
 import app.ouvira.api.service.FeedbackService;
 import app.ouvira.api.service.InviteService;
 import jakarta.validation.Valid;
@@ -21,10 +23,12 @@ public class AdminController {
 
     private final InviteService invites;
     private final FeedbackService feedback;
+    private final AdminMetricsService metrics;
 
-    public AdminController(InviteService invites, FeedbackService feedback) {
+    public AdminController(InviteService invites, FeedbackService feedback, AdminMetricsService metrics) {
         this.invites = invites;
         this.feedback = feedback;
+        this.metrics = metrics;
     }
 
     @PostMapping("/invites")
@@ -51,6 +55,11 @@ public class AdminController {
     @GetMapping("/feedback")
     public List<AdminFeedbackResponse> feedback(@RequestParam(value = "limit", required = false) Integer limit) {
         return feedback.latest(limit);
+    }
+
+    @GetMapping("/metrics")
+    public AdminMetricsResponse metrics(@RequestParam(value = "days", required = false) Integer days) {
+        return metrics.metrics(days);
     }
 
     private static Invite.Status parseStatus(String status) {

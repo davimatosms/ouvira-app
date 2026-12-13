@@ -196,3 +196,16 @@ export type PublicShare = {
   segments: Segment[] | null;
   expiresAt: string | null;
 };
+
+/** GET /api/admin/metrics (só admin). Tempos em segundos; nulos quando não há dados na janela. */
+export type AdminMetrics = {
+  days: number;
+  from: string;
+  to: string;
+  users: { total: number; newInWindow: number; activeInWindow: number };
+  meetings: { created: number; byStatus: Record<string, number>; bySource: Record<string, number>; failuresByErrorCode: Record<string, number>; successRate: number | null };
+  processing: { avgSeconds: number | null; p50Seconds: number | null; p95Seconds: number | null; avgAudioMinutes: number | null; queuedJobs: number; oldestQueuedSeconds: number | null };
+  usage: { audioMinutes: number; groqAudioSecondsToday: number; groqAudioDailyQuotaSeconds: number };
+  feedback: { count: number; avgRating: number | null };
+  daily: { date: string; meetingsCreated: number; meetingsDone: number; meetingsFailed: number; newUsers: number }[];
+};

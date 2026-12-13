@@ -1,0 +1,48 @@
+package app.ouvira.api.it;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import app.ouvira.api.dto.AdminMetricsResponse;
+import app.ouvira.api.service.AdminMetricsService;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+
+/** Métricas do admin contra o Postgres real: confere se o SQL bate com o schema das migrations. */
+@EnabledIfEnvironmentVariable(named = "OUVIRA_IT", matches = "true")
+class AdminMetricsPostgresIT extends PostgresIT {
+
+    @Autowired AdminMetricsService service;
+
+    @Test
+    void agregaReunioesFilaEFeedback() {
+        long ana = novoUsuario("ana@x.com");
+        long bia = novoUsuario("bia@x.com");
+        long pronta = novaReuniaoNaFila(ana, "a.wav");
+        jdbc.update("UPDATE meeting SET status = 'DONE', duration_s = 600 WHERE id = ?", pronta);
+        jdbc.update("UPDATE job SET status = 'DONE', created_at = now() - interval '2 minutes', updated_at = now() WHERE meeting_id = ?", pronta);
+        long falha = novaReuniaoNaFila(bia, "b.wav");
+        jdbc.update("UPDATE meeting SET status = 'FAILED', error_code = 'AUDIO_INVALID' WHERE id = ?", falha);
+        jdbc.update("UPDATE job SET status = 'FAILED' WHERE meeting_id = ?", falha);
+        novaReuniaoNaFila(ana, "c.wav");
+        jdbc.update("INSERT INTO feedback (user_id, text, rating) VALUES (?, 'bom', 4)", ana);
+        jdbc.update("INSERT INTO feedback (user_id, text, rating) VALUES (?, 'ótimo', 5)", bia);
+
+        AdminMetricsResponse r = service.metrics(7);
+
+        assertEquals(2, r.users().total());
+        assertEquals(2, r.users().activeInWindow());
+        assertEquals(3, r.meetings().created());
+        assertEquals(1L, r.meetings().byStatus().get("DONE"));
+        assertEquals(1L, r.meetings().failuresByErrorCode().get("AUDIO_INVALID"));
+        assertEquals(0.5, r.meetings().successRate());
+        assertEquals(1, r.processing().queuedJobs());
+        assertNotNull(r.processing().oldestQueuedSeconds());
+        assertEquals(120.0, r.processing().p50Seconds(), 1.0);
+        assertEquals(10.0, r.usage().audioMinutes());
+        assertEquals(2, r.feedback().count());
+        assertEquals(4.5, r.feedback().avgRating());
+        assertEquals(7, r.daily().size());
+        assertEquals(3, r.daily().get(6).meetingsCreated());
+    }
+}

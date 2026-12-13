@@ -10,17 +10,21 @@ import app.ouvira.api.config.ClockConfig;
 import app.ouvira.api.config.WebConfig;
 import app.ouvira.api.config.security.SecurityConfig;
 import app.ouvira.api.dto.AdminFeedbackResponse;
+import app.ouvira.api.dto.AdminMetricsResponse;
 import app.ouvira.api.dto.InviteResponse;
 import app.ouvira.api.exception.ApiExceptionHandler;
 import app.ouvira.api.exception.ConflictException;
 import app.ouvira.api.exception.MeetingExceptionHandler;
 import app.ouvira.api.model.AppUser;
 import app.ouvira.api.model.Invite;
+import app.ouvira.api.service.AdminMetricsService;
 import app.ouvira.api.service.FeedbackService;
 import app.ouvira.api.service.InviteService;
 import app.ouvira.api.service.JwtService;
 import java.lang.reflect.Field;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Map;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,6 +47,7 @@ class AdminControllerTest {
     @Autowired JwtService jwt;
     @MockitoBean InviteService invites;
     @MockitoBean FeedbackService feedback;
+    @MockitoBean AdminMetricsService metrics;
 
     private String bearer(long id, String email) throws Exception {
         AppUser u = new AppUser(email);
@@ -125,5 +130,43 @@ class AdminControllerTest {
                 .andExpect(jsonPath("$[0].userEmail").value("ana@x.com"))
                 .andExpect(jsonPath("$[0].rating").value(5));
         verify(feedback).latest(any());
+    }
+
+    private static AdminMetricsResponse sampleMetrics() {
+        return new AdminMetricsResponse(7, NOW.minusSeconds(7 * 86400), NOW,
+                new AdminMetricsResponse.Users(12, 3, 5),
+                new AdminMetricsResponse.Meetings(10, Map.of("DONE", 8L, "FAILED", 2L), Map.of("upload", 10L),
+                        Map.of("AUDIO_INVALID", 2L), 0.8),
+                new AdminMetricsResponse.Processing(60.0, 50.0, 120.0, 12.5, 1, 30L),
+                new AdminMetricsResponse.Usage(100.0, 600, 28800),
+                new AdminMetricsResponse.FeedbackStats(4, 4.5),
+                List.of(new AdminMetricsResponse.Day(LocalDate.parse("2026-12-02"), 3, 2, 1, 1)));
+    }
+
+    @Test
+    void metricasSemTokenDa401() throws Exception {
+        mvc.perform(get("/api/admin/metrics")).andExpect(status().isUnauthorized());
+        verifyNoInteractions(metrics);
+    }
+
+    @Test
+    void metricasUsuarioComumDa403() throws Exception {
+        mvc.perform(get("/api/admin/metrics").header(HttpHeaders.AUTHORIZATION, bearer(2, "comum@x.com")))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(metrics);
+    }
+
+    @Test
+    void metricasAdminRecebeOFormato() throws Exception {
+        when(metrics.metrics(30)).thenReturn(sampleMetrics());
+        mvc.perform(get("/api/admin/metrics?days=30").header(HttpHeaders.AUTHORIZATION, bearer(1, "admin@ouvira.app")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.users.total").value(12))
+                .andExpect(jsonPath("$.meetings.successRate").value(0.8))
+                .andExpect(jsonPath("$.meetings.failuresByErrorCode.AUDIO_INVALID").value(2))
+                .andExpect(jsonPath("$.processing.p95Seconds").value(120.0))
+                .andExpect(jsonPath("$.usage.groqAudioDailyQuotaSeconds").value(28800))
+                .andExpect(jsonPath("$.feedback.avgRating").value(4.5))
+                .andExpect(jsonPath("$.daily[0].date").value("2026-12-02"));
     }
 }
