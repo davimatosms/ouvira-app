@@ -225,6 +225,21 @@ healthcheck. Pede para digitar `restaurar` (ou use `--yes`). **Teste o restore d
 
 ## 9. Front no Cloudflare Pages
 
+### Fase de teste: front na própria VPS
+
+Enquanto não vai para o Cloudflare Pages, o front fica em `https://ouvira.matosstudio.tech`, servido
+pelo Nginx da VPS (`infra/nginx/ouvira-web.conf`, certificado do certbot). O workflow
+**Deploy web** (`.github/workflows/deploy-web.yml`) roda a cada push em `web/**`: build do export
+estático e troca atômica de `/srv/apps/ouvira/web`. Variáveis do repositório usadas no build:
+`WEB_API_URL`, `WEB_UMAMI_SRC` e `WEB_UMAMI_WEBSITE_ID` (métricas de uso no Umami da VPS,
+`analytics.matosstudio.tech`, sem cookies), e opcionalmente `WEB_GOOGLE_CLIENT_ID` e
+`WEB_TURNSTILE_SITE_KEY`. Na API: `APP_URL=https://ouvira.matosstudio.tech` e o mesmo domínio em
+`CORS_ORIGINS`.
+
+Métricas de funcionamento (contas, reuniões por status, falhas por código, tempos, fila, Groq,
+feedback): `/app/admin/` no front, para os e-mails de `ADMIN_EMAILS`.
+
+
 1. Cloudflare → *Workers & Pages* → *Create* → *Pages* → *Connect to Git* → este repositório.
 2. Build:
    - Production branch: `main`

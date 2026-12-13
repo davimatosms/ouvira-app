@@ -1,0 +1,101 @@
+# Deploy do front (export estático do Next.js) na VPS: build -> SSH -> /srv/apps/ouvira/web,
+# servido pelo Nginx da VPS (infra/nginx/ouvira-web.conf). Fase de teste; o destino final previsto
+# é o Cloudflare Pages (docs/deploy.md, seção 9).
+#
+# Usa os mesmos secrets/variáveis do workflow Deploy: DEPLOY_HOST, DEPLOY_SSH_KEY,
+# DEPLOY_KNOWN_HOSTS (secrets) e DEPLOY_USER, DEPLOY_PATH, DEPLOY_SSH_PORT (variáveis).
+# Variáveis do build: WEB_API_URL (padrão https://ouvira-api.matosstudio.tech),
+# WEB_GOOGLE_CLIENT_ID, WEB_TURNSTILE_SITE_KEY, WEB_UMAMI_SRC, WEB_UMAMI_WEBSITE_ID (opcionais).
+name: Deploy web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - ".github/workflows/deploy-web.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build e publicar o front
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HOST: ${{ secrets.DEPLOY_HOST }}
+      USER_: ${{ vars.DEPLOY_USER }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/srv/apps/ouvira' }}
+      SSH_PORT: ${{ vars.DEPLOY_SSH_PORT || '22' }}
+    steps:
+      - name: Conferir secrets
+        id: check
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          if [[ -n "$HOST" && -n "$USER_" && -n "$KEY" ]]; then
+            echo "pronto=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "pronto=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Deploy do front desativado: faltam DEPLOY_HOST/DEPLOY_SSH_KEY (secrets) ou DEPLOY_USER (variável)."
+          fi
+
+      - uses: actions/checkout@v5
+        if: steps.check.outputs.pronto == 'true'
+
+      - uses: actions/setup-node@v5
+        if: steps.check.outputs.pronto == 'true'
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build
+        if: steps.check.outputs.pronto == 'true'
+        working-directory: web
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.WEB_API_URL || 'https://ouvira-api.matosstudio.tech' }}
+          NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.WEB_GOOGLE_CLIENT_ID }}
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.WEB_TURNSTILE_SITE_KEY }}
+          NEXT_PUBLIC_UMAMI_SRC: ${{ vars.WEB_UMAMI_SRC }}
+          NEXT_PUBLIC_UMAMI_WEBSITE_ID: ${{ vars.WEB_UMAMI_WEBSITE_ID }}
+        run: |
+          npm ci
+          npm run build
+          test -f out/index.html
+
+      - name: Chave SSH
+        if: steps.check.outputs.pronto == 'true'
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          if [[ -n "$KNOWN_HOSTS" ]]; then
+            printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -p "$SSH_PORT" -H "$HOST" > ~/.ssh/known_hosts
+          fi
+          cat > ~/.ssh/config <<EOF
+          Host vm
+            HostName $HOST
+            User $USER_
+            Port $SSH_PORT
+            IdentityFile ~/.ssh/id_deploy
+            StrictHostKeyChecking yes
+          EOF
+
+      - name: Publicar (troca atômica da pasta)
+        if: steps.check.outputs.pronto == 'true'
+        run: |
+          # shellcheck disable=SC2029
+          tar czf - -C web/out . | ssh vm "set -e; cd '$DEPLOY_PATH'; rm -rf web.new; mkdir -m 755 web.new; tar xzf - -C web.new; rm -rf web.old; if [ -d web ]; then mv web web.old; fi; mv web.new web"
+          echo "### Front publicado" >> "$GITHUB_STEP_SUMMARY"
