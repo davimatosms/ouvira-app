@@ -24,7 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /**
  * Fluxo completo no Postgres real: upload pela API → job na fila → worker → pipeline com fornecedores
- * falsos → reunião DONE, resultado gravado e áudio apagado.
+ * falsos → reunião DONE, resultado gravado e áudio guardado com prazo.
  */
 @EnabledIfEnvironmentVariable(named = "OUVIRA_IT", matches = "true")
 @AutoConfigureMockMvc
@@ -83,8 +83,12 @@ class UploadPipelinePostgresIT extends PostgresIT {
         assertEquals(2, jdbc.queryForObject(
                 "SELECT jsonb_array_length(decisions_json) FROM summary WHERE meeting_id = ?", Integer.class, meetingId));
 
-        // 4. áudio apagado depois do processamento (regra do projeto)
-        assertFalse(Files.exists(AUDIO_DIR.resolve(audioKey)), "o áudio precisa ser apagado no fim");
+        // 4. áudio guardado na reunião com prazo de retenção (7 dias no Grátis, 1 ano nos pagos)
+        Map<String, Object> kept = jdbc.queryForMap(
+                "SELECT audio_path, audio_expires_at FROM meeting WHERE id = ?", meetingId);
+        assertNotNull(kept.get("audio_path"), "o áudio fica guardado na conta de quem gravou");
+        assertNotNull(kept.get("audio_expires_at"), "o áudio guardado tem prazo de retenção");
+        assertTrue(Files.exists(AUDIO_DIR.resolve((String) kept.get("audio_path"))), "o arquivo guardado existe");
 
         // 5. uso do mês somado
         assertEquals(90, jdbc.queryForObject(
