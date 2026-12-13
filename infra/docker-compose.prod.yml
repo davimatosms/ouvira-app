@@ -1,12 +1,13 @@
-# Produção na VM Oracle Always Free (ARM Ampere A1). Ver docs/deploy.md.
+# Produção na VPS (Hostinger KVM 2, x86_64, 8 GB). Ver docs/deploy.md.
 #
-#   cd /opt/ouvira && ./scripts/deploy.sh <tag>      # caminho normal (o GitHub Actions chama isto)
+#   cd /srv/apps/ouvira && ./scripts/deploy.sh <tag>  # caminho normal (o GitHub Actions chama isto)
 #   docker compose -f docker-compose.prod.yml --env-file .env --env-file .deploy.env ps
 #
-# - Só o Caddy publica portas (80/443). Postgres e API ficam na rede interna.
+# - A API publica só em 127.0.0.1:${API_HOST_PORT} (padrão 8080): o Nginx da VPS faz o HTTPS e
+#   repassa (infra/nginx/ouvira-api.conf). O Postgres fica na rede interna.
+# - Caddy é opcional (COMPOSE_PROFILES=caddy), para uma máquina sem outro proxy nas portas 80/443.
 # - A imagem da API vem do GHCR: API_IMAGE e API_TAG ficam em .deploy.env (escrito pelo deploy.sh).
-# - Limites de memória padrão cabem numa VM de 12 GB (2 OCPUs); numa de 24 GB (4 OCPUs), suba
-#   API_MEM_LIMIT/DB_MEM_LIMIT no .env (ver .env.prod.example).
+# - Limites de memória: ver a seção "Recursos" do .env.prod.example.
 # - As migrações (Flyway) rodam quando a API sobe; o deploy.sh faz backup antes.
 
 name: ouvira
@@ -23,9 +24,9 @@ services:
     command:
       - postgres
       - -c
-      - shared_buffers=${DB_SHARED_BUFFERS:-512MB}
+      - shared_buffers=${DB_SHARED_BUFFERS:-256MB}
       - -c
-      - effective_cache_size=${DB_EFFECTIVE_CACHE_SIZE:-1536MB}
+      - effective_cache_size=${DB_EFFECTIVE_CACHE_SIZE:-768MB}
       - -c
       - work_mem=16MB
       - -c
@@ -35,7 +36,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     shm_size: 256mb
-    mem_limit: ${DB_MEM_LIMIT:-2g}
+    mem_limit: ${DB_MEM_LIMIT:-1g}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
@@ -105,9 +106,12 @@ services:
       MS_OAUTH_CLIENT_SECRET: ${MS_OAUTH_CLIENT_SECRET:-}
       BOT_API_TOKEN: ${BOT_API_TOKEN:-}
       BOT_MAX_CONCURRENT: ${BOT_MAX_CONCURRENT:-2}
+    ports:
+      # Só local: quem expõe para a internet é o Nginx (ou o Caddy, no perfil caddy).
+      - "127.0.0.1:${API_HOST_PORT:-8080}:8080"
     volumes:
       - audio:/data/audio
-    mem_limit: ${API_MEM_LIMIT:-6g}
+    mem_limit: ${API_MEM_LIMIT:-3g}
     cpus: ${API_CPUS:-1.5}
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health/readiness"]
@@ -139,7 +143,9 @@ services:
     cpus: ${BOT_CPUS:-1.5}
     logging: *logging
 
+  # Opcional (COMPOSE_PROFILES=caddy): HTTPS próprio numa máquina sem Nginx nas portas 80/443.
   caddy:
+    profiles: ["caddy"]
     image: caddy:2
     restart: unless-stopped
     depends_on:

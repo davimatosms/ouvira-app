@@ -123,6 +123,7 @@ jobs:
           {
             echo "API_DOMAIN=localhost"
             echo "ACME_EMAIL=ci@exemplo.com.br"
+            echo "COMPOSE_PROFILES=caddy"
             echo "APP_URL=https://exemplo.com.br"
             echo "CORS_ORIGINS=https://exemplo.com.br,https://*.ouvira.pages.dev"
             echo "POSTGRES_DB=ouvira"
@@ -143,6 +144,8 @@ jobs:
       - name: API responde via Caddy (HTTPS) e Actuator fica fechado
         run: |
           curl -fsSk --retry 10 --retry-delay 3 --retry-all-errors https://localhost/actuator/health | tee /dev/stderr | grep -q '"UP"'
+          # Porta local para o Nginx da VPS (só 127.0.0.1).
+          curl -fsS http://127.0.0.1:8080/actuator/health | grep -q '"UP"'
           code=$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/actuator/info)
           test "$code" = "404"
           # CORS: origem com padrão passa, desconhecida não.

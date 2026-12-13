@@ -53,7 +53,10 @@ log "subindo a API $target (o Flyway aplica as migrações)"
 API_TAG="$target" dc up -d --no-deps api
 
 if wait_healthy api 300; then
-  API_TAG="$target" dc up -d --no-deps caddy
+  # Caddy só no perfil caddy; na VPS com Nginx o HTTPS fica com o Nginx.
+  if [[ ",$(env_get COMPOSE_PROFILES)," == *",caddy,"* ]]; then
+    API_TAG="$target" dc up -d --no-deps caddy
+  fi
   log "deploy ok: $target"
   # Guarda só a imagem ativa e a anterior (para rollback); apaga as outras tags.
   # Com imagens locais (DEPLOY_SKIP_PULL=1, teste no CI) não apaga nada.

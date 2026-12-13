@@ -2,7 +2,7 @@
 # Funções comuns dos scripts de produção. Uso: source "$(dirname "$0")/lib.sh"
 set -euo pipefail
 
-# Pasta com docker-compose.prod.yml, .env e .deploy.env (na VM: /opt/ouvira).
+# Pasta com docker-compose.prod.yml, .env e .deploy.env (na VPS: /srv/apps/ouvira).
 OUVIRA_DIR="${OUVIRA_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 COMPOSE_FILE="${COMPOSE_FILE:-$OUVIRA_DIR/docker-compose.prod.yml}"
 ENV_FILE="${ENV_FILE:-$OUVIRA_DIR/.env}"
