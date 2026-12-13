@@ -83,7 +83,7 @@ public class AdminMetricsRepository {
     }
 
     public Double avgFeedbackRating(OffsetDateTime since) {
-        return jdbc.query("select avg(rating) from feedback where created_at >= ? and rating is not null",
+        return jdbc.query("select avg(rating)::float8 from feedback where created_at >= ? and rating is not null",
                 (rs, i) -> rs.getObject(1, Double.class), since).stream().findFirst().orElse(null);
     }
 
