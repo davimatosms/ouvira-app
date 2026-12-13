@@ -176,4 +176,13 @@ class PlanServiceTest {
         service.onMemberJoined(50L, 10L);
         verify(seats, never()).assign(anyLong(), anyLong());
     }
+
+    @Test
+    void assinaturaNaoPodeSerSomenteLeituraPoisZeraOUsoDoMesNoBanco() throws Exception {
+        // secondsUsedThisMonth faz UPDATE; em transação readOnly o Postgres responde 25006 e a API dava 500.
+        var tx = PlanService.class.getMethod("subscription", long.class)
+                .getAnnotation(org.springframework.transaction.annotation.Transactional.class);
+        assertNotNull(tx);
+        assertFalse(tx.readOnly());
+    }
 }

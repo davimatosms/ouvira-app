@@ -108,7 +108,11 @@ public class PlanService {
                 p.entitlements().stream().map(Enum::name).sorted().toList())).toList();
     }
 
-    @Transactional(readOnly = true)
+    /**
+     * Não pode ser {@code readOnly}: {@code usage.secondsUsedThisMonth} faz um UPDATE (zera o mês), e o
+     * Postgres recusa escrita em transação somente leitura (SQLSTATE 25006), o que dava 500 para todo mundo.
+     */
+    @Transactional
     public SubscriptionResponse subscription(long userId) {
         Effective eff = effective(userId);
         Plan plan = eff.plan();
