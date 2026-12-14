@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Monta assunto, texto e (quando houver modelo) HTML de cada e-mail. Os senders só entregam.
- * Convite, código de login, recapitulação e resumo da semana têm HTML; para os outros ganharem HTML, basta criar o modelo em
+ * Lista de espera, convite, código de login, recapitulação e resumo da semana têm HTML; para os outros ganharem HTML, basta criar o modelo em
  * {@code templates/email/} e preencher o campo {@code html} aqui.
  */
 @Component
@@ -35,10 +35,11 @@ public class EmailComposer {
         this.groupUrl = groupUrl == null ? "" : groupUrl.trim();
     }
 
+    /** Confirmação da lista de espera: modelos {@code lista-espera.html} e {@code lista-espera.txt}. */
     public EmailMessage waitlistConfirmation(String to, String confirmUrl) {
-        return EmailMessage.textOnly(to, "Confirme seu e-mail na lista de espera da Ouvira",
-                "Olá!\n\nPara confirmar sua vaga na lista de espera da Ouvira, abra o link:\n"
-                        + confirmUrl + "\n\nSe você não pediu isso, é só ignorar este e-mail.\n\nEquipe Ouvira");
+        Map<String, String> vars = Map.of("link", confirmUrl, "contato", contact, "assetsBase", appUrl);
+        return new EmailMessage(to, "Confirme sua vaga na lista de espera da Ouvira",
+                EmailTemplate.text("lista-espera", vars), EmailTemplate.html("lista-espera", vars));
     }
 
     /** Código de login: modelos {@code codigo-login.html} e {@code codigo-login.txt}. */

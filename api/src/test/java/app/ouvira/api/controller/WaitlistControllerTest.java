@@ -74,16 +74,29 @@ class WaitlistControllerTest {
 
     @Test
     void confirmaToken() throws Exception {
-        mvc.perform(get("/api/waitlist/confirm").param("token", "abc"))
-                .andExpect(status().isOk());
+        mvc.perform(get("/api/waitlist/confirm").param("token", "abc").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ok"));
+        org.mockito.Mockito.verify(service).confirm("abc");
+    }
+
+    @Test
+    void linkAntigoAbertoNoNavegadorVaiParaAPaginaSemConfirmarAqui() throws Exception {
+        when(service.confirmPageUrl("abc")).thenReturn("https://app.test/lista-de-espera/confirmar/?token=abc");
+        mvc.perform(get("/api/waitlist/confirm").param("token", "abc")
+                        .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"))
+                .andExpect(status().isSeeOther())
+                .andExpect(header().string("Location", "https://app.test/lista-de-espera/confirmar/?token=abc"));
+        org.mockito.Mockito.verify(service, org.mockito.Mockito.never()).confirm(any());
     }
 
     @Test
     void confirmaTokenInvalido404() throws Exception {
         org.mockito.Mockito.doThrow(new NotFoundException("Link de confirmação inválido ou expirado."))
                 .when(service).confirm("ruim");
-        mvc.perform(get("/api/waitlist/confirm").param("token", "ruim"))
-                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/waitlist/confirm").param("token", "ruim").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Link de confirmação inválido ou expirado."));
     }
 
     @Test

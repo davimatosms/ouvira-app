@@ -19,7 +19,7 @@ class WaitlistServiceTest {
 
     private final WaitlistRepository repo = mock(WaitlistRepository.class);
     private final EmailSender email = mock(EmailSender.class);
-    private final WaitlistService service = new WaitlistService(repo, email, "http://api.test/");
+    private final WaitlistService service = new WaitlistService(repo, email, "https://app.test/");
 
     @Test
     void novoEmailEhNormalizadoSalvoEConfirmacaoEnviada() {
@@ -33,7 +33,12 @@ class WaitlistServiceTest {
         assertThat(saved.getValue().getConfirmToken()).hasSizeGreaterThanOrEqualTo(40);
         assertThat(saved.getValue().getSource()).isEqualTo("hero");
         verify(email).sendWaitlistConfirmation(eq("ana@exemplo.com"),
-                eq("http://api.test/api/waitlist/confirm?token=" + saved.getValue().getConfirmToken()));
+                eq("https://app.test/lista-de-espera/confirmar/?token=" + saved.getValue().getConfirmToken()));
+    }
+
+    @Test
+    void linkDaPaginaCodificaOToken() {
+        assertThat(service.confirmPageUrl("a+b/c=")).isEqualTo("https://app.test/lista-de-espera/confirmar/?token=a%2Bb%2Fc%3D");
     }
 
     @Test

@@ -19,13 +19,15 @@ As migrações Flyway (`src/main/resources/db/migration`) rodam na subida. Stack
 | `DB_URL` | `jdbc:postgresql://localhost:5432/ouvira` | obrigatória no perfil `prod` |
 | `DB_USER` / `DB_PASSWORD` | `ouvira` / sem padrão | `DB_PASSWORD` obrigatória (use a de `infra/.env`) |
 | `CORS_ORIGINS` | `http://localhost:3000` | origens separadas por vírgula; aceita padrões como `https://*.ouvira.pages.dev` |
-| `PUBLIC_API_URL` | `http://localhost:8080` | base do link de confirmação |
+| `PUBLIC_API_URL` | `http://localhost:8080` | URL pública da API (callbacks de OAuth, descadastro do resumo da semana) |
+| `APP_URL` | `http://localhost:3000` | URL do front; base dos links dos e-mails, incluindo a confirmação da lista de espera (`/lista-de-espera/confirmar/?token=`) |
 | `JWT_SECRET` | sem padrão | HS256, mínimo 32 caracteres; obrigatória (gere com `openssl rand -hex 32`) |
 | `CODE_PEPPER` | vazio (usa `JWT_SECRET`) | pepper do HMAC dos códigos de login |
 | `GOOGLE_CLIENT_ID` | vazio | client id OAuth Web do Google; vazio desativa o login Google |
 | `TURNSTILE_SECRET` | vazio | vazio aceita qualquer captcha (dev) |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` | vazio / `587` | com host: envio real (Oracle Email Delivery); sem host: o código aparece no log |
-| `MAIL_FROM` | `Ouvira <nao-responda@ouvira.app>` | remetente (precisa ser um sender aprovado) |
+| `MAIL_FROM` | `Ouvira <nao-responda@ouvira.app>` | remetente (precisa ser um sender aprovado no SMTP). Passo a passo para `contato@ouvira.app` em `docs/deploy.md` |
+| `MAIL_CONTACT` | `contato@ouvira.app` | endereço de contato no rodapé dos e-mails em HTML |
 | `AUDIO_DIR` | `./data/audio` | pasta do áudio: espera o processamento e depois fica guardado (Opus/Ogg) até o prazo de retenção ou até a pessoa apagar |
 | `AUDIO_RETENTION_DAYS_FREE` / `AUDIO_RETENTION_DAYS` | `7` / `365` | dias que o áudio fica guardado na conta no plano Grátis / nos planos pagos; um job diário (`AUDIO_PURGE_CRON`, padrão 03:30) apaga os vencidos e mantém a transcrição |
 | `TRAINING_CONSENT_VERSION` | `2026-12-04` | versão do texto de aceite de treino de IA; mude ao alterar o texto (gravada como prova) |
@@ -64,7 +66,7 @@ As migrações Flyway (`src/main/resources/db/migration`) rodam na subida. Stack
 
 ## Endpoints
 - `POST /api/waitlist` `{ "email": "...", "source": "opcional" }`: `201 {"status":"ok"}`; `200` se já existe; `400` e-mail inválido; `429` acima de 5 por minuto por IP.
-- `GET /api/waitlist/confirm?token=...`: marca `confirmed_at` (`404` se o token não existe).
+- `GET /api/waitlist/confirm?token=...`: com `Accept: application/json`, marca `confirmed_at` e responde `200 {"status":"ok"}` (`404` se o token não existe). Aberto direto no navegador (`Accept: text/html`, links de e-mails antigos), responde `303` para a página `APP_URL/lista-de-espera/confirmar/?token=...`, que confirma e mostra o resultado. O e-mail de confirmação (HTML + texto, `templates/email/lista-espera.*`) já aponta para essa página.
 - Login (ver `docs/api-contrato.md`): `POST /api/auth/google`, `POST /api/auth/email/start`, `POST /api/auth/email/verify`, `POST /api/auth/logout`; conta: `GET|PATCH|DELETE /api/me`. Demais rotas exigem `Authorization: Bearer <jwt>` (HS256, 30 dias; principal `AuthUser(id, email)`).
 - Códigos por e-mail: 6 dígitos, validade de 10 min, 5 tentativas, uso único, reenvio após 60 s e no máximo 5 por hora por e-mail (429). Só o HMAC é guardado.
 - CORS: `CORS_ORIGINS` aceita várias origens; a extensão do Chrome precisa entrar como `chrome-extension://<id>`.

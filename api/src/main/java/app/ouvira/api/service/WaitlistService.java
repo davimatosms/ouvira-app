@@ -3,6 +3,8 @@ package app.ouvira.api.service;
 import app.ouvira.api.exception.NotFoundException;
 import app.ouvira.api.model.WaitlistEntry;
 import app.ouvira.api.repository.WaitlistRepository;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.Locale;
@@ -17,15 +19,18 @@ public class WaitlistService {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
+    /** Página do front que confirma a vaga (web/app/lista-de-espera/confirmar). */
+    static final String CONFIRM_PAGE = "/lista-de-espera/confirmar/?token=";
+
     private final WaitlistRepository repository;
     private final EmailSender emailSender;
-    private final String confirmBaseUrl;
+    private final String appUrl;
 
     public WaitlistService(WaitlistRepository repository, EmailSender emailSender,
-                           @Value("${ouvira.waitlist.confirm-base-url}") String confirmBaseUrl) {
+                           @Value("${ouvira.app-url:http://localhost:3000}") String appUrl) {
         this.repository = repository;
         this.emailSender = emailSender;
-        this.confirmBaseUrl = confirmBaseUrl.replaceAll("/+$", "");
+        this.appUrl = appUrl.replaceAll("/+$", "");
     }
 
     /** Idempotente: e-mail repetido não duplica, não reenvia e não revela nada. */
@@ -40,8 +45,13 @@ public class WaitlistService {
         } catch (DataIntegrityViolationException e) {
             return JoinResult.ALREADY_EXISTS; // corrida entre duas requisições
         }
-        emailSender.sendWaitlistConfirmation(email, confirmBaseUrl + "/api/waitlist/confirm?token=" + token);
+        emailSender.sendWaitlistConfirmation(email, confirmPageUrl(token));
         return JoinResult.CREATED;
+    }
+
+    /** Link do e-mail: a página do front, que chama {@code GET /api/waitlist/confirm} e mostra o resultado. */
+    public String confirmPageUrl(String token) {
+        return appUrl + CONFIRM_PAGE + URLEncoder.encode(token, StandardCharsets.UTF_8);
     }
 
     public void confirm(String token) {
