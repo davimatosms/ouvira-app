@@ -73,7 +73,7 @@ Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial**
 - **Treino de IA:** só o aceite e o registro existem.
 - **Integrações:** sem renovação de token (Notion e Trello não expiram na configuração usada; Slack só se o rotation de tokens for ligado no app), sem reenvio idempotente (exportar duas vezes cria duplicatas) e sem fila de retentativa. Ver `docs/arquitetura-integracoes.md`.
 - **Webhooks e MCP:** o MCP usa token pessoal (sem OAuth 2.1, então o login com um clique no Claude e no ChatGPT e o app do Zapier dependem de uma etapa futura); `perguntar` no MCP não enxerga reuniões de equipe; a V17 e as consultas novas só foram testadas com mocks. Ver `docs/arquitetura-integracoes.md`.
-- **Alertas** (`AdminAlertService`) deduplicam em memória: reiniciar zera.
+- **Alertas** (`AdminAlertService`) deduplicam no banco (tabela `admin_alert`, V19); só quando o banco falha caem na memória, e aí reiniciar zera a janela.
 - **Chrome Web Store:** a extensão ainda não está publicada (taxa única de desenvolvedor); hoje só pelo modo desenvolvedor. O link no site e no app ainda não tem destino.
 - **Google client id:** `extension/src/config.ts` tem placeholder; sem ele "Entrar com Google" só funciona no demo. A extensão também envia `turnstileToken` vazio no login por e-mail.
 - **Turnstile e SMTP:** sem `TURNSTILE_SECRET` a API aceita qualquer captcha; sem `SMTP_HOST` os e-mails (inclusive o código de login) só vão para o log.
