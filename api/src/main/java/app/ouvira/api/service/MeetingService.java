@@ -17,6 +17,7 @@ import app.ouvira.api.model.Segment;
 import app.ouvira.api.model.Speaker;
 import app.ouvira.api.model.Summary;
 import app.ouvira.api.provider.AudioStorage;
+import app.ouvira.api.repository.AskHistoryRepository;
 import app.ouvira.api.repository.JobQueueRepository;
 import app.ouvira.api.repository.MeetingRepository;
 import app.ouvira.api.repository.SegmentRepository;
@@ -44,10 +45,12 @@ public class MeetingService {
     private final AudioStorage storage;
     private final QueueService queue;
     private final PlanService plans;
+    private final AskHistoryRepository askHistory;
 
     public MeetingService(MeetingRepository meetings, SpeakerRepository speakers, SegmentRepository segments,
                           SummaryRepository summaries, TaskRepository tasks, JobQueueRepository jobs,
-                          AudioStorage storage, QueueService queue, PlanService plans) {
+                          AudioStorage storage, QueueService queue, PlanService plans,
+                          AskHistoryRepository askHistory) {
         this.meetings = meetings;
         this.speakers = speakers;
         this.segments = segments;
@@ -57,6 +60,7 @@ public class MeetingService {
         this.storage = storage;
         this.queue = queue;
         this.plans = plans;
+        this.askHistory = askHistory;
     }
 
     @Transactional(readOnly = true)
@@ -116,6 +120,8 @@ public class MeetingService {
             storage.delete(job.getAudioPath());
         }
         storage.delete(meeting.getAudioPath());
+        // As respostas do Perguntar guardam trechos literais da reunião: saem junto com ela.
+        askHistory.deleteCitingMeeting(userId, id);
         meetings.delete(meeting);
     }
 
