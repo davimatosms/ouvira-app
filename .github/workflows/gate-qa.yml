@@ -1,0 +1,31 @@
+# Gate do time de agentes: o PR só fica verde aqui com a etiqueta "qa-aprovado".
+# A proteção da main exige este check (docs/agentes/README.md).
+name: Gate QA
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: Gate QA
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Conferir etiqueta qa-aprovado
+        env:
+          APROVADO: ${{ contains(github.event.pull_request.labels.*.name, 'qa-aprovado') }}
+          PRECISA: ${{ contains(github.event.pull_request.labels.*.name, 'precisa-do-davi') }}
+        run: |
+          if [[ "$PRECISA" == "true" ]]; then
+            echo "::error::PR marcado com precisa-do-davi."
+            exit 1
+          fi
+          if [[ "$APROVADO" != "true" ]]; then
+            echo "::error::Falta a etiqueta qa-aprovado (revisão do QA ou do Davi)."
+            exit 1
+          fi
+          echo "Aprovado pelo QA."
