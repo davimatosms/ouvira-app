@@ -58,6 +58,30 @@ public class ChunkRepository {
     }
 
     /**
+     * Reuniões prontas (DONE) com transcrição cujos trechos faltam ou vieram de outro modelo de embeddings,
+     * da mais antiga para a mais nova. {@code skip} são ids já tentados nesta execução da API (falha ou texto vazio).
+     */
+    public List<Long> meetingsToReindex(String model, List<Long> skip, int limit) {
+        return jdbc.query(con -> {
+            PreparedStatement ps = con.prepareStatement("""
+                    SELECT m.id FROM meeting m
+                    WHERE m.status = 'DONE'
+                      AND EXISTS (SELECT 1 FROM segment s WHERE s.meeting_id = m.id)
+                      AND (NOT EXISTS (SELECT 1 FROM chunk c WHERE c.meeting_id = m.id)
+                           OR EXISTS (SELECT 1 FROM chunk c WHERE c.meeting_id = m.id
+                                      AND c.embedding_model IS DISTINCT FROM ?))
+                      AND NOT (m.id = ANY (?))
+                    ORDER BY m.id
+                    LIMIT ?
+                    """);
+            ps.setString(1, model);
+            ps.setArray(2, con.createArrayOf("bigint", skip.toArray()));
+            ps.setInt(3, limit);
+            return ps;
+        }, (rs, i) -> rs.getLong(1));
+    }
+
+    /**
      * Busca híbrida das reuniões de {@code ownerId}: vetorial (pgvector, cosseno) + texto
      * (tsvector 'portuguese'), combinadas por Reciprocal Rank Fusion.
      * {@code tsQuery} é uma consulta {@code to_tsquery} já saneada (palavras unidas por " | "); vazia = só vetorial.

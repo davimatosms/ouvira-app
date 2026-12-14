@@ -135,9 +135,23 @@ export function WebhooksCard() {
 
 function DeliveriesModal({ webhook, onClose }: { webhook: Webhook; onClose: () => void }) {
   const { data, loading, error, reload } = useLoad(() => api.webhookDeliveries(webhook.id), `entregas|${webhook.id}`);
+  const [retrying, setRetrying] = useState("");
+  const [retryError, setRetryError] = useState("");
+  async function retry(deliveryId: string) {
+    setRetrying(deliveryId);
+    setRetryError("");
+    try {
+      await api.retryWebhookDelivery(webhook.id, deliveryId);
+      reload();
+    } catch (e) {
+      setRetryError(e instanceof ApiError || e instanceof Error ? e.message : "Não foi possível reenviar.");
+    }
+    setRetrying("");
+  }
   return (
     <Modal open onClose={onClose} title="Entregas" width={640}>
       <p className="-mt-3 mb-3 truncate text-[12px] text-mute">{webhook.url}</p>
+      {retryError && <Notice tone="error" className="mb-3">{retryError}</Notice>}
       {loading && !data ? <Skeleton className="h-24" /> : error ? <Notice tone="error">Não foi possível carregar as entregas.</Notice> : data?.length === 0 ? (
         <p className="text-[13px] text-mute">Nenhuma entrega ainda. Use “Testar” para enviar um evento de teste.</p>
       ) : (
@@ -150,6 +164,11 @@ function DeliveriesModal({ webhook, onClose }: { webhook: Webhook; onClose: () =
               </div>
               <p className="text-[12px] text-mute">{when(d.createdAt)} · {d.attempts === 1 ? "1 tentativa" : `${d.attempts} tentativas`}{d.status === "PENDING" && d.nextTryAt ? ` · próxima em ${when(d.nextTryAt)}` : ""}</p>
               {d.error && <p className="text-[12px] text-err-dark">{d.error}</p>}
+              {d.status === "FAILED" && (
+                <Button variant="secondary" size="sm" className="mt-1.5" disabled={retrying !== ""} onClick={() => void retry(d.id)}>
+                  {retrying === d.id ? <Spinner /> : null} Reenviar
+                </Button>
+              )}
             </li>
           ))}
         </ul>

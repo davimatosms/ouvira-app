@@ -108,6 +108,10 @@ ouvira:
     enabled: ${OUVIRA_EMBEDDING_ENABLED:false}   # true usa o modelo ONNX (model.onnx + tokenizer.json); false = embedder falso
     models-dir: ${OUVIRA_EMBEDDING_MODELS_DIR:/opt/embeddings}
     model-name: ${OUVIRA_EMBEDDING_MODEL_NAME:paraphrase-multilingual-MiniLM-L12-v2}   # 384 dimensões
+    backfill:   # indexa aos poucos as reuniões prontas sem trechos ou com trechos de outro modelo (não roda com o embedder falso)
+      enabled: ${OUVIRA_EMBEDDING_BACKFILL_ENABLED:true}
+      batch: ${OUVIRA_EMBEDDING_BACKFILL_BATCH:5}
+      delay-ms: ${OUVIRA_EMBEDDING_BACKFILL_DELAY_MS:300000}
   ask:
     rate-limit-per-minute: ${ASK_RATE_LIMIT_PER_MINUTE:6}   # POST /api/ask, por usuário
     max-day-fraction: ${ASK_MAX_DAY_FRACTION:0.8}           # Perguntar para ao usar 80% dos tokens diários da Groq (o resto é do resumo)
