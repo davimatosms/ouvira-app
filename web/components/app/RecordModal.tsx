@@ -1,5 +1,6 @@
 "use client";
 
+import { EXTENSION_URL } from "@/lib/extension";
 import { useApp } from "./AppProvider";
 import { MicIcon } from "./icons";
 import { Button, Modal, Notice } from "./ui";
@@ -10,9 +11,6 @@ const STEPS = [
   "Clique na extensão e em “Começar a gravar”. Avise os participantes antes.",
   "Quando a reunião acabar, clique em “Parar”. Pronto: a gravação vai direto para a sua conta e a Ouvira transcreve, separa quem falou e resume sozinha.",
 ];
-
-/** Link da extensão na Chrome Web Store. Sem ele, o modal avisa que a extensão ainda não foi publicada. */
-const EXTENSION_URL = process.env.NEXT_PUBLIC_EXTENSION_URL;
 
 /** Explica o caminho principal: gravar com a extensão. Importar arquivo fica como opção secundária. */
 export function RecordModal() {

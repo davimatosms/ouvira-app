@@ -6,6 +6,8 @@ Telas desktop (1440 de largura) do que entrou em 14/12/2026:
   04     tarefas: escopo da equipe, só leitura                                       ·  PRs 29 e 32
   05     webhooks: entregas com "Reenviar" na que falhou                             ·  PR 41
   06     gravar reunião sem a extensão publicada: aviso e "Importar arquivo de áudio"  ·  issue 81
+  07     boas-vindas, passo 2, sem a extensão publicada: importar vem primeiro          ·  issue 85
+  08     "Reuniões" vazia sem a extensão publicada: importar é a ação principal          ·  issue 85
 O e-mail da lista de espera já está em docs/design/emails/01-confirmar-lista.svg.
 
 Reaproveita os helpers de docs/design/app-web-pro/gerador.py e docs/design/app-web-novos/gerador.py.
@@ -300,6 +302,66 @@ def tela_gravar_sem_extensao():
     return p
 
 
+# ------------------------------------------------------------ 07 boas-vindas sem a extensão
+def tela_boas_vindas_sem_extensao():
+    """Welcome.tsx, passo 2, com NEXT_PUBLIC_EXTENSION_URL vazio."""
+    p = [ui.simbolo(40, 32, 26, "logo-simbolo") + TT(74, 53, "Ouvira", 22)]
+    cx, cw = W / 2, 600
+    x0 = (W - cw) / 2
+    p.append(T(cx, 110, "PASSO 2 DE 3 · SUA PRIMEIRA REUNIÃO", 12, 700, C["primaria_escura"], "middle", ls=1.4))
+    for k in range(3):
+        p.append(R(cx - 84 + k * 58, 128, 50, 6, 3, C["primaria"] if k <= 1 else C["borda"]))
+    top, pad = 160, 40
+    x, w = x0 + pad, cw - 2 * pad
+    partes = []
+    y = top + pad + 28
+    partes.append(TT(x, y, "Como gravar sua primeira reunião", 28))
+    txt, n = paragrafo(x, y + 32, "Por enquanto, o jeito de começar é importar o arquivo de áudio da reunião. A extensão do Chrome, que grava sem você enviar nada, chega em breve.", w, 15)
+    partes.append(txt)
+    y += 32 + n * 23 + 12
+    cartoes = [("upload", "Importe o áudio da reunião", "MP3, M4A, WAV, WEBM, OGG ou MP4. Até 2 h e 500 MB.", True),
+               ("microfone", "Gravar com a extensão", "Em breve na Chrome Web Store. Ela grava o Meet, o Teams ou o Zoom e manda a reunião direto para a sua conta.", False)]
+    for ic, t, d, on in cartoes:
+        linhas = ui.quebrar(d, 14, w - 76)
+        hh = 56 + len(linhas) * 20
+        partes.append(R(x + .75, y + .75, w - 1.5, hh - 1.5, 18, C["primaria_suave"] if on else "#FFFFFF", C["primaria_borda"] if on else C["borda"]))
+        partes.append(I(ic, x + 20, y + 20, 26, C["primaria"] if on else C["texto_sec"]))
+        partes.append(T(x + 62, y + 36, t, 16, 700))
+        partes.append(ui.txt(x + 62, y + 58, "\n".join(linhas), 14, 400, C["texto_sec"], lh=1.45))
+        y += hh + 12
+    partes.append(R(x + .5, y + .5, w - 1, 63, 6, C["info_bg"], C["primaria_borda"]) + I("info", x + 14, y + 14, 16, C["primaria"]))
+    txt, _ = paragrafo(x + 38, y + 26, "Dica: avise quem está na reunião antes de gravar. Tem uma mensagem pronta no próximo passo.", w - 54, 13, C["texto"])
+    partes.append(txt)
+    y += 64 + 32
+    b1, _ = btn(0, 0, "Voltar", "sec", None, 40)
+    b2, w2 = btn(0, 0, "Continuar", "pri", None, 40)
+    partes.append(em(x, y, b1) + em(x + w - w2, y, b2))
+    y += 40 + pad
+    p.append(R(x0 + .5, top + .5, cw - 1, y - top - 1, 28, "#FFFFFF", C["borda"]))
+    p += partes
+    return p
+
+
+# ------------------------------------------------------------ 08 reuniões vazia sem a extensão
+def tela_reunioes_vazia_sem_extensao():
+    """MeetingsView.tsx, estado vazio, com NEXT_PUBLIC_EXTENSION_URL vazio."""
+    p = pro.casca(0)
+    p += pro.cabecalho("Reuniões", "0 no total")
+    x0, w = SB + 28, W - SB - 56
+    p.append(pro.card(x0, 118, w, 520))
+    cx = x0 + w / 2
+    p.append(ui.simbolo(cx - 14, 250, 28, "vazio-simbolo"))
+    p.append(T(cx, 326, "Nenhuma reunião ainda", 16, 600, anc="middle"))
+    p.append(T(cx, 352, "Importe o áudio de uma reunião e a Ouvira transcreve, separa quem falou e resume.", 13, 400, C["texto_sec"], "middle"))
+    p.append(T(cx, 372, "A extensão do Chrome, que grava sem você enviar nada, chega em breve.", 13, 400, C["texto_sec"], "middle"))
+    b1, w1 = btn(0, 0, "Importar arquivo de áudio", "pri", "upload", 36)
+    b2, w2 = btn(0, 0, "Gravar reunião", "sec", "microfone", 36)
+    tot = w1 + 8 + w2
+    p.append(em(cx - tot / 2, 400, b1) + em(cx - tot / 2 + w1 + 8, 400, b2))
+    p.append(T(cx, 462, "Importar aceita MP3, M4A, WAV, WEBM, OGG e MP4, até 500 MB e 2 horas · 10 horas por mês grátis.", 12, 400, C["texto_mudo"], "middle"))
+    return p
+
+
 def main():
     salvar("01-lista-espera-confirmada.svg", lista_espera(True))
     salvar("02-lista-espera-link-invalido.svg", lista_espera(False))
@@ -307,6 +369,8 @@ def main():
     salvar("04-tarefas-equipe-so-leitura.svg", tela_tarefas_equipe())
     salvar("05-webhook-entregas-reenviar.svg", tela_webhook_entregas())
     salvar("06-gravar-sem-extensao-publicada.svg", tela_gravar_sem_extensao())
+    salvar("07-boas-vindas-sem-extensao.svg", tela_boas_vindas_sem_extensao())
+    salvar("08-reunioes-vazia-sem-extensao.svg", tela_reunioes_vazia_sem_extensao())
 
 
 if __name__ == "__main__":
