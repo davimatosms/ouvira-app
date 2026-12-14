@@ -178,7 +178,7 @@ public interface TaskExporter {
 - Tradução central em `ProviderCalls.run`: 401 e 403 viram `AUTH` (reconectar), 404 vira `BAD_TARGET`, 429 vira `RATE_LIMIT`, o resto e falhas de rede viram `FAILED` (`502`). O Slack responde `200` com `ok:false`, então o `SlackExporter.check` traduz `invalid_auth`, `token_revoked`, `token_expired`, `account_inactive`, `not_authed` e `missing_scope` para `AUTH`, `channel_not_found`, `not_in_channel` e `is_archived` para `BAD_TARGET` e `ratelimited` para `RATE_LIMIT`.
 - Não há retentativa nem leitura de `Retry-After`: o `429` vai direto ao usuário, que tenta de novo. O limite de tarefas por envio (50) evita estourar os limites dos serviços (Notion: cerca de 3 requisições por segundo; Trello: 300 por 10 s por chave e 100 por 10 s por token; Slack: cerca de 1 mensagem por segundo por canal). Esses números vêm da documentação pública dos serviços e podem mudar; não foram medidos.
 - Envio parcial: nas tarefas, cada página ou card é criado em sequência; se o 20º falhar, os 19 anteriores ficam criados e o erro volta sem a contagem. Não há desfazer.
-- Reenviar a mesma reunião cria duplicatas (não há marca de "já enviado").
+- Reenviar a mesma reunião cria duplicatas. Cada envio que deu certo fica em `meeting_export` (V20) e `GET /api/meetings/{id}/exports` lista os 20 mais novos (só a dona), para a tela avisar "já enviado"; o envio em si não muda.
 
 ## Criar os apps (passo a passo)
 
