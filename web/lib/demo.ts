@@ -274,9 +274,10 @@ export const demo = {
       includeTranscript: include, segments: include ? v.segments : null, expiresAt: new Date(Date.now() + 7 * 86400000).toISOString(),
     });
   },
-  async tasks(done?: boolean): Promise<Task[]> {
+  async tasks(done?: boolean, scope = "minhas"): Promise<Task[]> {
     await delay(250);
-    const all = db.filter((r) => r.mine).map((r) => view(r)).flatMap((r) => r.tasks);
+    const teamId = scope.startsWith("equipe:") ? scope.slice(7) : null;
+    const all = db.filter((r) => (teamId ? r.teamIds?.includes(teamId) : r.mine)).map((r) => view(r)).flatMap((r) => r.tasks);
     return structuredClone(done === undefined ? all : all.filter((t) => t.done === done));
   },
   async setTask(id: string, done: boolean): Promise<Task | null> {

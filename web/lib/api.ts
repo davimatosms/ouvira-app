@@ -693,9 +693,14 @@ export const api = {
   },
 
   // ---- tarefas e perguntas
-  async listTasks(done?: boolean): Promise<Task[]> {
-    if (IS_DEMO) return demo.tasks(done);
-    return (await req<RawTask[]>(`/api/tasks${done === undefined ? "" : `?done=${done}`}`)).map(toTask);
+  /** `GET /api/tasks`; com uma equipe, `?scope=equipe:{id}` (`ScopeController`). "minhas" não manda o parâmetro. */
+  async listTasks(done?: boolean, scope: Scope = "minhas"): Promise<Task[]> {
+    if (IS_DEMO) return demo.tasks(done, scope);
+    const p = new URLSearchParams();
+    if (done !== undefined) p.set("done", String(done));
+    if (scope !== "minhas") p.set("scope", scope);
+    const qs = p.toString();
+    return (await req<RawTask[]>(`/api/tasks${qs ? `?${qs}` : ""}`)).map(toTask);
   },
   async setTaskDone(id: string, done: boolean): Promise<Task | null> {
     if (IS_DEMO) return demo.setTask(id, done);
