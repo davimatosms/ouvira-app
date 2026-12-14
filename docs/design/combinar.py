@@ -4,6 +4,7 @@ Uso: python3 -I docs/design/combinar.py <pasta> "<Título>" [colunas]
 Saída: <pasta>/quadro.svg
 
 Cada tela vira um <svg> aninhado (o FigCraft importa como quadro) com os ids prefixados, para não colidirem.
+Ids de gradiente, filtro e clipPath continuam começando com g, f ou c (gBotao vira gT0Botao).
 """
 import os
 import re
@@ -24,9 +25,13 @@ for i, nome in enumerate(arquivos):
     vb = vb.group(1) if vb else f"0 0 {w:g} {h:g}"
     corpo = s[tag.end():s.rfind("</svg>")]
     p = f"t{i}-"
-    corpo = re.sub(r'\bid="([^"]+)"', lambda m: f'id="{p}{m.group(1)}"', corpo)
-    corpo = re.sub(r"url\(#([^)]+)\)", lambda m: f"url(#{p}{m.group(1)})", corpo)
-    corpo = re.sub(r'(xlink:href|href)="#([^"]+)"', lambda m: f'{m.group(1)}="#{p}{m.group(2)}"', corpo)
+    # Gradiente, filtro e clipPath mantêm a letra g, f ou c na frente (regra do FigCraft no CLAUDE.md):
+    # gBotao vira gT0Botao; as outras camadas ganham o prefixo t0-.
+    defs = set(re.findall(r'<(?:linearGradient|radialGradient|filter|clipPath)\b[^>]*\bid="([^"]+)"', corpo))
+    novo = lambda x: f"{x[0]}T{i}{x[1:]}" if x in defs and x[0] in "gfc" else p + x
+    corpo = re.sub(r'\bid="([^"]+)"', lambda m: f'id="{novo(m.group(1))}"', corpo)
+    corpo = re.sub(r"url\(#([^)]+)\)", lambda m: f"url(#{novo(m.group(1))})", corpo)
+    corpo = re.sub(r'(xlink:href|href)="#([^"]+)"', lambda m: f'{m.group(1)}="#{novo(m.group(2))}"', corpo)
     telas.append((nome[:-4], w, h, vb, corpo))
 
 # grade: colunas com largura da tela mais larga da coluna, linhas com a altura da mais alta
