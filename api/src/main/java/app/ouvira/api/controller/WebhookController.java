@@ -55,4 +55,11 @@ public class WebhookController {
     public List<WebhookDeliveryResponse> deliveries(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
         return webhooks.deliveries(user.id(), id);
     }
+
+    @PostMapping("/api/webhooks/{id}/deliveries/{deliveryId}/retry")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public WebhookDeliveryResponse retry(@AuthenticationPrincipal AuthUser user, @PathVariable long id,
+                                         @PathVariable long deliveryId) {
+        return webhooks.retry(user.id(), id, deliveryId);
+    }
 }
