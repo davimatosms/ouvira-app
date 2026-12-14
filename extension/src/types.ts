@@ -32,6 +32,13 @@ export interface RecState {
 export const elapsedMs = (s: RecState, now = Date.now()) =>
   s.accumulatedMs + (s.status === "recording" ? now - s.startedAt : 0);
 
+/**
+ * Login por e-mail em andamento, em chrome.storage.local["loginPendente"]. O pedido do código roda no
+ * service worker (a verificação anti-robô abre uma janela e fecha o popup); sentAt 0 = ainda pedindo.
+ */
+export interface LoginPendente { email: string; sentAt: number }
+export const LOGIN_PENDENTE_MS = 10 * 60_000;
+
 // Mensagens
 export type Msg =
   | { to: "background"; type: "start"; streamId: string; tabId: number; platform: string; title: string; meetingType: MeetingType; mic: boolean }
@@ -40,6 +47,7 @@ export type Msg =
   | { to: "offscreen"; type: "pause" | "resume" }
   | { to: "offscreen"; type: "stop"; token: string | null; title: string; meetingType: MeetingType; apiUrl: string }
   | { to: "background"; type: "whoami" }
+  | { to: "background"; type: "email-start"; email: string }
   | { to: "background"; type: "upload-progress"; loaded: number; total: number }
   | { to: "background"; type: "upload-done"; meetingId: string }
   | { to: "background"; type: "upload-error"; error: string };

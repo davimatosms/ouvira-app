@@ -20,9 +20,10 @@ Sem `VITE_OUVIRA_API_URL` o build roda em modo demo, sem rede:
 - `VITE_OUVIRA_API_URL`: URL da API (contrato em `docs/api-contrato.md`). A API precisa liberar CORS para `chrome-extension://<id>`.
 - `VITE_OUVIRA_APP_URL`: URL do app web (padrão `http://localhost:3000`).
 - `VITE_GOOGLE_CLIENT_ID`: client id OAuth (tipo "Web application") com o redirect `chrome.identity.getRedirectURL()`.
+- `VITE_OUVIRA_TURNSTILE=1`: use quando a API tiver `TURNSTILE_SECRET`. Antes de pedir o código por e-mail, o service worker abre `{VITE_OUVIRA_APP_URL}/extensao/captcha/` com `launchWebAuthFlow`; a página mostra o Turnstile e devolve o token no fragmento do endereço de volta (`https://<id>.chromiumapp.org/#turnstile=...`). A página só aceita endereço de volta de extensão. Sem a variável, a extensão manda o token vazio (serve só enquanto a API não exige o captcha).
 
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`).
-- Login por e-mail real: o contrato exige `turnstileToken`; a extensão ainda envia vazio.
+- Login por e-mail com o captcha ligado: falta testar de ponta a ponta com a site key real (o domínio do app precisa estar na lista de hostnames do Turnstile).
 - "Abrir na Ouvira" usa a rota real do app web, `/app/reuniao/?id={id}` (export estático do Next).
 - Permissão do microfone: o Chrome pode fechar o popup ao pedir; marque de novo depois de permitir.

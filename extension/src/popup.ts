@@ -2,7 +2,7 @@ import "@fontsource-variable/inter";
 import "./popup.css";
 import * as api from "./api";
 import { config, isDemo } from "./config";
-import { elapsedMs, fmtTime, MEETING_TYPES, type Auth, type MeetingType, type Msg, type RecState, type Usage } from "./types";
+import { elapsedMs, fmtTime, LOGIN_PENDENTE_MS, MEETING_TYPES, type Auth, type LoginPendente, type MeetingType, type Msg, type RecState, type Usage } from "./types";
 
 const app = document.getElementById("app")!;
 const MSG_CONSENT = "Oi! Vou gravar o áudio desta reunião com a Ouvira para gerar o resumo. Tudo bem?";
@@ -69,15 +69,21 @@ function telaEntrar() {
     email = ($("#email") as HTMLInputElement).value.trim();
     if (!email) return;
     busy = true; formError = ""; render();
-    try { await api.startEmailLogin(email); view = "codigo"; resendAt = Date.now() + 60_000; }
+    try { await pedirCodigo(); view = "codigo"; resendAt = Date.now() + 60_000; }
     catch (err) { formError = (err as Error).message; }
     busy = false; render();
   }, "submit");
 }
 
+/** O service worker pede o código (e abre a verificação anti-robô, se ligada). */
+async function pedirCodigo() {
+  const r = (await send({ to: "background", type: "email-start", email })) as { ok: boolean; error?: string } | undefined;
+  if (!r?.ok) throw new Error(r?.error ?? "Não foi possível enviar o código. Tente de novo.");
+}
+
 async function doLogin(fn: () => Promise<Auth>) {
   formError = ""; busy = true;
-  try { auth = await fn(); await api.saveAuth(auth); view = "auto"; loadUsage(); }
+  try { auth = await fn(); await api.saveAuth(auth); await chrome.storage.local.remove("loginPendente"); view = "auto"; loadUsage(); }
   catch (err) { formError = (err as Error).message; }
   busy = false; render();
 }
@@ -115,14 +121,14 @@ function telaCodigo() {
   });
   boxes[0]!.focus();
   on("#verificar", () => submit());
-  on("#trocar", () => { view = "auto"; formError = ""; render(); });
+  on("#trocar", () => { view = "auto"; formError = ""; void chrome.storage.local.remove("loginPendente"); render(); });
   const upd = () => {
     const el = $("#reenviar"); if (!el) return;
     const s = Math.ceil((resendAt - Date.now()) / 1000);
     el.innerHTML = s > 0 ? `Reenviar em 0:${String(s).padStart(2, "0")}` : `<a href="#" class="link" id="reenvia">Reenviar código</a>`;
     $("#reenvia")?.addEventListener("click", async (e) => {
       e.preventDefault();
-      try { await api.startEmailLogin(email); resendAt = Date.now() + 60_000; formError = ""; } catch (err) { formError = (err as Error).message; }
+      try { await pedirCodigo(); resendAt = Date.now() + 60_000; formError = ""; } catch (err) { formError = (err as Error).message; }
       render();
     });
   };
@@ -269,6 +275,12 @@ function render() {
 (async function main() {
   auth = await api.getAuth();
   rec = (await chrome.storage.local.get("rec")).rec;
+  // Volta para a tela do código se o popup fechou enquanto o código era pedido.
+  const lp = (await chrome.storage.local.get("loginPendente")).loginPendente as LoginPendente | undefined;
+  if (!auth && lp) {
+    email = lp.email;
+    if (lp.sentAt && Date.now() - lp.sentAt < LOGIN_PENDENTE_MS) { view = "codigo"; resendAt = lp.sentAt + 60_000; }
+  }
   if (auth) loadUsage();
   render();
   chrome.storage.onChanged.addListener((c, area) => {
