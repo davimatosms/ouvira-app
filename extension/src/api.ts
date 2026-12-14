@@ -39,10 +39,25 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
 }
 
+/**
+ * Token do Turnstile para o login por e-mail. Com config.turnstile, abre a página do web
+ * (/extensao/captcha/) por launchWebAuthFlow e lê o token no fragmento da volta. Sem, manda vazio.
+ * Roda no service worker: o popup fecha quando a janela da verificação abre.
+ */
+async function captchaToken(): Promise<string> {
+  if (!config.turnstile) return "";
+  const url = `${config.appUrl.replace(/\/+$/, "")}/extensao/captcha/?` + new URLSearchParams({ redirect_uri: chrome.identity.getRedirectURL() });
+  let result: string | undefined;
+  try { result = await chrome.identity.launchWebAuthFlow({ url, interactive: true }); }
+  catch { throw new ApiError("A verificação anti-robô foi fechada. Tente de novo."); }
+  const token = new URLSearchParams((result ?? "").split("#")[1] ?? "").get("turnstile");
+  if (!token) throw new ApiError("A verificação anti-robô não terminou. Tente de novo.");
+  return token;
+}
+
 export async function startEmailLogin(email: string): Promise<void> {
   if (isDemo()) { await wait(500); return; }
-  // TODO: o contrato exige turnstileToken (Cloudflare Turnstile). Na extensão ainda não há widget; ver README.
-  await call("POST", "/api/auth/email/start", { email, turnstileToken: "" });
+  await call("POST", "/api/auth/email/start", { email, turnstileToken: await captchaToken() });
 }
 
 export async function verifyEmailCode(email: string, code: string): Promise<Auth> {
