@@ -5,6 +5,7 @@ Telas desktop (1440 de largura) do que entrou em 14/12/2026:
   03     equipe: renomear e cancelar convite pendente                                ·  PR 31
   04     tarefas: escopo da equipe, só leitura                                       ·  PRs 29 e 32
   05     webhooks: entregas com "Reenviar" na que falhou                             ·  PR 41
+  06     gravar reunião sem a extensão publicada: aviso e "Importar arquivo de áudio"  ·  issue 81
 O e-mail da lista de espera já está em docs/design/emails/01-confirmar-lista.svg.
 
 Reaproveita os helpers de docs/design/app-web-pro/gerador.py e docs/design/app-web-novos/gerador.py.
@@ -264,12 +265,48 @@ def tela_webhook_entregas():
     return p
 
 
+# ------------------------------------------------------------ 06 gravar sem a extensão publicada
+def tela_gravar_sem_extensao():
+    """RecordModal quando NEXT_PUBLIC_EXTENSION_URL está vazio: aviso e importar como ação principal."""
+    p = pro.tela_reunioes()
+    mw, mh = 520, 600
+    m, mx, my = novos.modal("Gravar reunião com a extensão", mw, mh, 140)
+    p += m
+    y = my + 84
+    p.append(R(mx + 24, y, 40, 40, 6, C["primaria_suave"]) + I("microfone", mx + 34, y + 10, 20, C["primaria"]))
+    txt, n = paragrafo(mx + 78, y + 16, "Você não precisa enviar nada. A reunião aparece em “Reuniões” sozinha, com o status “Transcrevendo…”, e fica pronta em alguns minutos.", mw - 102, 14, C["texto_sec"])
+    p.append(txt)
+    y += max(48, n * 22 + 8) + 8
+    passos = ["Instale a extensão da Ouvira no Chrome e entre com a mesma conta.",
+              "Abra a reunião no Meet, no Teams ou no Zoom (versão web).",
+              "Clique na extensão e em “Começar a gravar”. Avise os participantes antes.",
+              "Quando a reunião acabar, clique em “Parar”. Pronto: a gravação vai direto para a sua conta."]
+    for i, t in enumerate(passos):
+        p.append(ui.circulo(mx + 36, y + 10, 12, C["primaria_suave"]) + T(mx + 36, y + 14.5, str(i + 1), 12, 700, C["primaria"], "middle"))
+        txt, n = paragrafo(mx + 60, y + 15, t, mw - 84, 14, C["texto"])
+        p.append(txt)
+        y += n * 22 + 10
+    y += 6
+    p.append(R(mx + 24.5, y + .5, mw - 49, 63, 6, C["aviso_bg"], C["aviso"]) + I("alerta", mx + 38, y + 14, 16, C["aviso"]))
+    p.append(T(mx + 62, y + 26.5, "A extensão ainda não está na Chrome Web Store.", 13, 400, C["texto"]) +
+             T(mx + 62, y + 46.5, "Por enquanto, importe o arquivo de áudio da reunião.", 13, 400, C["texto"]))
+    y += 76
+    p.append(R(mx + 24.5, y + .5, mw - 49, 63, 6, C["info_bg"], C["primaria_borda"]) + I("info", mx + 38, y + 14, 16, C["primaria"]))
+    p.append(T(mx + 62, y + 26.5, "O áudio fica guardado na sua conta por 7 dias no Grátis", 13, 400, C["texto"]) +
+             T(mx + 62, y + 46.5, "e 1 ano nos planos pagos, e você pode apagar quando quiser.", 13, 400, C["texto"]))
+    b1, _ = btn(0, 0, "Entendi", "sec", None, 36)
+    b2, w2 = btn(0, 0, "Importar arquivo de áudio", "pri", "upload", 36)
+    p.append(em(mx + 24, my + mh - 56, b1) + em(mx + mw - 24 - w2, my + mh - 56, b2))
+    return p
+
+
 def main():
     salvar("01-lista-espera-confirmada.svg", lista_espera(True))
     salvar("02-lista-espera-link-invalido.svg", lista_espera(False))
     salvar("03-equipe-renomear-convites.svg", tela_equipe_convites())
     salvar("04-tarefas-equipe-so-leitura.svg", tela_tarefas_equipe())
     salvar("05-webhook-entregas-reenviar.svg", tela_webhook_entregas())
+    salvar("06-gravar-sem-extensao-publicada.svg", tela_gravar_sem_extensao())
 
 
 if __name__ == "__main__":
