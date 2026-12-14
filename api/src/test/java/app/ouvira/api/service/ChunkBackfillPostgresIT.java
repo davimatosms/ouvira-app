@@ -6,6 +6,7 @@ import app.ouvira.api.it.PostgresIT;
 import app.ouvira.api.model.AppUser;
 import app.ouvira.api.repository.AppUserRepository;
 import app.ouvira.api.repository.ChunkRepository;
+import app.ouvira.api.repository.JobQueueRepository;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -17,6 +18,7 @@ class ChunkBackfillPostgresIT extends PostgresIT {
 
     @Autowired AppUserRepository users;
     @Autowired ChunkRepository chunks;
+    @Autowired JobQueueRepository jobs;
 
     private long reuniao(long owner, String status, boolean comFala, String modeloDoTrecho) {
         long id = jdbc.queryForObject(
@@ -41,5 +43,14 @@ class ChunkBackfillPostgresIT extends PostgresIT {
         assertEquals(List.of(semTrecho, outroModelo), chunks.meetingsToReindex("e5", List.of(), 10));
         assertEquals(List.of(outroModelo), chunks.meetingsToReindex("e5", List.of(semTrecho), 10));
         assertEquals(List.of(semTrecho), chunks.meetingsToReindex("e5", List.of(), 1));
+    }
+
+    @Test
+    void anyProcessingSoComJobEmAndamento() {
+        long u = novoUsuario("fila@exemplo.com");
+        long m = novaReuniaoNaFila(u, "/tmp/a.wav");
+        assertFalse(jobs.anyProcessing());
+        jdbc.update("UPDATE job SET status = 'PROCESSING', locked_at = now() WHERE meeting_id = ?", m);
+        assertTrue(jobs.anyProcessing());
     }
 }
