@@ -102,20 +102,51 @@ export function TeamsCard() {
           <Button type="submit" variant="secondary" disabled={busy || !name.trim()}>{busy ? <Spinner /> : null} Criar</Button>
         </form>
       </div>
-      {open && <TeamModal team={open} myEmail={me?.email ?? ""} onClose={() => setOpen(null)} onChanged={() => { setOpen(null); teams.reload(); }} />}
+      {open && <TeamModal team={open} myEmail={me?.email ?? ""} onClose={() => setOpen(null)} onChanged={() => { setOpen(null); teams.reload(); }} onRenamed={() => teams.reload()} />}
     </Card>
   );
 }
 
-function TeamModal({ team, myEmail, onClose, onChanged }: { team: Team; myEmail: string; onClose: () => void; onChanged: () => void }) {
+function TeamModal({ team, myEmail, onClose, onChanged, onRenamed }: { team: Team; myEmail: string; onClose: () => void; onChanged: () => void; onRenamed: () => void }) {
   const { toast } = useApp();
   const members = useLoad<TeamMember[]>(() => api.teamMembers(team.id), `membros|${team.id}`);
+  const owner = team.role === "dono";
+  // Convites pendentes só existem para a dona; quem é membro não chama a rota (a API responde 403).
+  const pending = useLoad<TeamInvite[]>(() => (owner ? api.teamPendingInvites(team.id) : Promise.resolve([])), `convites-equipe|${team.id}`);
+  const [title, setTitle] = useState(team.name);
+  const [newName, setNewName] = useState(team.name);
+  const [renaming, setRenaming] = useState(false);
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState("");
-  const owner = team.role === "dono";
   const me = members.data?.find((m) => m.email.toLowerCase() === myEmail.toLowerCase());
+
+  async function rename() {
+    const v = newName.trim();
+    if (!v || v === title) return;
+    setRenaming(true);
+    setError("");
+    try {
+      const t = await api.renameTeam(team.id, v);
+      setTitle(t.name);
+      setNewName(t.name);
+      toast({ text: "Nome da equipe atualizado", tone: "ok" });
+      onRenamed();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Não foi possível renomear a equipe.");
+    }
+    setRenaming(false);
+  }
+  async function cancelInvite(i: TeamInvite) {
+    setError("");
+    try {
+      await api.cancelTeamInvite(team.id, i.id);
+      pending.setData((d) => d?.filter((x) => x.id !== i.id));
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Não foi possível cancelar o convite.");
+    }
+  }
 
   async function invite() {
     setBusy(true);
@@ -125,6 +156,7 @@ function TeamModal({ team, myEmail, onClose, onChanged }: { team: Team; myEmail:
       await api.inviteToTeam(team.id, email.trim());
       setSent(email.trim());
       setEmail("");
+      pending.reload();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Não foi possível enviar o convite. Tente de novo.");
     }
@@ -158,7 +190,7 @@ function TeamModal({ team, myEmail, onClose, onChanged }: { team: Team; myEmail:
     }
   }
   return (
-    <Modal open onClose={onClose} title={team.name} width={520}>
+    <Modal open onClose={onClose} title={title} width={520}>
       <p className="-mt-3 mb-4 text-[13px] text-ink-2">Você é {owner ? "o dono" : "membro"} desta equipe.</p>
       {members.loading && !members.data ? <Skeleton className="h-20" /> : (
         <ul className="divide-y divide-line">
@@ -172,6 +204,31 @@ function TeamModal({ team, myEmail, onClose, onChanged }: { team: Team; myEmail:
             </li>
           ))}
         </ul>
+      )}
+      {owner && (pending.data?.length ?? 0) > 0 && (
+        <div className="mt-4">
+          <p className="mb-1.5 text-[13px] font-semibold">Convites pendentes</p>
+          <ul className="divide-y divide-line">
+            {(pending.data ?? []).map((i) => (
+              <li key={i.id} className="flex items-center justify-between gap-3 py-2">
+                <div className="min-w-0">
+                  <p className="truncate text-[13px]">{i.email}</p>
+                  <p className="text-[12px] text-mute">Enviado em {when(i.createdAt)}</p>
+                </div>
+                <Button size="sm" variant="secondary" onClick={() => void cancelInvite(i)}>Cancelar convite</Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {owner && (
+        <form className="mt-4" onSubmit={(e) => { e.preventDefault(); void rename(); }}>
+          <label className="mb-1.5 block text-[13px] font-semibold" htmlFor="nome-equipe">Nome da equipe</label>
+          <div className="flex gap-2">
+            <input id="nome-equipe" value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={80} className={inputClass} />
+            <Button type="submit" variant="secondary" disabled={renaming || !newName.trim() || newName.trim() === title}>{renaming ? <Spinner /> : null} Renomear</Button>
+          </div>
+        </form>
       )}
       {owner && (
         <form className="mt-4" onSubmit={(e) => { e.preventDefault(); void invite(); }}>

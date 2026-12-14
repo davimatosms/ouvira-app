@@ -595,9 +595,25 @@ export const api = {
   async inviteToTeam(teamId: string, email: string): Promise<void> {
     if (IS_DEMO) {
       if (/duplicado/i.test(email)) throw new ApiError("Já existe um convite pendente para esse e-mail.", 409);
-      return demoExtras.inviteToTeam();
+      return demoExtras.inviteToTeam(teamId, email);
     }
     await req<unknown>(`/api/teams/${encodeURIComponent(teamId)}/invites`, { method: "POST", json: { email } });
+  },
+  /** PATCH /api/teams/{id} { name } (só o dono). */
+  async renameTeam(teamId: string, name: string): Promise<Team> {
+    if (IS_DEMO) return demoExtras.renameTeam(teamId, name);
+    const t = await req<Omit<Team, "id"> & { id: number }>(`/api/teams/${encodeURIComponent(teamId)}`, { method: "PATCH", json: { name } });
+    return { ...t, id: id(t.id) };
+  },
+  /** GET /api/teams/{id}/invites: convites pendentes da equipe (só o dono). */
+  async teamPendingInvites(teamId: string): Promise<TeamInvite[]> {
+    if (IS_DEMO) return demoExtras.teamInvites(teamId);
+    return (await req<(Omit<TeamInvite, "id" | "teamId"> & { id: number; teamId: number })[]>(`/api/teams/${encodeURIComponent(teamId)}/invites`)).map((i) => ({ ...i, id: id(i.id), teamId: id(i.teamId) }));
+  },
+  /** DELETE /api/teams/{id}/invites/{inviteId} (só o dono). */
+  async cancelTeamInvite(teamId: string, inviteId: string): Promise<void> {
+    if (IS_DEMO) return demoExtras.cancelTeamInvite(teamId, inviteId);
+    await req<void>(`/api/teams/${encodeURIComponent(teamId)}/invites/${encodeURIComponent(inviteId)}`, { method: "DELETE" });
   },
   /** GET /api/me/team-invites: convites endereçados ao e-mail de quem está logado. */
   async myTeamInvites(): Promise<TeamInvite[]> {

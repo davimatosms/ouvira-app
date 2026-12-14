@@ -100,6 +100,8 @@ let teams: Team[] = [
   { id: "1", name: "Produto", role: "dono", memberCount: 3, createdAt: iso(40) },
   { id: "2", name: "Operações", role: "membro", memberCount: 5, createdAt: iso(25) },
 ];
+/** Convites que as equipes da pessoa mandaram e ainda estão pendentes (visão da dona). */
+let sentInvites: TeamInvite[] = [{ id: "20", teamId: "1", teamName: "Produto", email: "julia@exemplo.com", status: "pendente", invitedByName: "Davi Matos", createdAt: iso(2) }];
 let invites: TeamInvite[] = [{ id: "10", teamId: "3", teamName: "Comercial", email: "davi@exemplo.com", status: "pendente", invitedByName: "Paula Marlin", createdAt: iso(1) }];
 const members: Record<string, TeamMember[]> = {
   "1": [
@@ -345,8 +347,25 @@ export const demoExtras = {
     await delay(200);
     teams = teams.filter((t) => t.id !== id);
   },
-  async inviteToTeam(): Promise<void> {
+  async inviteToTeam(teamId: string, email: string): Promise<void> {
     await delay(400);
+    const t = teams.find((x) => x.id === teamId);
+    sentInvites = [...sentInvites, { id: String(++demoSeq), teamId, teamName: t?.name ?? "Equipe", email, status: "pendente", invitedByName: "Davi Matos", createdAt: new Date().toISOString() }];
+  },
+  async renameTeam(id: string, name: string): Promise<Team> {
+    await delay(250);
+    teams = teams.map((t) => (t.id === id ? { ...t, name } : t));
+    sentInvites = sentInvites.map((i) => (i.teamId === id ? { ...i, teamName: name } : i));
+    const t = teams.find((x) => x.id === id);
+    return structuredClone(t ?? { id, name, role: "dono", memberCount: 1, createdAt: new Date().toISOString() });
+  },
+  async teamInvites(teamId: string): Promise<TeamInvite[]> {
+    await delay(200);
+    return structuredClone(sentInvites.filter((i) => i.teamId === teamId));
+  },
+  async cancelTeamInvite(teamId: string, inviteId: string): Promise<void> {
+    await delay(200);
+    sentInvites = sentInvites.filter((i) => !(i.teamId === teamId && i.id === inviteId));
   },
   async myInvites(): Promise<TeamInvite[]> {
     await delay(200);
