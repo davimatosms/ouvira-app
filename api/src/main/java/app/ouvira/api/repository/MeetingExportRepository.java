@@ -31,4 +31,13 @@ public class MeetingExportRepository {
                 """, (rs, i) -> new MeetingExportResponse(rs.getString(1), rs.getString(2), rs.getInt(3), rs.getString(4),
                 rs.getObject(5, OffsetDateTime.class)), meetingId, limit);
     }
+
+    /** Se a reunião já foi enviada com esse serviço, conteúdo e destino. */
+    public boolean alreadySent(long meetingId, String tipo, String conteudo, String targetId) {
+        Boolean found = jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM meeting_export
+                               WHERE meeting_id = ? AND tipo = ? AND conteudo = ? AND target_id = ?)
+                """, Boolean.class, meetingId, tipo, conteudo, targetId);
+        return Boolean.TRUE.equals(found);
+    }
 }

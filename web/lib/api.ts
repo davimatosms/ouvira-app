@@ -452,10 +452,13 @@ export const api = {
     if (IS_DEMO) return demoExtras.targets(tipo);
     return req<IntegrationTarget[]>(`/api/integrations/${tipo}/targets`);
   },
-  /** POST /api/meetings/{id}/export { tipo, targetId, conteudo }. `tasksOpen` só serve ao demo. */
-  async sendTo(meetingId: string, tipo: IntegrationId, targetId: string, conteudo: ExportContent, tasksOpen = 0): Promise<ExportResult> {
+  /**
+   * POST /api/meetings/{id}/export { tipo, targetId, conteudo, reenviar }. Sem `reenviar`, um envio igual a um já feito
+   * (mesmo serviço, conteúdo e destino) volta 409 com o código EXPORT_ALREADY_SENT. `tasksOpen` só serve ao demo.
+   */
+  async sendTo(meetingId: string, tipo: IntegrationId, targetId: string, conteudo: ExportContent, tasksOpen = 0, reenviar = false): Promise<ExportResult> {
     if (IS_DEMO) return demoExtras.export(meetingId, tipo, conteudo, tasksOpen);
-    return req<ExportResult>(`/api/meetings/${encodeURIComponent(meetingId)}/export`, { method: "POST", json: { tipo, targetId, conteudo } });
+    return req<ExportResult>(`/api/meetings/${encodeURIComponent(meetingId)}/export`, { method: "POST", json: { tipo, targetId, conteudo, reenviar } });
   },
   /** GET /api/meetings/{id}/exports: envios que deram certo, do mais novo ao mais antigo. */
   async meetingExports(meetingId: string): Promise<MeetingExport[]> {

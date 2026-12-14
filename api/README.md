@@ -121,7 +121,7 @@ Rotas (todas com `Authorization: Bearer`, menos o callback). `{tipo}` é `notion
 - `POST /api/integrations/trello/token` `{token}` (Trello): o Trello devolve o token no fragmento da URL (`APP_URL/app/integracoes?tipo=trello#token=...`); o front lê o fragmento e o envia aqui. Responde o mesmo objeto do `GET /api/integrations`.
 - `DELETE /api/integrations/{tipo}`: `204`, idempotente (apaga o token do Ouvira; para revogar de vez, remova o app nas configurações do serviço).
 - `GET /api/integrations/{tipo}/targets`: `[{id, name, detail}]`; databases do Notion, listas do Trello (`detail` = quadro) ou canais públicos do Slack.
-- `POST /api/meetings/{id}/export` `{tipo, targetId, conteudo: "tarefas"|"resumo"}`: `{tipo, conteudo, created, url}` (`url` é nula no Slack). `404` reunião de outra pessoa, `409` reunião não pronta ou serviço não conectado, `400` sem tarefas pendentes/sem resumo.
+- `POST /api/meetings/{id}/export` `{tipo, targetId, conteudo: "tarefas"|"resumo", reenviar?}`: `{tipo, conteudo, created, url}` (`url` é nula no Slack). `404` reunião de outra pessoa, `409` reunião não pronta, serviço não conectado ou envio igual já feito (código `EXPORT_ALREADY_SENT`; mande `reenviar: true` para confirmar), `400` sem tarefas pendentes/sem resumo.
 - Erros do serviço externo: `409` com `code: INTEGRATION_RECONNECT` (token revogado ou vencido: conectar de novo), `429` limite do serviço, `400` destino inexistente, `502` falha ou tempo esgotado.
 
 Callback da API (`PUBLIC_API_URL` + `/api/integrations/{tipo}/callback`) precisa ser a URL pública da API; Notion e Slack exigem `https` em produção.

@@ -15,6 +15,7 @@ import app.ouvira.api.dto.IntegrationResponse;
 import app.ouvira.api.dto.IntegrationTargetResponse;
 import app.ouvira.api.dto.MeetingExportResponse;
 import app.ouvira.api.exception.NotFoundException;
+import app.ouvira.api.exception.ExportAlreadySentException;
 import java.time.OffsetDateTime;
 import app.ouvira.api.exception.ApiExceptionHandler;
 import app.ouvira.api.exception.IntegrationExceptionHandler;
@@ -117,6 +118,22 @@ class IntegrationControllerTest {
                         .content("{\"tipo\":\"trello\",\"conteudo\":\"tarefas\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Escolha o destino."));
+    }
+
+    @Test
+    void envioRepetidoVira409EReenviarChegaAoServico() throws Exception {
+        when(integrations.export(1L, 5L, new ExportRequest("trello", "l1", "tarefas")))
+                .thenThrow(new ExportAlreadySentException("Esta reunião já foi enviada para esse destino. Confirme para enviar de novo."));
+        mvc.perform(post("/api/meetings/5/export").with(ana()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tipo\":\"trello\",\"targetId\":\"l1\",\"conteudo\":\"tarefas\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("EXPORT_ALREADY_SENT"));
+        when(integrations.export(1L, 5L, new ExportRequest("trello", "l1", "tarefas", true)))
+                .thenReturn(new ExportResponse("trello", "tarefas", 2, "https://trello.com/c/1"));
+        mvc.perform(post("/api/meetings/5/export").with(ana()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tipo\":\"trello\",\"targetId\":\"l1\",\"conteudo\":\"tarefas\",\"reenviar\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.created").value(2));
     }
 
     @Test
