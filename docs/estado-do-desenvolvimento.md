@@ -72,7 +72,7 @@ Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial**
 - **Integrações:** sem renovação de token (Notion e Trello não expiram na configuração usada; Slack só se o rotation de tokens for ligado no app), o envio repetido para o mesmo destino pede confirmação (`409 EXPORT_ALREADY_SENT`, "Enviar de novo" na web) e sem fila de retentativa. Ver `docs/arquitetura-integracoes.md`.
 - **Webhooks e MCP:** o MCP usa token pessoal (sem OAuth 2.1, então o login com um clique no Claude e no ChatGPT e o app do Zapier dependem de uma etapa futura); `perguntar` no MCP não enxerga reuniões de equipe; a V17 e as consultas novas só foram testadas com mocks. Ver `docs/arquitetura-integracoes.md`.
 - **Alertas** (`AdminAlertService`) deduplicam no banco (tabela `admin_alert`, V19); só quando o banco falha caem na memória, e aí reiniciar zera a janela.
-- **Chrome Web Store:** a extensão ainda não está publicada (taxa única de desenvolvedor); hoje só pelo modo desenvolvedor. O link no site e no app ainda não tem destino.
+- **Chrome Web Store:** a extensão ainda não está publicada (taxa única de desenvolvedor); hoje só pelo modo desenvolvedor. Sem `NEXT_PUBLIC_EXTENSION_URL`, o app avisa que a extensão ainda não foi publicada e oferece importar o áudio; com ela, mostra o link de instalação. Em produção a variável só vale depois de entrar no `deploy-web.yml` (ver "O que o dono precisa providenciar").
 - **Google client id:** `extension/src/config.ts` tem placeholder; sem ele "Entrar com Google" só funciona no demo. Com o Turnstile ligado na API, a extensão precisa ser construída com `VITE_OUVIRA_TURNSTILE=1`: ela abre `/extensao/captcha/` do web para pegar o token (`extension/README.md`).
 - **Turnstile e SMTP:** sem `TURNSTILE_SECRET` a API aceita qualquer captcha; sem `SMTP_HOST` os e-mails (inclusive o código de login) só vão para o log.
 - **Modelos ONNX:** o `model.onnx` e o `tokenizer.json` do embedder (paraphrase-multilingual-MiniLM-L12-v2) e os modelos do sherpa-onnx precisam ser baixados; com `OUVIRA_EMBEDDING_ENABLED=false` vale o `FakeEmbedder`, que não serve em produção.
@@ -98,8 +98,8 @@ Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial**
 | Segredo do robô | API e contêiner `bot` | `BOT_API_TOKEN` (`openssl rand -hex 32`) |
 | Modelos ONNX | embeddings e diarização | `OUVIRA_EMBEDDING_ENABLED`, `OUVIRA_EMBEDDING_MODELS_DIR`, `OUVIRA_DIARIZATION_ENABLED` (o `Dockerfile` baixa os do sherpa) |
 | Subdomínio (DuckDNS ou domínio) e Cloudflare Pages | DNS e front | `docs/deploy.md`, `CORS_ORIGINS`, `PUBLIC_API_URL`, `APP_URL` |
-| E-mail de contato | link "Contato" do rodapé da landing | `NEXT_PUBLIC_CONTACT_EMAIL` (sem ela, `contato@ouvira.app`) |
-| Conta de desenvolvedor da Chrome Web Store | publicar a extensão | taxa única |
+| E-mail de contato | link "Contato" do rodapé da landing | `NEXT_PUBLIC_CONTACT_EMAIL` (sem ela, `contato@ouvira.app`); em produção, acrescentar `NEXT_PUBLIC_CONTACT_EMAIL: ${{ vars.WEB_CONTACT_EMAIL }}` ao `deploy-web.yml` e criar a variável `WEB_CONTACT_EMAIL` no GitHub |
+| Conta de desenvolvedor da Chrome Web Store | publicar a extensão e ligar o link no app | taxa única; depois, `NEXT_PUBLIC_EXTENSION_URL` com o link da loja: acrescentar `NEXT_PUBLIC_EXTENSION_URL: ${{ vars.WEB_EXTENSION_URL }}` ao `deploy-web.yml` e criar a variável `WEB_EXTENSION_URL` no GitHub |
 | Secrets do GitHub (SSH da VM, `PROD_ENV`) | deploy | `docs/deploy.md`, seção 6 |
 | `ADMIN_EMAIL` / `ADMIN_EMAILS` | alertas e `/api/admin/**` | variáveis da API |
 | Conta Stripe (modo de teste, depois produção), 3 produtos com 6 preços, webhook | cobrar os planos pagos | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_*` (passo a passo em `api/README.md`) |
@@ -113,4 +113,4 @@ Nunca commitar valores: use o `.env` da VM e os secrets do GitHub.
 2. Criar os três apps de integração e testar um envio de cada.
 3. Criar a conta Stripe em modo de teste, os produtos e preços, e testar o fluxo `/app/planos` → pagamento → webhook → áudio liberado.
 4. Colar no `Ouvira.figcraft` os quadros das páginas 16 a 20 (`quadro.svg` de cada pasta em `docs/design/`).
-5. Publicar a extensão e ligar o link no site.
+5. Publicar a extensão e ligar o link no app com `NEXT_PUBLIC_EXTENSION_URL` (variável `WEB_EXTENSION_URL` no `deploy-web.yml`).
