@@ -13,6 +13,9 @@ import app.ouvira.api.dto.ExportRequest;
 import app.ouvira.api.dto.ExportResponse;
 import app.ouvira.api.dto.IntegrationResponse;
 import app.ouvira.api.dto.IntegrationTargetResponse;
+import app.ouvira.api.dto.MeetingExportResponse;
+import app.ouvira.api.exception.NotFoundException;
+import java.time.OffsetDateTime;
 import app.ouvira.api.exception.ApiExceptionHandler;
 import app.ouvira.api.exception.IntegrationExceptionHandler;
 import app.ouvira.api.exception.IntegrationProviderException;
@@ -125,5 +128,19 @@ class IntegrationControllerTest {
         mvc.perform(get("/api/integrations/slack/targets").with(ana())).andExpect(status().isBadGateway());
         when(integrations.targets(1L, "trello")).thenThrow(new IntegrationProviderException(IntegrationProviderException.Kind.RATE_LIMIT, "Espere."));
         mvc.perform(get("/api/integrations/trello/targets").with(ana())).andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void historicoDeEnvios() throws Exception {
+        when(integrations.exports(1L, 5L)).thenReturn(List.of(
+                new MeetingExportResponse("notion", "resumo", 1, "https://notion.so/p", OffsetDateTime.now())));
+        mvc.perform(get("/api/meetings/5/exports").with(ana()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].tipo").value("notion"))
+                .andExpect(jsonPath("$[0].createdCount").value(1));
+
+        when(integrations.exports(1L, 6L)).thenThrow(new NotFoundException("Reunião não encontrada."));
+        mvc.perform(get("/api/meetings/6/exports").with(ana())).andExpect(status().isNotFound());
+        mvc.perform(get("/api/meetings/5/exports")).andExpect(status().isUnauthorized());
     }
 }

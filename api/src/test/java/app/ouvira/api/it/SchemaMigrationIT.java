@@ -46,7 +46,8 @@ class SchemaMigrationIT extends PostgresIT {
         List<String> tabelas = jdbc.queryForList(
                 "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'", String.class);
         for (String t : List.of("app_user", "meeting", "speaker", "segment", "summary", "task", "chunk",
-                "share_link", "job", "groq_usage", "waitlist", "login_code", "invite", "feedback", "admin_alert", "ask_history")) {
+                "share_link", "job", "groq_usage", "waitlist", "login_code", "invite", "feedback", "admin_alert", "meeting_export",
+                "ask_history")) {
             assertTrue(tabelas.contains(t), "falta a tabela " + t);
         }
     }

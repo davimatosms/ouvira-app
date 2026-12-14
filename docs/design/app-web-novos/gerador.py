@@ -308,10 +308,42 @@ def tela_audio():
     return p
 
 
+def tela_audio_travado():
+    """Plano Grátis: o áudio está guardado, mas ouvir de novo é do Pro (a API responde 402 PLAN_REQUIRED)."""
+    p = reuniao(0, tab_resumo, pos=0.14)
+    x0, y0 = X0, 164
+    # cobre o player normal e desenha o travado (sem play nem velocidade)
+    p.append(R(x0 + 1, y0 + 1, WL - 2, 64, 7, "#FFFFFF"))
+    p.append(I("cadeado", x0 + 20, y0 + 25, 14, C["texto"]) + T(x0 + 40, y0 + 37, "Ouvir de novo é do plano Pro", 12, 500, C["texto"]))
+    ux = x0 + 40 + ui.larg_texto("Ouvir de novo é do plano Pro", 12, 500) + 10
+    rot = "Fazer upgrade"
+    uw = round(ui.larg_texto(rot, 12, 600) + 20)
+    p.append(R(ux, y0 + 19, uw, 28, 6, C["primaria"]) + T(ux + uw / 2, y0 + 37, rot, 12, 600, "#FFFFFF", "middle"))
+    tx = ux + uw + 16
+    p.append(T(tx, y0 + 30, "00:00", 13, 500) + T(tx + 40, y0 + 30, "/ 47:12", 13, 400, C["texto_mudo"]) + T(tx, y0 + 47, "início", 11, 500, C["texto_mudo"]))
+    bx = tx + 104
+    bw = x0 + WL - 20 - bx
+    p.append(R(bx, y0 + 26, bw, 14, 2, C["neutro_bg"]))
+    seg = [(0, .12), (1, .1), (2, .06), (0, .1), (3, .12), (1, .08), (0, .12), (2, .1), (3, .1), (1, .1)]
+    xx = bx
+    for idx, fr in seg:
+        ww = round(bw * fr)
+        p.append(R(xx, y0 + 26, ww - 1, 14, 2, ui.FALANTES[idx]).replace("/>", ' opacity="0.28"/>'))
+        xx += ww
+    # segunda linha do player (quebra no flex): validade do áudio e apagar; a busca da transcrição desce um pouco
+    p.append(R(x0 + 1, y0 + 65, WL - 2, 58, 0, "#FFFFFF") + LN(x0, y0 + 93, WL))
+    p.append(T(x0 + 20, y0 + 83, "Áudio guardado até 21 dez", 12, 400, C["texto_mudo"]))
+    ax = x0 + 20 + ui.larg_texto("Áudio guardado até 21 dez", 12) + 20
+    p.append(I("lixeira", ax, y0 + 71, 14, C["texto_sec"]) + T(ax + 20, y0 + 83, "Apagar áudio", 12, 500, C["texto_sec"]))
+    p.append(R(x0 + 20.5, y0 + 98.5, 300, 22, 6, C["fundo"], C["borda"]) + I("busca", x0 + 30, y0 + 102, 14, C["texto_mudo"]) +
+             T(x0 + 52, y0 + 113.5, "Buscar na transcrição", 12, 400, C["texto_mudo"]))
+    return p
+
+
 # ------------------------------------------------------------ enviar para…
-def tela_enviar(sucesso=False):
+def tela_enviar(sucesso=False, ja_enviado=False):
     p = reuniao(2, tab_resumo)
-    mw, mh = 500, 520 if not sucesso else 560
+    mw, mh = 500, 560 if sucesso else 576 if ja_enviado else 520
     m, mx, my = modal("Enviar para…", mw, mh, 150)
     p += m
     p.append(T(mx + 24, my + 86, TITULO + ". O áudio nunca vai junto: só o texto.", 14, 400, C["texto_sec"]))
@@ -340,8 +372,14 @@ def tela_enviar(sucesso=False):
         p.append(I("check", mx + 40, y + 16, 18, C["sucesso"]) + T(mx + 66, y + 30, "Enviado para o Trello", 14, 600, C["sucesso"]) +
                  T(mx + 66, y + 52, "4 tarefas criadas.", 13, 400, C["texto"]) + T(mx + 66 + ui.larg_texto("4 tarefas criadas.", 13) + 18, y + 52, "Abrir", 13, 600, C["primaria"]))
         y += 85
-    b, bw = btn(0, 0, "Enviar", "pri", None, 48)
-    p.append(R(mx + 24, y, mw - 48, 48, 6, C["primaria"]) + T(mx + mw / 2, y + 29.5, "Enviar", 14, 600, "#FFFFFF", "middle"))
+    if ja_enviado:
+        # Linha de aviso quando o mesmo serviço e conteúdo já foram enviados (não bloqueia)
+        p.append(R(mx + 24.5, y + .5, mw - 49, 43, 6, C["info_bg"], C["primaria_borda"]) + I("info", mx + 38, y + 14, 16, C["primaria"]))
+        aviso = "Já enviado para o Notion · Hoje, 15:42."
+        p.append(T(mx + 62, y + 26.5, aviso, 13, 400, C["texto"]) + T(mx + 62 + ui.larg_texto(aviso, 13) + 6, y + 26.5, "Abrir", 13, 600, C["primaria"]))
+        y += 56
+    rotulo_btn = "Enviar de novo" if ja_enviado else "Enviar"
+    p.append(R(mx + 24, y, mw - 48, 48, 6, C["primaria"]) + T(mx + mw / 2, y + 29.5, rotulo_btn, 14, 600, "#FFFFFF", "middle"))
     return p
 
 
@@ -710,8 +748,10 @@ def main():
              ("03-reuniao-tempo-de-fala", tela_tempo), ("04-reuniao-coach-de-fala", tela_coach),
              ("05-reuniao-audio-guardado", tela_audio), ("06-enviar-para", lambda: tela_enviar(False)),
              ("07-enviar-para-enviado", lambda: tela_enviar(True)),
+             ("14-enviar-para-ja-enviado", lambda: tela_enviar(False, True)),
              ("09-equipes-reunioes", tela_equipes), ("10-equipe-gerenciar", tela_equipe_modal),
-             ("11-compartilhar-equipe", tela_compartilhar)]
+             ("11-compartilhar-equipe", tela_compartilhar),
+             ("15-reuniao-audio-travado", tela_audio_travado)]
     for nome, fn in telas:
         salvar(nome + ".svg", fn())
     p, y = tela_conta_h()
