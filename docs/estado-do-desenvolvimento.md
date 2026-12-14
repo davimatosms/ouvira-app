@@ -1,6 +1,6 @@
 # Estado do desenvolvimento
 
-Atualizado em 07/12/2026. Fotografia do que existe **no código** (`api/`, `web/`, `extension/`, `infra/`), não do que está no ar: a API está sendo publicada na VPS da Hostinger (12/12/2026, `docs/deploy.md`). Visão geral e arquitetura: `docs/ouvira.md`. Integrações: `docs/arquitetura-integracoes.md`. Rotas: `docs/api-contrato.md` e `api/README.md`.
+Atualizado em 14/12/2026. Fotografia do que existe **no código** (`api/`, `web/`, `extension/`, `infra/`), não do que está no ar: a API está sendo publicada na VPS da Hostinger (12/12/2026, `docs/deploy.md`). Visão geral e arquitetura: `docs/ouvira.md`. Integrações: `docs/arquitetura-integracoes.md`. Rotas: `docs/api-contrato.md` e `api/README.md`.
 
 Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial** = implementado, mas falta uma peça ou uma validação real; **pendente** = não existe.
 
@@ -17,34 +17,34 @@ Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial**
 | Funcionalidade | Estado | Onde no código | Tela no FigCraft |
 |---|---|---|---|
 | Login Google e código por e-mail, JWT | parcial (falta client id do Google, Turnstile e SMTP reais) | `AuthController`, `AuthService`, `LoginCodeService`, `NimbusGoogleTokenVerifier`, `TurnstileCaptchaVerifier`, `SmtpEmailSender`; web `LoginView.tsx` | "01 · Entrar" (app-web-pro) e página 08 |
-| Beta fechado (lista de espera, convites, feedback, admin) | pronto | `WaitlistController`, `InviteService`, `BetaAccessService`, `FeedbackController`, `AdminController`; V3, V9 | página "Beta" (`docs/design/beta/`) |
+| Beta fechado (lista de espera com e-mail em HTML e página de confirmação, convites, feedback, admin) | pronto | `WaitlistController`, `InviteService`, `BetaAccessService`, `FeedbackController`, `AdminController`; V3, V9 | "10 · Beta fechado" e página 16, quadros 01 e 02 |
 | Upload e fila no Postgres | pronto | `MeetingController`, `UploadService`, `JobWorker`, `JobQueueRepository`; V5 | páginas 08 e `app-web-v2` |
 | Transcrição (Groq Whisper) | parcial (nunca rodou com chave real) | `GroqSpeechToText`, `FfmpegAudioConverter` | — |
 | Diarização (sherpa-onnx) | parcial (nunca rodou com os modelos no ARM) | `SherpaDiarizer`, `Aligner`; `Dockerfile` baixa jars e modelos | — |
 | Resumo, decisões, tarefas, templates por tipo | pronto (LLM só testado com mocks) | `SummaryService`, `GroqLlmClient`, `prompts/tipo-*.txt` | "05 · Reunião pronta" |
 | Renomear falantes, editar resumo | pronto | `PATCH /api/meetings/{id}` (`UpdateMeetingRequest`) | páginas 08, `app-web-v2` |
 | Cota da Groq na fila e limites por usuário | pronto | `GroqQuotaService`, `QueueService`, `UsageService`; V6 | página 08 (quadros "fila com posição", "teto diário") |
-| Áudio guardado por plano (7 dias no Grátis, 1 ano nos pagos), tocar (Range) só nos pagos, apagar sempre, purga diária, prazo recalculado ao mudar de plano | pronto | `AudioService`, `LocalAudioStorage`, `MeetingController` (`/audio`, `402 PLAN_REQUIRED` no Grátis); V11, V15; web `MeetingView.tsx` (player travado) | página 13, quadro "05 · reunião, áudio guardado" (falta o estado travado) |
-| Planos (Grátis, Pro, Equipe, Empresa), assinatura e licenças | pronto no código e nos testes; nunca rodou com o Stripe de verdade | `PlanService`, `PlanCatalog`, `Plan`, `Entitlement`, `Subscription`, `seat_assignment`; V15; web `PlansView.tsx` (`/app/planos`), `Pricing.tsx` (landing), `lib/plans.ts` | falta desenhar no FigCraft |
+| Áudio guardado por plano (7 dias no Grátis, 1 ano nos pagos), tocar (Range) só nos pagos, apagar sempre, purga diária, prazo recalculado ao mudar de plano | pronto | `AudioService`, `LocalAudioStorage`, `MeetingController` (`/audio`, `402 PLAN_REQUIRED` no Grátis); V11, V15; web `MeetingView.tsx` (player travado) | página 13, quadros "05 · reunião, áudio guardado" e "15 · reunião, áudio travado" |
+| Planos (Grátis, Pro, Equipe, Empresa), assinatura e licenças | pronto no código e nos testes; nunca rodou com o Stripe de verdade | `PlanService`, `PlanCatalog`, `Plan`, `Entitlement`, `Subscription`, `seat_assignment`; V15; web `PlansView.tsx` (`/app/planos`), `Pricing.tsx` (landing), `lib/plans.ts` | "17 · Planos" (`docs/design/planos/`) |
 | Cobrança pelo Stripe (checkout, portal, webhook) | parcial (webhook testado com assinatura HMAC real e eventos de exemplo; nenhuma chamada ao Stripe real) | `BillingService`, `BillingController`, `BillingProvider`, `StripeBillingProvider`, `FakeBillingProvider` (sem `STRIPE_SECRET_KEY`); `billing_event` | — |
 | Aceite opcional de treino de IA (desligado por padrão) | pronto o registro; pendente o uso | `TrainingConsentService`, `TrainingConsentController`; V11 | página 13, quadro "08 · conta" |
 | Tópicos com tempo, perguntas em aberto, tempo de fala | pronto | `SummaryService`, `SpeakerStats`; V12 | página 13, quadros 01 a 03 |
 | E-mail de recapitulação, resumo da semana, preferências, descadastro | parcial (nunca enviado por SMTP real) | `MeetingNotifier`, `WeeklyDigestService`, `EmailComposer`, `UnsubscribeController`; `templates/email/`; V12 | página 13, quadros 12 e 13 |
 | Perguntar (RAG híbrido com citações) | parcial (falta o modelo ONNX de embeddings na VM; sem histórico) | `AskController`, `AskService`, `ChunkIndexer`, `OnnxEmbedder`, `ChunkRepository`; V10 | página 08 (Perguntar) |
-| Tela de tarefas | parcial (só as minhas) | `TaskController`, `TaskService`; web `TasksView.tsx` | `app-web-pro/07-tarefas` |
+| Tela de tarefas (minhas e por equipe, equipe só leitura) | pronto | `TaskController`, `TaskService`, `ScopeController`; web `TasksView.tsx` (seletor de escopo) | `app-web-pro/07-tarefas` e página 16, quadro 04 |
 | Link compartilhável (público, sem login) | pronto | `ShareController`, `ShareService`; V8; web `/c/` | página "11 · Compartilhar" |
 | Coach de fala e tendências | pronto | `SpeechCoach`, `CoachService`, `CoachController`; V14 | página 13, quadro 04 |
-| Sentimento, engajamento e Coaching Trends semanal (Fase 1 do plano de paridade) | pronto no código, só testado com unitários e demo | sentimento no JSON do resumo (`MeetingSentiment`, `summary.sentiment_json`), engajamento em `SpeechCoach` (`VERSION` 2), `GET /api/meetings/{id}/engajamento`, `GET /api/me/coach/trends/semanal?semanas=N`; V16 | sem design no FigCraft ainda |
-| Equipes, convites, reuniões compartilhadas, `MeetingAccess` | parcial (ver lacunas) | `TeamController`, `TeamService`, `MeetingAccess`, `ScopeController`; V14 | página 13, quadros 09 a 11 |
-| Integrações Notion, Trello e Slack | parcial (nunca testadas contra o serviço real) | `IntegrationController`, `IntegrationService`, `TokenCipher`, `OAuthStateService`, `provider/*Exporter`; V13; web `IntegracoesView.tsx`, `ExportModal.tsx` | página 13, quadros 06 e 07 |
-| Webhooks de saída (reunião pronta, falhou, tarefas criadas) | parcial (nunca enviado a um destino real; V17 não rodou em Postgres) | `WebhookController`, `WebhookService`, `WebhookDeliveryService`, `WebhookWorker`, `UrlGuard`, `SafeWebhookSender`; V17; web `DeveloperCards.tsx` | — |
-| Servidor MCP para Claude e ChatGPT (token pessoal, sem OAuth ainda) | parcial (nunca conectado a um cliente real) | `McpController`, `McpServer`, `McpTools`, `McpTokenService`, `McpTokenController`; V17; web `DeveloperCards.tsx` | — |
-| Agenda e robô de reunião (Ouvira Notetaker) | parcial (API, web e testes prontos; entrada real em Meet/Teams nunca testada; Zoom é stub) | `CalendarService`, `BotService`, `AgendaScheduler`, `provider/*CalendarProvider`, `BotInternalController`; `bot/`; V18; web `AgendaView.tsx` | — |
+| Sentimento, engajamento e Coaching Trends semanal (Fase 1 do plano de paridade) | pronto no código, só testado com unitários e demo | sentimento no JSON do resumo (`MeetingSentiment`, `summary.sentiment_json`), engajamento em `SpeechCoach` (`VERSION` 2), `GET /api/meetings/{id}/engajamento`, `GET /api/me/coach/trends/semanal?semanas=N`; V16 | "20 · Sentimento e engajamento" (`docs/design/insights/`) |
+| Equipes, convites, reuniões compartilhadas, `MeetingAccess`, renomear equipe e cancelar convite | pronto (web contra a API real só no demo) | `TeamController`, `TeamService`, `MeetingAccess`, `ScopeController`; V14; web `AccountExtras.tsx` | página 13, quadros 09 a 11, e página 16, quadro 03 |
+| Integrações Notion, Trello e Slack | parcial (nunca testadas contra o serviço real) | `IntegrationController`, `IntegrationService`, `TokenCipher`, `OAuthStateService`, `provider/*Exporter`, `MeetingExportRepository` (envios guardados, `GET /api/meetings/{id}/exports`, aviso de "já enviado"); V13; web `IntegracoesView.tsx`, `ExportModal.tsx` | página 13, quadros 06, 07 e 14 ("já enviado") |
+| Webhooks de saída (reunião pronta, falhou, tarefas criadas) | parcial (nunca enviado a um destino real; V17 não rodou em Postgres) | `WebhookController`, `WebhookService`, `WebhookDeliveryService`, `WebhookWorker`, `UrlGuard`, `SafeWebhookSender`, reenviar entrega com falha (`POST /api/webhooks/{id}/deliveries/{deliveryId}/retry`); V17; web `DeveloperCards.tsx` | "19 · Webhooks e MCP" e página 16, quadro 05 |
+| Servidor MCP para Claude e ChatGPT (token pessoal, sem OAuth ainda) | parcial (nunca conectado a um cliente real) | `McpController`, `McpServer`, `McpTools`, `McpTokenService`, `McpTokenController`; V17; web `DeveloperCards.tsx` | "19 · Webhooks e MCP" |
+| Agenda e robô de reunião (Ouvira Notetaker) | parcial (API, web e testes prontos; entrada real em Meet/Teams nunca testada; Zoom é stub) | `CalendarService`, `BotService`, `AgendaScheduler`, `provider/*CalendarProvider`, `BotInternalController`; `bot/`; V18; web `AgendaView.tsx` | "18 · Agenda e robô" |
 | Extensão do Chrome | parcial (carrega sem compactação; não publicada) | `extension/src/*` | página "Extensão" (`docs/design/extensao/`) |
-| Web (Next.js, export estático) | pronto no demo; parcial contra a API real | `web/` | páginas 01 a 13 |
+| Web (Next.js, export estático) | pronto no demo; parcial contra a API real | `web/` | páginas 01 a 20 |
 | Deploy (docker-compose, Caddy, GitHub Actions, backup) | parcial (VPS Hostinger preparada em 12/12; GitHub Actions ainda sem secrets) | `infra/`, `.github/workflows/deploy.yml`, `docs/deploy.md` | — |
 | Pipeline de treino de IA com os áudios aceitos | pendente | TODO em `TrainingConsentService` | — |
-| Robô de agenda, notas ao vivo, MCP, webhooks de saída (planos pagos) | pendente (os direitos `BOT`, `LIVE_NOTES`, `INTEGRATIONS_FULL` já existem no `PlanService`, mas nenhum recurso os usa ainda) | — | — |
+| Bloqueio por plano do robô, notas ao vivo e integrações completas | pendente (os direitos `BOT`, `LIVE_NOTES`, `INTEGRATIONS_FULL` existem em `Plan`, mas nenhum recurso os confere ainda) | — | — |
 | Gravador desktop, integração com o Arara | pendente | — | — |
 
 ## O que foi verificado e o que não foi
@@ -66,12 +66,10 @@ Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial**
 
 ## Lacunas conhecidas
 
-- **Planos e cobrança:** o checkout, o portal e o webhook nunca foram chamados contra o Stripe de verdade (só testes com eventos e assinatura gerados em código); os preços do Stripe precisam ser criados à mão (`api/README.md`). A V15 não rodou num Postgres real nesta rodada (`SchemaMigrationIT` roda no CI com `OUVIRA_IT=true`). Equipe e Empresa só podem ser assinadas por quem é dona de uma equipe; as licenças vão para a dona e para os membros por ordem de entrada, e quem passa do número de licenças fica sem plano pago (não há tela de distribuição de licenças). Nenhum recurso pago além do áudio e dos minutos está bloqueado ainda (robô, notas ao vivo, MCP, CRM não existem). Não há e-mail avisando do rebaixamento: o aviso do áudio aparece só em `/app/planos`. A página de planos ainda não está no FigCraft. Usuários antigos do Grátis com áudio de 1 ano só são ajustados quando mudam de plano.
-- **Equipe nas tarefas:** a API aceita `GET /api/tasks?scope=equipe:{id}` (`ScopeController`), mas `web/lib/api.ts` (`listTasks`) e `TasksView.tsx` não mandam o escopo.
-- **Convites e equipes:** a API tem cancelar convite (`DELETE /api/teams/{id}/invites/{inviteId}`) e renomear equipe (`PATCH /api/teams/{id}`); `web/lib/api.ts` não chama nenhum dos dois.
-- **Perguntar:** não há histórico de perguntas (nada é gravado) e as reuniões de equipe ficam fora da busca de propósito.
+- **Planos e cobrança:** o checkout, o portal e o webhook nunca foram chamados contra o Stripe de verdade (só testes com eventos e assinatura gerados em código); os preços do Stripe precisam ser criados à mão (`api/README.md`). A V15 não rodou num Postgres real nesta rodada (`SchemaMigrationIT` roda no CI com `OUVIRA_IT=true`). Equipe e Empresa só podem ser assinadas por quem é dona de uma equipe; as licenças vão para a dona e para os membros por ordem de entrada, e quem passa do número de licenças fica sem plano pago (não há tela de distribuição de licenças). Nenhum recurso pago além do áudio e dos minutos está bloqueado ainda (robô, notas ao vivo, MCP, CRM não existem). Não há e-mail avisando do rebaixamento: o aviso do áudio aparece só em `/app/planos`. Usuários antigos do Grátis com áudio de 1 ano só são ajustados quando mudam de plano.
+- **Perguntar:** o histórico de perguntas está em revisão (API no PR #66, tela no PR #71) e ainda não está na main; as reuniões de equipe ficam fora da busca de propósito.
 - **Treino de IA:** só o aceite e o registro existem.
-- **Integrações:** sem renovação de token (Notion e Trello não expiram na configuração usada; Slack só se o rotation de tokens for ligado no app), sem reenvio idempotente (exportar duas vezes cria duplicatas) e sem fila de retentativa. Ver `docs/arquitetura-integracoes.md`.
+- **Integrações:** sem renovação de token (Notion e Trello não expiram na configuração usada; Slack só se o rotation de tokens for ligado no app), sem reenvio idempotente (exportar duas vezes cria duplicatas; a web só avisa "já enviado") e sem fila de retentativa. Ver `docs/arquitetura-integracoes.md`.
 - **Webhooks e MCP:** o MCP usa token pessoal (sem OAuth 2.1, então o login com um clique no Claude e no ChatGPT e o app do Zapier dependem de uma etapa futura); `perguntar` no MCP não enxerga reuniões de equipe; a V17 e as consultas novas só foram testadas com mocks. Ver `docs/arquitetura-integracoes.md`.
 - **Alertas** (`AdminAlertService`) deduplicam no banco (tabela `admin_alert`, V19); só quando o banco falha caem na memória, e aí reiniciar zera a janela.
 - **Chrome Web Store:** a extensão ainda não está publicada (taxa única de desenvolvedor); hoje só pelo modo desenvolvedor. O link no site e no app ainda não tem destino.
@@ -113,5 +111,5 @@ Nunca commitar valores: use o `.env` da VM e os secrets do GitHub.
 1. Subir a stack na VPS (`docs/deploy.md`), com Groq, SMTP e modelos ONNX; fazer um teste real do fluxo extensão → DONE.
 2. Criar os três apps de integração e testar um envio de cada.
 3. Criar a conta Stripe em modo de teste, os produtos e preços, e testar o fluxo `/app/planos` → pagamento → webhook → áudio liberado.
-4. Fechar as lacunas de tela: escopo de equipe nas tarefas, cancelar convite, renomear equipe.
+4. Colar no `Ouvira.figcraft` os quadros das páginas 16 a 20 (`quadro.svg` de cada pasta em `docs/design/`).
 5. Publicar a extensão e ligar o link no site.
