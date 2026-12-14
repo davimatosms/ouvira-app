@@ -26,7 +26,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 /** Composição dos e-mails de recapitulação e do resumo da semana, descadastro e o envio de sexta. */
 class RelatorioEmailsTest {
 
-    EmailComposer composer = new EmailComposer("https://ouvira.app/", "contato@ouvira.app", "America/Sao_Paulo");
+    EmailComposer composer = new EmailComposer("https://ouvira.app/", "contato@ouvira.app", "America/Sao_Paulo", "");
 
     @Test
     void recapitulacaoTemHtmlETextoComTudo() {

@@ -37,6 +37,16 @@ class WaitlistServiceTest {
     }
 
     @Test
+    void origemEhSanitizada() {
+        assertThat(WaitlistService.sanitizeSource("LinkedIn")).isEqualTo("linkedin");
+        assertThat(WaitlistService.sanitizeSource(" x.com/<b>Ola</b> ")).isEqualTo("x.combolab");
+        assertThat(WaitlistService.sanitizeSource("a".repeat(60))).hasSize(40);
+        assertThat(WaitlistService.sanitizeSource("  !!! ")).isNull();
+        assertThat(WaitlistService.sanitizeSource(null)).isNull();
+        assertThat(WaitlistService.sanitizeSource("news_letter-1.2")).isEqualTo("news_letter-1.2");
+    }
+
+    @Test
     void emailExistenteNaoDuplicaNemReenvia() {
         when(repo.findByEmail("ana@exemplo.com"))
                 .thenReturn(Optional.of(new WaitlistEntry("ana@exemplo.com", "t", null)));

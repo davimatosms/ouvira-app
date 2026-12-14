@@ -23,13 +23,16 @@ public class EmailComposer {
     private final String appUrl;
     private final String contact;
     private final ZoneId zone;
+    private final String groupUrl;
 
     public EmailComposer(@Value("${ouvira.app-url:http://localhost:3000}") String appUrl,
                          @Value("${ouvira.mail.contact:contato@ouvira.app}") String contact,
-                         @Value("${ouvira.timezone:America/Sao_Paulo}") String zone) {
+                         @Value("${ouvira.timezone:America/Sao_Paulo}") String zone,
+                         @Value("${ouvira.beta.group-url:}") String groupUrl) {
         this.appUrl = appUrl.replaceAll("/+$", "");
         this.contact = contact;
         this.zone = ZoneId.of(zone);
+        this.groupUrl = groupUrl == null ? "" : groupUrl.trim();
     }
 
     public EmailMessage waitlistConfirmation(String to, String confirmUrl) {
@@ -54,13 +57,19 @@ public class EmailComposer {
 
     /** Convite do beta: modelos {@code convite-beta.html} e {@code convite-beta.txt}. */
     public EmailMessage invite(String to, String code, String link, Instant expiresAt) {
+        boolean grupo = !groupUrl.isEmpty();
+        String grupoLinha = "Entre no grupo do beta no WhatsApp para falar direto com o desenvolvedor:";
         Map<String, String> vars = Map.of(
                 "nome", "",   // ainda não guardamos nome; com nome seria ", Ana"
                 "codigo", code,
                 "link", link,
                 "validade", DateTimeFormatter.ofPattern("d 'de' MMMM", PT_BR).withZone(zone).format(expiresAt),
                 "contato", contact,
-                "assetsBase", appUrl);
+                "assetsBase", appUrl,
+                "grupoTxt", grupo ? grupoLinha + "\n" + groupUrl + "\n\n" : "",
+                "grupoHtml", grupo ? "<p style=\"margin:0 0 24px 0;font-size:14px;line-height:1.5;color:#4A5A70;\">"
+                        + grupoLinha + " <a href=\"" + EmailTemplate.escapeHtml(groupUrl)
+                        + "\" style=\"color:#1D4ED0;font-weight:600;\">Entrar no grupo do WhatsApp</a></p>" : "");
         return new EmailMessage(to, "Seu convite para o beta da Ouvira chegou",
                 EmailTemplate.text("convite-beta", vars), EmailTemplate.html("convite-beta", vars));
     }

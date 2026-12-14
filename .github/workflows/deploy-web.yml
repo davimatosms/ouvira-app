@@ -5,7 +5,7 @@
 # Usa os mesmos secrets/variáveis do workflow Deploy: DEPLOY_HOST, DEPLOY_SSH_KEY,
 # DEPLOY_KNOWN_HOSTS (secrets) e DEPLOY_USER, DEPLOY_PATH, DEPLOY_SSH_PORT (variáveis).
 # Variáveis do build: WEB_API_URL (padrão https://ouvira-api.matosstudio.tech),
-# WEB_GOOGLE_CLIENT_ID, WEB_TURNSTILE_SITE_KEY, WEB_UMAMI_SRC, WEB_UMAMI_WEBSITE_ID (opcionais).
+# WEB_GOOGLE_CLIENT_ID, WEB_TURNSTILE_SITE_KEY, WEB_UMAMI_SRC, WEB_UMAMI_WEBSITE_ID, WEB_BETA_GROUP_URL (opcionais).
 name: Deploy web
 
 on:
@@ -65,6 +65,7 @@ jobs:
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.WEB_TURNSTILE_SITE_KEY }}
           NEXT_PUBLIC_UMAMI_SRC: ${{ vars.WEB_UMAMI_SRC }}
           NEXT_PUBLIC_UMAMI_WEBSITE_ID: ${{ vars.WEB_UMAMI_WEBSITE_ID }}
+          NEXT_PUBLIC_BETA_GROUP_URL: ${{ vars.WEB_BETA_GROUP_URL }}
         run: |
           npm ci
           npm run build

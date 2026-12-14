@@ -221,4 +221,6 @@ export type AdminInvite = {
   usedAt: string | null;
   revokedAt: string | null;
   link: string | null;
+  /** Origem do cadastro na lista de espera (utm_source, referrer ou "direto"); null se o convite não veio dela. */
+  source?: string | null;
 };

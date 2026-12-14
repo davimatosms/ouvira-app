@@ -13,6 +13,7 @@ import { BetaPill } from "./InviteViews";
 import { FileIcon, MicIcon, SearchIcon, SparkIcon, UploadIcon } from "./icons";
 import { Button, Notice, inputClass } from "./ui";
 
+const GROUP_URL = process.env.NEXT_PUBLIC_BETA_GROUP_URL;
 const MESSAGE = "Oi, pessoal! Vou gravar esta reunião para gerar a transcrição e o resumo com a Ouvira. O áudio e o texto ficam só comigo. Alguém se opõe?";
 
 export function Welcome() {
@@ -154,6 +155,12 @@ export function Welcome() {
             </div>
           )}
         </div>
+        {GROUP_URL && (
+          <div className="mt-4 flex flex-col items-start gap-3 rounded-lg border border-azul-line bg-azul-soft p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[14px] leading-[1.5] text-ink-2">Entre no grupo do beta no WhatsApp para falar direto com o desenvolvedor.</p>
+            <a href={GROUP_URL} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-full bg-azul px-4 py-2 text-[14px] font-bold text-white hover:opacity-90">Entrar no grupo do WhatsApp</a>
+          </div>
+        )}
       </div>
     </main>
   );

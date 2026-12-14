@@ -20,7 +20,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 class SmtpEmailSenderTest {
 
     JavaMailSender mail = mock(JavaMailSender.class);
-    EmailComposer composer = new EmailComposer("https://ouvira.app", "contato@ouvira.app", "America/Sao_Paulo");
+    EmailComposer composer = new EmailComposer("https://ouvira.app", "contato@ouvira.app", "America/Sao_Paulo", "");
     SmtpEmailSender sender = new SmtpEmailSender(mail, composer, "Ouvira <nao-responda@ouvira.app>");
 
     SmtpEmailSenderTest() {

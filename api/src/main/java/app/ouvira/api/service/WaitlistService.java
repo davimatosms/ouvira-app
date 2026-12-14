@@ -36,7 +36,7 @@ public class WaitlistService {
         }
         String token = newToken();
         try {
-            repository.saveAndFlush(new WaitlistEntry(email, token, blankToNull(source)));
+            repository.saveAndFlush(new WaitlistEntry(email, token, sanitizeSource(source)));
         } catch (DataIntegrityViolationException e) {
             return JoinResult.ALREADY_EXISTS; // corrida entre duas requisições
         }
@@ -59,7 +59,11 @@ public class WaitlistService {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
-    private static String blankToNull(String s) {
-        return s == null || s.isBlank() ? null : s.trim();
+    /** Origem do cadastro: minúsculas, só [a-z0-9._-], até 40 caracteres; vazia vira null. */
+    static String sanitizeSource(String s) {
+        if (s == null) return null;
+        String clean = s.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9._-]", "");
+        if (clean.length() > 40) clean = clean.substring(0, 40);
+        return clean.isEmpty() ? null : clean;
     }
 }

@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 class EmailTemplateTest {
 
-    EmailComposer composer = new EmailComposer("https://ouvira.app/", "contato@ouvira.app", "America/Sao_Paulo");
+    EmailComposer composer = new EmailComposer("https://ouvira.app/", "contato@ouvira.app", "America/Sao_Paulo", "");
 
     // 16/12 às 02:00 UTC ainda é 15/12 em São Paulo.
     Instant expires = Instant.parse("2026-12-16T02:00:00Z");
@@ -27,6 +27,30 @@ class EmailTemplateTest {
                 .contains("vale até 15 de dezembro")
                 .contains("mailto:contato@ouvira.app")
                 .contains("src=\"https://ouvira.app/icon-192.png\"");
+    }
+
+    @Test
+    void conviteSemGrupoNaoMencionaWhatsApp() {
+        EmailMessage m = composer.invite("ana@x.com", "ABCD-2345", "https://ouvira.app/entrar?convite=ABCD-2345", expires);
+
+        assertThat(m.text()).doesNotContain("WhatsApp").doesNotContain("{{");
+        assertThat(m.html()).doesNotContain("WhatsApp").doesNotContain("{{");
+    }
+
+    @Test
+    void conviteComGrupoMostraOLinkNoTextoENoHtml() {
+        EmailComposer comGrupo = new EmailComposer("https://ouvira.app/", "contato@ouvira.app", "America/Sao_Paulo",
+                " https://chat.whatsapp.com/abc?x=1&y=2 ");
+        EmailMessage m = comGrupo.invite("ana@x.com", "ABCD-2345", "https://ouvira.app/entrar?convite=ABCD-2345", expires);
+
+        assertThat(m.text())
+                .contains("Entre no grupo do beta no WhatsApp para falar direto com o desenvolvedor:")
+                .contains("https://chat.whatsapp.com/abc?x=1&y=2")
+                .doesNotContain("{{");
+        assertThat(m.html())
+                .contains("href=\"https://chat.whatsapp.com/abc?x=1&amp;y=2\"")
+                .contains("Entrar no grupo do WhatsApp")
+                .doesNotContain("{{");
     }
 
     @Test

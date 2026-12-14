@@ -160,6 +160,7 @@ ouvira:
   beta:
     invite-only: ${BETA_INVITE_ONLY:false}   # true = só cria conta quem tem convite (etapa 10)
     invite-days: ${BETA_INVITE_DAYS:14}      # validade do convite
+    group-url: ${BETA_GROUP_URL:}            # link do grupo do WhatsApp dos testers; vazio = e-mail do convite sem o convite ao grupo
   admin:
     emails: ${ADMIN_EMAILS:}                 # quem acessa /api/admin/** (vírgulas); vazio = ADMIN_EMAIL
     alert-email: ${ADMIN_EMAIL:}             # recebe alertas (job falhou, cota da Groq); vazio = só log

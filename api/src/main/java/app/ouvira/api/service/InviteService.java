@@ -11,9 +11,11 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -97,9 +99,16 @@ public class InviteService {
 
     public List<InviteResponse> list(Invite.Status status) {
         Instant now = clock.instant();
-        return invites.findAllByOrderByCreatedAtDescIdDesc().stream()
+        List<Invite> all = invites.findAllByOrderByCreatedAtDescIdDesc().stream()
                 .filter(i -> status == null || i.status(now) == status)
-                .map(i -> InviteResponse.of(i, now, null))
+                .toList();
+        List<Long> waitlistIds = all.stream().map(Invite::getWaitlistId).filter(Objects::nonNull).distinct().toList();
+        Map<Long, String> sources = new HashMap<>();
+        if (!waitlistIds.isEmpty()) {
+            waitlist.findAllById(waitlistIds).forEach(w -> sources.put(w.getId(), w.getSource()));
+        }
+        return all.stream()
+                .map(i -> InviteResponse.of(i, now, null, i.getWaitlistId() == null ? null : sources.get(i.getWaitlistId())))
                 .toList();
     }
 

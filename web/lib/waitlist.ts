@@ -7,6 +7,27 @@ export type WaitlistResult = { ok: true } | { ok: false; message: string };
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
+/** Só [a-z0-9._-], minúsculas, até 40 caracteres; vazio vira "". */
+export function sanitizeSource(raw: string): string {
+  return raw.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 40);
+}
+
+/** Origem do cadastro: `utm_source` da URL, senão o host de quem indicou (document.referrer), senão "direto". */
+export function detectSource(): string {
+  if (typeof window === "undefined") return "direto";
+  try {
+    const utm = sanitizeSource(new URLSearchParams(window.location.search).get("utm_source") ?? "");
+    if (utm) return utm;
+    if (document.referrer) {
+      const host = sanitizeSource(new URL(document.referrer).hostname.replace(/^www\./, ""));
+      if (host && new URL(document.referrer).hostname !== window.location.hostname) return host;
+    }
+  } catch {
+    /* URL inesperada: cai no padrão */
+  }
+  return "direto";
+}
+
 /**
  * Envio do e-mail para a lista de espera (`POST /api/waitlist`).
  * Sem `NEXT_PUBLIC_API_URL`, roda em modo demo: só simula o envio.
@@ -22,7 +43,7 @@ export async function joinWaitlist(email: string): Promise<WaitlistResult> {
     const res = await fetch(`${API_URL.replace(/\/+$/, "")}/api/waitlist`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: email.trim(), source: "landing" }),
+      body: JSON.stringify({ email: email.trim(), source: detectSource() }),
     });
     if (res.ok) return { ok: true };
     if (res.status === 400) {

@@ -109,6 +109,7 @@ export function AdminInvitesView() {
           <thead>
             <tr className="border-b border-line text-[12px] uppercase tracking-[0.04em] text-mute">
               <th className="px-4 py-2.5 font-semibold">E-mail</th>
+              <th className="px-4 py-2.5 font-semibold">Origem</th>
               <th className="px-4 py-2.5 font-semibold">Status</th>
               <th className="px-4 py-2.5 font-semibold">Expira em</th>
               <th className="px-4 py-2.5" />
@@ -116,11 +117,12 @@ export function AdminInvitesView() {
           </thead>
           <tbody>
             {invites.length === 0 && (
-              <tr><td colSpan={4} className="px-4 py-4 text-ink-2">{loading ? "Carregando..." : "Nenhum convite ainda."}</td></tr>
+              <tr><td colSpan={5} className="px-4 py-4 text-ink-2">{loading ? "Carregando..." : "Nenhum convite ainda."}</td></tr>
             )}
             {invites.map((i) => (
               <tr key={i.id} className="border-b border-line last:border-0">
                 <td className="px-4 py-2.5">{i.email}</td>
+                <td className="px-4 py-2.5 text-ink-2">{i.source ?? "—"}</td>
                 <td className="px-4 py-2.5">{STATUS[i.status]}</td>
                 <td className="px-4 py-2.5">{i.status === "USED" || i.status === "REVOKED" ? "—" : fmt.format(new Date(i.expiresAt))}</td>
                 <td className="px-4 py-2.5 text-right">

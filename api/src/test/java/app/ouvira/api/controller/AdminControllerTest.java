@@ -58,7 +58,7 @@ class AdminControllerTest {
     }
 
     private static InviteResponse invite(long id, Invite.Status status, String link) {
-        return new InviteResponse(id, "ana@x.com", status, NOW, NOW.plusSeconds(3600), NOW, null, null, link);
+        return new InviteResponse(id, "ana@x.com", status, NOW, NOW.plusSeconds(3600), NOW, null, null, link, null);
     }
 
     @Test
