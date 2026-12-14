@@ -81,7 +81,7 @@ export function WebhooksCard() {
                   <div className="min-w-0">
                     <p className="truncate text-[13px] font-medium">{w.url}</p>
                     <p className="text-[12px] text-mute">{w.events.map((e) => EVENT_LABEL[e] ?? e).join(", ")}</p>
-                    {!w.active && <p className="text-[12px] font-medium text-err">Desativado{w.disabledReason ? `: ${w.disabledReason}` : ""}</p>}
+                    {!w.active && <p className="text-[12px] font-medium text-err">{w.disabledReason || "Desativado"}</p>}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Button size="sm" variant="secondary" disabled={busy === w.id} onClick={() => void act(w.id, () => api.testWebhook(w.id), "Teste enviado. Veja o resultado em Entregas.")}>Testar</Button>

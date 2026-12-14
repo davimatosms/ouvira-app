@@ -341,9 +341,9 @@ def tela_audio_travado():
 
 
 # ------------------------------------------------------------ enviar para…
-def tela_enviar(sucesso=False):
+def tela_enviar(sucesso=False, ja_enviado=False):
     p = reuniao(2, tab_resumo)
-    mw, mh = 500, 520 if not sucesso else 560
+    mw, mh = 500, 560 if sucesso else 576 if ja_enviado else 520
     m, mx, my = modal("Enviar para…", mw, mh, 150)
     p += m
     p.append(T(mx + 24, my + 86, TITULO + ". O áudio nunca vai junto: só o texto.", 14, 400, C["texto_sec"]))
@@ -372,8 +372,14 @@ def tela_enviar(sucesso=False):
         p.append(I("check", mx + 40, y + 16, 18, C["sucesso"]) + T(mx + 66, y + 30, "Enviado para o Trello", 14, 600, C["sucesso"]) +
                  T(mx + 66, y + 52, "4 tarefas criadas.", 13, 400, C["texto"]) + T(mx + 66 + ui.larg_texto("4 tarefas criadas.", 13) + 18, y + 52, "Abrir", 13, 600, C["primaria"]))
         y += 85
-    b, bw = btn(0, 0, "Enviar", "pri", None, 48)
-    p.append(R(mx + 24, y, mw - 48, 48, 6, C["primaria"]) + T(mx + mw / 2, y + 29.5, "Enviar", 14, 600, "#FFFFFF", "middle"))
+    if ja_enviado:
+        # Linha de aviso quando o mesmo serviço e conteúdo já foram enviados (não bloqueia)
+        p.append(R(mx + 24.5, y + .5, mw - 49, 43, 6, C["info_bg"], C["primaria_borda"]) + I("info", mx + 38, y + 14, 16, C["primaria"]))
+        aviso = "Já enviado para o Notion · Hoje, 15:42."
+        p.append(T(mx + 62, y + 26.5, aviso, 13, 400, C["texto"]) + T(mx + 62 + ui.larg_texto(aviso, 13) + 6, y + 26.5, "Abrir", 13, 600, C["primaria"]))
+        y += 56
+    rotulo_btn = "Enviar de novo" if ja_enviado else "Enviar"
+    p.append(R(mx + 24, y, mw - 48, 48, 6, C["primaria"]) + T(mx + mw / 2, y + 29.5, rotulo_btn, 14, 600, "#FFFFFF", "middle"))
     return p
 
 
@@ -742,6 +748,7 @@ def main():
              ("03-reuniao-tempo-de-fala", tela_tempo), ("04-reuniao-coach-de-fala", tela_coach),
              ("05-reuniao-audio-guardado", tela_audio), ("06-enviar-para", lambda: tela_enviar(False)),
              ("07-enviar-para-enviado", lambda: tela_enviar(True)),
+             ("14-enviar-para-ja-enviado", lambda: tela_enviar(False, True)),
              ("09-equipes-reunioes", tela_equipes), ("10-equipe-gerenciar", tela_equipe_modal),
              ("11-compartilhar-equipe", tela_compartilhar),
              ("15-reuniao-audio-travado", tela_audio_travado)]

@@ -2,11 +2,14 @@ package app.ouvira.api.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 import app.ouvira.api.dto.ExportRequest;
+import app.ouvira.api.dto.MeetingExportResponse;
 import app.ouvira.api.exception.BadRequestException;
 import app.ouvira.api.exception.ConflictException;
 import app.ouvira.api.exception.IntegrationProviderException;
@@ -20,6 +23,7 @@ import app.ouvira.api.model.Task;
 import app.ouvira.api.provider.TaskExporter;
 import app.ouvira.api.provider.TaskExporter.*;
 import app.ouvira.api.repository.IntegrationRepository;
+import app.ouvira.api.repository.MeetingExportRepository;
 import app.ouvira.api.repository.MeetingRepository;
 import app.ouvira.api.repository.SummaryRepository;
 import app.ouvira.api.repository.TaskRepository;
@@ -42,6 +46,7 @@ class IntegrationServiceTest {
     MeetingRepository meetings = mock(MeetingRepository.class);
     SummaryRepository summaries = mock(SummaryRepository.class);
     TaskRepository tasks = mock(TaskRepository.class);
+    MeetingExportRepository exportLog = mock(MeetingExportRepository.class);
     TokenCipher cipher = new TokenCipher(KEY);
     OAuthStateService states = new OAuthStateService("segredo", Clock.fixed(Instant.parse("2026-12-04T12:00:00Z"), ZoneOffset.UTC));
     TaskExporter notion = exporter(IntegrationType.NOTION, true);
@@ -62,7 +67,7 @@ class IntegrationServiceTest {
     }
 
     IntegrationService build(TokenCipher c) {
-        return new IntegrationService(List.of(notion, trello, slack), repo, meetings, summaries, tasks, c, states,
+        return new IntegrationService(List.of(notion, trello, slack), repo, meetings, summaries, tasks, c, states, exportLog,
                 "https://app.test/", "https://api.test/");
     }
 
@@ -223,6 +228,7 @@ class IntegrationServiceTest {
         assertEquals(1, p.getValue().tasks().size());
         assertEquals("Fazer Y", p.getValue().tasks().get(0).text());
         assertEquals("https://app.test/app/reuniao?id=5", p.getValue().meetingUrl());
+        verify(exportLog).record(1L, 5L, "trello", "tarefas", "l1", 1, "https://trello.com/c/1");
     }
 
     @Test
@@ -269,5 +275,36 @@ class IntegrationServiceTest {
         assertThrows(BadRequestException.class, () -> service.export(1L, 5L, new ExportRequest("trello", "l1", "resumo")));
         assertThrows(BadRequestException.class, () -> service.export(1L, 5L, new ExportRequest("trello", "l1", "tudo")));
         assertThrows(IntegrationUnavailableException.class, () -> service.export(1L, 5L, new ExportRequest("slack", "c", "resumo")));
+    }
+
+    @Test
+    void envioComErroDoServicoNaoEntraNoHistoricoEErroAoGravarNaoDerrubaOEnvio() {
+        when(meetings.findByIdAndOwnerId(5L, 1L)).thenReturn(Optional.of(doneMeeting(1)));
+        when(repo.findByOwnerIdAndType(1L, IntegrationType.NOTION)).thenReturn(Optional.of(stored(1, IntegrationType.NOTION, "tok")));
+        when(summaries.findById(5L)).thenReturn(Optional.of(new Summary(5L, "Resumo", List.of(), "m")));
+        when(tasks.findByMeetingIdOrderByIdAsc(5L)).thenReturn(List.of());
+        when(notion.export(eq("tok"), eq("db1"), any())).thenThrow(new IntegrationProviderException(IntegrationProviderException.Kind.RATE_LIMIT, "Muitos envios."));
+
+        assertThrows(IntegrationProviderException.class, () -> service.export(1L, 5L, new ExportRequest("notion", "db1", "resumo")));
+        verifyNoInteractions(exportLog);
+
+        reset(notion);
+        when(notion.type()).thenReturn(IntegrationType.NOTION);
+        when(notion.available()).thenReturn(true);
+        when(notion.export(eq("tok"), eq("db1"), any())).thenReturn(new Result(1, "https://notion.so/p"));
+        doThrow(new RuntimeException("banco fora")).when(exportLog).record(anyLong(), anyLong(), any(), any(), any(), anyInt(), any());
+        assertEquals("https://notion.so/p", service.export(1L, 5L, new ExportRequest("notion", "db1", "resumo")).url());
+    }
+
+    @Test
+    void historicoDeEnviosSoParaADona() {
+        when(meetings.findByIdAndOwnerId(5L, 1L)).thenReturn(Optional.of(doneMeeting(1)));
+        var item = new MeetingExportResponse("notion", "resumo", 1, "https://notion.so/p", java.time.OffsetDateTime.now());
+        when(exportLog.findByMeeting(5L, 20)).thenReturn(List.of(item));
+        assertEquals(List.of(item), service.exports(1L, 5L));
+
+        when(meetings.findByIdAndOwnerId(5L, 2L)).thenReturn(Optional.empty());
+        assertThrows(NotFoundException.class, () -> service.exports(2L, 5L));
+        verify(exportLog, times(1)).findByMeeting(anyLong(), anyInt());
     }
 }
