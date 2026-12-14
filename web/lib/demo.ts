@@ -1,5 +1,5 @@
 import { demoPlaybackAllowed } from "./demoPlan";
-import type { Answer, Meeting, MeetingSource, MeetingSummary, MeetingType, Me, PublicShare, ShareInfo, Segment, Speaker, Task, User } from "./types";
+import type { Answer, AskHistoryItem, Meeting, MeetingSource, MeetingSummary, MeetingType, Me, PublicShare, ShareInfo, Segment, Speaker, Task, User } from "./types";
 
 /** Modo demo: dados simulados em memória (mesmas formas do contrato da API). */
 export const DEMO_CODE = "123456";
@@ -299,6 +299,35 @@ export const demo = {
   },
   async ask(question: string): Promise<Answer> {
     await delay(2200);
+    const a = demoAnswer(question);
+    askLog.unshift({ id: `p${++counter}`, question: question.trim(), createdAt: new Date().toISOString(), ...a });
+    return a;
+  },
+  async askHistory(limit = 20): Promise<AskHistoryItem[]> {
+    if (askLog.length === 0) seedAskLog();
+    return askLog.slice(0, limit).map((x) => ({ ...x }));
+  },
+  async deleteAskHistory(id: string): Promise<void> {
+    const i = askLog.findIndex((x) => x.id === id);
+    if (i >= 0) askLog.splice(i, 1);
+    askSeeded = true;
+  },
+  count: () => db.length,
+};
+
+const askLog: AskHistoryItem[] = [];
+let askSeeded = false;
+/** Duas perguntas de exemplo, só na primeira vez (apagar tudo não traz de volta). */
+function seedAskLog() {
+  if (askSeeded) return;
+  askSeeded = true;
+  const ago = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+  askLog.push({ id: "p-exemplo-1", question: "Quais tarefas estão com o Carlos?", createdAt: ago(3), ...demoAnswer("tarefa") },
+    { id: "p-exemplo-2", question: "O que ficou decidido sobre o prazo do Projeto X?", createdAt: ago(27), ...demoAnswer("prazo") });
+}
+
+function demoAnswer(question: string): Answer {
+  {
     const q = question.toLowerCase();
     const c = (id: string, startSec: number, quote: string) => {
       const r = db.find((x) => x.id === id)!;
@@ -311,6 +340,5 @@ export const demo = {
     if (/cliente/.test(q))
       return { answer: "Na última reunião com o cliente (Marlin), a data de entrega de 26 de dezembro foi confirmada e ficou combinado pedir a homologação do ambiente até quinta-feira.", citations: [c("cliente-marlin", 1328, "Vamos pedir a homologação do ambiente até quinta-feira.")] };
     return { answer: "O prazo de entrega do Projeto X foi adiado de 12 para 26 de dezembro. No planejamento do dia 24, o grupo decidiu congelar o escopo a partir de 5 de dezembro para absorver o atraso na homologação. Na reunião com o cliente, a data de 26 de dezembro foi confirmada.", citations: [c("planejamento-x", 2580, "Fechado. Então a decisão é mover a entrega para 26 de dezembro."), c("cliente-marlin", 1328, "A data de 26 de dezembro está confirmada."), c("retro-12", 0, "A homologação atrasou duas vezes e travou o deploy.")] };
-  },
-  count: () => db.length,
-};
+  }
+}

@@ -6,10 +6,10 @@ import { Avatar } from "@/components/ui/primitives";
 import { Logo } from "@/components/ui/Logo";
 import { api } from "@/lib/api";
 import { FEATURES } from "@/lib/features";
-import { clock, initials } from "@/lib/format";
-import type { Answer } from "@/lib/types";
+import { clock, initials, when } from "@/lib/format";
+import type { Answer, AskHistoryItem } from "@/lib/types";
 import { useApp } from "./AppProvider";
-import { PlusIcon, SendIcon, SparkIcon } from "./icons";
+import { PlusIcon, SendIcon, SparkIcon, TrashIcon } from "./icons";
 import { Button, EmptyState, Notice, PageHeader, SectionLabel, SoonBadge, buttonClass } from "./ui";
 
 const SUGGESTIONS = ["O que ficou decidido sobre o prazo do Projeto X?", "Quais tarefas estão com o Carlos?", "Resuma a última reunião com o cliente", "Quem falou sobre orçamento?"];
@@ -37,6 +37,29 @@ function AskChat() {
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  /** Perguntas recentes. null = a rota falhou ou ainda não carregou: a tela segue sem a lista. */
+  const [recent, setRecent] = useState<AskHistoryItem[] | null>(null);
+
+  async function loadRecent() {
+    try {
+      setRecent(await api.askHistory(20));
+    } catch {
+      setRecent(null);
+    }
+  }
+
+  useEffect(() => {
+    void loadRecent();
+  }, []);
+
+  async function removeRecent(id: string) {
+    setRecent((l) => (l ? l.filter((x) => x.id !== id) : l));
+    try {
+      await api.deleteAskHistory(id);
+    } catch {
+      void loadRecent();
+    }
+  }
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -51,6 +74,7 @@ function AskChat() {
     try {
       const a = await api.ask(question);
       setMsgs((l) => l.map((x, i) => (i === l.length - 1 ? { ...x, a } : x)));
+      void loadRecent();
     } catch (e) {
       setMsgs((l) => l.map((x, i) => (i === l.length - 1 ? { ...x, error: e instanceof Error ? e.message : "Não deu certo." } : x)));
     }
@@ -75,6 +99,24 @@ function AskChat() {
                 </li>
               ))}
             </ul>
+            {recent && recent.length > 0 && (
+              <>
+                <SectionLabel className="mb-2 mt-8">Perguntas recentes</SectionLabel>
+                <ul className="flex flex-col divide-y divide-line rounded-lg border border-line bg-white">
+                  {recent.map((r) => (
+                    <li key={r.id} className="flex items-center gap-2 pr-2">
+                      <button type="button" onClick={() => setMsgs([{ q: r.question, a: { answer: r.answer, citations: r.citations } }])} className="min-w-0 flex-1 rounded-lg p-3.5 text-left transition-colors hover:bg-bg">
+                        <span className="block truncate text-[13px] font-medium">{r.question}</span>
+                        <span className="mt-0.5 block text-[12px] text-mute">{when(r.createdAt)}</span>
+                      </button>
+                      <button type="button" onClick={() => void removeRecent(r.id)} aria-label={`Apagar a pergunta: ${r.question}`} title="Apagar" className="grid size-8 shrink-0 place-items-center rounded-md text-mute transition-colors hover:bg-bg hover:text-ink">
+                        <TrashIcon className="size-4" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </div>
         )}
         <div className="flex flex-col gap-7 pb-6" aria-live="polite">

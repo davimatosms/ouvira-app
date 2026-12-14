@@ -2,7 +2,7 @@
 
 Telas desktop (1440 de largura) dos recursos novos: tópicos, perguntas em aberto, tempo de fala, coach de fala,
 áudio guardado, "Enviar para…", conta (preferências, treino de IA, integrações, equipes, coach), equipes,
-compartilhar com equipe e e-mails (recapitulação e resumo da semana).
+compartilhar com equipe, perguntas recentes do Perguntar e e-mails (recapitulação e resumo da semana).
 Reaproveita os helpers de docs/design/app-web-pro/gerador.py e os tokens de docs/design/componentes/ui.py.
 
 Uso: python3 -I docs/design/app-web-novos/gerador.py
@@ -337,6 +337,51 @@ def tela_audio_travado():
     p.append(I("lixeira", ax, y0 + 71, 14, C["texto_sec"]) + T(ax + 20, y0 + 83, "Apagar áudio", 12, 500, C["texto_sec"]))
     p.append(R(x0 + 20.5, y0 + 98.5, 300, 22, 6, C["fundo"], C["borda"]) + I("busca", x0 + 30, y0 + 102, 14, C["texto_mudo"]) +
              T(x0 + 52, y0 + 113.5, "Buscar na transcrição", 12, 400, C["texto_mudo"]))
+    return p
+
+
+# ------------------------------------------------------------ perguntar: perguntas recentes
+def tela_perguntar_recentes():
+    """Perguntar sem conversa aberta: sugestões e a lista "Perguntas recentes" (até 20), cada uma com Apagar."""
+    p = pro.casca(2, "Buscar nas reuniões")
+    p += pro.cabecalho("Perguntar", "Escopo: todas as suas reuniões")
+    cw = 820
+    cx0 = SB + (W - SB - cw) // 2
+    y = 156
+    p.append(T(cx0, y, "O que você quer saber?", 16, 600))
+    p.append(T(cx0, y + 24, "Pergunte sobre qualquer reunião. A resposta vem com o trecho e o minuto de origem.", 13, 400, C["texto_sec"]))
+    y += 64
+    p.append(T(cx0, y, "EXPERIMENTE PERGUNTAR", 11, 600, C["texto_mudo"], ls=0.8))
+    sug = ["O que ficou decidido sobre o prazo do Projeto X?", "Quais tarefas estão com o Carlos?",
+           "Resuma a última reunião com o cliente", "Quem falou sobre orçamento?"]
+    sw = (cw - 8) // 2
+    for k, t in enumerate(sug):
+        sx, sy = cx0 + (k % 2) * (sw + 8), y + 12 + (k // 2) * 56
+        p.append(R(sx + .5, sy + .5, sw - 1, 47, 8, "#FFFFFF", C["borda"]))
+        p.append(I("mais", sx + 14, sy + 16, 16, C["primaria"]) + T(sx + 40, sy + 28.5, t, 13, 500))
+    y += 12 + 2 * 56 + 30
+    p.append(T(cx0, y, "PERGUNTAS RECENTES", 11, 600, C["texto_mudo"], ls=0.8))
+    rec = [("O que ficou decidido sobre o prazo de lançamento da versão 2?", "Hoje, 16:42"),
+           ("Quais tarefas estão com a Marina?", "Hoje, 11:05"),
+           ("Resuma a última reunião com a Atlas Logística", "Ontem, 17:30"),
+           ("Quem ficou com o onboarding do suporte?", "Sex, 11 dez")]
+    ly = y + 12
+    rh = 62
+    p.append(R(cx0 + .5, ly + .5, cw - 1, rh * len(rec) - 1, 8, "#FFFFFF", C["borda"]))
+    for k, (q, quando) in enumerate(rec):
+        ry = ly + k * rh
+        if k:
+            p.append(LN(cx0, ry, cw))
+        if k == 0:
+            p.append(R(cx0 + 1, ry + 1, cw - 2, rh - 2, 7, C["fundo"]))
+        p.append(T(cx0 + 16, ry + 27, q, 13, 500) + T(cx0 + 16, ry + 46, quando, 12, 400, C["texto_mudo"]))
+        p.append(I("lixeira", cx0 + cw - 34, ry + 23, 16, C["texto_mudo"]))
+    # campo
+    fy = 900 - 92
+    p.append(R(cx0 + .5, fy + .5, cw - 1, 47, 8, "#FFFFFF", C["borda_forte"]))
+    p.append(T(cx0 + 16, fy + 29, "Pergunte algo sobre suas reuniões", 14, 400, C["texto_mudo"]))
+    p.append(R(cx0 + cw - 40, fy + 8, 32, 32, 6, C["primaria"]) + I("chevron", cx0 + cw - 32, fy + 16, 16, "#FFFFFF"))
+    p.append(T(cx0, fy + 68, "As respostas usam apenas o conteúdo das suas reuniões e sempre indicam a fonte.", 12, 400, C["texto_mudo"]))
     return p
 
 
@@ -751,7 +796,8 @@ def main():
              ("14-enviar-para-ja-enviado", lambda: tela_enviar(False, True)),
              ("09-equipes-reunioes", tela_equipes), ("10-equipe-gerenciar", tela_equipe_modal),
              ("11-compartilhar-equipe", tela_compartilhar),
-             ("15-reuniao-audio-travado", tela_audio_travado)]
+             ("15-reuniao-audio-travado", tela_audio_travado),
+             ("16-perguntar-perguntas-recentes", tela_perguntar_recentes)]
     for nome, fn in telas:
         salvar(nome + ".svg", fn())
     p, y = tela_conta_h()
