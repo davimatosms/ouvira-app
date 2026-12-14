@@ -101,9 +101,19 @@ class EmailTemplateTest {
     }
 
     @Test
+    void listaDeEsperaTemHtmlComBotaoELinkETextoPuro() {
+        String link = "https://ouvira.app/lista-de-espera/confirmar/?token=abc&x=1";
+        EmailMessage m = composer.waitlistConfirmation("a@x.com", link);
+        assertThat(m.subject()).isEqualTo("Confirme sua vaga na lista de espera da Ouvira");
+        assertThat(m.hasHtml()).isTrue();
+        assertThat(m.html()).contains("href=\"https://ouvira.app/lista-de-espera/confirmar/?token=abc&amp;x=1\"")
+                .contains("Confirmar minha vaga").doesNotContain("{{").doesNotContain("<!--");
+        assertThat(m.text()).contains(link).doesNotContain("{{");
+    }
+
+    @Test
     void outrosEmailsContinuamSoTexto() {
         assertThat(composer.meetingReady("a@x.com", "Daily", "https://ouvira.app/app/reuniao?id=1").hasHtml()).isFalse();
-        assertThat(composer.waitlistConfirmation("a@x.com", "https://api/c").hasHtml()).isFalse();
         assertThat(composer.adminAlert("a@x.com", "s", "b").hasHtml()).isFalse();
     }
 

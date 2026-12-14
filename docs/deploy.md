@@ -165,6 +165,36 @@ dc restart api
 dc exec db psql -U ouvira ouvira
 ```
 
+### Remetente dos e-mails com o domínio ouvira.app
+
+Os e-mails (lista de espera, código de login, convites, recapitulação) saem de `MAIL_FROM`, e o
+rodapé mostra `MAIL_CONTACT`. Enquanto o domínio novo não estiver pronto, mantenha o remetente que já
+funciona no `.env` (hoje um endereço do `matosstudio.tech`): nada muda até você trocar as duas variáveis.
+Para passar a enviar de `contato@ouvira.app`:
+
+1. **Comprar o domínio** `ouvira.app` (todo `.app` exige HTTPS no navegador; o certbot já cobre isso).
+2. **Receber** em `contato@ouvira.app`: crie uma caixa ou um encaminhamento grátis para o seu e-mail
+   pessoal (por exemplo, o roteamento de e-mail do Cloudflare, se o DNS do domínio ficar lá). Sem isso,
+   quem responder ao e-mail recebe erro.
+3. **Enviar** pelo mesmo SMTP de hoje (`SMTP_HOST`): no painel do provedor, adicione o domínio
+   `ouvira.app` e aprove o remetente `contato@ouvira.app`. O painel mostra os registros de DNS para
+   copiar no domínio:
+   - **SPF**: um `TXT` em `ouvira.app` com o `include:` que o provedor indicar (um único registro
+     `v=spf1 ... ~all`; se já existir, junte os `include:` nele);
+   - **DKIM**: o `CNAME` (ou `TXT`) com o seletor que o provedor gerar;
+   - **DMARC**: um `TXT` em `_dmarc.ouvira.app` com `v=DMARC1; p=none; rua=mailto:contato@ouvira.app`
+     (comece com `p=none`; depois de algumas semanas sem falhas, passe para `p=quarantine`).
+4. **Trocar no `.env`** (na VPS ou no secret `PROD_ENV`, ver seção 4) e reiniciar a API:
+   ```bash
+   MAIL_FROM=Ouvira <contato@ouvira.app>
+   MAIL_CONTACT=contato@ouvira.app
+   ```
+   ```bash
+   dc up -d api   # recria o contêiner com o .env novo (dc restart não relê o .env)
+   ```
+5. **Testar**: entre na lista de espera com um e-mail seu. No Gmail, em "Mostrar original", SPF,
+   DKIM e DMARC precisam aparecer como `PASS`. Se cair no spam, confira os três registros.
+
 ### Beta fechado: convites e feedback
 
 O admin entra no app com um e-mail de `ADMIN_EMAILS` (login normal, por código ou Google) e usa o

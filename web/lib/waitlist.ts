@@ -58,3 +58,28 @@ export async function joinWaitlist(email: string): Promise<WaitlistResult> {
     return { ok: false, message: "Sem conexão com o servidor. Confira sua internet e tente de novo." };
   }
 }
+
+export type WaitlistConfirmResult = "confirmed" | "invalid" | "error";
+
+/**
+ * Confirma a vaga na lista de espera com o token do e-mail (`GET /api/waitlist/confirm?token=`).
+ * Pede JSON: abrir a mesma rota direto no navegador leva para esta página.
+ * Sem `NEXT_PUBLIC_API_URL`, roda em modo demo: qualquer token confirma.
+ */
+export async function confirmWaitlist(token: string): Promise<WaitlistConfirmResult> {
+  if (!token.trim()) return "invalid";
+  if (!API_URL) {
+    console.warn("[waitlist] NEXT_PUBLIC_API_URL não definida: modo demo, nada foi confirmado.");
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    return "confirmed";
+  }
+  try {
+    const url = `${API_URL.replace(/\/+$/, "")}/api/waitlist/confirm?token=${encodeURIComponent(token.trim())}`;
+    const res = await fetch(url, { headers: { Accept: "application/json" } });
+    if (res.ok) return "confirmed";
+    if (res.status === 404 || res.status === 400) return "invalid";
+    return "error";
+  } catch {
+    return "error";
+  }
+}
