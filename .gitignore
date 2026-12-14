@@ -24,8 +24,11 @@ spikes/diarizacao/audio2/
 extension/node_modules
 extension/dist
 
-# worktrees e config local do Claude Code
-.claude/
+# worktrees e config local do Claude Code (o time de agentes é versionado)
+.claude/*
+!.claude/settings.json
+!.claude/agents/
+!.claude/skills/
 .deploy.env
 spikes/diarizacao/longo/
 spikes/diarizacao/out-api/
