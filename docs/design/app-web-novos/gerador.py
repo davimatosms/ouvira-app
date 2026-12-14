@@ -308,6 +308,38 @@ def tela_audio():
     return p
 
 
+def tela_audio_travado():
+    """Plano Grátis: o áudio está guardado, mas ouvir de novo é do Pro (a API responde 402 PLAN_REQUIRED)."""
+    p = reuniao(0, tab_resumo, pos=0.14)
+    x0, y0 = X0, 164
+    # cobre o player normal e desenha o travado (sem play nem velocidade)
+    p.append(R(x0 + 1, y0 + 1, WL - 2, 64, 7, "#FFFFFF"))
+    p.append(I("cadeado", x0 + 20, y0 + 25, 14, C["texto"]) + T(x0 + 40, y0 + 37, "Ouvir de novo é do plano Pro", 12, 500, C["texto"]))
+    ux = x0 + 40 + ui.larg_texto("Ouvir de novo é do plano Pro", 12, 500) + 10
+    rot = "Fazer upgrade"
+    uw = round(ui.larg_texto(rot, 12, 600) + 20)
+    p.append(R(ux, y0 + 19, uw, 28, 6, C["primaria"]) + T(ux + uw / 2, y0 + 37, rot, 12, 600, "#FFFFFF", "middle"))
+    tx = ux + uw + 16
+    p.append(T(tx, y0 + 30, "00:00", 13, 500) + T(tx + 40, y0 + 30, "/ 47:12", 13, 400, C["texto_mudo"]) + T(tx, y0 + 47, "início", 11, 500, C["texto_mudo"]))
+    bx = tx + 104
+    bw = x0 + WL - 20 - bx
+    p.append(R(bx, y0 + 26, bw, 14, 2, C["neutro_bg"]))
+    seg = [(0, .12), (1, .1), (2, .06), (0, .1), (3, .12), (1, .08), (0, .12), (2, .1), (3, .1), (1, .1)]
+    xx = bx
+    for idx, fr in seg:
+        ww = round(bw * fr)
+        p.append(R(xx, y0 + 26, ww - 1, 14, 2, ui.FALANTES[idx]).replace("/>", ' opacity="0.28"/>'))
+        xx += ww
+    # segunda linha do player (quebra no flex): validade do áudio e apagar; a busca da transcrição desce um pouco
+    p.append(R(x0 + 1, y0 + 65, WL - 2, 58, 0, "#FFFFFF") + LN(x0, y0 + 93, WL))
+    p.append(T(x0 + 20, y0 + 83, "Áudio guardado até 21 dez", 12, 400, C["texto_mudo"]))
+    ax = x0 + 20 + ui.larg_texto("Áudio guardado até 21 dez", 12) + 20
+    p.append(I("lixeira", ax, y0 + 71, 14, C["texto_sec"]) + T(ax + 20, y0 + 83, "Apagar áudio", 12, 500, C["texto_sec"]))
+    p.append(R(x0 + 20.5, y0 + 98.5, 300, 22, 6, C["fundo"], C["borda"]) + I("busca", x0 + 30, y0 + 102, 14, C["texto_mudo"]) +
+             T(x0 + 52, y0 + 113.5, "Buscar na transcrição", 12, 400, C["texto_mudo"]))
+    return p
+
+
 # ------------------------------------------------------------ enviar para…
 def tela_enviar(sucesso=False, ja_enviado=False):
     p = reuniao(2, tab_resumo)
@@ -718,7 +750,8 @@ def main():
              ("07-enviar-para-enviado", lambda: tela_enviar(True)),
              ("14-enviar-para-ja-enviado", lambda: tela_enviar(False, True)),
              ("09-equipes-reunioes", tela_equipes), ("10-equipe-gerenciar", tela_equipe_modal),
-             ("11-compartilhar-equipe", tela_compartilhar)]
+             ("11-compartilhar-equipe", tela_compartilhar),
+             ("15-reuniao-audio-travado", tela_audio_travado)]
     for nome, fn in telas:
         salvar(nome + ".svg", fn())
     p, y = tela_conta_h()
