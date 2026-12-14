@@ -8,3 +8,5 @@ CREATE TABLE ask_history (
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_ask_history_user ON ask_history (user_id, created_at DESC);
+-- Para apagar, junto com a reunião, as perguntas que citam ela (citations_json @> '[{"meetingId":"..."}]').
+CREATE INDEX idx_ask_history_citations ON ask_history USING GIN (citations_json jsonb_path_ops);

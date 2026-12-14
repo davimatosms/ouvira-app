@@ -16,6 +16,7 @@ import app.ouvira.api.model.MeetingErrorCode;
 import app.ouvira.api.dto.MeetingStatusEvent;
 import app.ouvira.api.model.Speaker;
 import app.ouvira.api.provider.AudioStorage;
+import app.ouvira.api.repository.AskHistoryRepository;
 import app.ouvira.api.repository.JobQueueRepository;
 import app.ouvira.api.repository.MeetingRepository;
 import app.ouvira.api.repository.SegmentRepository;
@@ -38,11 +39,12 @@ class MeetingServiceTest {
     AudioStorage storage = mock(AudioStorage.class);
     QueueService queue = mock(QueueService.class);
     PlanService plans = mock(PlanService.class);
+    AskHistoryRepository askHistory = mock(AskHistoryRepository.class);
     MeetingService service;
 
     @BeforeEach
     void setUp() {
-        service = new MeetingService(meetings, speakers, segments, summaries, tasks, jobs, storage, queue, plans);
+        service = new MeetingService(meetings, speakers, segments, summaries, tasks, jobs, storage, queue, plans, askHistory);
     }
 
     private Meeting meeting(String status) {
@@ -110,6 +112,16 @@ class MeetingServiceTest {
 
         verify(storage).delete("x.mp3");
         verify(meetings).delete(m);
+    }
+
+    @Test
+    void deleteDaReuniaoApagaAsPerguntasQueCitamEla() {
+        Meeting m = meeting(Meeting.DONE);
+        when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(m));
+
+        service.delete(1L, 10L);
+
+        verify(askHistory).deleteCitingMeeting(1L, 10L);
     }
 
     @Test

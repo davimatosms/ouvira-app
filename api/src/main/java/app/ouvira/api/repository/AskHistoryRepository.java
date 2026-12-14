@@ -31,6 +31,15 @@ public class AskHistoryRepository {
                 rs.getObject(5, OffsetDateTime.class)), userId, limit);
     }
 
+    /**
+     * Apaga as perguntas da pessoa que citam a reunião. Chamado quando a reunião é apagada, para os trechos
+     * dela não ficarem guardados no histórico. Devolve quantas apagou.
+     */
+    public int deleteCitingMeeting(long userId, long meetingId) {
+        return jdbc.update("DELETE FROM ask_history WHERE user_id = ? AND citations_json @> ?::jsonb",
+                userId, "[{\"meetingId\":\"" + meetingId + "\"}]");
+    }
+
     /** Apaga só se a pergunta for da pessoa. Devolve se apagou. */
     public boolean delete(long userId, long id) {
         return jdbc.update("DELETE FROM ask_history WHERE id = ? AND user_id = ?", id, userId) > 0;
