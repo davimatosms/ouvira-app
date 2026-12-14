@@ -51,7 +51,7 @@ services:
       - api
     environment:
       OUVIRA_API_URL: http://api:8080
-      BOT_API_TOKEN: ${BOT_API_TOKEN:?defina BOT_API_TOKEN no .env}
+      BOT_API_TOKEN: ${BOT_API_TOKEN:-}  # vazio: o próprio robô para na partida com erro claro (BotConfig)
       BOT_MAX_CONCURRENT: ${BOT_MAX_CONCURRENT:-2}
     shm_size: 1gb
     mem_limit: 3g
