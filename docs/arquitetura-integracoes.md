@@ -289,6 +289,8 @@ O robô sai quando a reunião acaba, quando fica sozinho, ao atingir o tempo má
 
 Nada disso rodou contra Meet, Teams, Google ou Microsoft reais; os seletores de `GoogleMeetBot.Sel` e `TeamsBot.Sel` são o ponto mais frágil.
 
+Antes de subir tudo, dá para testar só a entrada e a gravação com o **modo de ensaio** (`BOT_TRIAL_URL`), sem API nem agenda: passo a passo em `docs/robo-primeiro-teste.md`.
+
 1. Suba a API com `INTEGRATIONS_ENC_KEY`, `BOT_API_TOKEN` e as credenciais OAuth; suba o `bot` (`COMPOSE_PROFILES=bot`, prefira `API_MEM_LIMIT=5g`).
 2. Crie uma reunião de teste no Meet com uma conta sua e mande o robô pela tela Agenda ("Enviar robô agora").
 3. Admita o "Ouvira Notetaker" na sala de espera. Confira os chips: entrando, aguardando admissão, gravando.

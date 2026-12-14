@@ -42,9 +42,9 @@ public class BotRunner {
             "--disable-features=TranslateUI", "--mute-audio=false");
 
     private final BotConfig config;
-    private final ApiClient api;
+    private final SessionBackend api;
 
-    public BotRunner(BotConfig config, ApiClient api) {
+    public BotRunner(BotConfig config, SessionBackend api) {
         this.config = config;
         this.api = api;
     }
@@ -59,10 +59,14 @@ public class BotRunner {
     }
 
     public void run(ApiClient.Claim claim) {
+        run(claim, Duration.ofMinutes(claim.maxMinutes()), Duration.ofMinutes(claim.admitTimeoutMinutes()));
+    }
+
+    /** Como {@link #run(ApiClient.Claim)}, com o tempo máximo gravando e o de espera em qualquer unidade (o ensaio usa segundos). */
+    public void run(ApiClient.Claim claim, Duration maxRecording, Duration admitTimeout) {
         long id = claim.sessionId();
         log.info("Sessão {}: entrando em {} ({})", id, claim.platform(), claim.title());
-        SessionMachine machine = new SessionMachine(Instant.now(), Duration.ofMinutes(claim.maxMinutes()),
-                Duration.ofMinutes(claim.admitTimeoutMinutes()), ALONE_GRACE);
+        SessionMachine machine = new SessionMachine(Instant.now(), maxRecording, admitTimeout, ALONE_GRACE);
         MeetingBot bot = platform(claim.platform());
         try (AudioRecorder recorder = new AudioRecorder(id, config.workDir()); Playwright pw = Playwright.create()) {
             String sink = recorder.createSink();
@@ -86,6 +90,7 @@ public class BotRunner {
         long id = claim.sessionId();
         try {
             bot.join(page, claim.meetingUrl(), claim.botName());
+            if (config.trial()) screenshot(page, id, "entrando");
         } catch (RuntimeException e) {
             log.warn("Sessão {}: não consegui entrar: {}", id, e.getMessage());
             screenshot(page, id, "entrada");
@@ -136,6 +141,7 @@ public class BotRunner {
 
     private void apply(long id, Step step, MeetingBot bot, Page page, AudioRecorder recorder) {
         if (step.report() != null && REPORTABLE.contains(step.report())) safeReport(id, step.report(), step.detail());
+        if (config.trial() && step.report() != null) screenshot(page, id, step.report().toLowerCase().replace('_', '-'));
         if (step.phase() == Phase.RECORDING) {
             try {
                 recorder.start();
@@ -160,6 +166,7 @@ public class BotRunner {
                 // sair e apagar importam mais que a confirmação
             }
         }
+        if (config.trial()) screenshot(page, id, "saindo");
         try {
             bot.leave(page);
         } catch (RuntimeException e) {
@@ -189,6 +196,7 @@ public class BotRunner {
         }
         try {
             long meetingId = api.uploadAudio(id, audio);
+            if (api.keepsAudio()) return;   // ensaio: o áudio fica na pasta de trabalho para a pessoa ouvir
             log.info("Sessão {}: áudio enviado (reunião {})", id, meetingId);
             recorder.discard();
         } catch (Exception e) {
