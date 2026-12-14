@@ -2,8 +2,10 @@ package app.ouvira.api.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
+import app.ouvira.api.repository.AdminAlertRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -59,5 +61,31 @@ class AdminAlertServiceTest {
 
         doThrow(new RuntimeException("smtp fora")).when(email).sendAdminAlert(any(), any(), any());
         assertThat(alerts.alert("k2", "s", "b")).isTrue();
+    }
+
+    @Test
+    void comBancoUsaORepositorioParaDecidir() {
+        AdminAlertRepository repo = mock(AdminAlertRepository.class);
+        when(repo.markIfDue(eq("k"), any(), eq(Duration.ofHours(6)))).thenReturn(true, false);
+        AdminAlertService comBanco = new AdminAlertService(email, clock, repo, "admin@ouvira.app", Duration.ofHours(6));
+
+        assertThat(comBanco.alert("k", "s", "1")).isTrue();
+        assertThat(comBanco.alert("k", "s", "2")).isFalse();
+        verify(email, times(1)).sendAdminAlert("admin@ouvira.app", "s", "1");
+        verify(repo, times(2)).markIfDue(eq("k"), eq(T0), eq(Duration.ofHours(6)));
+    }
+
+    @Test
+    void bancoFalhandoCaiNaMemoriaSemLancar() {
+        AdminAlertRepository repo = mock(AdminAlertRepository.class);
+        when(repo.markIfDue(any(), any(), any())).thenThrow(new RuntimeException("banco fora"));
+        AdminAlertService comBanco = new AdminAlertService(email, clock, repo, "admin@ouvira.app", Duration.ofHours(6));
+
+        assertThat(comBanco.alert("k", "s", "1")).isTrue();
+        clock.now = T0.plus(Duration.ofHours(1));
+        assertThat(comBanco.alert("k", "s", "2")).isFalse();
+        clock.now = T0.plus(Duration.ofHours(6));
+        assertThat(comBanco.alert("k", "s", "3")).isTrue();
+        verify(email, times(2)).sendAdminAlert(any(), any(), any());
     }
 }
