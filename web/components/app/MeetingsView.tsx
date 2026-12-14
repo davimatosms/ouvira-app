@@ -5,12 +5,13 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar, cx } from "@/components/ui/primitives";
 import { IS_DEMO, api } from "@/lib/api";
+import { EXTENSION_URL } from "@/lib/extension";
 import { duration, plural, sourceLabel, when } from "@/lib/format";
 import { useLoad } from "@/lib/useLoad";
 import type { MeetingSummary, Scope, Status } from "@/lib/types";
 import { TeamInvitesList } from "./AccountExtras";
 import { useApp } from "./AppProvider";
-import { ChevronIcon, MicIcon, SearchIcon } from "./icons";
+import { ChevronIcon, MicIcon, SearchIcon, UploadIcon } from "./icons";
 import { Button, Card, EmptyState, Notice, PageHeader, Select, Skeleton, StatusBadge, buttonClass } from "./ui";
 
 const FILTERS: { id: Status | ""; label: string }[] = [
@@ -168,12 +169,20 @@ function MeetingsList({ urlQ }: { urlQ: string }) {
       )}
 
       {totalEmpty && (
+        EXTENSION_URL ? (
         <EmptyState title="Nenhuma reunião ainda" text="As reuniões gravadas com a extensão da Ouvira aparecem aqui sozinhas: ao parar a gravação, a Ouvira transcreve, separa quem falou e resume. Você pode ouvir a reunião de novo quando quiser.">
           <Button size="lg" onClick={openRecord}><MicIcon className="size-4" /> Gravar reunião</Button>
           <Link href="/app/conta/" className={buttonClass("secondary", "lg")}>Ver meu uso</Link>
           <button type="button" onClick={openUpload} className="mt-2 w-full text-[12px] text-mute underline hover:text-ink-2">Importar arquivo de áudio</button>
           <p className="w-full text-[12px] text-mute">Importar aceita MP3, M4A, WAV, WEBM, OGG e MP4, até 500 MB e 2 horas · 10 horas por mês grátis.</p>
         </EmptyState>
+        ) : (
+        <EmptyState title="Nenhuma reunião ainda" text="Importe o áudio de uma reunião e a Ouvira transcreve, separa quem falou e resume. A extensão do Chrome, que grava sem você enviar nada, chega em breve.">
+          <Button size="lg" onClick={openUpload}><UploadIcon className="size-4" /> Importar arquivo de áudio</Button>
+          <Button variant="secondary" size="lg" onClick={openRecord}><MicIcon className="size-4" /> Gravar reunião</Button>
+          <p className="w-full text-[12px] text-mute">Importar aceita MP3, M4A, WAV, WEBM, OGG e MP4, até 500 MB e 2 horas · 10 horas por mês grátis.</p>
+        </EmptyState>
+        )
       )}
       {empty && !totalEmpty && (
         <EmptyState marca={false} title={searching ? `Nenhum resultado para “${term}”` : "Nada por aqui"} text={searching ? "Confira a ortografia ou tente uma palavra mais curta. A busca olha títulos, transcrições, decisões e tarefas." : "Nenhuma reunião com esses filtros."}>
