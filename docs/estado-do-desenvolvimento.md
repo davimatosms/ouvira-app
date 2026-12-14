@@ -78,7 +78,7 @@ Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial**
 - **Google client id:** `extension/src/config.ts` tem placeholder; sem ele "Entrar com Google" só funciona no demo. A extensão também envia `turnstileToken` vazio no login por e-mail.
 - **Turnstile e SMTP:** sem `TURNSTILE_SECRET` a API aceita qualquer captcha; sem `SMTP_HOST` os e-mails (inclusive o código de login) só vão para o log.
 - **Modelos ONNX:** o `model.onnx` e o `tokenizer.json` do embedder (paraphrase-multilingual-MiniLM-L12-v2) e os modelos do sherpa-onnx precisam ser baixados; com `OUVIRA_EMBEDDING_ENABLED=false` vale o `FakeEmbedder`, que não serve em produção.
-- **Reuniões antigas** não são indexadas para o Perguntar sozinhas.
+- **Reuniões antigas:** com o embedder ONNX ligado, o `ChunkBackfill` indexa para o Perguntar, 5 a cada 5 minutos, as reuniões sem trechos ou de outro modelo; com o `FakeEmbedder` ele não faz nada.
 - **Robô de reunião:** os seletores do Meet e do Teams e o áudio via PulseAudio nunca foram exercitados em reunião real; os provedores Google e Outlook só passaram por servidor simulado; o Dockerfile do `bot/` não foi construído (sem Docker no ambiente de desenvolvimento) e os testes `BotQueuePostgresIT` só rodam com `OUVIRA_IT`. Roteiro em `docs/arquitetura-integracoes.md`, "Como validar o robô".
 - **VPS Hostinger:** dividida com outros sites (8 GB); limites de memória menores que os planejados para a Oracle.
 
