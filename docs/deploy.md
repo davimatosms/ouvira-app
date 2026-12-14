@@ -193,6 +193,7 @@ Agende na VPS (`crontab -e` do usuário de deploy):
 
 ```cron
 0 3 * * * /srv/apps/ouvira/scripts/backup.sh >> /var/backups/ouvira/backup.log 2>&1
+*/5 * * * * /srv/apps/ouvira/scripts/watchdog.sh >> /var/backups/ouvira/watchdog.log 2>&1
 ```
 
 ### Cópia fora da VPS (opcional: bucket com URL de pré-autenticação, ex.: Oracle Object Storage)
