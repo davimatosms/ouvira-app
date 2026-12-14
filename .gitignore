@@ -23,6 +23,7 @@ spikes/diarizacao/audio2/
 # extensão Chrome
 extension/node_modules
 extension/dist
+extension/ouvira-extensao-*.zip
 
 # worktrees e config local do Claude Code (o time de agentes é versionado)
 .claude/*
