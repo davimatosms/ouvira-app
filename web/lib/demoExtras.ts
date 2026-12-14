@@ -1,4 +1,4 @@
-import type { AutoJoinRule, BotSession, BotSettings, BotStatus, CalendarConnection, CalendarEvent, CalendarId, CoachReport, CoachTrends, CoachWeek, CoachWeekly, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, McpInfo, McpToken, MeetingInsights, MeetingTeam, Preferences, Team, TeamInvite, TeamMember, TrainingConsent, Webhook, WebhookDelivery, WebhookEvent } from "./types";
+import type { AutoJoinRule, BotSession, BotSettings, BotStatus, CalendarConnection, CalendarEvent, CalendarId, CoachReport, CoachTrends, CoachWeek, CoachWeekly, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, McpInfo, McpToken, MeetingExport, MeetingInsights, MeetingTeam, Preferences, Team, TeamInvite, TeamMember, TrainingConsent, Webhook, WebhookDelivery, WebhookEvent } from "./types";
 
 /** Modo demo: estado em memória dos recursos de conta (preferências, integrações, equipes, coach). Mesmas formas da API. */
 const delay = (ms = 250) => new Promise((r) => setTimeout(r, ms));
@@ -181,6 +181,9 @@ function weekly(weeks: number): CoachWeekly {
   return { weeks, note: `Você foi identificado em ${ident} de ${total} reuniões; nas outras, vale a média de todos. Renomeie seu falante com o seu nome para ver só os seus números.`, series };
 }
 
+/** Envios feitos no demo, por reunião (do mais novo ao mais antigo). */
+const sentExports = new Map<string, MeetingExport[]>();
+
 export const demoExtras = {
   async getPreferences(): Promise<Preferences> {
     await delay(150);
@@ -320,9 +323,15 @@ export const demoExtras = {
     await delay(300);
     return structuredClone(TARGETS[tipo]);
   },
-  async export(tipo: IntegrationId, conteudo: ExportContent, tasksOpen: number): Promise<ExportResult> {
+  async export(meetingId: string, tipo: IntegrationId, conteudo: ExportContent, tasksOpen: number): Promise<ExportResult> {
     await delay(700);
-    return { tipo, conteudo, created: conteudo === "tarefas" ? tasksOpen : 1, url: tipo === "slack" ? null : "https://example.com/demo" };
+    const r: ExportResult = { tipo, conteudo, created: conteudo === "tarefas" ? tasksOpen : 1, url: tipo === "slack" ? null : "https://example.com/demo" };
+    sentExports.set(meetingId, [{ tipo, conteudo, createdCount: r.created, url: r.url, createdAt: new Date().toISOString() }, ...(sentExports.get(meetingId) ?? [])]);
+    return r;
+  },
+  async exports(meetingId: string): Promise<MeetingExport[]> {
+    await delay(200);
+    return structuredClone(sentExports.get(meetingId) ?? []);
   },
 
   async teams(): Promise<Team[]> {

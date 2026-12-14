@@ -3,7 +3,7 @@ import { DEMO_CODE, demo, demoInviteCheck, demoUser, demoUserFor } from "./demo"
 import { demoAudioBlob, demoExtras } from "./demoExtras";
 import { demoCheckout, demoPortal, demoSubscription } from "./demoPlan";
 import { PLAN_CATALOG } from "./plans";
-import type { AdminInvite, AdminMetrics, Answer, AutoJoinRule, BotSession, BotSettings, CalendarConnection, CalendarEvent, CalendarId, CheckoutInput, CoachReport, CoachTrends, CoachWeekly, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, McpInfo, McpToken, Me, Meeting, MeetingInsights, MeetingSource, MeetingSummary, MeetingTeam, MeetingType, Plan, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Subscription, Task, Team, TeamInvite, TeamMember, TrainingConsent, User, Webhook, WebhookDelivery, WebhookEvent } from "./types";
+import type { AdminInvite, AdminMetrics, Answer, AutoJoinRule, BotSession, BotSettings, CalendarConnection, CalendarEvent, CalendarId, CheckoutInput, CoachReport, CoachTrends, CoachWeekly, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, McpInfo, McpToken, Me, Meeting, MeetingExport, MeetingInsights, MeetingSource, MeetingSummary, MeetingTeam, MeetingType, Plan, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Subscription, Task, Team, TeamInvite, TeamMember, TrainingConsent, User, Webhook, WebhookDelivery, WebhookEvent } from "./types";
 
 export const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
 export const IS_DEMO = !BASE;
@@ -454,8 +454,13 @@ export const api = {
   },
   /** POST /api/meetings/{id}/export { tipo, targetId, conteudo }. `tasksOpen` só serve ao demo. */
   async sendTo(meetingId: string, tipo: IntegrationId, targetId: string, conteudo: ExportContent, tasksOpen = 0): Promise<ExportResult> {
-    if (IS_DEMO) return demoExtras.export(tipo, conteudo, tasksOpen);
+    if (IS_DEMO) return demoExtras.export(meetingId, tipo, conteudo, tasksOpen);
     return req<ExportResult>(`/api/meetings/${encodeURIComponent(meetingId)}/export`, { method: "POST", json: { tipo, targetId, conteudo } });
+  },
+  /** GET /api/meetings/{id}/exports: envios que deram certo, do mais novo ao mais antigo. */
+  async meetingExports(meetingId: string): Promise<MeetingExport[]> {
+    if (IS_DEMO) return demoExtras.exports(meetingId);
+    return req<MeetingExport[]>(`/api/meetings/${encodeURIComponent(meetingId)}/exports`);
   },
 
   // ---- webhooks de saída e servidor MCP (Integrações)
