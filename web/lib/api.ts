@@ -3,7 +3,7 @@ import { DEMO_CODE, demo, demoInviteCheck, demoUser, demoUserFor } from "./demo"
 import { demoAudioBlob, demoExtras } from "./demoExtras";
 import { demoCheckout, demoPortal, demoSubscription } from "./demoPlan";
 import { PLAN_CATALOG } from "./plans";
-import type { AdminInvite, AdminMetrics, Answer, AutoJoinRule, BotSession, BotSettings, CalendarConnection, CalendarEvent, CalendarId, CheckoutInput, CoachReport, CoachTrends, CoachWeekly, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, McpInfo, McpToken, Me, Meeting, MeetingInsights, MeetingSource, MeetingSummary, MeetingTeam, MeetingType, Plan, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Subscription, Task, Team, TeamInvite, TeamMember, TrainingConsent, User, Webhook, WebhookDelivery, WebhookEvent } from "./types";
+import type { AdminInvite, AdminMetrics, Answer, AskHistoryItem, AutoJoinRule, BotSession, BotSettings, CalendarConnection, CalendarEvent, CalendarId, CheckoutInput, CoachReport, CoachTrends, CoachWeekly, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, McpInfo, McpToken, Me, Meeting, MeetingInsights, MeetingSource, MeetingSummary, MeetingTeam, MeetingType, Plan, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Subscription, Task, Team, TeamInvite, TeamMember, TrainingConsent, User, Webhook, WebhookDelivery, WebhookEvent } from "./types";
 
 export const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
 export const IS_DEMO = !BASE;
@@ -737,5 +737,14 @@ export const api = {
   async ask(question: string): Promise<Answer> {
     if (IS_DEMO) return demo.ask(question);
     return req<Answer>("/api/ask", { method: "POST", json: { question } });
+  },
+  /** GET /api/ask/history: as perguntas recentes de quem está logado, mais nova primeiro. */
+  async askHistory(limit = 20): Promise<AskHistoryItem[]> {
+    if (IS_DEMO) return demo.askHistory(limit);
+    return req<AskHistoryItem[]>(`/api/ask/history?limit=${limit}`);
+  },
+  async deleteAskHistory(id: string): Promise<void> {
+    if (IS_DEMO) return demo.deleteAskHistory(id);
+    await req<void>(`/api/ask/history/${encodeURIComponent(id)}`, { method: "DELETE" });
   },
 };

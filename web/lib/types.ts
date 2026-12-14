@@ -180,6 +180,8 @@ export type CoachWeekly = { weeks: number; note: string; series: CoachWeek[] };
 
 export type Citation = { meetingId: string; meetingTitle: string; startSec: number; quote: string };
 export type Answer = { answer: string; citations: Citation[] };
+/** GET /api/ask/history: uma pergunta já feita, com a resposta e as citações. */
+export type AskHistoryItem = Answer & { id: string; question: string; createdAt: string };
 export type ShareInfo = { url: string; includeTranscript: boolean; expiresAt: string | null };
 /** GET /api/public/share/{token}: o que a página pública /c/ mostra. Sem ids nem dados da conta do dono. */
 export type PublicShare = {
