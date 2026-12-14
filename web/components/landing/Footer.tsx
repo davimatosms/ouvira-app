@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { Logo } from "../ui/Logo";
 
+/** E-mail de contato do rodapé. Sem a variável, fica o endereço padrão. */
+const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "contato@ouvira.app";
+
 const LINKS = [
   { l: "Privacidade", h: "/privacidade/" },
   { l: "Termos", h: "/termos/" },
-  // TODO: trocar pelo e-mail real de contato
-  { l: "Contato", h: "mailto:contato@ouvira.app" },
+  { l: "Contato", h: `mailto:${CONTACT_EMAIL}` },
 ];
 
 export function Footer() {
