@@ -5,6 +5,7 @@ import app.ouvira.api.dto.WebhookRequest;
 import app.ouvira.api.dto.WebhookResponse;
 import app.ouvira.api.dto.WebhookUpdateRequest;
 import app.ouvira.api.exception.BadRequestException;
+import app.ouvira.api.exception.ConflictException;
 import app.ouvira.api.exception.IntegrationUnavailableException;
 import app.ouvira.api.exception.NotFoundException;
 import app.ouvira.api.model.Meeting;
@@ -130,6 +131,23 @@ public class WebhookService {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("message", "Evento de teste do Ouvira.");
         return toResponse(enqueue(e, TEST, data));
+    }
+
+    /**
+     * Reenvia uma entrega que falhou: cria uma entrega nova na fila com o mesmo evento e o mesmo corpo (inclusive o
+     * {@code id} do evento, para quem recebe poder ignorar repetidos). A entrega antiga fica como registro.
+     */
+    @Transactional
+    public WebhookDeliveryResponse retry(long userId, long id, long deliveryId) {
+        WebhookEndpoint e = find(userId, id);
+        WebhookDelivery old = deliveries.findById(deliveryId)
+                .filter(d -> d.getEndpointId().equals(e.getId()))
+                .orElseThrow(() -> new NotFoundException("Entrega não encontrada."));
+        if (!e.isActive()) throw new ConflictException("Este webhook está desativado. Reative antes de reenviar.");
+        if (!WebhookDelivery.FAILED.equals(old.getStatus())) {
+            throw new ConflictException("Só dá para reenviar uma entrega que falhou.");
+        }
+        return toResponse(deliveries.save(new WebhookDelivery(e.getId(), old.getEvent(), old.getPayloadJson())));
     }
 
     // ---- eventos ----

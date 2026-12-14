@@ -195,7 +195,7 @@ O Ouvira avisa um endereço da pessoa quando algo acontece. Serve para Zapier, M
 
 **Eventos:** `meeting.ready` (resumo, decisões, perguntas em aberto e tarefas, sem transcrição e sem áudio), `meeting.failed` (com o `errorCode`), `tasks.created` (só quando a IA achou tarefas) e `webhook.test` (botão "Testar").
 
-**Rotas** (`WebhookController`, JWT): `GET/POST /api/webhooks`, `PATCH/DELETE /api/webhooks/{id}` (`active: true` reativa e zera as falhas), `POST /api/webhooks/{id}/test` (enfileira e devolve a entrega, 202) e `GET /api/webhooks/{id}/deliveries` (as 50 últimas). Até 5 webhooks por pessoa. O segredo (`whsec_...`) aparece só na resposta da criação.
+**Rotas** (`WebhookController`, JWT): `GET/POST /api/webhooks`, `PATCH/DELETE /api/webhooks/{id}` (`active: true` reativa e zera as falhas), `POST /api/webhooks/{id}/test` (enfileira e devolve a entrega, 202) `GET /api/webhooks/{id}/deliveries` (as 50 últimas) e `POST /api/webhooks/{id}/deliveries/{deliveryId}/retry` (reenvia uma entrega `FAILED`: cria uma entrega nova na fila com o mesmo evento e o mesmo corpo, inclusive o `id` do evento, e devolve 202; endpoint inativo ou entrega que não falhou dá 409). Até 5 webhooks por pessoa. O segredo (`whsec_...`) aparece só na resposta da criação.
 
 **Peças:** `WebhookService` (cadastro e publicação do evento: grava uma linha em `webhook_delivery` por endpoint inscrito), `WebhookDeliveryService` (envio), `WebhookWorker` (`@Scheduled`, a cada 5 s, e limpeza diária do registro com mais de 30 dias), `provider/UrlGuard` e `provider/SafeWebhookSender` (SSRF), `WebhookSigner` (assinatura). A publicação é chamada em `MeetingPipeline.finish` (pronta e tarefas) e em `JobWorker` (falha definitiva) e nunca derruba o job.
 
@@ -209,7 +209,7 @@ O Ouvira avisa um endereço da pessoa quando algo acontece. Serve para Zapier, M
 
 **Modelo (V17):** `webhook_endpoint(id, owner_id, url, secret_enc, events, active, failure_count, disabled_reason, created_at)` e `webhook_delivery(id, endpoint_id, event, payload_json, status, attempts, next_try_at, locked_at, last_status_code, last_error, created_at, delivered_at)`.
 
-**Fica para depois:** app oficial no Zapier (REST hooks e OAuth), eventos de outras coisas além de reunião e tarefa, reenvio manual de uma entrega, rotação do segredo.
+**Fica para depois:** app oficial no Zapier (REST hooks e OAuth), eventos de outras coisas além de reunião e tarefa, botão de reenviar na tela, rotação do segredo.
 
 ## Servidor MCP (Claude e ChatGPT)
 

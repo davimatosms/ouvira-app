@@ -73,12 +73,12 @@ Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial**
 - **Treino de IA:** só o aceite e o registro existem.
 - **Integrações:** sem renovação de token (Notion e Trello não expiram na configuração usada; Slack só se o rotation de tokens for ligado no app), sem reenvio idempotente (exportar duas vezes cria duplicatas) e sem fila de retentativa. Ver `docs/arquitetura-integracoes.md`.
 - **Webhooks e MCP:** o MCP usa token pessoal (sem OAuth 2.1, então o login com um clique no Claude e no ChatGPT e o app do Zapier dependem de uma etapa futura); `perguntar` no MCP não enxerga reuniões de equipe; a V17 e as consultas novas só foram testadas com mocks. Ver `docs/arquitetura-integracoes.md`.
-- **Alertas** (`AdminAlertService`) deduplicam em memória: reiniciar zera.
+- **Alertas** (`AdminAlertService`) deduplicam no banco (tabela `admin_alert`, V19); só quando o banco falha caem na memória, e aí reiniciar zera a janela.
 - **Chrome Web Store:** a extensão ainda não está publicada (taxa única de desenvolvedor); hoje só pelo modo desenvolvedor. O link no site e no app ainda não tem destino.
 - **Google client id:** `extension/src/config.ts` tem placeholder; sem ele "Entrar com Google" só funciona no demo. A extensão também envia `turnstileToken` vazio no login por e-mail.
 - **Turnstile e SMTP:** sem `TURNSTILE_SECRET` a API aceita qualquer captcha; sem `SMTP_HOST` os e-mails (inclusive o código de login) só vão para o log.
 - **Modelos ONNX:** o `model.onnx` e o `tokenizer.json` do embedder (paraphrase-multilingual-MiniLM-L12-v2) e os modelos do sherpa-onnx precisam ser baixados; com `OUVIRA_EMBEDDING_ENABLED=false` vale o `FakeEmbedder`, que não serve em produção.
-- **Reuniões antigas** não são indexadas para o Perguntar sozinhas.
+- **Reuniões antigas:** com o embedder ONNX ligado, o `ChunkBackfill` indexa para o Perguntar, 5 a cada 5 minutos, as reuniões sem trechos ou de outro modelo; com o `FakeEmbedder` ele não faz nada.
 - **Robô de reunião:** os seletores do Meet e do Teams e o áudio via PulseAudio nunca foram exercitados em reunião real; os provedores Google e Outlook só passaram por servidor simulado; o Dockerfile do `bot/` não foi construído (sem Docker no ambiente de desenvolvimento) e os testes `BotQueuePostgresIT` só rodam com `OUVIRA_IT`. Roteiro em `docs/arquitetura-integracoes.md`, "Como validar o robô".
 - **VPS Hostinger:** dividida com outros sites (8 GB); limites de memória menores que os planejados para a Oracle.
 

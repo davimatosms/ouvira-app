@@ -491,6 +491,13 @@ export const api = {
     if (IS_DEMO) return demoExtras.deliveries(webhookId);
     return (await req<(Omit<WebhookDelivery, "id"> & { id: number })[]>(`/api/webhooks/${encodeURIComponent(webhookId)}/deliveries`)).map((d) => ({ ...d, id: id(d.id) }));
   },
+  /** POST /api/webhooks/{id}/deliveries/{deliveryId}/retry: reenvia uma entrega que falhou (vira uma entrega nova na fila). */
+  async retryWebhookDelivery(webhookId: string, deliveryId: string): Promise<WebhookDelivery> {
+    if (IS_DEMO) return demoExtras.retryDelivery(webhookId, deliveryId);
+    const d = await req<Omit<WebhookDelivery, "id"> & { id: number }>(
+      `/api/webhooks/${encodeURIComponent(webhookId)}/deliveries/${encodeURIComponent(deliveryId)}/retry`, { method: "POST" });
+    return { ...d, id: id(d.id) };
+  },
   /** GET /api/mcp: URL do servidor MCP e tokens ativos. */
   async mcpInfo(): Promise<McpInfo> {
     if (IS_DEMO) return demoExtras.mcpInfo();
