@@ -30,6 +30,10 @@ public interface JobQueueRepository extends JpaRepository<Job, Long> {
             """, nativeQuery = true)
     List<Job> lockStuck(@Param("cutoff") OffsetDateTime cutoff);
 
+    /** Há job sendo processado agora? Tarefas de fundo pesadas esperam para não disputar a CPU com ele. */
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM job WHERE status = 'PROCESSING')", nativeQuery = true)
+    boolean anyProcessing();
+
     Optional<Job> findFirstByMeetingIdOrderByIdDesc(Long meetingId);
 
     List<Job> findByMeetingId(Long meetingId);
