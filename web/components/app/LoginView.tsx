@@ -300,7 +300,7 @@ export function LoginView() {
               )}
               <div className="text-center">
                 <h1 className="font-display text-[26px] font-extrabold tracking-[-0.035em] sm:text-[28px]">Entrar na Ouvira</h1>
-                <p className="mx-auto mt-2 max-w-[340px] text-[15px] leading-[1.5] text-ink-2">Sem senha: entre com Google ou com um código no seu e-mail.</p>
+                <p className="mx-auto mt-2 max-w-[340px] text-[15px] leading-[1.5] text-ink-2">{useRealGoogle || IS_DEMO ? "Sem senha: entre com Google ou com um código no seu e-mail." : "Sem senha: entre com um código enviado para o seu e-mail."}</p>
                 {FEATURES.invites && !invite && (
                   <button type="button" onClick={toInvite} className="mt-2 rounded-md text-[14px] font-semibold text-azul-2 hover:underline">Tenho um convite</button>
                 )}
@@ -310,18 +310,19 @@ export function LoginView() {
                 <div className="mt-7 flex min-h-[44px] justify-center">
                   <div ref={googleBox} className="w-full max-w-[360px]" />
                 </div>
-              ) : (
+              ) : IS_DEMO ? (
                 <>
                   <button type="button" onClick={() => void googleDemo()} disabled={!!busy || !IS_DEMO} className="mt-7 flex h-[52px] w-full items-center justify-center gap-3 rounded-full border border-line bg-white text-[16px] font-bold transition-colors hover:bg-sand disabled:opacity-60">
                     {busy === "google" ? <Spinner /> : <GoogleG />} Entrar com Google
                   </button>
-                  {!IS_DEMO && <p className="mt-2 text-center text-[13px] text-mute">Login com Google indisponível: defina NEXT_PUBLIC_GOOGLE_CLIENT_ID. Use o e-mail.</p>}
                 </>
-              )}
+              ) : null}
 
-              <div className="my-6 flex items-center gap-3 text-[13px] text-mute" aria-hidden>
-                <span className="h-px flex-1 bg-line" /> ou <span className="h-px flex-1 bg-line" />
-              </div>
+              {useRealGoogle || IS_DEMO ? (
+                <div className="my-6 flex items-center gap-3 text-[13px] text-mute" aria-hidden>
+                  <span className="h-px flex-1 bg-line" /> ou <span className="h-px flex-1 bg-line" />
+                </div>
+              ) : <div className="mt-7" />}
 
               <form onSubmit={sendEmail} noValidate>
                 <label htmlFor="email" className="mb-2 block text-[14px] font-bold">E-mail</label>
