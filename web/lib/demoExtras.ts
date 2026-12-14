@@ -88,6 +88,7 @@ let webhookList: Webhook[] = [
   { id: "w1", url: "https://hooks.zapier.com/hooks/catch/123456/abcdef/", events: ["meeting.ready", "tasks.created"], active: true, failureCount: 0, disabledReason: null, createdAt: iso(6) },
 ];
 let deliveryList: WebhookDelivery[] = [
+  { id: "d3", event: "meeting.ready", status: "FAILED", attempts: 5, statusCode: 503, error: "O servidor respondeu 503.", createdAt: iso(2), nextTryAt: null, deliveredAt: null },
   { id: "d2", event: "tasks.created", status: "SUCCESS", attempts: 1, statusCode: 200, error: null, createdAt: iso(1), nextTryAt: null, deliveredAt: iso(1) },
   { id: "d1", event: "meeting.ready", status: "SUCCESS", attempts: 1, statusCode: 200, error: null, createdAt: iso(1), nextTryAt: null, deliveredAt: iso(1) },
 ];
@@ -233,6 +234,18 @@ export const demoExtras = {
     await delay(200);
     void id;
     return structuredClone(deliveryList);
+  },
+  async retryDelivery(webhookId: string, deliveryId: string): Promise<WebhookDelivery> {
+    await delay(300);
+    const w = webhookList.find((x) => x.id === webhookId);
+    const old = deliveryList.find((d) => d.id === deliveryId);
+    if (!w || !old) throw new Error("Entrega não encontrada.");
+    if (!w.active) throw new Error("Este webhook está desativado. Reative antes de reenviar.");
+    if (old.status !== "FAILED") throw new Error("Só dá para reenviar uma entrega que falhou.");
+    const now = new Date().toISOString();
+    const d: WebhookDelivery = { id: `d${++demoSeq}`, event: old.event, status: "PENDING", attempts: 0, statusCode: null, error: null, createdAt: now, nextTryAt: now, deliveredAt: null };
+    deliveryList = [d, ...deliveryList];
+    return structuredClone(d);
   },
   async mcpInfo(): Promise<McpInfo> {
     await delay(200);

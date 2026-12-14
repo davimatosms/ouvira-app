@@ -7,6 +7,8 @@ import static org.mockito.Mockito.*;
 import app.ouvira.api.dto.WebhookRequest;
 import app.ouvira.api.dto.WebhookResponse;
 import app.ouvira.api.exception.BadRequestException;
+import app.ouvira.api.exception.ConflictException;
+import app.ouvira.api.dto.WebhookDeliveryResponse;
 import app.ouvira.api.exception.IntegrationUnavailableException;
 import app.ouvira.api.exception.NotFoundException;
 import app.ouvira.api.model.Meeting;
@@ -27,6 +29,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class WebhookServiceTest {
 
@@ -155,5 +158,60 @@ class WebhookServiceTest {
 
     private static long anyLong() {
         return org.mockito.ArgumentMatchers.anyLong();
+    }
+
+    private WebhookEndpoint endpoint(long id) {
+        WebhookEndpoint e = new WebhookEndpoint(1L, "https://hooks.example/in", "x", List.of("meeting.ready"));
+        ReflectionTestUtils.setField(e, "id", id);
+        when(endpoints.findByIdAndOwnerId(id, 1L)).thenReturn(Optional.of(e));
+        return e;
+    }
+
+    private WebhookDelivery entrega(long id, long endpointId, String status) {
+        WebhookDelivery d = new WebhookDelivery(endpointId, "meeting.ready", "{\"id\":\"evt_1\",\"event\":\"meeting.ready\"}");
+        ReflectionTestUtils.setField(d, "id", id);
+        d.setStatus(status);
+        d.setAttempts(5);
+        when(deliveries.findById(id)).thenReturn(Optional.of(d));
+        return d;
+    }
+
+    @Test
+    void reenviarCopiaEventoECorpoNumaEntregaNovaENaoMexeNaAntiga() {
+        endpoint(5L);
+        WebhookDelivery antiga = entrega(9L, 5L, WebhookDelivery.FAILED);
+
+        WebhookDeliveryResponse r = service.retry(1L, 5L, 9L);
+
+        ArgumentCaptor<WebhookDelivery> nova = ArgumentCaptor.forClass(WebhookDelivery.class);
+        verify(deliveries).save(nova.capture());
+        assertNotSame(antiga, nova.getValue());
+        assertEquals(5L, nova.getValue().getEndpointId());
+        assertEquals("meeting.ready", nova.getValue().getEvent());
+        assertEquals(antiga.getPayloadJson(), nova.getValue().getPayloadJson());
+        assertEquals(WebhookDelivery.PENDING, nova.getValue().getStatus());
+        assertEquals(0, nova.getValue().getAttempts());
+        assertEquals(WebhookDelivery.PENDING, r.status());
+        assertEquals(WebhookDelivery.FAILED, antiga.getStatus());
+        assertEquals(5, antiga.getAttempts());
+    }
+
+    @Test
+    void reenviarRecusaEntregaDeOutroEndpointInativoOuQueNaoFalhou() {
+        endpoint(5L);
+        entrega(9L, 6L, WebhookDelivery.FAILED);                 // de outro endpoint
+        assertThrows(NotFoundException.class, () -> service.retry(1L, 5L, 9L));
+        assertThrows(NotFoundException.class, () -> service.retry(1L, 5L, 99L));
+        when(endpoints.findByIdAndOwnerId(5L, 2L)).thenReturn(Optional.empty());
+        assertThrows(NotFoundException.class, () -> service.retry(2L, 5L, 9L));
+
+        entrega(10L, 5L, WebhookDelivery.SUCCESS);
+        assertEquals("Só dá para reenviar uma entrega que falhou.",
+                assertThrows(ConflictException.class, () -> service.retry(1L, 5L, 10L)).getMessage());
+
+        endpoint(5L).disable("muitas falhas");
+        entrega(11L, 5L, WebhookDelivery.FAILED);
+        assertThrows(ConflictException.class, () -> service.retry(1L, 5L, 11L));
+        verify(deliveries, never()).save(any());
     }
 }

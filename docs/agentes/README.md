@@ -56,6 +56,18 @@ main -> workflows Deploy / Deploy web -> VPS (rollback automático se o health c
 6. Não publique nada fora do repositório: nada de post, e-mail, mensagem a usuário ou cadastro em serviço.
 7. Use `gh api` (REST) para falar com o GitHub. Escreva issues, PRs e comentários em português.
 8. Termine cada execução com um comentário curto na issue ou no PR em que mexeu: o que fez e o próximo passo.
+9. **Toda tela vai para o FigCraft, no mesmo PR** (pedido do Davi em 14/12/2026). Vale para tela nova ou mudada na web,
+   na extensão e nos e-mails:
+   - gere os SVGs com um `gerador.py` (Python sem dependências) em `docs/design/<pasta>/`, seguindo a seção
+     "Design (FigCraft)" do `CLAUDE.md`: Paleta D, falantes nunca em azul, ids de gradiente, filtro e clipPath
+     começando com `g`, `f` ou `c` e sem repetir o id de uma camada. Reaproveite os helpers de
+     `docs/design/app-web-pro/gerador.py` e `docs/design/componentes/ui.py`, como faz `docs/design/app-web-novos/`;
+   - rode `python3 -I docs/design/combinar.py docs/design/<pasta> "<NN · Título da página>"` para gerar o `quadro.svg`;
+   - no PR, seção "FigCraft": a pasta, o `quadro.svg` e a página do `docs/design/Ouvira.figcraft` onde ele entra
+     (uma página por design, ex.: "13 · App web: novos recursos");
+   - não edite `docs/design/Ouvira.figcraft` à mão: é o arquivo do app FigCraft (um zip). Os SVGs e o quadro são a
+     entrega do agente; importar o quadro no arquivo é feito no app FigCraft.
+   - O QA reprova (`qa-devolveu`) PR que muda tela sem o SVG e o quadro.
 
 ## Configuração no GitHub (feita depois do merge deste PR)
 
