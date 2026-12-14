@@ -15,6 +15,17 @@ import org.mockito.ArgumentCaptor;
 
 class SummaryServiceTest {
 
+    static final java.time.LocalDate D = java.time.LocalDate.of(2026, 12, 13);
+
+    @Test
+    void promptTrazADataDaReuniaoComDiaDaSemana() {
+        String p = service.mapPrompt("geral", "texto", 1, 1, D);
+        assertTrue(p.contains("DATA DA REUNIÃO: 2026-12-13 (domingo)"));
+        assertTrue(p.contains("AAAA-MM-DD"));
+        assertTrue(service.reducePrompt("geral", List.of(result("P", List.of(), List.of())), D)
+                .contains("DATA DA REUNIÃO: 2026-12-13 (domingo)"));
+    }
+
     LlmClient llm = mock(LlmClient.class);
     SummaryService service = new SummaryService(llm, new ObjectMapper());
 
@@ -36,7 +47,7 @@ class SummaryServiceTest {
         when(llm.structured(anyString(), eq(MeetingSummary.class)))
                 .thenReturn(result("Resumo", List.of("D"), List.of()));
 
-        MeetingSummary r = service.summarize(turns(4, 100), "daily");
+        MeetingSummary r = service.summarize(turns(4, 100), "daily", D);
 
         assertEquals("Resumo", r.summaryMd());
         ArgumentCaptor<String> prompt = ArgumentCaptor.forClass(String.class);
@@ -56,7 +67,7 @@ class SummaryServiceTest {
             return result("Parcial", List.of("D"), List.of(new MeetingSummary.Task("Tarefa", "Ana", null, 10)));
         });
 
-        MeetingSummary r = service.summarize(turns(60, 1000), "geral");
+        MeetingSummary r = service.summarize(turns(60, 1000), "geral", D);
 
         assertEquals("Final", r.summaryMd());
         ArgumentCaptor<String> prompts = ArgumentCaptor.forClass(String.class);
@@ -135,24 +146,24 @@ class SummaryServiceTest {
 
     @Test
     void promptPedeTopicosEPerguntasNaMesmaChamada() {
-        String p = service.mapPrompt("geral", "texto", 1, 1);
+        String p = service.mapPrompt("geral", "texto", 1, 1, D);
         assertTrue(p.contains("\"topics\""));
         assertTrue(p.contains("\"openQuestions\""));
-        assertTrue(service.reducePrompt("geral", List.of(result("P", List.of(), List.of()))).contains("topics"));
+        assertTrue(service.reducePrompt("geral", List.of(result("P", List.of(), List.of())), D).contains("topics"));
     }
 
     @Test
     void cadaTipoUsaSeuModelo() {
         for (String type : List.of("geral", "daily", "1:1", "entrevista", "aula", "cliente")) {
-            String p = service.mapPrompt(type, "texto", 1, 1);
+            String p = service.mapPrompt(type, "texto", 1, 1, D);
             assertTrue(p.contains("TRANSCRIÇÃO:\ntexto"), type);
         }
-        assertTrue(service.mapPrompt("daily", "t", 1, 1).contains("Bloqueios"));
-        assertTrue(service.mapPrompt("1:1", "t", 1, 1).contains("Feedbacks"));
-        assertTrue(service.mapPrompt("entrevista", "t", 1, 1).contains("entrevistas"));
-        assertTrue(service.mapPrompt("aula", "t", 1, 1).contains("Conceitos principais"));
-        assertTrue(service.mapPrompt("cliente", "t", 1, 1).contains("clientes"));
-        assertTrue(service.mapPrompt("geral", "t", 1, 1).contains("principais assuntos"));
+        assertTrue(service.mapPrompt("daily", "t", 1, 1, D).contains("Bloqueios"));
+        assertTrue(service.mapPrompt("1:1", "t", 1, 1, D).contains("Feedbacks"));
+        assertTrue(service.mapPrompt("entrevista", "t", 1, 1, D).contains("entrevistas"));
+        assertTrue(service.mapPrompt("aula", "t", 1, 1, D).contains("Conceitos principais"));
+        assertTrue(service.mapPrompt("cliente", "t", 1, 1, D).contains("clientes"));
+        assertTrue(service.mapPrompt("geral", "t", 1, 1, D).contains("principais assuntos"));
         assertEquals("geral", SummaryService.normalizeType("desconhecido"));
         assertEquals("geral", SummaryService.normalizeType(null));
     }

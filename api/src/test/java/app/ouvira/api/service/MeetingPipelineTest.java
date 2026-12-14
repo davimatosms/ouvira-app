@@ -26,6 +26,7 @@ import app.ouvira.api.repository.SegmentRepository;
 import app.ouvira.api.repository.SpeakerRepository;
 import app.ouvira.api.repository.SummaryRepository;
 import app.ouvira.api.repository.TaskRepository;
+import java.time.LocalDate;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -67,6 +68,8 @@ class MeetingPipelineTest {
         when(converter.toWav16kMono(any(), any())).thenReturn(Path.of("/tmp/a-16k.wav"));
         when(storage.exists("a.mp3")).thenReturn(true);
         when(storage.resolve("a.mp3")).thenReturn(Path.of("/tmp/a.mp3"));
+        org.springframework.test.util.ReflectionTestUtils.setField(meeting, "createdAt",
+                java.time.OffsetDateTime.parse("2026-11-20T15:00:00Z"));
         when(meetings.findById(10L)).thenReturn(Optional.of(meeting));
         when(jobs.findById(5L)).thenReturn(Optional.of(job));
         when(speakers.save(any(Speaker.class))).thenAnswer(i -> i.getArgument(0));
@@ -75,8 +78,27 @@ class MeetingPipelineTest {
         when(diarizer.diarize(any())).thenReturn(List.of(
                 new SpeakerSegment(0, 5000, "SPEAKER_00"), new SpeakerSegment(5000, 61_500, "SPEAKER_01")));
         when(summaryService.modelName()).thenReturn("modelo-x");
-        when(summaryService.summarize(anyList(), eq("daily"))).thenReturn(new MeetingSummary("Resumo",
+        when(summaryService.summarize(anyList(), eq("daily"), any())).thenReturn(new MeetingSummary("Resumo",
                 List.of("Decisão"), List.of(new MeetingSummary.Task("Fazer X", "Ana", "2026-12-01", 5))));
+    }
+
+    @Test
+    void corrigePrazoComAnoErrado() {
+        LocalDate reuniao = LocalDate.of(2026, 12, 13);
+        assertEquals(LocalDate.of(2027, 1, 10), MeetingPipeline.fixDue(LocalDate.of(2026, 1, 10), reuniao));
+        assertEquals(LocalDate.of(2026, 12, 20), MeetingPipeline.fixDue(LocalDate.of(2026, 12, 20), reuniao));
+        assertEquals(reuniao, MeetingPipeline.fixDue(reuniao, reuniao));
+        assertNull(MeetingPipeline.fixDue(LocalDate.of(2026, 12, 1), reuniao)); // passado recente
+        assertNull(MeetingPipeline.fixDue(LocalDate.of(2024, 1, 10), reuniao)); // muito antigo
+        assertNull(MeetingPipeline.fixDue(null, reuniao));
+    }
+
+    @Test
+    void dataDaReuniaoUsaFusoDeSaoPaulo() {
+        Meeting m = new Meeting(1L, "x", "geral", "upload");
+        org.springframework.test.util.ReflectionTestUtils.setField(m, "createdAt",
+                java.time.OffsetDateTime.parse("2026-12-14T01:30:00Z"));
+        assertEquals(LocalDate.of(2026, 12, 13), MeetingPipeline.meetingDate(m));
     }
 
     @Test

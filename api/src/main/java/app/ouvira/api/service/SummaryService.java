@@ -9,6 +9,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
+import java.time.LocalDate;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -50,28 +52,38 @@ public class SummaryService {
         return llm.modelName();
     }
 
-    public MeetingSummary summarize(List<Aligner.Turn> turns, String meetingType) {
+    public MeetingSummary summarize(List<Aligner.Turn> turns, String meetingType, LocalDate meetingDate) {
         String type = normalizeType(meetingType);
         List<String> lines = lines(turns);
         int totalChars = lines.stream().mapToInt(l -> l.length() + 1).sum();
 
         if (totalChars <= SINGLE_CALL_MAX_TOKENS * CHARS_PER_TOKEN) {
-            return clean(llm.structured(mapPrompt(type, String.join("\n", lines), 1, 1), MeetingSummary.class));
+            return clean(llm.structured(mapPrompt(type, String.join("\n", lines), 1, 1, meetingDate), MeetingSummary.class));
         }
 
         List<String> blocks = blocks(lines, BLOCK_TOKENS * CHARS_PER_TOKEN);
         List<MeetingSummary> partials = new ArrayList<>();
         for (int i = 0; i < blocks.size(); i++) {
-            partials.add(llm.structured(mapPrompt(type, blocks.get(i), i + 1, blocks.size()), MeetingSummary.class));
+            partials.add(llm.structured(mapPrompt(type, blocks.get(i), i + 1, blocks.size(), meetingDate), MeetingSummary.class));
         }
-        return clean(llm.structured(reducePrompt(type, partials), MeetingSummary.class));
+        return clean(llm.structured(reducePrompt(type, partials, meetingDate), MeetingSummary.class));
     }
 
     // ---- prompts ----
 
-    String mapPrompt(String type, String text, int part, int total) {
+    /** Data da reunião para o prompt: "2026-12-13 (domingo)". */
+    static String dateLine(LocalDate date) {
+        String dia = date.getDayOfWeek().getDisplayName(TextStyle.FULL, new Locale("pt", "BR"));
+        return date + " (" + dia + ")";
+    }
+
+    private String dateBlock(LocalDate meetingDate) {
+        return "DATA DA REUNIÃO: " + dateLine(meetingDate) + "\n" + template("datas") + "\n\n";
+    }
+
+    String mapPrompt(String type, String text, int part, int total, LocalDate meetingDate) {
         StringBuilder sb = new StringBuilder(template("tipo-" + fileKey(type)))
-                .append("\n\n").append(template("regras")).append("\n").append(template("formato")).append("\n");
+                .append("\n\n").append(dateBlock(meetingDate)).append(template("regras")).append("\n").append(template("formato")).append("\n");
         if (total > 1) {
             sb.append("A transcrição abaixo é a parte ").append(part).append(" de ").append(total)
                     .append(" da reunião. Resuma apenas esta parte.\n\n");
@@ -79,7 +91,7 @@ public class SummaryService {
         return sb.append("TRANSCRIÇÃO:\n").append(text).toString();
     }
 
-    String reducePrompt(String type, List<MeetingSummary> partials) {
+    String reducePrompt(String type, List<MeetingSummary> partials, LocalDate meetingDate) {
         String json;
         try {
             json = mapper.writeValueAsString(partials);
@@ -87,7 +99,7 @@ public class SummaryService {
             throw new LlmException("Não foi possível montar o resumo final.", e);
         }
         return template("reduce") + "\nESTILO DO RESUMO:\n" + template("tipo-" + fileKey(type)) + "\n"
-                + template("regras") + "\n" + template("formato") + "\nRESUMOS PARCIAIS:\n" + json;
+                + dateBlock(meetingDate) + template("regras") + "\n" + template("formato") + "\nRESUMOS PARCIAIS:\n" + json;
     }
 
     private String template(String name) {

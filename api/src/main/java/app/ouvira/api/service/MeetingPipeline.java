@@ -26,6 +26,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -156,8 +157,32 @@ public class MeetingPipeline {
     }
 
     MeetingSummary summarize(Long meetingId, List<Aligner.Turn> turns) {
-        String type = meetings.findById(meetingId).map(Meeting::getType).orElse("geral");
-        return summaryService.summarize(turns, type);
+        Meeting meeting = meetings.findById(meetingId).orElse(null);
+        String type = meeting == null ? "geral" : meeting.getType();
+        return summaryService.summarize(turns, type, meetingDate(meeting));
+    }
+
+    static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
+
+    /** Dia da reunião em São Paulo (criação); sem data gravada, hoje. */
+    static LocalDate meetingDate(Meeting meeting) {
+        if (meeting != null && meeting.getCreatedAt() != null) {
+            return meeting.getCreatedAt().atZoneSameInstant(ZONE).toLocalDate();
+        }
+        return LocalDate.now(ZONE);
+    }
+
+    /**
+     * Rede de segurança para o prazo vindo do modelo. Prazo no passado: se passou mais de 60 dias e há menos de
+     * 1 ano, o modelo provavelmente errou o ano (ex.: "10 de janeiro" dito em dezembro virou o janeiro anterior),
+     * então sobe um ano. Passado recente (até 60 dias) ou muito antigo não é prazo de verdade: descarta.
+     */
+    static LocalDate fixDue(LocalDate due, LocalDate meetingDate) {
+        if (due == null || meetingDate == null || !due.isBefore(meetingDate)) return due;
+        if (due.isBefore(meetingDate.minusYears(1))) return null;
+        if (!due.isBefore(meetingDate.minusDays(60))) return null;
+        LocalDate next = due.plusYears(1);
+        return next.isBefore(meetingDate) ? null : next;
     }
 
     /** Grava falantes, trechos, resumo e tarefas. Reprocessar substitui o resultado anterior. */
@@ -190,9 +215,10 @@ public class MeetingPipeline {
                 summary.setSentiment(result.sentiment());
             }
 
+            LocalDate date = meetingDate(meetings.findById(meetingId).orElse(null));
             for (MeetingSummary.Task draft : result.tasks()) {
                 Integer startMs = draft.startSec() == null ? null : draft.startSec() * 1000;
-                tasks.save(new Task(meetingId, draft.owner(), draft.text().trim(), parseDate(draft.due()), startMs));
+                tasks.save(new Task(meetingId, draft.owner(), draft.text().trim(), fixDue(parseDate(draft.due()), date), startMs));
             }
             meetings.findById(meetingId).ifPresent(m -> m.setDurationS(durationSec));
         });
