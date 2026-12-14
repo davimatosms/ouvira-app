@@ -73,6 +73,8 @@ export type BotSession = {
 };
 export type ExportContent = "tarefas" | "resumo";
 export type ExportResult = { tipo: IntegrationId; conteudo: ExportContent; created: number; url: string | null };
+/** Um envio que deu certo (GET /api/meetings/{id}/exports), do mais novo ao mais antigo. */
+export type MeetingExport = { tipo: IntegrationId; conteudo: ExportContent; createdCount: number; url: string | null; createdAt: string };
 /** Papéis da equipe na API: `dono` e `membro`. */
 export type TeamRole = "dono" | "membro";
 export type Team = { id: string; name: string; role: TeamRole; memberCount: number; createdAt: string };

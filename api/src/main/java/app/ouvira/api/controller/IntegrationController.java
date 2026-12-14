@@ -6,6 +6,7 @@ import app.ouvira.api.dto.ExportRequest;
 import app.ouvira.api.dto.ExportResponse;
 import app.ouvira.api.dto.IntegrationResponse;
 import app.ouvira.api.dto.IntegrationTargetResponse;
+import app.ouvira.api.dto.MeetingExportResponse;
 import app.ouvira.api.dto.TrelloTokenRequest;
 import app.ouvira.api.service.IntegrationService;
 import jakarta.validation.Valid;
@@ -73,5 +74,10 @@ public class IntegrationController {
     public ExportResponse export(@AuthenticationPrincipal AuthUser user, @PathVariable long id,
                                  @Valid @RequestBody ExportRequest request) {
         return integrations.export(user.id(), id, request);
+    }
+
+    @GetMapping("/api/meetings/{id}/exports")
+    public List<MeetingExportResponse> exports(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+        return integrations.exports(user.id(), id);
     }
 }

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "@/lib/api";
-import type { ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, Meeting } from "@/lib/types";
+import { when } from "@/lib/format";
+import type { ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, Meeting, MeetingExport } from "@/lib/types";
 import { Button, Chips, Modal, Notice, Select, Spinner } from "./ui";
 
 export const INTEGRATION_NAMES: Record<IntegrationId, string> = { notion: "Notion", trello: "Trello", slack: "Slack" };
@@ -27,6 +28,7 @@ export function ExportModal({ open, onClose, meeting }: { open: boolean; onClose
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<ExportResult | null>(null);
+  const [history, setHistory] = useState<MeetingExport[]>([]);
   const openTasks = meeting.tasks.filter((t) => !t.done).length;
 
   const [wasOpen, setWasOpen] = useState(false);
@@ -39,6 +41,7 @@ export function ExportModal({ open, onClose, meeting }: { open: boolean; onClose
       setTargetId("");
       setError("");
       setResult(null);
+      setHistory([]);
       setConteudo(openTasks ? "tarefas" : "resumo");
     }
   }
@@ -54,10 +57,14 @@ export function ExportModal({ open, onClose, meeting }: { open: boolean; onClose
         setTipo(on[0]?.tipo ?? null);
       })
       .catch(() => alive && (setList([]), setError("Não foi possível carregar suas integrações agora.")));
+    // O histórico só avisa: se não carregar, a janela segue sem a linha "Já enviado".
+    api.meetingExports(meeting.id)
+      .then((r) => alive && setHistory(r))
+      .catch(() => undefined);
     return () => {
       alive = false;
     };
-  }, [open]);
+  }, [open, meeting.id]);
 
   useEffect(() => {
     if (!open || !tipo) return;
@@ -79,13 +86,16 @@ export function ExportModal({ open, onClose, meeting }: { open: boolean; onClose
     setBusy(true);
     setError("");
     try {
-      setResult(await api.sendTo(meeting.id, tipo, targetId, conteudo, openTasks));
+      const r = await api.sendTo(meeting.id, tipo, targetId, conteudo, openTasks);
+      setResult(r);
+      setHistory((h) => [{ tipo: r.tipo, conteudo: r.conteudo, createdCount: r.created, url: r.url, createdAt: new Date().toISOString() }, ...h]);
     } catch (e) {
       setError(errorText(e, INTEGRATION_NAMES[tipo]));
     }
     setBusy(false);
   }
 
+  const sentBefore = tipo ? history.find((h) => h.tipo === tipo && h.conteudo === conteudo) : undefined;
   const loading = list === null || (!!tipo && targets === null);
   return (
     <Modal open={open} onClose={onClose} title="Enviar para…" width={500}>
@@ -123,8 +133,14 @@ export function ExportModal({ open, onClose, meeting }: { open: boolean; onClose
             <Chips label="O que enviar" items={CONTENT} value={conteudo} onChange={setConteudo} />
             {conteudo === "tarefas" && <p className="mt-2 text-[12px] text-mute">{openTasks ? `${openTasks} ${openTasks === 1 ? "tarefa pendente vai" : "tarefas pendentes vão"} virar uma por item.` : "Esta reunião não tem tarefas pendentes."}</p>}
           </div>
+          {sentBefore && tipo && (
+            <Notice tone="info">
+              Já enviado para o {INTEGRATION_NAMES[tipo]} · {when(sentBefore.createdAt)}.{" "}
+              {sentBefore.url && <a href={sentBefore.url} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Abrir</a>}
+            </Notice>
+          )}
           {error && <Notice tone="error">{error}</Notice>}
-          <Button size="lg" onClick={() => void send()} disabled={busy || loading || !targetId || (conteudo === "tarefas" && !openTasks)}>{busy ? <Spinner /> : null} Enviar</Button>
+          <Button size="lg" onClick={() => void send()} disabled={busy || loading || !targetId || (conteudo === "tarefas" && !openTasks)}>{busy ? <Spinner /> : null} {sentBefore ? "Enviar de novo" : "Enviar"}</Button>
         </div>
       )}
       {error && (result || list?.length === 0) && <Notice tone="error" className="mt-4">{error}</Notice>}
