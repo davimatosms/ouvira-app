@@ -6,7 +6,7 @@ import { Avatar, cx } from "@/components/ui/primitives";
 import { api } from "@/lib/api";
 import { clock, initials } from "@/lib/format";
 import { useLoad } from "@/lib/useLoad";
-import type { Task } from "@/lib/types";
+import type { Scope, Task } from "@/lib/types";
 import { useApp } from "./AppProvider";
 import { SearchIcon } from "./icons";
 import { Card, EmptyState, Notice, PageHeader, Select, Skeleton, buttonClass } from "./ui";
@@ -38,7 +38,11 @@ export function TasksView() {
   const [f, setF] = useState<F>("abertas");
   const [q, setQ] = useState("");
   const [who, setWho] = useState("");
-  const { data, loading, error, reload, setData } = useLoad(() => api.listTasks(), `tarefas|${tick}`);
+  const [scope, setScope] = useState<Scope>("minhas");
+  // O seletor de escopo (Minhas | uma equipe) só aparece para quem tem equipes, como em Reuniões.
+  const teams = useLoad(() => api.listTeams(), `equipes|${tick}`);
+  const teamList = teams.data ?? [];
+  const { data, loading, error, reload, setData } = useLoad(() => api.listTasks(undefined, scope), `tarefas|${scope}|${tick}`);
 
   async function toggle(t: Task) {
     setData((d) => d?.map((x) => (x.id === t.id ? { ...x, done: !t.done } : x)));
@@ -67,9 +71,19 @@ export function TasksView() {
   return (
     <div>
       <PageHeader title="Tarefas" sub={data ? `${openCount} abertas` : undefined} />
+      {teamList.length > 0 && (
+        <div role="group" aria-label="Escopo" className="mb-3 flex w-fit flex-wrap gap-0.5 rounded-md border border-track bg-white p-0.5">
+          {([["minhas", "Minhas"], ...teamList.map((t) => [`equipe:${t.id}`, t.name])] as [Scope, string][]).map(([id, label]) => (
+            <button key={id} type="button" aria-pressed={scope === id} onClick={() => setScope(id)} className={cx("h-7 rounded px-3 text-[13px]", scope === id ? "bg-azul-soft font-semibold text-azul" : "font-medium text-ink-2 hover:bg-sand")}>{label}</button>
+          ))}
+        </div>
+      )}
       {error && !data && <Notice tone="error">Não foi possível carregar as tarefas. <button className="font-semibold underline" onClick={reload}>Tentar de novo</button></Notice>}
       {loading && !data && <Skeleton className="h-64" />}
-      {data && all.length === 0 && (
+      {data && all.length === 0 && scope !== "minhas" && (
+        <EmptyState title="Nenhuma tarefa nesta equipe" text="As tarefas das reuniões compartilhadas com a equipe aparecem aqui." />
+      )}
+      {data && all.length === 0 && scope === "minhas" && (
         <EmptyState title="Nenhuma tarefa por aqui" text="As tarefas aparecem sozinhas quando a Ouvira encontra combinados na conversa, como “eu envio a ata até amanhã”. Você também pode adicionar tarefas à mão, dentro de cada reunião.">
           <Link href="/app/" className={buttonClass("primary", "lg")}>Ver as reuniões</Link>
         </EmptyState>
