@@ -86,6 +86,25 @@ class AdminControllerTest {
     }
 
     @Test
+    void adminConvidaUmEmail() throws Exception {
+        String admin = bearer(1, "admin@ouvira.app");
+        when(invites.inviteEmail("ana@x.com")).thenReturn(invite(3, Invite.Status.PENDING, "https://ouvira.app/entrar?convite=Y"));
+        mvc.perform(post("/api/admin/invites/email").header(HttpHeaders.AUTHORIZATION, admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"ana@x.com\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.link").value("https://ouvira.app/entrar?convite=Y"));
+        for (String body : List.of("{}", "{\"email\":\"\"}", "{\"email\":\"nao-e-email\"}")) {
+            mvc.perform(post("/api/admin/invites/email").header(HttpHeaders.AUTHORIZATION, admin)
+                            .contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isBadRequest());
+        }
+        mvc.perform(post("/api/admin/invites/email").header(HttpHeaders.AUTHORIZATION, bearer(2, "comum@x.com"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"ana@x.com\"}"))
+                .andExpect(status().isForbidden());
+        verify(invites, times(1)).inviteEmail(any());
+    }
+
+    @Test
     void countForaDoIntervaloDa400() throws Exception {
         String admin = bearer(1, "outra@ouvira.app");
         for (String body : List.of("{\"count\":0}", "{\"count\":201}", "{}")) {

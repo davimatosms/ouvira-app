@@ -1,9 +1,9 @@
-import { demoAdminMetrics } from "./demoAdmin";
+import { demoAdminInvites, demoAdminMetrics } from "./demoAdmin";
 import { DEMO_CODE, demo, demoInviteCheck, demoUser, demoUserFor } from "./demo";
 import { demoAudioBlob, demoExtras } from "./demoExtras";
 import { demoCheckout, demoPortal, demoSubscription } from "./demoPlan";
 import { PLAN_CATALOG } from "./plans";
-import type { AdminMetrics, Answer, AutoJoinRule, BotSession, BotSettings, CalendarConnection, CalendarEvent, CalendarId, CheckoutInput, CoachReport, CoachTrends, CoachWeekly, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, McpInfo, McpToken, Me, Meeting, MeetingInsights, MeetingSource, MeetingSummary, MeetingTeam, MeetingType, Plan, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Subscription, Task, Team, TeamInvite, TeamMember, TrainingConsent, User, Webhook, WebhookDelivery, WebhookEvent } from "./types";
+import type { AdminInvite, AdminMetrics, Answer, AutoJoinRule, BotSession, BotSettings, CalendarConnection, CalendarEvent, CalendarId, CheckoutInput, CoachReport, CoachTrends, CoachWeekly, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, McpInfo, McpToken, Me, Meeting, MeetingInsights, MeetingSource, MeetingSummary, MeetingTeam, MeetingType, Plan, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Subscription, Task, Team, TeamInvite, TeamMember, TrainingConsent, User, Webhook, WebhookDelivery, WebhookEvent } from "./types";
 
 export const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
 export const IS_DEMO = !BASE;
@@ -166,6 +166,9 @@ function uploadXhr(file: File, title: string, type: MeetingType, onProgress?: (f
 }
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+type RawAdminInvite = Omit<AdminInvite, "id" | "link"> & { id: number; link?: string | null };
+const adminInvite = (i: RawAdminInvite): AdminInvite => ({ ...i, id: String(i.id), link: i.link ?? null });
+
 const INVITE_MSG: Record<string, string> = {
   INVITE_INVALID: "Este convite não é válido. Confira o link do e-mail.",
   INVITE_EXPIRED: "Este convite expirou.",
@@ -278,6 +281,33 @@ export const api = {
   async adminMetrics(days: number): Promise<AdminMetrics> {
     if (IS_DEMO) return demoAdminMetrics(days);
     return req<AdminMetrics>(`/api/admin/metrics?days=${days}`);
+  },
+
+  // ---- convites do beta (admin)
+  /** GET /api/admin/invites: mais novos primeiro. */
+  async adminInvites(): Promise<AdminInvite[]> {
+    if (IS_DEMO) return demoAdminInvites.list();
+    return (await req<RawAdminInvite[]>("/api/admin/invites")).map(adminInvite);
+  },
+  /** POST /api/admin/invites { count }: convida as próximas N da lista de espera (cada uma vem com `link`). */
+  async adminInviteNext(count: number): Promise<AdminInvite[]> {
+    if (IS_DEMO) return demoAdminInvites.next(count);
+    return (await req<{ invited: RawAdminInvite[] }>("/api/admin/invites", { method: "POST", json: { count } })).invited.map(adminInvite);
+  },
+  /** POST /api/admin/invites/email { email }: convida um e-mail específico (devolve `link`). */
+  async adminInviteEmail(email: string): Promise<AdminInvite> {
+    if (IS_DEMO) return demoAdminInvites.email(email);
+    return adminInvite(await req<RawAdminInvite>("/api/admin/invites/email", { method: "POST", json: { email } }));
+  },
+  /** POST /api/admin/invites/{id}/resend: código novo (o anterior deixa de valer) e `link`. */
+  async adminResendInvite(inviteId: string): Promise<AdminInvite> {
+    if (IS_DEMO) return demoAdminInvites.resend(inviteId);
+    return adminInvite(await req<RawAdminInvite>(`/api/admin/invites/${encodeURIComponent(inviteId)}/resend`, { method: "POST" }));
+  },
+  /** POST /api/admin/invites/{id}/revoke. */
+  async adminRevokeInvite(inviteId: string): Promise<AdminInvite> {
+    if (IS_DEMO) return demoAdminInvites.revoke(inviteId);
+    return adminInvite(await req<RawAdminInvite>(`/api/admin/invites/${encodeURIComponent(inviteId)}/revoke`, { method: "POST" }));
   },
 
   // ---- reuniões

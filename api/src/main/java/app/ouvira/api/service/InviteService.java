@@ -12,6 +12,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -73,6 +74,25 @@ public class InviteService {
         });
         log.info("Convites criados: {}", issued.size());
         return issued.stream().map(this::send).toList();
+    }
+
+    /**
+     * Convida um e-mail específico, mesmo fora da lista de espera. Se já há convite pendente ou expirado para ele,
+     * renova (código novo, mesma lógica do reenvio); se foi revogado ou não existe, cria um novo; se foi usado, 409.
+     */
+    public InviteResponse inviteEmail(String rawEmail) {
+        String addr = rawEmail.trim().toLowerCase(Locale.ROOT);
+        Invite last = invites.findFirstByEmailOrderByCreatedAtDescIdDesc(addr).orElse(null);
+        if (last != null && last.status(clock.instant()) != Invite.Status.REVOKED) return resend(last.getId());
+        Issued issued = tx.execute(status -> {
+            Instant now = clock.instant();
+            String code = InviteCodes.generate();
+            Invite saved = invites.save(new Invite(null, addr, InviteCodes.hash(InviteCodes.normalize(code)), now,
+                    now.plus(validity)));
+            return new Issued(saved, code);
+        });
+        log.info("Convite direto criado: {}", issued.invite().getId());
+        return send(issued);
     }
 
     public List<InviteResponse> list(Invite.Status status) {

@@ -152,4 +152,53 @@ class InviteServiceTest {
         assertThat(service.list(Invite.Status.EXPIRED)).extracting(InviteResponse::email).containsExactly("b@x.com");
         assertThat(service.list(null)).hasSize(2).allSatisfy(r -> assertThat(r.link()).isNull());
     }
+
+    @Test
+    void convidaEmailNovoCriandoConviteDireto() {
+        when(invites.findFirstByEmailOrderByCreatedAtDescIdDesc("novo@x.com")).thenReturn(Optional.empty());
+        when(invites.save(any(Invite.class))).thenAnswer(i -> withId(i.<Invite>getArgument(0), 7L));
+        when(invites.findById(7L)).thenAnswer(i -> Optional.of(withId(new Invite(null, "novo@x.com", "h", NOW, NOW.plusSeconds(60)), 7L)));
+
+        InviteResponse r = service.inviteEmail("  Novo@X.com ");
+
+        assertThat(r.email()).isEqualTo("novo@x.com");
+        assertThat(r.status()).isEqualTo(Invite.Status.PENDING);
+        assertThat(r.link()).startsWith("https://ouvira.app/entrar?convite=");
+        verify(email).sendInvite(eq("novo@x.com"), any(), eq(r.link()), any());
+    }
+
+    @Test
+    void convidaEmailComConvitePendenteRenovaOCodigo() {
+        Invite inv = withId(new Invite(null, "um@x.com", "hash-antigo", NOW, NOW.plusSeconds(60)), 5L);
+        when(invites.findFirstByEmailOrderByCreatedAtDescIdDesc("um@x.com")).thenReturn(Optional.of(inv));
+        when(invites.findById(5L)).thenReturn(Optional.of(inv));
+
+        InviteResponse r = service.inviteEmail("um@x.com");
+
+        assertThat(r.id()).isEqualTo(5L);
+        assertThat(inv.getCodeHash()).isNotEqualTo("hash-antigo");
+        assertThat(r.link()).isNotNull();
+    }
+
+    @Test
+    void convidaEmailRevogadoCriaConviteNovoEUsadoDa409() {
+        Invite revoked = withId(new Invite(null, "um@x.com", "h", NOW, NOW.plusSeconds(60)), 5L);
+        revoked.revoke(NOW);
+        when(invites.findFirstByEmailOrderByCreatedAtDescIdDesc("um@x.com")).thenReturn(Optional.of(revoked));
+        when(invites.save(any(Invite.class))).thenAnswer(i -> withId(i.<Invite>getArgument(0), 8L));
+        when(invites.findById(8L)).thenAnswer(i -> Optional.of(withId(new Invite(null, "um@x.com", "h", NOW, NOW.plusSeconds(60)), 8L)));
+        assertThat(service.inviteEmail("um@x.com").id()).isEqualTo(8L);
+
+        Invite used = withId(new Invite(null, "dois@x.com", "h", NOW, NOW.plusSeconds(60)), 9L);
+        try {
+            Field f = Invite.class.getDeclaredField("usedAt");
+            f.setAccessible(true);
+            f.set(used, NOW);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        when(invites.findFirstByEmailOrderByCreatedAtDescIdDesc("dois@x.com")).thenReturn(Optional.of(used));
+        when(invites.findById(9L)).thenReturn(Optional.of(used));
+        assertThatThrownBy(() -> service.inviteEmail("dois@x.com")).isInstanceOf(ConflictException.class);
+    }
 }

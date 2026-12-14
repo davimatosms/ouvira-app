@@ -4,6 +4,7 @@ import app.ouvira.api.dto.AdminFeedbackResponse;
 import app.ouvira.api.dto.AdminMetricsResponse;
 import app.ouvira.api.dto.InviteBatchRequest;
 import app.ouvira.api.dto.InviteBatchResponse;
+import app.ouvira.api.dto.InviteEmailRequest;
 import app.ouvira.api.dto.InviteResponse;
 import app.ouvira.api.exception.BadRequestException;
 import app.ouvira.api.model.Invite;
@@ -35,6 +36,12 @@ public class AdminController {
     @ResponseStatus(HttpStatus.CREATED)
     public InviteBatchResponse invite(@Valid @RequestBody InviteBatchRequest request) {
         return new InviteBatchResponse(invites.inviteNext(request.count()));
+    }
+
+    @PostMapping("/invites/email")
+    @ResponseStatus(HttpStatus.CREATED)
+    public InviteResponse inviteEmail(@Valid @RequestBody InviteEmailRequest request) {
+        return invites.inviteEmail(request.email());
     }
 
     @GetMapping("/invites")

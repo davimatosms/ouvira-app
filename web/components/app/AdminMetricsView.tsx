@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ApiError, api } from "@/lib/api";
 import { useLoad } from "@/lib/useLoad";
 import type { AdminMetrics } from "@/lib/types";
+import { AdminInvitesView } from "./AdminInvitesView";
 import { Card, Notice, PageHeader, Select, Skeleton } from "./ui";
 
 type Loaded = { forbidden: true } | { forbidden: false; m: AdminMetrics };
@@ -156,6 +157,7 @@ export function AdminMetricsView() {
           </div>
         </div>
       )}
+      <AdminInvitesView />
     </>
   );
 }

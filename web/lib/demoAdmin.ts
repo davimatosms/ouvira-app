@@ -1,4 +1,4 @@
-import type { AdminMetrics } from "./types";
+import type { AdminInvite, AdminMetrics } from "./types";
 
 /** Modo demo: métricas de mentira, estáveis (sem aleatório), só para ver a tela. */
 export function demoAdminMetrics(days: number): AdminMetrics {
@@ -30,3 +30,43 @@ export function demoAdminMetrics(days: number): AdminMetrics {
     daily,
   };
 }
+
+/** Modo demo dos convites do beta: lista em memória, links de mentira. */
+const DAY = 86400000;
+let demoInvitesList: AdminInvite[] | null = null;
+let demoInviteSeq = 100;
+const iso = (offsetDays: number) => new Date(Date.now() + offsetDays * DAY).toISOString();
+function invitesList() {
+  demoInvitesList ??= [
+    { id: "3", email: "ana@exemplo.com", status: "PENDING", createdAt: iso(-2), expiresAt: iso(12), sentAt: null, usedAt: null, revokedAt: null, link: null },
+    { id: "2", email: "bruno@exemplo.com", status: "USED", createdAt: iso(-6), expiresAt: iso(8), sentAt: iso(-6), usedAt: iso(-5), revokedAt: null, link: null },
+    { id: "1", email: "carla@exemplo.com", status: "EXPIRED", createdAt: iso(-20), expiresAt: iso(-6), sentAt: iso(-20), usedAt: null, revokedAt: null, link: null },
+  ];
+  return demoInvitesList;
+}
+function make(email: string): AdminInvite {
+  const id = String(++demoInviteSeq);
+  return { id, email, status: "PENDING", createdAt: iso(0), expiresAt: iso(14), sentAt: null, usedAt: null, revokedAt: null, link: `https://ouvira.app/entrar?convite=DEMO-${id}-ABCD-2345` };
+}
+function patch(id: string, fn: (i: AdminInvite) => AdminInvite): AdminInvite {
+  const list = invitesList();
+  const idx = list.findIndex((i) => i.id === id);
+  if (idx < 0) throw new Error("Convite não encontrado.");
+  list[idx] = fn(list[idx]);
+  return list[idx];
+}
+export const demoAdminInvites = {
+  list: () => invitesList().map((i) => ({ ...i, link: null })),
+  next(count: number): AdminInvite[] {
+    const out = Array.from({ length: Math.min(count, 3) }, (_, k) => make(`espera${demoInviteSeq + k + 1}@exemplo.com`));
+    invitesList().unshift(...out.map((i) => ({ ...i, link: null })).reverse());
+    return out;
+  },
+  email(email: string): AdminInvite {
+    const inv = make(email.trim().toLowerCase());
+    invitesList().unshift({ ...inv, link: null });
+    return inv;
+  },
+  resend: (id: string) => patch(id, (i) => ({ ...i, status: "PENDING", expiresAt: iso(14), link: `https://ouvira.app/entrar?convite=DEMO-${i.id}-NOVO-2345` })),
+  revoke: (id: string) => ({ ...patch(id, (i) => ({ ...i, status: "REVOKED", revokedAt: iso(0), link: null })) }),
+};

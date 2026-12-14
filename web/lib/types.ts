@@ -209,3 +209,16 @@ export type AdminMetrics = {
   feedback: { count: number; avgRating: number | null };
   daily: { date: string; meetingsCreated: number; meetingsDone: number; meetingsFailed: number; newUsers: number }[];
 };
+
+/** Convite do beta (rotas /api/admin/invites). `link` só vem ao criar ou reenviar. */
+export type AdminInvite = {
+  id: string;
+  email: string;
+  status: "PENDING" | "USED" | "EXPIRED" | "REVOKED";
+  createdAt: string;
+  expiresAt: string;
+  sentAt: string | null;
+  usedAt: string | null;
+  revokedAt: string | null;
+  link: string | null;
+};

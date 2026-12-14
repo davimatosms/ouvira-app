@@ -152,6 +152,7 @@ Rotas em `/api/admin/**` exigem o JWT de um usuário cujo e-mail está em `ADMIN
 |---|---|---|---|
 | POST | `/api/admin/invites` | `{ count }` (1 a 200) | `201 { invited: [Invite] }`: convida as `count` pessoas **confirmadas** mais antigas da lista de espera que ainda não foram convidadas nem têm conta, e manda o e-mail. Lista vazia se não houver ninguém |
 | GET | `/api/admin/invites?status=` | — | `[Invite]`, mais novos primeiro. `status` opcional: `PENDING`, `USED`, `EXPIRED` ou `REVOKED` |
+| POST | `/api/admin/invites/email` | `{ email }` (válido, até 254) | `201 Invite` **com `link`**: convida um e-mail específico, mesmo fora da lista de espera. Se já há convite pendente ou expirado para o e-mail, renova (código novo, como o reenvio); se foi revogado ou não existe, cria um novo. `409` se o e-mail já usou um convite. `400` se o e-mail for inválido |
 | POST | `/api/admin/invites/{id}/resend` | — | `200 Invite`: gera **código novo** (o anterior deixa de valer), renova a validade e reenvia o e-mail. `409` se o convite foi usado ou revogado |
 | POST | `/api/admin/invites/{id}/revoke` | — | `200 Invite` com `status: REVOKED`. `409` se já foi usado. Revogar duas vezes é idempotente |
 | GET | `/api/admin/feedback?limit=` | — | `[{ id, userId, userEmail, text, rating, meetingId, context, createdAt }]`, mais novos primeiro. `limit` padrão 100, máximo 500 |
