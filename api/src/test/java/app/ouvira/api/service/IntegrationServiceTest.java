@@ -12,6 +12,7 @@ import app.ouvira.api.dto.ExportRequest;
 import app.ouvira.api.dto.MeetingExportResponse;
 import app.ouvira.api.exception.BadRequestException;
 import app.ouvira.api.exception.ConflictException;
+import app.ouvira.api.exception.ExportAlreadySentException;
 import app.ouvira.api.exception.IntegrationProviderException;
 import app.ouvira.api.exception.IntegrationUnavailableException;
 import app.ouvira.api.exception.NotFoundException;
@@ -286,13 +287,48 @@ class IntegrationServiceTest {
         when(notion.export(eq("tok"), eq("db1"), any())).thenThrow(new IntegrationProviderException(IntegrationProviderException.Kind.RATE_LIMIT, "Muitos envios."));
 
         assertThrows(IntegrationProviderException.class, () -> service.export(1L, 5L, new ExportRequest("notion", "db1", "resumo")));
-        verifyNoInteractions(exportLog);
+        verify(exportLog, never()).record(anyLong(), anyLong(), any(), any(), any(), anyInt(), any());
 
         reset(notion);
         when(notion.type()).thenReturn(IntegrationType.NOTION);
         when(notion.available()).thenReturn(true);
         when(notion.export(eq("tok"), eq("db1"), any())).thenReturn(new Result(1, "https://notion.so/p"));
         doThrow(new RuntimeException("banco fora")).when(exportLog).record(anyLong(), anyLong(), any(), any(), any(), anyInt(), any());
+        assertEquals("https://notion.so/p", service.export(1L, 5L, new ExportRequest("notion", "db1", "resumo")).url());
+    }
+
+    @Test
+    void envioRepetidoParaOMesmoDestinoPedeConfirmacao() {
+        when(meetings.findByIdAndOwnerId(5L, 1L)).thenReturn(Optional.of(doneMeeting(1)));
+        when(repo.findByOwnerIdAndType(1L, IntegrationType.NOTION)).thenReturn(Optional.of(stored(1, IntegrationType.NOTION, "tok")));
+        when(summaries.findById(5L)).thenReturn(Optional.of(new Summary(5L, "Resumo", List.of(), "m")));
+        when(tasks.findByMeetingIdOrderByIdAsc(5L)).thenReturn(List.of());
+        when(exportLog.alreadySent(5L, "notion", "resumo", "db1")).thenReturn(true);
+        when(notion.export(eq("tok"), anyString(), any())).thenReturn(new Result(1, "https://notion.so/p"));
+
+        var e = assertThrows(ExportAlreadySentException.class, () -> service.export(1L, 5L, new ExportRequest("notion", " db1 ", "RESUMO")));
+        assertTrue(e.getMessage().contains("já foi enviada"));
+        verify(notion, never()).export(anyString(), anyString(), any());
+        verify(exportLog, never()).record(anyLong(), anyLong(), any(), any(), any(), anyInt(), any());
+
+        // Com a confirmação, envia e registra de novo.
+        assertEquals("https://notion.so/p", service.export(1L, 5L, new ExportRequest("notion", "db1", "resumo", true)).url());
+        verify(notion).export(eq("tok"), eq("db1"), any());
+        verify(exportLog).record(1L, 5L, "notion", "resumo", "db1", 1, "https://notion.so/p");
+
+        // Outro destino não é repetição.
+        service.export(1L, 5L, new ExportRequest("notion", "db2", "resumo"));
+        verify(notion).export(eq("tok"), eq("db2"), any());
+    }
+
+    @Test
+    void falhaAoConferirEnviosAnterioresNaoTravaOEnvio() {
+        when(meetings.findByIdAndOwnerId(5L, 1L)).thenReturn(Optional.of(doneMeeting(1)));
+        when(repo.findByOwnerIdAndType(1L, IntegrationType.NOTION)).thenReturn(Optional.of(stored(1, IntegrationType.NOTION, "tok")));
+        when(summaries.findById(5L)).thenReturn(Optional.of(new Summary(5L, "Resumo", List.of(), "m")));
+        when(tasks.findByMeetingIdOrderByIdAsc(5L)).thenReturn(List.of());
+        when(exportLog.alreadySent(anyLong(), any(), any(), any())).thenThrow(new RuntimeException("banco fora"));
+        when(notion.export(eq("tok"), eq("db1"), any())).thenReturn(new Result(1, "https://notion.so/p"));
         assertEquals("https://notion.so/p", service.export(1L, 5L, new ExportRequest("notion", "db1", "resumo")).url());
     }
 

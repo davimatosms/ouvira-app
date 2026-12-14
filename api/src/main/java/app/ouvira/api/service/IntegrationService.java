@@ -8,6 +8,7 @@ import app.ouvira.api.dto.IntegrationResponse;
 import app.ouvira.api.dto.IntegrationTargetResponse;
 import app.ouvira.api.exception.BadRequestException;
 import app.ouvira.api.exception.ConflictException;
+import app.ouvira.api.exception.ExportAlreadySentException;
 import app.ouvira.api.exception.IntegrationProviderException;
 import app.ouvira.api.exception.IntegrationProviderException.Kind;
 import app.ouvira.api.exception.IntegrationUnavailableException;
@@ -162,14 +163,27 @@ public class IntegrationService {
                 summary == null ? List.of() : List.copyOf(summary.getDecisions()),
                 items);
         String targetId = request.targetId().trim();
-        TaskExporter.Result result = exporter.export(token, targetId, payload);
         String conteudo = content.name().toLowerCase(Locale.ROOT);
+        if (!request.confirmaReenvio() && alreadySent(meetingId, type, conteudo, targetId)) {
+            throw new ExportAlreadySentException("Esta reunião já foi enviada para esse destino. Confirme para enviar de novo.");
+        }
+        TaskExporter.Result result = exporter.export(token, targetId, payload);
         try {
             exportLog.record(userId, meetingId, type.path(), conteudo, targetId, result.created(), result.url());
         } catch (RuntimeException e) {
             log.warn("Envio da reunião {} para {} deu certo, mas não foi registrado: {}", meetingId, type.label(), e.getMessage());
         }
         return new ExportResponse(type.path(), conteudo, result.created(), result.url());
+    }
+
+    /** Se o histórico falhar, o envio segue: melhor uma duplicata que um envio travado. */
+    private boolean alreadySent(long meetingId, IntegrationType type, String conteudo, String targetId) {
+        try {
+            return exportLog.alreadySent(meetingId, type.path(), conteudo, targetId);
+        } catch (RuntimeException e) {
+            log.warn("Não foi possível conferir envios anteriores da reunião {}: {}", meetingId, e.getMessage());
+            return false;
+        }
     }
 
     /** Envios que deram certo desta reunião, mais novo primeiro (até 20). Só a dona vê. */

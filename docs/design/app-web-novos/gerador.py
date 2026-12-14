@@ -386,9 +386,9 @@ def tela_perguntar_recentes():
 
 
 # ------------------------------------------------------------ enviar para…
-def tela_enviar(sucesso=False, ja_enviado=False):
+def tela_enviar(sucesso=False, ja_enviado=False, confirmar=False):
     p = reuniao(2, tab_resumo)
-    mw, mh = 500, 560 if sucesso else 576 if ja_enviado else 520
+    mw, mh = 500, 560 if sucesso else 576 if ja_enviado else 596 if confirmar else 520
     m, mx, my = modal("Enviar para…", mw, mh, 150)
     p += m
     p.append(T(mx + 24, my + 86, TITULO + ". O áudio nunca vai junto: só o texto.", 14, 400, C["texto_sec"]))
@@ -423,7 +423,13 @@ def tela_enviar(sucesso=False, ja_enviado=False):
         aviso = "Já enviado para o Notion · Hoje, 15:42."
         p.append(T(mx + 62, y + 26.5, aviso, 13, 400, C["texto"]) + T(mx + 62 + ui.larg_texto(aviso, 13) + 6, y + 26.5, "Abrir", 13, 600, C["primaria"]))
         y += 56
-    rotulo_btn = "Enviar de novo" if ja_enviado else "Enviar"
+    if confirmar:
+        # A API recusou o envio repetido (409): o aviso de erro explica e o botão passa a confirmar o reenvio
+        p.append(R(mx + 24.5, y + .5, mw - 49, 63, 6, C["erro_bg"], C["erro"]) + I("info", mx + 38, y + 14, 16, C["erro"]))
+        p.append(T(mx + 62, y + 26.5, "Esta reunião já foi enviada para esse destino.", 13, 400, C["texto"]) +
+                 T(mx + 62, y + 46.5, "Confirme para enviar de novo.", 13, 400, C["texto"]))
+        y += 76
+    rotulo_btn = "Enviar de novo" if ja_enviado or confirmar else "Enviar"
     p.append(R(mx + 24, y, mw - 48, 48, 6, C["primaria"]) + T(mx + mw / 2, y + 29.5, rotulo_btn, 14, 600, "#FFFFFF", "middle"))
     return p
 
@@ -797,7 +803,8 @@ def main():
              ("09-equipes-reunioes", tela_equipes), ("10-equipe-gerenciar", tela_equipe_modal),
              ("11-compartilhar-equipe", tela_compartilhar),
              ("15-reuniao-audio-travado", tela_audio_travado),
-             ("16-perguntar-perguntas-recentes", tela_perguntar_recentes)]
+             ("16-perguntar-perguntas-recentes", tela_perguntar_recentes),
+             ("17-enviar-para-confirmar-reenvio", lambda: tela_enviar(confirmar=True))]
     for nome, fn in telas:
         salvar(nome + ".svg", fn())
     p, y = tela_conta_h()

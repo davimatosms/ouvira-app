@@ -98,7 +98,7 @@ Todas exigem `Authorization: Bearer <jwt>`, exceto o callback (liberado em `Secu
 | `POST /api/integrations/{tipo}/token` `{token}` | só Trello (outros tipos: `400`); devolve o objeto do serviço |
 | `DELETE /api/integrations/{tipo}` | `204`, idempotente |
 | `GET /api/integrations/{tipo}/targets` | `[{id, name, detail}]` |
-| `POST /api/meetings/{id}/export` `{tipo, targetId, conteudo: "tarefas"\|"resumo"}` | `{tipo, conteudo, created, url}` (`url` nula no Slack) |
+| `POST /api/meetings/{id}/export` `{tipo, targetId, conteudo: "tarefas"\|"resumo", reenviar?}` | `{tipo, conteudo, created, url}` (`url` nula no Slack); `409 EXPORT_ALREADY_SENT` se já houve envio igual e `reenviar` não veio `true` |
 
 Erros: `503 INTEGRATION_UNAVAILABLE` (faltam variáveis ou chave), `404` reunião de outra pessoa, `409` reunião não pronta ou serviço não conectado, `409 INTEGRATION_RECONNECT` (token revogado, vencido ou ilegível), `429` limite do serviço, `400` destino inexistente, sem tarefas pendentes, sem resumo ou conteúdo inválido, `502` falha ou tempo esgotado. Mensagens em PT-BR, sem corpo do serviço nem token.
 
@@ -178,7 +178,7 @@ public interface TaskExporter {
 - Tradução central em `ProviderCalls.run`: 401 e 403 viram `AUTH` (reconectar), 404 vira `BAD_TARGET`, 429 vira `RATE_LIMIT`, o resto e falhas de rede viram `FAILED` (`502`). O Slack responde `200` com `ok:false`, então o `SlackExporter.check` traduz `invalid_auth`, `token_revoked`, `token_expired`, `account_inactive`, `not_authed` e `missing_scope` para `AUTH`, `channel_not_found`, `not_in_channel` e `is_archived` para `BAD_TARGET` e `ratelimited` para `RATE_LIMIT`.
 - Não há retentativa nem leitura de `Retry-After`: o `429` vai direto ao usuário, que tenta de novo. O limite de tarefas por envio (50) evita estourar os limites dos serviços (Notion: cerca de 3 requisições por segundo; Trello: 300 por 10 s por chave e 100 por 10 s por token; Slack: cerca de 1 mensagem por segundo por canal). Esses números vêm da documentação pública dos serviços e podem mudar; não foram medidos.
 - Envio parcial: nas tarefas, cada página ou card é criado em sequência; se o 20º falhar, os 19 anteriores ficam criados e o erro volta sem a contagem. Não há desfazer.
-- Reenviar a mesma reunião cria duplicatas. Cada envio que deu certo fica em `meeting_export` (V20) e `GET /api/meetings/{id}/exports` lista os 20 mais novos (só a dona), para a tela avisar "já enviado"; o envio em si não muda.
+- Reenviar a mesma reunião cria duplicatas, então a API pede confirmação: cada envio que deu certo fica em `meeting_export` (V20); um envio igual (mesmo serviço, conteúdo e destino) sem `reenviar: true` volta `409 EXPORT_ALREADY_SENT` sem chamar o serviço. `GET /api/meetings/{id}/exports` lista os 20 mais novos (só a dona), para a tela avisar "já enviado" e mandar "Enviar de novo" com `reenviar`. Se a consulta ao histórico falhar, o envio segue.
 
 ## Criar os apps (passo a passo)
 
