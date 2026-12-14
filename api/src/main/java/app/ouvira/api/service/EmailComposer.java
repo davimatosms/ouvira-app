@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Monta assunto, texto e (quando houver modelo) HTML de cada e-mail. Os senders só entregam.
- * Hoje só o convite do beta tem HTML; para os outros ganharem HTML, basta criar o modelo em
+ * Convite, código de login, recapitulação e resumo da semana têm HTML; para os outros ganharem HTML, basta criar o modelo em
  * {@code templates/email/} e preencher o campo {@code html} aqui.
  */
 @Component
@@ -41,11 +41,11 @@ public class EmailComposer {
                         + confirmUrl + "\n\nSe você não pediu isso, é só ignorar este e-mail.\n\nEquipe Ouvira");
     }
 
+    /** Código de login: modelos {@code codigo-login.html} e {@code codigo-login.txt}. */
     public EmailMessage loginCode(String to, String code) {
-        return EmailMessage.textOnly(to, "Seu código de acesso à Ouvira: " + code,
-                "Seu código para entrar na Ouvira é:\n\n    " + code
-                        + "\n\nEle vale por 10 minutos e só pode ser usado uma vez."
-                        + "\nSe você não tentou entrar, ignore este e-mail.\n\nEquipe Ouvira");
+        Map<String, String> vars = Map.of("codigo", code, "contato", contact, "assetsBase", appUrl);
+        return new EmailMessage(to, "Seu código de acesso à Ouvira: " + code,
+                EmailTemplate.text("codigo-login", vars), EmailTemplate.html("codigo-login", vars));
     }
 
     public EmailMessage meetingReady(String to, String title, String link) {

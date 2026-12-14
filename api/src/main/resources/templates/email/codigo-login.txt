@@ -1,0 +1,10 @@
+Seu código para entrar na Ouvira é:
+
+    {{codigo}}
+
+Ele vale por 10 minutos e só pode ser usado uma vez.
+Se você não tentou entrar, ignore este e-mail. A equipe da Ouvira nunca pede este código.
+
+Contato: {{contato}}
+
+Equipe Ouvira

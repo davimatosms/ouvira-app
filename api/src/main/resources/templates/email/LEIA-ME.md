@@ -15,6 +15,8 @@ Os placeholders `{{...}}` são trocados por substituição simples de texto, sem
 
 O `EmailComposer` monta cada e-mail (`EmailMessage`: assunto, texto e HTML opcional) e o `EmailTemplate` faz a troca: no HTML os valores são escapados e os comentários `<!-- -->` são removidos; um placeholder sem valor é erro. Com HTML, o `SmtpEmailSender` envia `multipart/alternative` (texto primeiro, HTML por último); sem HTML, texto puro como antes. O `LoggingEmailSender` (dev, sem SMTP) só registra o tamanho do HTML.
 
-Para dar HTML a outro e-mail (código de login, reunião pronta): crie `<nome>.html` e `<nome>.txt` aqui e use `EmailTemplate` no método correspondente do `EmailComposer`. Imagens só por URL absoluta (`{{assetsBase}}`), sem anexo inline.
+- `codigo-login.html` / `.txt`: código de login (`{{codigo}}`, `{{contato}}`, `{{assetsBase}}`); o código fica num texto só para copiar inteiro.
+
+Para dar HTML a outro e-mail (reunião pronta): crie `<nome>.html` e `<nome>.txt` aqui e use `EmailTemplate` no método correspondente do `EmailComposer`. Imagens só por URL absoluta (`{{assetsBase}}`), sem anexo inline.
 
 - `recapitulacao.html` / `.txt` (pós-reunião) e `resumo-semana.html` / `.txt` (sextas): listas e resumo chegam como HTML pronto em `{{{nome}}}` (três chaves, sem escape; o `EmailComposer` escapa cada item). Placeholders do HTML: `titulo`, `etiqueta`, `preview`, `intro`, `link`, `botao`, `assetsBase` mais os blocos de cada e-mail.

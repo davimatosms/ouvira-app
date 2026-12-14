@@ -92,8 +92,16 @@ class EmailTemplateTest {
     }
 
     @Test
+    void codigoDeLoginTemHtmlComOCodigoETextoPuro() {
+        EmailMessage m = composer.loginCode("a@x.com", "123456");
+        assertThat(m.subject()).isEqualTo("Seu código de acesso à Ouvira: 123456");
+        assertThat(m.hasHtml()).isTrue();
+        assertThat(m.html()).contains(">123456<").doesNotContain("{{");
+        assertThat(m.text()).contains("    123456").doesNotContain("{{");
+    }
+
+    @Test
     void outrosEmailsContinuamSoTexto() {
-        assertThat(composer.loginCode("a@x.com", "123456").hasHtml()).isFalse();
         assertThat(composer.meetingReady("a@x.com", "Daily", "https://ouvira.app/app/reuniao?id=1").hasHtml()).isFalse();
         assertThat(composer.waitlistConfirmation("a@x.com", "https://api/c").hasHtml()).isFalse();
         assertThat(composer.adminAlert("a@x.com", "s", "b").hasHtml()).isFalse();

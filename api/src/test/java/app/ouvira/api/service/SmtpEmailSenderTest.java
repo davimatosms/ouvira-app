@@ -60,7 +60,7 @@ class SmtpEmailSenderTest {
 
     @Test
     void emailSemHtmlContinuaTextoSimples() {
-        sender.sendLoginCode("ana@x.com", "123456");
+        sender.sendWaitlistConfirmation("ana@x.com", "https://ouvira.app/confirmar?t=1");
 
         ArgumentCaptor<SimpleMailMessage> captor = ArgumentCaptor.forClass(SimpleMailMessage.class);
         verify(mail).send(captor.capture());
@@ -68,7 +68,7 @@ class SmtpEmailSenderTest {
         SimpleMailMessage m = captor.getValue();
         assertThat(m.getFrom()).isEqualTo("Ouvira <nao-responda@ouvira.app>");
         assertThat(m.getTo()).containsExactly("ana@x.com");
-        assertThat(m.getSubject()).isEqualTo("Seu código de acesso à Ouvira: 123456");
-        assertThat(m.getText()).contains("123456").contains("10 minutos");
+        assertThat(m.getSubject()).isEqualTo("Confirme seu e-mail na lista de espera da Ouvira");
+        assertThat(m.getText()).contains("https://ouvira.app/confirmar?t=1");
     }
 }
