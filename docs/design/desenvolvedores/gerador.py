@@ -176,7 +176,7 @@ def card_webhooks(y):
     yy = y + hh + 16 + n * 18 + 8
     hooks = [("https://hooks.zapier.com/hooks/catch/123456/abcdef/", "Reunião pronta, Tarefas criadas", None),
              ("https://n8n.minhaempresa.com.br/webhook/ouvira", "Reunião pronta, Reunião falhou",
-              "Desativado: Desativado depois de 15 falhas seguidas.")]
+              "Desativado depois de 15 falhas seguidas.")]
     for i, (url, evs, desat) in enumerate(hooks):
         if i:
             p.append(LN(x, yy, w))
