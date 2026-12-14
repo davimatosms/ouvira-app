@@ -3,6 +3,7 @@ package app.ouvira.api.service;
 import app.ouvira.api.dto.ConnectUrlResponse;
 import app.ouvira.api.dto.ExportRequest;
 import app.ouvira.api.dto.ExportResponse;
+import app.ouvira.api.dto.MeetingExportResponse;
 import app.ouvira.api.dto.IntegrationResponse;
 import app.ouvira.api.dto.IntegrationTargetResponse;
 import app.ouvira.api.exception.BadRequestException;
@@ -21,6 +22,7 @@ import app.ouvira.api.provider.TaskExporter.Content;
 import app.ouvira.api.provider.TaskExporter.Payload;
 import app.ouvira.api.provider.TaskExporter.TaskItem;
 import app.ouvira.api.repository.IntegrationRepository;
+import app.ouvira.api.repository.MeetingExportRepository;
 import app.ouvira.api.repository.MeetingRepository;
 import app.ouvira.api.repository.SummaryRepository;
 import app.ouvira.api.repository.TaskRepository;
@@ -52,11 +54,13 @@ public class IntegrationService {
     private final TaskRepository tasks;
     private final TokenCipher cipher;
     private final OAuthStateService states;
+    private final MeetingExportRepository exportLog;
     private final String appUrl;
     private final String apiUrl;
 
     public IntegrationService(List<TaskExporter> exporters, IntegrationRepository integrations, MeetingRepository meetings,
                               SummaryRepository summaries, TaskRepository tasks, TokenCipher cipher, OAuthStateService states,
+                              MeetingExportRepository exportLog,
                               @Value("${ouvira.app-url:http://localhost:3000}") String appUrl,
                               @Value("${ouvira.integrations.public-api-url:http://localhost:8080}") String apiUrl) {
         exporters.forEach(e -> this.exporters.put(e.type(), e));
@@ -66,6 +70,7 @@ public class IntegrationService {
         this.tasks = tasks;
         this.cipher = cipher;
         this.states = states;
+        this.exportLog = exportLog;
         this.appUrl = trimSlash(appUrl);
         this.apiUrl = trimSlash(apiUrl);
     }
@@ -156,8 +161,22 @@ public class IntegrationService {
                 summary == null ? "" : summary.getSummaryMd(),
                 summary == null ? List.of() : List.copyOf(summary.getDecisions()),
                 items);
-        TaskExporter.Result result = exporter.export(token, request.targetId().trim(), payload);
-        return new ExportResponse(type.path(), content.name().toLowerCase(Locale.ROOT), result.created(), result.url());
+        String targetId = request.targetId().trim();
+        TaskExporter.Result result = exporter.export(token, targetId, payload);
+        String conteudo = content.name().toLowerCase(Locale.ROOT);
+        try {
+            exportLog.record(userId, meetingId, type.path(), conteudo, targetId, result.created(), result.url());
+        } catch (RuntimeException e) {
+            log.warn("Envio da reunião {} para {} deu certo, mas não foi registrado: {}", meetingId, type.label(), e.getMessage());
+        }
+        return new ExportResponse(type.path(), conteudo, result.created(), result.url());
+    }
+
+    /** Envios que deram certo desta reunião, mais novo primeiro (até 20). Só a dona vê. */
+    @Transactional(readOnly = true)
+    public List<MeetingExportResponse> exports(long userId, long meetingId) {
+        meetings.findByIdAndOwnerId(meetingId, userId).orElseThrow(() -> new NotFoundException("Reunião não encontrada."));
+        return exportLog.findByMeeting(meetingId, 20);
     }
 
     // ---- internos ----
