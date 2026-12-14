@@ -233,7 +233,7 @@ def tela_cards():
     return pagina([lambda y: card_mcp(y), card_webhooks])
 
 
-def tela_token():
+def tela_chave():
     return pagina([lambda y: card_mcp(y, True)])
 
 
@@ -258,7 +258,7 @@ def tela_webhook_criado():
     return p, h
 
 
-TELAS = [("01-integracoes-mcp-webhooks", tela_cards), ("02-mcp-token-gerado", tela_token), ("03-webhook-criado", tela_webhook_criado)]
+TELAS = [("01-integracoes-mcp-webhooks", tela_cards), ("02-mcp-chave-gerada", tela_chave), ("03-webhook-criado", tela_webhook_criado)]
 
 if __name__ == "__main__":
     for nome, fn in TELAS:

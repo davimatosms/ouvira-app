@@ -66,8 +66,8 @@
 <rect stroke="#C9D3E0" stroke-width="1" x="280.5" y="1057.5" width="13" height="13" rx="3" fill="#FFFFFF"/><text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="13" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="302" y="1068.0">Tarefas criadas</tspan></text><text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#5E6E85" text-anchor="start"><tspan x="403.4528125" y="1068.0">· as tarefas que a IA encontrou</tspan></text>
 <rect x="280" y="1086.0" width="148" height="36" rx="6" fill="#E8EEF5"/><text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="13" font-weight="500" fill="#8FA0B5" text-anchor="start"><tspan x="294" y="1108.5">Adicionar webhook</tspan></text>
 </svg>
-<text id="rotulo-02-mcp-token-gerado" x="1640.0" y="232" font-family="Inter, Helvetica, sans-serif" font-size="28" font-weight="600" fill="#4A5A70">02-mcp-token-gerado</text>
-<svg id="02-mcp-token-gerado" x="1640.0" y="256" width="1440" height="900" viewBox="0 0 1440 900">
+<text id="rotulo-02-mcp-chave-gerada" x="1640.0" y="232" font-family="Inter, Helvetica, sans-serif" font-size="28" font-weight="600" fill="#4A5A70">02-mcp-chave-gerada</text>
+<svg id="02-mcp-chave-gerada" x="1640.0" y="256" width="1440" height="900" viewBox="0 0 1440 900">
 <rect id="t1-fundo-pagina" width="1440" height="900" fill="#F4F7FB"/>
 <rect x="0" y="0" width="1440" height="900" rx="0" fill="#F4F7FB"/>
 <rect x="0" y="0" width="232" height="900" rx="0" fill="#FFFFFF"/><rect x="231" y="0" width="1" height="900" rx="0" fill="#DCE4EE"/>
