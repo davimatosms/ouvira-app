@@ -44,7 +44,11 @@ export function TasksView() {
   const teamList = teams.data ?? [];
   const { data, loading, error, reload, setData } = useLoad(() => api.listTasks(undefined, scope), `tarefas|${scope}|${tick}`);
 
+  // Na visão de equipe as tarefas são só leitura: a API só deixa marcar tarefas das reuniões da própria pessoa.
+  const readOnly = scope !== "minhas";
+
   async function toggle(t: Task) {
+    if (readOnly) return;
     setData((d) => d?.map((x) => (x.id === t.id ? { ...x, done: !t.done } : x)));
     try {
       await api.setTaskDone(t.id, !t.done);
@@ -74,7 +78,7 @@ export function TasksView() {
       {teamList.length > 0 && (
         <div role="group" aria-label="Escopo" className="mb-3 flex w-fit flex-wrap gap-0.5 rounded-md border border-track bg-white p-0.5">
           {([["minhas", "Minhas"], ...teamList.map((t) => [`equipe:${t.id}`, t.name])] as [Scope, string][]).map(([id, label]) => (
-            <button key={id} type="button" aria-pressed={scope === id} onClick={() => setScope(id)} className={cx("h-7 rounded px-3 text-[13px]", scope === id ? "bg-azul-soft font-semibold text-azul" : "font-medium text-ink-2 hover:bg-sand")}>{label}</button>
+            <button key={id} type="button" aria-pressed={scope === id} onClick={() => { setScope(id); setWho(""); }} className={cx("h-7 rounded px-3 text-[13px]", scope === id ? "bg-azul-soft font-semibold text-azul" : "font-medium text-ink-2 hover:bg-sand")}>{label}</button>
           ))}
         </div>
       )}
@@ -120,7 +124,7 @@ export function TasksView() {
                     {list.map((t) => (
                       <li key={t.id} className={cx("grid min-h-12 grid-cols-1 items-center gap-x-4 gap-y-1 border-b border-line px-4 py-2.5 last:border-b-0", COLS)}>
                         <div className="flex items-start gap-3">
-                          <input type="checkbox" checked={t.done} onChange={() => void toggle(t)} aria-label={`Concluir: ${t.text}`} className="mt-0.5 size-3.5 shrink-0 accent-azul" />
+                          <input type="checkbox" checked={t.done} disabled={readOnly} onChange={() => void toggle(t)} aria-label={readOnly ? `${t.text} (só quem gravou a reunião marca a tarefa)` : `Concluir: ${t.text}`} title={readOnly ? "Só quem gravou a reunião marca a tarefa" : undefined} className="mt-0.5 size-3.5 shrink-0 accent-azul disabled:cursor-not-allowed disabled:opacity-60" />
                           <p className={cx("text-[14px] font-medium leading-[19px]", t.done && "text-mute line-through")}>{t.text}</p>
                         </div>
                         <span className="flex items-center gap-2 pl-[26px] text-[13px] text-ink-2 md:pl-0">
