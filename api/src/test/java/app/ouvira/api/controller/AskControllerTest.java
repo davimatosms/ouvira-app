@@ -5,6 +5,8 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -18,7 +20,11 @@ import app.ouvira.api.exception.AskUnavailableException;
 import app.ouvira.api.exception.LlmException;
 import app.ouvira.api.exception.LlmRateLimitException;
 import app.ouvira.api.exception.MeetingExceptionHandler;
+import app.ouvira.api.dto.AskHistoryResponse;
+import app.ouvira.api.exception.NotFoundException;
+import app.ouvira.api.service.AskHistoryService;
 import app.ouvira.api.service.AskService;
+import java.time.OffsetDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,6 +44,7 @@ class AskControllerTest {
 
     @Autowired MockMvc mvc;
     @MockitoBean AskService asks;
+    @MockitoBean AskHistoryService history;
 
     private static RequestPostProcessor user(long id) {
         return authentication(new UsernamePasswordAuthenticationToken(new AuthUser(id, "u" + id + "@x.com"), null, List.of()));
@@ -94,5 +101,29 @@ class AskControllerTest {
         for (int i = 0; i < 3; i++) ask(user(11), "{\"question\":\"a\"}").andExpect(status().isOk());
         ask(user(11), "{\"question\":\"a\"}").andExpect(status().isTooManyRequests());
         ask(user(12), "{\"question\":\"a\"}").andExpect(status().isOk());
+    }
+
+    @Test
+    void historicoListaSoDeQuemEstaLogadoENaoGastaOLimite() throws Exception {
+        when(history.list(13L, null)).thenReturn(List.of(new AskHistoryResponse("4", "Qual o prazo?", "26/12.",
+                List.of(new AskResponse.Citation("10", "Planejamento", 75, "Prazo mantido.")), OffsetDateTime.now())));
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(get("/api/ask/history").with(user(13))).andExpect(status().isOk())
+                    .andExpect(jsonPath("$[0].id").value("4"))
+                    .andExpect(jsonPath("$[0].question").value("Qual o prazo?"))
+                    .andExpect(jsonPath("$[0].citations[0].meetingId").value("10"));
+        }
+        mvc.perform(get("/api/ask/history").param("limit", "5").with(user(13))).andExpect(status().isOk());
+        verify(history).list(13L, 5);
+        mvc.perform(get("/api/ask/history")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void apagarPerguntaDeOutraPessoaDa404() throws Exception {
+        mvc.perform(delete("/api/ask/history/4").with(user(13))).andExpect(status().isNoContent());
+        verify(history).delete(13L, 4L);
+        doThrow(new NotFoundException("Pergunta não encontrada.")).when(history).delete(14L, 4L);
+        mvc.perform(delete("/api/ask/history/4").with(user(14))).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Pergunta não encontrada."));
     }
 }

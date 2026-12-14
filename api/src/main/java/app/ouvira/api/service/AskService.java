@@ -43,19 +43,27 @@ public class AskService {
     private final GroqQuotaService quota;
     private final double maxDayFraction;
     private final String template;
+    private final AskHistoryService history;
 
     public AskService(ChunkRepository chunks, Embedder embedder, LlmClient llm, GroqQuotaService quota,
-                      @Value("${ouvira.ask.max-day-fraction:0.8}") double maxDayFraction) {
+                      @Value("${ouvira.ask.max-day-fraction:0.8}") double maxDayFraction, AskHistoryService history) {
         this.chunks = chunks;
         this.embedder = embedder;
         this.llm = llm;
         this.quota = quota;
         this.maxDayFraction = maxDayFraction;
         this.template = load("prompts/perguntar.txt");
+        this.history = history;
     }
 
+    /** Responde e guarda no histórico de quem perguntou (falha ao guardar não muda a resposta). */
     public AskResponse ask(long userId, String question) {
-        String q = question.strip();
+        AskResponse response = answer(userId, question.strip());
+        history.record(userId, question.strip(), response);
+        return response;
+    }
+
+    private AskResponse answer(long userId, String q) {
         List<Hit> hits = chunks.search(userId, embedder.embed(q), tsQuery(q), TOP_K);
         if (hits.isEmpty()) return new AskResponse(NOT_FOUND, List.of());
 
