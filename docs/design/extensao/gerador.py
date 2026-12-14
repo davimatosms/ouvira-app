@@ -293,10 +293,32 @@ def icones():
     salvar("00-icones-toolbar.svg", svg(Wc, Hc, grupo("icones-toolbar", *p), "Ícones da extensão"))
 
 
+def verificacao():
+    """Janela que a extensão abre (launchWebAuthFlow) para o Turnstile antes de pedir o código: página /extensao/captcha/ do web."""
+    ui.reiniciar_ids()
+    Wj, Hj = 480, 520
+    cx = Wj / 2
+    p = [retangulo(0.5, 0.5, Wj - 1, Hj - 1, 12, COR["fundo"], COR["borda"], 1, id="janela-fundo"),
+         retangulo(0.5, 0.5, Wj - 1, 36, 12, COR["neutro_bg"], id="janela-barra"),
+         retangulo(0.5, 24, Wj - 1, 12, 0, COR["neutro_bg"], id="janela-barra-base"),
+         txt(16, 23, "ouvira.matosstudio.tech/extensao/captcha", 12, 500, COR["texto_sec"], id="janela-endereco"),
+         ui.divisor(0, 36, Wj, id="janela-divisor"),
+         retangulo(40, 72, Wj - 80, 400, 12, "#FFFFFF", COR["borda"], 1, id="verificacao-cartao"),
+         ui.simbolo(cx - 22, 100, 44, "verificacao-simbolo"),
+         txt(cx, 186, "Confirme que você é uma pessoa", 22, 800, COR["texto"], "middle", ls=-0.6, id="verificacao-titulo"),
+         txt(cx, 218, "\n".join(ui.quebrar("Depois disso, esta janela fecha sozinha e o código chega no seu e-mail.", 15, 320)),
+             15, 400, COR["texto_sec"], "middle", lh=1.5, id="verificacao-texto"),
+         retangulo(cx - 150, 278, 300, 65, 8, COR["fundo"], COR["borda_forte"], 1, dash="4 4", id="verificacao-captcha"),
+         txt(cx, 316, "Verificação anti-robô (Cloudflare Turnstile)", 12, 500, COR["texto_mudo"], "middle", id="verificacao-captcha-texto"),
+         txt(cx, 440, "Só aparece quando o captcha está ligado na API.", 12, 400, COR["texto_mudo"], "middle", id="verificacao-nota")]
+    salvar("01c-verificacao.svg", svg(Wj, Hj, grupo("verificacao", *p), "Ouvira · Verificação anti-robô da extensão"))
+
+
 if __name__ == "__main__":
     icones()
     popup("01-entrar.svg", 560, "Ouvira · Entrar", entrar, logado=False)
     popup("01b-codigo.svg", 460, "Ouvira · Digite o código", codigo, logado=False)
+    verificacao()
     popup("02-pronto.svg", 460, "Ouvira · Pronto para gravar", pronto)
     popup("03-consentimento.svg", 520, "Ouvira · Consentimento", consentimento)
     popup("04-gravando.svg", 470, "Ouvira · Gravando", gravando)

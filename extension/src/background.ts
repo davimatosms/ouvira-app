@@ -1,6 +1,7 @@
 // Service worker: guarda o estado da gravação e coordena o documento offscreen (MediaRecorder).
+import { startEmailLogin } from "./api";
 import { config } from "./config";
-import { elapsedMs, type Msg, type RecState } from "./types";
+import { elapsedMs, type LoginPendente, type Msg, type RecState } from "./types";
 
 const getRec = async () => (await chrome.storage.local.get("rec")).rec as RecState | undefined;
 const setRec = async (s: RecState | undefined) => {
@@ -29,6 +30,19 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
   const rec = await getRec();
   switch (m.type) {
     case "whoami": return { tabId: sender.tab?.id ?? null };
+    case "email-start": {
+      // Pede o código aqui, não no popup: a janela da verificação anti-robô fecha o popup.
+      const set = (p: LoginPendente) => chrome.storage.local.set({ loginPendente: p });
+      await set({ email: m.email, sentAt: 0 });
+      try {
+        await startEmailLogin(m.email);
+      } catch (e) {
+        await chrome.storage.local.remove("loginPendente");
+        return { ok: false, error: (e as Error).message };
+      }
+      await set({ email: m.email, sentAt: Date.now() });
+      return { ok: true };
+    }
     case "start": {
       if (rec && (rec.status === "recording" || rec.status === "paused" || rec.status === "uploading")) {
         return { ok: false, error: "Já existe uma gravação em andamento." };
