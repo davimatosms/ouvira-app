@@ -51,6 +51,7 @@ public class LiveMeetingService {
     private final UsageService usage;
     private final QueueService queue;
     private final PlanService plans;
+    private final LiveTranscriptionService transcription;
     private final TransactionTemplate tx;
     private final long maxChunkBytes;
     private final long maxTotalBytes;
@@ -58,7 +59,8 @@ public class LiveMeetingService {
 
     public LiveMeetingService(JdbcTemplate jdbc, AudioStorage storage, AudioConverter converter,
                               MeetingRepository meetings, JobQueueRepository jobs, UsageService usage,
-                              QueueService queue, PlanService plans, PlatformTransactionManager txManager,
+                              QueueService queue, PlanService plans, LiveTranscriptionService transcription,
+                              PlatformTransactionManager txManager,
                               @Value("${ouvira.live.max-chunk-bytes:2097152}") long maxChunkBytes,
                               @Value("${ouvira.live.max-total-bytes:524288000}") long maxTotalBytes,
                               @Value("${ouvira.limits.daily-minutes-per-user:120}") int dailyMinutes) {
@@ -70,6 +72,7 @@ public class LiveMeetingService {
         this.usage = usage;
         this.queue = queue;
         this.plans = plans;
+        this.transcription = transcription;
         this.tx = new TransactionTemplate(txManager);
         this.maxChunkBytes = maxChunkBytes;
         this.maxTotalBytes = maxTotalBytes;
@@ -113,7 +116,7 @@ public class LiveMeetingService {
         if (seq < 0 || startMs < 0) {
             throw new InvalidUploadException("Número ou início do trecho inválido.");
         }
-        return tx.execute(status -> {
+        LiveMeetingResponse response = tx.execute(status -> {
             LiveRow row = lockLive(userId, meetingId);
             if (seq <= row.lastSeq()) {
                 return new LiveMeetingResponse(meetingId, LIVE, row.lastSeq() + 1);
@@ -126,7 +129,8 @@ public class LiveMeetingService {
                 if (Files.size(path) + file.getSize() > maxTotalBytes) {
                     throw new InvalidUploadException("A gravação passou do limite de " + (maxTotalBytes / (1024 * 1024)) + " MB.");
                 }
-                jdbc.update("UPDATE meeting SET live_last_seq = ? WHERE id = ?", seq, meetingId);
+                jdbc.update("UPDATE meeting SET live_last_seq = ?, live_audio_ms = greatest(coalesce(live_audio_ms, 0), ?) WHERE id = ?",
+                        seq, (int) Math.min(startMs, Integer.MAX_VALUE), meetingId);
                 try (InputStream in = file.getInputStream();
                      OutputStream out = Files.newOutputStream(path, StandardOpenOption.APPEND)) {
                     in.transferTo(out);
@@ -136,6 +140,8 @@ public class LiveMeetingService {
             }
             return new LiveMeetingResponse(meetingId, LIVE, seq + 1);
         });
+        transcription.onChunk(meetingId);
+        return response;
     }
 
     /** "Parar": a reunião sai de {@code LIVE} e entra na fila com o arquivo inteiro, como um upload. */

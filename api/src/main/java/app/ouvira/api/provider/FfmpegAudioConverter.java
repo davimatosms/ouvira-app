@@ -88,6 +88,19 @@ public class FfmpegAudioConverter implements AudioConverter {
         return chunks;
     }
 
+    /** Busca depois do {@code -i}: mais lenta, mas exata no WebM ao vivo, que não tem índice. */
+    @Override
+    public Path cut(Path audio, long fromMs, long toMs, Path outDir) {
+        Path out = outDir.resolve("janela-%d-%d.mp3".formatted(fromMs, toMs));
+        exec(List.of(ffmpeg, "-y", "-v", "error", "-i", audio.toString(), "-ss", seconds(fromMs), "-to", seconds(toMs),
+                "-vn", "-ar", "16000", "-ac", "1", "-c:a", "libmp3lame", "-b:a", "48k", out.toString()));
+        return out;
+    }
+
+    private static String seconds(long ms) {
+        return "%d.%03d".formatted(ms / 1000, ms % 1000);
+    }
+
     private CommandRunner.Result exec(List<String> command) {
         return exec(command, false);
     }

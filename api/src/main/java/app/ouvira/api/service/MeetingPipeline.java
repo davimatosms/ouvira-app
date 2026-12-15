@@ -67,6 +67,7 @@ public class MeetingPipeline {
     private final ChunkIndexer indexer;
     private final TransactionTemplate tx;
     private final PlanService plans;
+    private final LiveTranscriptionService live;
 
     /** O áudio que fica guardado: chave no storage, tamanho e tipo. */
     record KeptAudio(String key, long sizeBytes, String contentType) {}
@@ -77,8 +78,9 @@ public class MeetingPipeline {
                            SummaryRepository summaries, TaskRepository tasks, JobQueueRepository jobs,
                            UsageService usage, MeetingNotifier notifier, WebhookService webhooks, ChunkIndexer indexer,
                            PlatformTransactionManager txManager,
-                           PlanService plans) {
+                           PlanService plans, LiveTranscriptionService live) {
         this.plans = plans;
+        this.live = live;
         this.speechToText = speechToText;
         this.diarizer = diarizer;
         this.summaryService = summaryService;
@@ -111,7 +113,7 @@ public class MeetingPipeline {
             Path wav = converter.toWav16kMono(audio, tmp);
 
             progress(job, "TRANSCRIBE", 15);
-            Transcript transcript = transcribe(audio);
+            Transcript transcript = transcribe(job.getMeetingId(), audio, durationSec);
 
             progress(job, "DIARIZE", 45);
             List<SpeakerSegment> speakerSegments = diarize(wav);
@@ -146,6 +148,22 @@ public class MeetingPipeline {
 
     Transcript transcribe(Path audio) {
         return speechToText.transcribe(audio, "pt");
+    }
+
+    /**
+     * Reunião ao vivo: aproveita os trechos já transcritos durante a gravação e só transcreve o que sobrou
+     * depois deles (com 2 s de sobreposição). Sem transcrição ao vivo, transcreve o áudio inteiro.
+     */
+    Transcript transcribe(Long meetingId, Path audio, int durationSec) {
+        LiveTranscriptionService.Live done = live == null ? null : live.liveTranscript(meetingId);
+        if (done == null) return transcribe(audio);
+        List<Transcript.Segment> all = new ArrayList<>(done.segments());
+        long end = durationSec * 1000L;
+        if (done.coveredMs() < end - 1000) {
+            all.addAll(live.window(audio, Math.max(0, done.coveredMs() - LiveTranscriptionService.OVERLAP_MS), end, done.coveredMs()));
+        }
+        String text = all.stream().map(Transcript.Segment::text).collect(Collectors.joining(" "));
+        return new Transcript("pt", text, all);
     }
 
     List<SpeakerSegment> diarize(Path audio) {

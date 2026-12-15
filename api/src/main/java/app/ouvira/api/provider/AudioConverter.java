@@ -20,4 +20,12 @@ public interface AudioConverter {
 
     /** MP3 16 kHz mono em pedaços (~10 min, 2 s de sobreposição), cada um bem abaixo de 25 MB. */
     List<Chunk> splitForTranscription(Path audio, Path outDir);
+
+    /**
+     * Recorta {@code [fromMs, toMs]} em MP3 16 kHz mono, para a transcrição ao vivo. Sem ffmpeg (desenvolvimento)
+     * devolve o próprio arquivo, e quem chama descarta o que passar do tamanho da janela.
+     */
+    default Path cut(Path audio, long fromMs, long toMs, Path outDir) {
+        return audio;
+    }
 }

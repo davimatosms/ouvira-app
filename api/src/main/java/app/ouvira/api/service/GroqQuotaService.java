@@ -52,6 +52,7 @@ public class GroqQuotaService {
     private final long tokensPerDay;
     private final double tokensPerAudioSecond;
     private final long overheadTokens;
+    private long liveReservePerMeeting = 900;
 
     public GroqQuotaService(GroqUsageRepository repo, GroqQuotaAlert alert, AudioStorage storage,
                             AudioConverter converter, Clock clock,
@@ -70,6 +71,12 @@ public class GroqQuotaService {
         this.tokensPerDay = tokensPerDay;
         this.tokensPerAudioSecond = tokensPerAudioSecond;
         this.overheadTokens = overheadTokens;
+    }
+
+    /** Segundos de áudio por hora guardados para cada reunião ao vivo (no máximo metade da hora para todas). */
+    @Value("${ouvira.groq.live-reserve-seconds-per-meeting:900}")
+    void setLiveReservePerMeeting(long seconds) {
+        this.liveReservePerMeeting = seconds;
     }
 
     // ---- registro (chamado pelos providers) ----
@@ -139,7 +146,7 @@ public class GroqQuotaService {
         GroqUsage llmDay = repo.find(LLM, DAY, day);
 
         OffsetDateTime until = null;
-        if (!fits(sttHour.audioSeconds(), cost.audioSeconds(), audioPerHour)) {
+        if (!fits(sttHour.audioSeconds(), cost.audioSeconds(), audioPerHour - liveReserve())) {
             until = hour.plusHours(1);
         }
         boolean dayFull = !fits(sttDay.audioSeconds(), cost.audioSeconds(), audioPerDay)
@@ -161,6 +168,28 @@ public class GroqQuotaService {
         GroqUsage llmDay = repo.find(LLM, DAY, day);
         boolean full = exhausted(llmDay) || llmDay.tokens() + tokens > tokensPerDay * maxDayFraction;
         return full ? Optional.of(day.plusDays(1)) : Optional.empty();
+    }
+
+    /**
+     * Transcrição ao vivo: cabe agora? Ela usa a parte da hora que {@link #deferUntil} deixa reservada, então
+     * confere contra o limite inteiro. Sem cota, a transcrição fica para o fim da reunião.
+     */
+    public boolean liveAllowed(int audioSeconds) {
+        GroqUsage sttHour = repo.find(STT, HOUR, hourStart());
+        GroqUsage sttDay = repo.find(STT, DAY, dayStart());
+        return !exhausted(sttHour) && !exhausted(sttDay)
+                && sttHour.audioSeconds() + audioSeconds <= audioPerHour
+                && sttDay.audioSeconds() + audioSeconds <= audioPerDay;
+    }
+
+    private long liveReserve() {
+        long live;
+        try {
+            live = repo.countLiveMeetings();
+        } catch (RuntimeException e) {
+            live = 0;
+        }
+        return Math.min(live * liveReservePerMeeting, audioPerHour / 2);
     }
 
     private static boolean fits(long used, long need, long limit) {
