@@ -66,7 +66,7 @@ export function AccountView() {
   async function exportData() {
     setBusy("export");
     try {
-      const list = await api.listMeetings();
+      const list = await api.listAllMeetings();
       const full = await Promise.all(list.filter((x) => x.status === "DONE").map((x) => api.getMeeting(x.id)));
       const blob = new Blob([JSON.stringify({ exportadoEm: new Date().toISOString(), usuario: { nome: me?.name, email: me?.email }, reunioes: full }, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
