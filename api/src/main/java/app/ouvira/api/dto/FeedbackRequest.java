@@ -12,6 +12,7 @@ public record FeedbackRequest(
         @Min(value = 1, message = "A nota vai de 1 a 5.")
         @Max(value = 5, message = "A nota vai de 1 a 5.")
         Integer rating,
-        Long meetingId,
+        /** Id público da reunião (UUID, #161); número ainda aceito na transição. */
+        String meetingId,
         @Size(max = 100, message = "O contexto pode ter até 100 caracteres.")
         String context) {}

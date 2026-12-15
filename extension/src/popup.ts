@@ -209,8 +209,11 @@ function telaGravando(r: RecState) {
     <div class="${pausado ? "pausado" : ""}" style="display:flex;flex-direction:column;gap:12px;margin-top:8px">
     <div class="rec"><span class="d"></span><span>${pausado ? "Pausada" : "Gravando"}</span><span class="sec" id="tempo">· ${fmtTime(elapsedMs(r))}</span></div>
     <p class="c sec" style="font-size:13px;font-weight:500">${esc(r.platform)} · ${esc(MEETING_TYPES.find((t) => t.value === r.type)?.label ?? "")}</p>
+    ${r.live && r.meetingId ? `<p class="c"><span class="selo-vivo"><span class="d"></span>Ao vivo</span></p>` : ""}
     <div class="card"><div class="onda">${Array.from({ length: 34 }, (_, i) => `<i style="animation-delay:${(i * 0.07).toFixed(2)}s;height:${20 + Math.abs(Math.sin(i * 0.55)) * 60}%"></i>`).join("")}</div></div>
     <div class="row"><button class="btn sec" id="pausar" style="flex:.8">${pausado ? "Retomar" : "Pausar"}</button><button class="btn pri" id="parar">Parar</button></div>
+    ${r.live && r.meetingId ? `<a class="btn gho md" id="ver-ao-vivo" href="${esc(`${config.appUrl}/app/reuniao/?id=${encodeURIComponent(r.meetingId)}`)}" target="_blank" rel="noopener">Ver a transcrição ao vivo</a>` : ""}
+    ${r.liveError ? `<p class="c mudo">${esc(r.liveError)} A gravação continua e vai inteira quando você parar.</p>` : ""}
     <p class="nota">${LOCK}<span>O áudio fica guardado na sua conta por 7 dias no Grátis e 1 ano nos planos pagos, e você pode apagar quando quiser.</span></p>
     <p class="c mudo">Pode trocar de aba: a gravação continua.</p></div>`);
   on("#pausar", () => send({ to: "background", type: pausado ? "resume" : "pause" }));
@@ -225,7 +228,7 @@ function telaEnviando(r: RecState) {
   app.innerHTML = shell(`
     <h1 style="margin-top:8px">Salvando na sua conta</h1>
     <p class="sec" style="font-size:13px;font-weight:500">${esc(r.title)} · ${fmtTime(r.accumulatedMs)}</p>
-    <div class="card"><div class="sec" style="font-weight:600;font-size:13px;margin-bottom:8px">Salvando na sua conta…${r.totalBytes ? ` · ${mb(r.uploadedBytes)} de ${mb(r.totalBytes)} MB` : ""} · ${pct}%</div>
+    <div class="card"><div class="sec" style="font-weight:600;font-size:13px;margin-bottom:8px">${r.live ? "Enviando o fim da gravação…" : `Salvando na sua conta…${r.totalBytes ? ` · ${mb(r.uploadedBytes)} de ${mb(r.totalBytes)} MB` : ""}`} · ${pct}%</div>
       <div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
       <p class="mudo" style="margin-top:8px">Mantenha a internet ligada até terminar.</p></div>
     <div class="etapas"><b>Próximas etapas</b><span>1. Salvando · 2. Transcrevendo · 3. Resumo pronto</span></div>

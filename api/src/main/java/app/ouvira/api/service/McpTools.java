@@ -93,13 +93,13 @@ public class McpTools {
         list.add(tool("obter_reuniao",
                 "Devolve uma reunião: resumo, decisões, tarefas, tópicos, perguntas em aberto e falantes. A transcrição completa só vem com incluir_transcricao=true.",
                 schema(Map.of(
-                        "reuniao_id", prop("integer", "Id da reunião (vem de listar_reunioes)."),
+                        "reuniao_id", prop("string", "Id da reunião (vem de listar_reunioes)."),
                         "incluir_transcricao", prop("boolean", "Inclui a transcrição por falante (padrão: não).")), List.of("reuniao_id"))));
         list.add(tool("buscar_transcricao",
                 "Procura um trecho de texto nas transcrições e devolve as falas que contêm o termo, com reunião, falante e minuto.",
                 schema(Map.of(
                         "consulta", prop("string", "Palavra ou frase a procurar."),
-                        "reuniao_id", prop("integer", "Opcional: limita a busca a uma reunião.")), List.of("consulta"))));
+                        "reuniao_id", prop("string", "Opcional: limita a busca a uma reunião.")), List.of("consulta"))));
         list.add(tool("perguntar",
                 "Faz uma pergunta em linguagem natural sobre as reuniões da pessoa e responde com citações (reunião, minuto e trecho). Usa a cota gratuita de IA do Ouvira: prefira buscar_transcricao ou obter_reuniao quando bastar.",
                 schema(Map.of("pergunta", prop("string", "A pergunta, em até 500 caracteres.")), List.of("pergunta"))));
@@ -107,7 +107,7 @@ public class McpTools {
                 "Lista as tarefas tiradas das reuniões, com responsável e prazo.",
                 schema(Map.of(
                         "concluidas", prop("boolean", "true só as concluídas, false só as em aberto; sem o campo, todas."),
-                        "reuniao_id", prop("integer", "Opcional: só as tarefas de uma reunião.")), List.of())));
+                        "reuniao_id", prop("string", "Opcional: só as tarefas de uma reunião.")), List.of())));
         return list;
     }
 
@@ -148,7 +148,7 @@ public class McpTools {
         List<Map<String, Object>> out = new ArrayList<>();
         for (Meeting m : found) {
             Map<String, Object> row = new LinkedHashMap<>();
-            row.put("id", m.getId());
+            row.put("id", m.getPublicId().toString());
             row.put("titulo", m.getTitle());
             row.put("tipo", m.getType());
             row.put("status", m.getStatus());
@@ -161,7 +161,7 @@ public class McpTools {
     }
 
     private Result getMeeting(long userId, JsonNode a) {
-        long id = requiredLong(a, "reuniao_id");
+        long id = meetingArg(a, "reuniao_id");
         MeetingDetailResponse d = meetingService.get(userId, id); // 404 se não for dela nem de uma equipe dela
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("id", d.id());
@@ -196,12 +196,16 @@ public class McpTools {
     private Result searchTranscript(long userId, JsonNode a) {
         String q = text(a, "consulta", "").strip();
         if (q.length() < 2) return new Result("Informe o texto a procurar (pelo menos 2 caracteres).", true);
-        long meetingId = a.hasNonNull("reuniao_id") ? requiredLong(a, "reuniao_id") : 0L;
+        long meetingId = a.hasNonNull("reuniao_id") ? meetingArg(a, "reuniao_id") : 0L;
         if (meetingId != 0) access.readable(userId, meetingId); // 404 fora do acesso
         List<Segment> found = segments.searchReadable(userId, q, meetingId, PageRequest.of(0, MAX_SNIPPETS));
         Set<Long> ids = found.stream().map(Segment::getMeetingId).collect(Collectors.toSet());
         Map<Long, String> titles = new HashMap<>();
-        meetings.findAllById(ids).forEach(m -> titles.put(m.getId(), m.getTitle()));
+        Map<Long, String> publicIds = new HashMap<>();
+        meetings.findAllById(ids).forEach(m -> {
+            titles.put(m.getId(), m.getTitle());
+            publicIds.put(m.getId(), m.getPublicId().toString());
+        });
         Map<Long, String> speakerNames = new HashMap<>();
         if (!ids.isEmpty()) {
             for (Speaker s : speakers.findByMeetingIdInOrderByIdAsc(ids)) {
@@ -211,7 +215,7 @@ public class McpTools {
         List<Map<String, Object>> out = new ArrayList<>();
         for (Segment s : found) {
             Map<String, Object> row = new LinkedHashMap<>();
-            row.put("reuniaoId", s.getMeetingId());
+            row.put("reuniaoId", publicIds.get(s.getMeetingId()));
             row.put("reuniao", titles.get(s.getMeetingId()));
             row.put("falante", speakerNames.get(s.getSpeakerId()));
             row.put("inicioSegundos", s.getStartMs() / 1000);
@@ -242,7 +246,7 @@ public class McpTools {
     private Result listTasks(long userId, JsonNode a) {
         List<TaskResponse> found;
         if (a.hasNonNull("reuniao_id")) {
-            Meeting m = access.readable(userId, requiredLong(a, "reuniao_id"));
+            Meeting m = access.readable(userId, meetingArg(a, "reuniao_id"));
             List<Task> list = tasks.findByMeetingIdOrderByIdAsc(m.getId());
             found = list.stream().map(t -> TaskService.toResponse(t, m.getTitle())).toList();
         } else {
@@ -280,6 +284,20 @@ public class McpTools {
 
     private static String text(JsonNode a, String field, String def) {
         return a.hasNonNull(field) ? a.get(field).asText() : def;
+    }
+
+    /** Id da reunião: o UUID público que listar_reunioes devolve (#161); número ainda aceito na transição. */
+    private long meetingArg(JsonNode a, String field) {
+        JsonNode n = a.get(field);
+        if (n != null && n.isTextual() && n.asText().matches("[0-9a-fA-F-]{36}")) {
+            try {
+                return meetings.findIdByPublicId(java.util.UUID.fromString(n.asText()))
+                        .orElseThrow(() -> new NotFoundException("Reunião não encontrada."));
+            } catch (IllegalArgumentException e) {
+                throw new InvalidParams("O argumento " + field + " precisa ser o id de uma reunião.");
+            }
+        }
+        return requiredLong(a, field);
     }
 
     private static long requiredLong(JsonNode a, String field) {

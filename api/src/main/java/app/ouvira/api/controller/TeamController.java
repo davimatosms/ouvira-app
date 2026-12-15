@@ -1,5 +1,6 @@
 package app.ouvira.api.controller;
 
+import app.ouvira.api.service.PublicIds;
 import app.ouvira.api.config.security.AuthUser;
 import app.ouvira.api.dto.MeetingShareResponse;
 import app.ouvira.api.dto.TeamInviteRequest;
@@ -20,9 +21,12 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 public class TeamController {
 
+    private final PublicIds ids;
+
     private final TeamService teams;
 
-    public TeamController(TeamService teams) {
+    public TeamController(TeamService teams, PublicIds ids) {
+        this.ids = ids;
         this.teams = teams;
     }
 
@@ -110,21 +114,24 @@ public class TeamController {
     }
 
     @PostMapping("/api/meetings/{meetingId}/teams/{teamId}")
-    public MeetingShareResponse share(@AuthenticationPrincipal AuthUser user, @PathVariable long meetingId,
+    public MeetingShareResponse share(@AuthenticationPrincipal AuthUser user, @PathVariable("meetingId") String rawMeetingId,
                                       @PathVariable long teamId) {
+        long meetingId = ids.meeting(rawMeetingId);
         return teams.share(user.id(), meetingId, teamId);
     }
 
     @DeleteMapping("/api/meetings/{meetingId}/teams/{teamId}")
-    public ResponseEntity<Void> unshare(@AuthenticationPrincipal AuthUser user, @PathVariable long meetingId,
+    public ResponseEntity<Void> unshare(@AuthenticationPrincipal AuthUser user, @PathVariable("meetingId") String rawMeetingId,
                                         @PathVariable long teamId) {
+        long meetingId = ids.meeting(rawMeetingId);
         teams.unshare(user.id(), meetingId, teamId);
         return ResponseEntity.noContent().build();
     }
 
     /** Equipes com as quais a reunião está compartilhada (só a dona). */
     @GetMapping("/api/meetings/{meetingId}/teams")
-    public List<MeetingShareResponse> sharesOf(@AuthenticationPrincipal AuthUser user, @PathVariable long meetingId) {
+    public List<MeetingShareResponse> sharesOf(@AuthenticationPrincipal AuthUser user, @PathVariable("meetingId") String rawMeetingId) {
+        long meetingId = ids.meeting(rawMeetingId);
         return teams.sharesOf(user.id(), meetingId);
     }
 }

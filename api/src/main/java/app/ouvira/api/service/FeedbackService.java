@@ -21,21 +21,24 @@ public class FeedbackService {
 
     private final FeedbackRepository feedback;
     private final MeetingRepository meetings;
+    private final PublicIds ids;
     private final Clock clock;
 
-    public FeedbackService(FeedbackRepository feedback, MeetingRepository meetings, Clock clock) {
+    public FeedbackService(FeedbackRepository feedback, MeetingRepository meetings, PublicIds ids, Clock clock) {
         this.feedback = feedback;
         this.meetings = meetings;
+        this.ids = ids;
         this.clock = clock;
     }
 
     @Transactional
     public FeedbackResponse create(long userId, FeedbackRequest req) {
-        if (req.meetingId() != null && meetings.findByIdAndOwnerId(req.meetingId(), userId).isEmpty()) {
+        Long meetingId = req.meetingId() == null || req.meetingId().isBlank() ? null : ids.meeting(req.meetingId());
+        if (meetingId != null && meetings.findByIdAndOwnerId(meetingId, userId).isEmpty()) {
             throw new NotFoundException("Reunião não encontrada.");
         }
         String context = req.context() == null || req.context().isBlank() ? null : req.context().trim();
-        Feedback saved = feedback.save(new Feedback(userId, req.meetingId(), req.text().trim(), req.rating(), context,
+        Feedback saved = feedback.save(new Feedback(userId, meetingId, req.text().trim(), req.rating(), context,
                 clock.instant()));
         return FeedbackResponse.of(saved);
     }

@@ -45,7 +45,7 @@ public class LiveMeetingService {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(LiveMeetingService.class);
     static final String EXTENSION = "webm";
 
-    private record LiveRow(String status, String audioKey, int lastSeq) {}
+    private record LiveRow(String status, String audioKey, int lastSeq, java.util.UUID publicId) {}
 
     private final JdbcTemplate jdbc;
     private final AudioStorage storage;
@@ -100,11 +100,11 @@ public class LiveMeetingService {
             throw new UncheckedIOException(e);
         }
         try {
-            Long id = jdbc.queryForObject("""
+            java.util.UUID id = jdbc.queryForObject("""
                     INSERT INTO meeting (owner_id, title, type, source, status, live_started_at, live_last_chunk_at,
                                          live_audio_key, live_last_seq)
-                    VALUES (?, ?, 'geral', 'extension', 'LIVE', now(), now(), ?, -1) RETURNING id
-                    """, Long.class, userId, titleOf(title), key);
+                    VALUES (?, ?, 'geral', 'extension', 'LIVE', now(), now(), ?, -1) RETURNING public_id
+                    """, java.util.UUID.class, userId, titleOf(title), key);
             return new LiveMeetingResponse(id, LIVE, 0);
         } catch (RuntimeException e) {
             storage.delete(key);
@@ -126,7 +126,7 @@ public class LiveMeetingService {
         LiveMeetingResponse response = tx.execute(status -> {
             LiveRow row = lockLive(userId, meetingId);
             if (seq <= row.lastSeq()) {
-                return new LiveMeetingResponse(meetingId, LIVE, row.lastSeq() + 1);
+                return new LiveMeetingResponse(row.publicId(), LIVE, row.lastSeq() + 1);
             }
             if (seq != row.lastSeq() + 1) {
                 throw new ConflictException("Trecho fora de ordem: a API espera o trecho " + (row.lastSeq() + 1) + ".");
@@ -147,7 +147,7 @@ public class LiveMeetingService {
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
-            return new LiveMeetingResponse(meetingId, LIVE, seq + 1);
+            return new LiveMeetingResponse(row.publicId(), LIVE, seq + 1);
         });
         transcription.onChunk(meetingId);
         return response;
@@ -177,9 +177,10 @@ public class LiveMeetingService {
     /** Estado da reunião ao vivo, para a tela abrir no meio dela: trechos já transcritos e notas. */
     public LiveViewResponse view(long userId, long meetingId) {
         List<Object[]> rows = jdbc.query("""
-                SELECT status, coalesce(live_last_seq, -1), coalesce(live_transcribed_ms, 0) FROM meeting
+                SELECT status, coalesce(live_last_seq, -1), coalesce(live_transcribed_ms, 0), public_id FROM meeting
                 WHERE id = ? AND owner_id = ?""",
-                (rs, i) -> new Object[] {rs.getString(1), rs.getInt(2), rs.getLong(3)}, meetingId, userId);
+                (rs, i) -> new Object[] {rs.getString(1), rs.getInt(2), rs.getLong(3), rs.getObject(4, java.util.UUID.class)},
+                meetingId, userId);
         if (rows.isEmpty()) {
             throw new NotFoundException("Reunião não encontrada.");
         }
@@ -188,7 +189,7 @@ public class LiveMeetingService {
             throw new ConflictException("Esta reunião não está ao vivo.");
         }
         LiveNotesEvent n = notes.current(meetingId);
-        return new LiveViewResponse(meetingId, LIVE, (int) r[1] + 1, (long) r[2], n == null ? null : n.notesMd(),
+        return new LiveViewResponse((java.util.UUID) r[3], LIVE, (int) r[1] + 1, (long) r[2], n == null ? null : n.notesMd(),
                 n == null ? null : n.updatedAt(), transcription.segmentsAfter(meetingId, 0));
     }
 
@@ -249,9 +250,10 @@ public class LiveMeetingService {
     /** Trava a linha da reunião (os trechos chegam em paralelo) e confere dona e status. */
     private LiveRow lockLive(long userId, long meetingId) {
         List<LiveRow> rows = jdbc.query("""
-                SELECT status, live_audio_key, coalesce(live_last_seq, -1) FROM meeting
+                SELECT status, live_audio_key, coalesce(live_last_seq, -1), public_id FROM meeting
                 WHERE id = ? AND owner_id = ? FOR UPDATE
-                """, (rs, i) -> new LiveRow(rs.getString(1), rs.getString(2), rs.getInt(3)), meetingId, userId);
+                """, (rs, i) -> new LiveRow(rs.getString(1), rs.getString(2), rs.getInt(3),
+                        rs.getObject(4, java.util.UUID.class)), meetingId, userId);
         if (rows.isEmpty()) {
             throw new NotFoundException("Reunião não encontrada.");
         }

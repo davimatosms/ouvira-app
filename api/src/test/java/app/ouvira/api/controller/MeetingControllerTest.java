@@ -41,8 +41,11 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @WebMvcTest(MeetingController.class)
-@Import({WebConfig.class, ApiExceptionHandler.class, MeetingExceptionHandler.class, SecurityConfig.class})
+@Import({app.ouvira.api.service.PublicIds.class, WebConfig.class, ApiExceptionHandler.class, MeetingExceptionHandler.class, SecurityConfig.class})
 class MeetingControllerTest {
+
+    /** Converte o id público (#161) no id interno. */
+    @MockitoBean app.ouvira.api.repository.MeetingRepository meetingRepository;
 
     @Autowired MockMvc mvc;
     @MockitoBean UploadService uploads;
@@ -67,11 +70,11 @@ class MeetingControllerTest {
     @Test
     void uploadCriado201() throws Exception {
         when(uploads.upload(eq(1L), any(), eq("Daily"), eq("daily"), eq("upload")))
-                .thenReturn(new QueueResponse(7L, "QUEUED", 1, "em alguns minutos"));
+                .thenReturn(new QueueResponse(new java.util.UUID(0, 7L), "QUEUED", 1, "em alguns minutos"));
         mvc.perform(multipart("/api/meetings").file(audio()).param("title", "Daily").param("type", "daily")
                         .param("source", "upload").with(ana()))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(7))
+                .andExpect(jsonPath("$.id").value("00000000-0000-0000-0000-000000000007"))
                 .andExpect(jsonPath("$.status").value("QUEUED"))
                 .andExpect(jsonPath("$.queuePosition").value(1))
                 .andExpect(jsonPath("$.etaText").value("em alguns minutos"));
@@ -104,7 +107,7 @@ class MeetingControllerTest {
     @Test
     void listaComFiltros() throws Exception {
         when(meetings.list(1L, "daily", "DONE")).thenReturn(List.of(new MeetingSummaryResponse(
-                3L, "Daily", "daily", 90, OffsetDateTime.parse("2026-01-01T10:00:00Z"), "DONE",
+                new java.util.UUID(0, 3L), "Daily", "daily", 90, OffsetDateTime.parse("2026-01-01T10:00:00Z"), "DONE",
                 List.of(new SpeakerResponse("SPEAKER_00", "Falante 1", "#0F766E")), "bot_meet")));
         mvc.perform(get("/api/meetings").param("q", "daily").param("status", "DONE").with(ana()))
                 .andExpect(status().isOk())
@@ -115,7 +118,7 @@ class MeetingControllerTest {
 
     @Test
     void detalheSegueOContrato() throws Exception {
-        when(meetings.get(1L, 3L)).thenReturn(new MeetingDetailResponse(3L, "Daily", "daily", "DONE", 90,
+        when(meetings.get(1L, 3L)).thenReturn(new MeetingDetailResponse(new java.util.UUID(0, 3L), "Daily", "daily", "DONE", 90,
                 OffsetDateTime.parse("2026-01-01T10:00:00Z"), List.of(), List.of(), "Resumo", List.of("Decisão"),
                 List.of(new TaskResponse(1L, 3L, "Daily", "Fazer X", "Ana", null, false, 12))));
         mvc.perform(get("/api/meetings/3").with(ana()))
@@ -128,7 +131,7 @@ class MeetingControllerTest {
 
     @Test
     void detalheDeReuniaoQueFalhouTrazErrorCode() throws Exception {
-        when(meetings.get(1L, 4L)).thenReturn(new MeetingDetailResponse(4L, "Daily", "daily", "FAILED", null,
+        when(meetings.get(1L, 4L)).thenReturn(new MeetingDetailResponse(new java.util.UUID(0, 4L), "Daily", "daily", "FAILED", null,
                 OffsetDateTime.parse("2026-01-01T10:00:00Z"), List.of(), List.of(), null, List.of(), List.of(),
                 null, null, MeetingErrorCode.TRANSCRIPTION_FAILED));
         mvc.perform(get("/api/meetings/4").with(ana()))
@@ -139,7 +142,7 @@ class MeetingControllerTest {
 
     @Test
     void detalheSemFalhaTemErrorCodeNulo() throws Exception {
-        when(meetings.get(1L, 3L)).thenReturn(new MeetingDetailResponse(3L, "Daily", "daily", "DONE", 90,
+        when(meetings.get(1L, 3L)).thenReturn(new MeetingDetailResponse(new java.util.UUID(0, 3L), "Daily", "daily", "DONE", 90,
                 OffsetDateTime.parse("2026-01-01T10:00:00Z"), List.of(), List.of(), "Resumo", List.of(), List.of()));
         mvc.perform(get("/api/meetings/3").with(ana()))
                 .andExpect(status().isOk())
@@ -147,24 +150,36 @@ class MeetingControllerTest {
     }
 
     @Test
-    void idQueNaoENumeroRetorna400NoFormatoPadrao() throws Exception {
+    void idInvalidoOuDesconhecidoRetorna404() throws Exception {
+        // #161: id que não é UUID (nem número da transição) é tratado como reunião inexistente
         mvc.perform(get("/api/meetings/abc").with(ana()))
-                .andExpect(status().isBadRequest())
+                .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value("erro"))
-                .andExpect(jsonPath("$.message").value("Id inválido."));
+                .andExpect(jsonPath("$.message").value("Reunião não encontrada."));
         mvc.perform(patch("/api/meetings/abc").with(ana()).contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"x\"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.status").value("erro"));
-        mvc.perform(delete("/api/meetings/abc").with(ana())).andExpect(status().isBadRequest());
-        mvc.perform(post("/api/meetings/abc/reprocess").with(ana())).andExpect(status().isBadRequest());
+                .andExpect(status().isNotFound());
+        mvc.perform(delete("/api/meetings/abc").with(ana())).andExpect(status().isNotFound());
+        mvc.perform(post("/api/meetings/abc/reprocess").with(ana())).andExpect(status().isNotFound());
         mvc.perform(post("/api/meetings/abc/tasks").with(ana()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"text\":\"x\"}"))
-                .andExpect(status().isBadRequest());
-        mvc.perform(get("/api/meetings/abc/events").with(ana())).andExpect(status().isBadRequest());
-        // UUID ou número grande demais para Long também não é id válido
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/meetings/abc/events").with(ana())).andExpect(status().isNotFound());
+        // UUID que não existe e número grande demais também
         mvc.perform(get("/api/meetings/3f2b8c1e-0000-4000-8000-000000000000").with(ana()))
-                .andExpect(status().isBadRequest());
-        mvc.perform(get("/api/meetings/99999999999999999999").with(ana())).andExpect(status().isBadRequest());
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/meetings/99999999999999999999").with(ana())).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void idPublicoUuidChegaAoServicoComOIdInterno() throws Exception {
+        java.util.UUID publico = java.util.UUID.fromString("3f2b8c1e-1111-4000-8000-000000000003");
+        when(meetingRepository.findIdByPublicId(publico)).thenReturn(java.util.Optional.of(3L));
+        when(meetings.get(1L, 3L)).thenReturn(new MeetingDetailResponse(publico, "Daily", "daily", "DONE", 90,
+                OffsetDateTime.parse("2026-01-01T10:00:00Z"), List.of(), List.of(), "Resumo", List.of(),
+                List.of()));
+        mvc.perform(get("/api/meetings/" + publico).with(ana()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(publico.toString()));
     }
 
     @Test
@@ -184,7 +199,7 @@ class MeetingControllerTest {
 
     @Test
     void patchAtualizaReuniao() throws Exception {
-        when(meetings.update(eq(1L), eq(3L), any())).thenReturn(new MeetingDetailResponse(3L, "Novo", "geral",
+        when(meetings.update(eq(1L), eq(3L), any())).thenReturn(new MeetingDetailResponse(new java.util.UUID(0, 3L), "Novo", "geral",
                 "DONE", 90, OffsetDateTime.parse("2026-01-01T10:00:00Z"), List.of(), List.of(), null, List.of(), List.of()));
         mvc.perform(patch("/api/meetings/3").with(ana()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"Novo\",\"speakers\":[{\"label\":\"SPEAKER_00\",\"name\":\"Ana\"}]}"))
@@ -199,7 +214,7 @@ class MeetingControllerTest {
 
     @Test
     void reprocessRetorna202() throws Exception {
-        when(meetings.reprocess(1L, 3L)).thenReturn(new QueueResponse(3L, "QUEUED", 2, "em alguns minutos"));
+        when(meetings.reprocess(1L, 3L)).thenReturn(new QueueResponse(new java.util.UUID(0, 3L), "QUEUED", 2, "em alguns minutos"));
         mvc.perform(post("/api/meetings/3/reprocess").with(ana()))
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.queuePosition").value(2));
@@ -299,7 +314,7 @@ class MeetingControllerTest {
     @Test
     void detalheExpoeAudioDisponivelEPrazo() throws Exception {
         OffsetDateTime expira = OffsetDateTime.parse("2027-12-04T12:00:00Z");
-        when(meetings.get(1L, 10L)).thenReturn(new MeetingDetailResponse(10L, "Daily", "daily", "DONE", 90,
+        when(meetings.get(1L, 10L)).thenReturn(new MeetingDetailResponse(new java.util.UUID(0, 10L), "Daily", "daily", "DONE", 90,
                 OffsetDateTime.parse("2026-12-04T12:00:00Z"), List.of(), List.of(), "r", List.of(), List.of(),
                 null, null, null, true, expira));
         mvc.perform(get("/api/meetings/10").with(ana()))

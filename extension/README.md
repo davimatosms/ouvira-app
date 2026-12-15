@@ -2,6 +2,18 @@
 
 Grava o áudio da aba da reunião (Meet, Teams, Zoom web) com `chrome.tabCapture` + documento offscreen (MediaRecorder, webm/opus), mistura o microfone se você permitir e salva na sua conta pela API assim que você para (sem enviar nada à mão; a Ouvira transcreve e resume sozinha). A aba continua tocando o som. Uma pílula no Meet/Teams mostra o tempo e o botão de parar.
 
+## Ao vivo (planos pagos)
+Quem tem plano pago grava "ao vivo": ao começar, a extensão abre a reunião com `POST /api/meetings/live` e manda o áudio em trechos de ~5 s (`POST /api/meetings/{id}/live/chunks`, com `seq` e `startMs`) enquanto grava, e o app web mostra a transcrição chegando. Os trechos vão em ordem, um por vez; rede caindo, 429 ou 5xx tentam o mesmo trecho de novo, e um 409 de seq fora de ordem é resolvido lendo o próximo esperado em `GET /api/meetings/{id}/live`. "Parar" espera a fila esvaziar e chama `POST /live/stop`. Lógica em `src/live.ts`.
+
+- Plano Grátis (402 no início), modo demo ou API fora no começo: grava como antes e envia tudo no fim.
+- A gravação inteira também fica no documento offscreen: se o envio ao vivo falhar de vez (ex.: login expirou), ela vai inteira no fim, como no Grátis.
+- Reunião parada pelo app web (ou fechada pelo servidor depois de 15 min sem trecho, como numa pausa longa): a extensão encerra a gravação, porque o áudio já está na conta.
+
+## Testes
+```bash
+npm test             # node --test, sem dependência nova (src/live.ts contra uma API falsa)
+```
+
 ## Buildar e carregar
 ```bash
 cd extension

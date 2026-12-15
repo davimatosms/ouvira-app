@@ -1,5 +1,6 @@
 package app.ouvira.api.controller;
 
+import app.ouvira.api.service.PublicIds;
 import app.ouvira.api.config.security.AuthUser;
 import app.ouvira.api.dto.LiveMeetingResponse;
 import app.ouvira.api.dto.LiveStartRequest;
@@ -19,9 +20,12 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api/meetings")
 public class LiveMeetingController {
 
+    private final PublicIds ids;
+
     private final LiveMeetingService live;
 
-    public LiveMeetingController(LiveMeetingService live) {
+    public LiveMeetingController(LiveMeetingService live, PublicIds ids) {
+        this.ids = ids;
         this.live = live;
     }
 
@@ -32,21 +36,24 @@ public class LiveMeetingController {
     }
 
     @PostMapping(value = "/{id}/live/chunks", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<LiveMeetingResponse> chunk(@AuthenticationPrincipal AuthUser user, @PathVariable long id,
+    public ResponseEntity<LiveMeetingResponse> chunk(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId,
                                                      @RequestPart("file") MultipartFile file,
                                                      @RequestParam("seq") int seq,
                                                      @RequestParam(value = "startMs", defaultValue = "0") long startMs) {
+        long id = ids.meeting(rawId);
         return ResponseEntity.accepted().body(live.chunk(user.id(), id, file, seq, startMs));
     }
 
     @PostMapping("/{id}/live/stop")
-    public ResponseEntity<QueueResponse> stop(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+    public ResponseEntity<QueueResponse> stop(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
+        long id = ids.meeting(rawId);
         return ResponseEntity.status(HttpStatus.CREATED).body(live.stop(user.id(), id));
     }
 
     /** Para a tela abrir (ou reabrir) no meio da reunião: trechos já transcritos e as notas até agora. */
     @GetMapping("/{id}/live")
-    public LiveViewResponse view(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+    public LiveViewResponse view(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
+        long id = ids.meeting(rawId);
         return live.view(user.id(), id);
     }
 }

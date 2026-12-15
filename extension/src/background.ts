@@ -48,12 +48,17 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
         return { ok: false, error: "Já existe uma gravação em andamento." };
       }
       await ensureOffscreen();
-      const r = await toOffscreen({ to: "offscreen", type: "start", streamId: m.streamId, mic: m.mic });
-      if (!r?.ok) { await closeOffscreen(); return { ok: false, error: r?.error ?? "Não foi possível capturar o áudio." }; }
+      const token = ((await chrome.storage.local.get("auth")).auth as { token: string } | undefined)?.token ?? null;
+      // O estado nasce antes do offscreen abrir a reunião ao vivo, para o "live-on" ter onde gravar.
       await setRec({
         status: "recording", tabId: m.tabId, platform: m.platform, title: m.title, type: m.meetingType,
         startedAt: Date.now(), accumulatedMs: 0, progress: 0, uploadedBytes: 0, totalBytes: 0,
       });
+      const r = await toOffscreen({ to: "offscreen", type: "start", streamId: m.streamId, mic: m.mic, token, apiUrl: config.apiUrl, title: m.title });
+      if (!r?.ok) { await setRec(undefined); await closeOffscreen(); return { ok: false, error: r?.error ?? "Não foi possível capturar o áudio." }; }
+      // O tempo conta a partir de quando o MediaRecorder começou (abrir a reunião ao vivo leva um instante).
+      const atual = await getRec();
+      if (atual?.status === "recording") await setRec({ ...atual, startedAt: Date.now() });
       return { ok: true };
     }
     case "pause":
@@ -81,13 +86,19 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
       }
       return;
     case "upload-done":
-      if (rec) await setRec({ ...rec, status: "done", progress: 1, meetingId: m.meetingId });
+      if (rec) await setRec({ ...rec, status: "done", progress: 1, meetingId: m.meetingId, accumulatedMs: elapsedMs(rec) });
       await closeOffscreen();
       return;
     case "upload-error":
       if (rec) await setRec({ ...rec, status: "error", error: m.error, retryable: !!m.retryable });
       // Com o áudio guardado no offscreen, ele fica aberto para "Tentar de novo".
       if (!m.retryable) await closeOffscreen();
+      return;
+    case "live-on":
+      if (rec && (rec.status === "recording" || rec.status === "paused")) await setRec({ ...rec, live: true, meetingId: m.meetingId });
+      return;
+    case "live-off":
+      if (rec) await setRec({ ...rec, live: false, liveError: m.error });
       return;
     case "retry-upload": {
       if (rec?.status !== "error" || !rec.retryable || !(await hasOffscreen())) return { ok: false };

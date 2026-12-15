@@ -51,7 +51,9 @@ class UploadPipelinePostgresIT extends PostgresIT {
                 .andExpect(jsonPath("$.status").value("QUEUED"))
                 .andExpect(jsonPath("$.queuePosition").value(1))
                 .andReturn().getResponse().getContentAsString();
-        long meetingId = json.readTree(body).get("id").asLong();
+        // a API devolve o id público (#161); aqui o teste precisa da chave interna
+        long meetingId = jdbc.queryForObject("SELECT id FROM meeting WHERE public_id = ?::uuid", Long.class,
+                json.readTree(body).get("id").asText());
 
         Map<String, Object> job = jdbc.queryForMap(
                 "SELECT id, status, audio_path, audio_seconds FROM job WHERE meeting_id = ?", meetingId);

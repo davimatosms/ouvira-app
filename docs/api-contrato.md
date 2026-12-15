@@ -42,7 +42,7 @@ O header `Authorization: Bearer <jwt>` vale para todas as rotas, exceto as de lo
 
 `status`: `QUEUED`, `PROCESSING`, `DONE` ou `FAILED`. `type`: `geral`, `daily`, `1:1`, `entrevista`, `aula` ou `cliente`.
 
-Id no path que não é número (ex.: `/api/meetings/abc`): `400 { status: "erro", message }`. Id numérico que não existe ou não é do usuário: `404`. Vale para todas as rotas com `{id}`, inclusive `/api/tasks/{id}`.
+**Id da reunião (#161):** é um UUID (ex.: `3f2b8c1e-…`), em `id` das respostas e no `{id}` das rotas `/api/meetings/{id}…`, inclusive ao vivo (`POST /api/meetings/live` devolve o UUID). Id que não é UUID ou que não existe ou não é do usuário: `404 { status: "erro", message: "Reunião não encontrada." }`. Na transição, o número antigo ainda é aceito; sai na última parte do #161. Nas outras rotas com `{id}` (ex.: `/api/tasks/{id}`), id que não é número dá `400` até a parte delas.
 
 ### Códigos de falha (`errorCode`)
 Gravado quando o processamento falha de vez (`status: FAILED`) e apagado quando a reunião volta para a fila (reprocessar). Lista estável: o front escolhe a mensagem pelo código e não deve depender do texto. Código desconhecido = tratar como `INTERNAL`.
