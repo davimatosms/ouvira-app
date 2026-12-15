@@ -9,7 +9,7 @@ import { Button, Card, Notice, inputClass } from "./ui";
 const STATUS: Record<AdminInvite["status"], string> = { PENDING: "Pendente", USED: "Usado", EXPIRED: "Expirado", REVOKED: "Revogado" };
 const fmt = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
 
-/** Convites do beta: como ainda não há SMTP, o admin copia o link e manda por WhatsApp. */
+/** Convites do beta: o convite vai por e-mail; se não chegar, o admin copia o link e manda por WhatsApp. */
 export function AdminInvitesView() {
   const { data, loading, error, reload } = useLoad<AdminInvite[]>(() => api.adminInvites(), "admin-convites");
   const [email, setEmail] = useState("");
@@ -50,7 +50,7 @@ export function AdminInvitesView() {
   return (
     <section className="mt-8" aria-labelledby="convites-beta">
       <h2 id="convites-beta" className="font-display text-[22px] font-extrabold tracking-[-0.015em]">Convites do beta</h2>
-      <p className="mt-1 text-[13px] text-ink-2">Sem e-mail configurado, copie o link de cada convite e envie por WhatsApp.</p>
+      <p className="mt-1 text-[13px] text-ink-2">O convite vai por e-mail. Se a pessoa não receber, copie o link e envie por WhatsApp.</p>
 
       {fail && <Notice tone="error" className="mt-3">{fail}</Notice>}
       {error && <Notice tone="error" className="mt-3">Não foi possível carregar os convites.</Notice>}
