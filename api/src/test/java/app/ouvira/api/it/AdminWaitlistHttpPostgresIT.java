@@ -19,7 +19,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** GET /api/admin/waitlist de ponta a ponta: ordem, marca da equipe, estado do convite, páginas e 403. */
+/** GET /api/admin/waitlist de ponta a ponta: ordem, marca da equipe, estado do convite, páginas e 404 para quem não é admin. */
 @EnabledIfEnvironmentVariable(named = "OUVIRA_IT", matches = "true")
 @AutoConfigureMockMvc
 @TestPropertySource(properties = "ouvira.admin.emails=davi@x.com")
@@ -122,6 +122,6 @@ class AdminWaitlistHttpPostgresIT extends PostgresIT {
         inscricao("ana@y.com", "2026-12-15T11:30:00Z", "hero");
         String ana = "Bearer " + jwt.issue(users.save(new AppUser("ana@y.com")));
         mvc.perform(get("/api/admin/waitlist").header(HttpHeaders.AUTHORIZATION, ana))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isNotFound());
     }
 }

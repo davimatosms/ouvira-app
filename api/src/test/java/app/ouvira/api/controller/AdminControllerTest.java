@@ -71,9 +71,12 @@ class AdminControllerTest {
     }
 
     @Test
-    void usuarioComumDa403() throws Exception {
+    void usuarioComumRecebe404ComoRotaInexistente() throws Exception {
         mvc.perform(get("/api/admin/invites").header(HttpHeaders.AUTHORIZATION, bearer(2, "comum@x.com")))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.status").value("erro"))
+                .andExpect(jsonPath("$.message").value("Rota não encontrada."));
         verifyNoInteractions(invites);
     }
 
@@ -103,7 +106,7 @@ class AdminControllerTest {
         }
         mvc.perform(post("/api/admin/invites/email").header(HttpHeaders.AUTHORIZATION, bearer(2, "comum@x.com"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"ana@x.com\"}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isNotFound());
         verify(invites, times(1)).inviteEmail(any());
     }
 
@@ -173,9 +176,9 @@ class AdminControllerTest {
     }
 
     @Test
-    void metricasUsuarioComumDa403() throws Exception {
+    void metricasUsuarioComumDa404() throws Exception {
         mvc.perform(get("/api/admin/metrics").header(HttpHeaders.AUTHORIZATION, bearer(2, "comum@x.com")))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isNotFound());
         verifyNoInteractions(metrics);
     }
 
@@ -197,7 +200,7 @@ class AdminControllerTest {
     @Test
     void listaDeEsperaSoParaAdmin() throws Exception {
         mvc.perform(get("/api/admin/waitlist").header(HttpHeaders.AUTHORIZATION, bearer(2, "comum@x.com")))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isNotFound());
         verifyNoInteractions(waitlist);
 
         when(waitlist.page(20, 40)).thenReturn(new AdminWaitlistResponse(41, 20, 40, java.util.List.of(

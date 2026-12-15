@@ -1,5 +1,6 @@
 package app.ouvira.api.config.security;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -10,6 +11,8 @@ import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -17,6 +20,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
 import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
 
 /**
  * API stateless: rotas públicas (lista de espera, login, health, links compartilhados em /api/public) e o resto exige JWT.
@@ -61,7 +65,24 @@ public class SecurityConfig {
                 .oauth2ResourceServer(o -> o
                         .bearerTokenResolver(bearerTokenResolver())
                         .jwt(j -> j.jwtAuthenticationConverter(authUserConverter(admins))))
+                .exceptionHandling(e -> e.accessDeniedHandler(notFoundForDenied()))
                 .build();
+    }
+
+    /** Corpo igual ao de uma rota que não existe (ApiExceptionHandler, NoResourceFoundException). */
+    static final String NOT_FOUND_BODY = "{\"status\":\"erro\",\"message\":\"Rota não encontrada.\"}";
+
+    /**
+     * Logado sem permissão (hoje só /api/admin/** para quem não é admin) recebe 404, como uma rota que não existe:
+     * um 403 confirmaria que a rota existe (#160). Sem login continua 401.
+     */
+    static AccessDeniedHandler notFoundForDenied() {
+        return (request, response, denied) -> {
+            response.setStatus(HttpStatus.NOT_FOUND.value());
+            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            response.getWriter().write(NOT_FOUND_BODY);
+        };
     }
 
     /**
