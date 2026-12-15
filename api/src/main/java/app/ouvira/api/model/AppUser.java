@@ -51,7 +51,13 @@ public class AppUser {
     @Column(name = "audio_shortened_at")
     private Instant audioShortenedAt;
 
+    @Column(name = "onboarded_at")
+    private Instant onboardedAt;
+
     protected AppUser() {}
+
+    public Instant getOnboardedAt() { return onboardedAt; }
+    public void setOnboardedAt(Instant at) { this.onboardedAt = at; }
 
     public Instant getAudioShortenedAt() { return audioShortenedAt; }
     public void setAudioShortenedAt(Instant at) { this.audioShortenedAt = at; }

@@ -73,8 +73,8 @@ const PALETTE = ["#0F766E", "#86198F", "#A16207", "#C2410C", "#4D7C0F", "#BE185D
 const LEGADO = ["#C2410C", "#0F766E", "#7C3AED", "#B45309", "#2563EB", "#BE185D"];
 type RawSpeaker = { label: string; name: string; color: string };
 type RawTask = { id: number; meetingId: number; meetingTitle: string; text: string; owner: string | null; due: string | null; done: boolean; startSec: number | null };
-type RawUser = { id: number | string; name: string | null; email: string; avatarUrl: string | null };
-const toUser = (u: RawUser): User => ({ id: String(u.id), name: u.name, email: u.email, avatarUrl: u.avatarUrl });
+type RawUser = { id: number | string; name: string | null; email: string; avatarUrl: string | null; onboarded?: boolean };
+const toUser = (u: RawUser): User => ({ id: String(u.id), name: u.name, email: u.email, avatarUrl: u.avatarUrl, onboarded: u.onboarded });
 const toSpeaker = (s: RawSpeaker, i: number): Speaker => {
   const cor = s.color?.toUpperCase() ?? "";
   const k = PALETTE.includes(cor) ? PALETTE.indexOf(cor) : LEGADO.indexOf(cor);
@@ -230,6 +230,11 @@ export const api = {
     }
     const r = await req<RawUser & { usage: Me["usage"]; notifyEmail?: boolean }>("/api/me");
     return { ...toUser(r), usage: r.usage, notifyEmail: r.notifyEmail };
+  },
+  /** POST /api/me/onboarding: fim das boas-vindas; o app para de abri-las depois do login. */
+  async completeOnboarding(): Promise<void> {
+    if (IS_DEMO) return writeDemoUser({ ...readDemoUser(), onboarded: true });
+    await req<void>("/api/me/onboarding", { method: "POST" });
   },
   async updateName(name: string): Promise<void> {
     if (IS_DEMO) return writeDemoUser({ ...readDemoUser(), name });

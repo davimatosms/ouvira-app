@@ -168,6 +168,13 @@ export function Shell({ children }: { children: ReactNode }) {
 /** Mostra o menu em todas as telas do app, menos nas boas-vindas. */
 export function ShellGate({ children }: { children: ReactNode }) {
   const path = usePathname() ?? "";
-  if (path.startsWith("/app/boas-vindas")) return <>{children}</>;
+  const router = useRouter();
+  const { me } = useApp();
+  const welcome = path.startsWith("/app/boas-vindas");
+  // Quem já tinha sessão aberta antes das boas-vindas existirem também passa por elas uma vez.
+  useEffect(() => {
+    if (!welcome && me?.onboarded === false) router.replace("/app/boas-vindas/");
+  }, [welcome, me?.onboarded, router]);
+  if (welcome) return <>{children}</>;
   return <Shell>{children}</Shell>;
 }
