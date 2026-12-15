@@ -1,5 +1,6 @@
 package app.ouvira.api.model;
 
+import java.util.UUID;
 import jakarta.persistence.*;
 import java.time.OffsetDateTime;
 
@@ -10,6 +11,10 @@ public class CalendarEvent {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    /** Id que sai na API (#161): aleatório, para não revelar quantos registros existem. A chave interna segue {@code id}. */
+    @Column(name = "public_id", nullable = false, updatable = false, unique = true)
+    private UUID publicId = UUID.randomUUID();
 
     @Column(name = "owner_id", nullable = false, updatable = false)
     private Long ownerId;
@@ -75,6 +80,8 @@ public class CalendarEvent {
         this.attendeesJson = attendeesJson;
         this.updatedAt = OffsetDateTime.now();
     }
+
+    public UUID getPublicId() { return publicId; }
 
     public Long getId() { return id; }
     public Long getOwnerId() { return ownerId; }

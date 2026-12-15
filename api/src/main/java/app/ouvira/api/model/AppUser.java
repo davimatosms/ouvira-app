@@ -1,5 +1,6 @@
 package app.ouvira.api.model;
 
+import java.util.UUID;
 import jakarta.persistence.*;
 import java.time.Instant;
 
@@ -10,6 +11,10 @@ public class AppUser {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    /** Id que sai na API (#161): aleatório, para não revelar quantos registros existem. A chave interna segue {@code id}. */
+    @Column(name = "public_id", nullable = false, updatable = false, unique = true)
+    private UUID publicId = UUID.randomUUID();
 
     @Column(nullable = false, unique = true)
     private String email;
@@ -65,6 +70,8 @@ public class AppUser {
     public AppUser(String email) {
         this.email = email;
     }
+
+    public UUID getPublicId() { return publicId; }
 
     public Long getId() { return id; }
     public String getEmail() { return email; }
