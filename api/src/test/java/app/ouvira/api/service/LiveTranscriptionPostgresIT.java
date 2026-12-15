@@ -77,7 +77,7 @@ class LiveTranscriptionPostgresIT extends PostgresIT {
     @Test
     void transcreveDuranteAGravacaoEOStopSoTranscreveOQueSobrou() {
         long ana = novaAoVivo("ana@teste.dev");
-        long id = live.start(ana, null).id();
+        long id = interno(live.start(ana, null).id());
         trecho(ana, id, 0, 0);
         assertEquals(0, transcription.transcribePending(id), "menos de 30 s de áudio ainda");
         trecho(ana, id, 1, 30_000);
@@ -109,7 +109,7 @@ class LiveTranscriptionPostgresIT extends PostgresIT {
     @Test
     void quandoOAoVivoCobriuTudoOStopNaoTranscreveDeNovo() {
         long ana = novaAoVivo("ana@teste.dev");
-        long id = live.start(ana, null).id();
+        long id = interno(live.start(ana, null).id());
         trecho(ana, id, 0, 0);
         trecho(ana, id, 1, 90_000);
         assertTrue(transcription.transcribePending(id) > 0);
@@ -124,7 +124,7 @@ class LiveTranscriptionPostgresIT extends PostgresIT {
         HttpHeaders zerou = new HttpHeaders();
         zerou.add("x-ratelimit-remaining-requests", "0");
         quota.recordAudio(0, zerou);
-        long id = live.start(ana, null).id();
+        long id = interno(live.start(ana, null).id());
         trecho(ana, id, 0, 0);
         trecho(ana, id, 1, 30_000);
         assertEquals(0, transcription.transcribePending(id));
@@ -132,5 +132,10 @@ class LiveTranscriptionPostgresIT extends PostgresIT {
         verify(stt, never()).transcribe(any(), anyString());
         trecho(ana, id, 2, 35_000); // a gravação continua aceitando trechos
         assertEquals(2, jdbc.queryForObject("SELECT live_last_seq FROM meeting WHERE id = ?", Integer.class, id));
+    }
+
+    /** A API devolve o id público (#161); o serviço ainda recebe a chave interna. */
+    private long interno(java.util.UUID publicId) {
+        return jdbc.queryForObject("SELECT id FROM meeting WHERE public_id = ?", Long.class, publicId);
     }
 }

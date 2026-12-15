@@ -4,7 +4,7 @@ import app.ouvira.api.model.MeetingErrorCode;
 import java.time.OffsetDateTime;
 import java.util.List;
 
-public record MeetingDetailResponse(Long id, String title, String type, String status, Integer durationSec,
+public record MeetingDetailResponse(java.util.UUID id, String title, String type, String status, Integer durationSec,
                                     OffsetDateTime createdAt, List<SpeakerResponse> speakers,
                                     List<SegmentResponse> segments, String summary, List<String> decisions,
                                     List<TaskResponse> tasks, Long queuePosition, String etaText,
@@ -14,7 +14,7 @@ public record MeetingDetailResponse(Long id, String title, String type, String s
                                     boolean mine, boolean playbackAllowed) {
 
     /** Sem a informação do plano: o player fica travado ({@code playbackAllowed = false}). */
-    public MeetingDetailResponse(Long id, String title, String type, String status, Integer durationSec,
+    public MeetingDetailResponse(java.util.UUID id, String title, String type, String status, Integer durationSec,
                                  OffsetDateTime createdAt, List<SpeakerResponse> speakers,
                                  List<SegmentResponse> segments, String summary, List<String> decisions,
                                  List<TaskResponse> tasks, Long queuePosition, String etaText,
@@ -27,7 +27,7 @@ public record MeetingDetailResponse(Long id, String title, String type, String s
                 speakerStats, mine, false);
     }
 
-    public MeetingDetailResponse(Long id, String title, String type, String status, Integer durationSec,
+    public MeetingDetailResponse(java.util.UUID id, String title, String type, String status, Integer durationSec,
                                  OffsetDateTime createdAt, List<SpeakerResponse> speakers,
                                  List<SegmentResponse> segments, String summary, List<String> decisions,
                                  List<TaskResponse> tasks) {
@@ -35,7 +35,7 @@ public record MeetingDetailResponse(Long id, String title, String type, String s
                 null, false, null, List.of(), List.of(), List.of(), true);
     }
 
-    public MeetingDetailResponse(Long id, String title, String type, String status, Integer durationSec,
+    public MeetingDetailResponse(java.util.UUID id, String title, String type, String status, Integer durationSec,
                                  OffsetDateTime createdAt, List<SpeakerResponse> speakers,
                                  List<SegmentResponse> segments, String summary, List<String> decisions,
                                  List<TaskResponse> tasks, Long queuePosition, String etaText,
@@ -44,7 +44,7 @@ public record MeetingDetailResponse(Long id, String title, String type, String s
                 queuePosition, etaText, errorCode, false, null, List.of(), List.of(), List.of(), true);
     }
 
-    public MeetingDetailResponse(Long id, String title, String type, String status, Integer durationSec,
+    public MeetingDetailResponse(java.util.UUID id, String title, String type, String status, Integer durationSec,
                                  OffsetDateTime createdAt, List<SpeakerResponse> speakers,
                                  List<SegmentResponse> segments, String summary, List<String> decisions,
                                  List<TaskResponse> tasks, Long queuePosition, String etaText,
@@ -53,7 +53,7 @@ public record MeetingDetailResponse(Long id, String title, String type, String s
                 queuePosition, etaText, errorCode, audioAvailable, audioExpiresAt, List.of(), List.of(), List.of(), true);
     }
 
-    public MeetingDetailResponse(Long id, String title, String type, String status, Integer durationSec,
+    public MeetingDetailResponse(java.util.UUID id, String title, String type, String status, Integer durationSec,
                                  OffsetDateTime createdAt, List<SpeakerResponse> speakers,
                                  List<SegmentResponse> segments, String summary, List<String> decisions,
                                  List<TaskResponse> tasks, Long queuePosition, String etaText,

@@ -1,5 +1,6 @@
 package app.ouvira.api.controller;
 
+import app.ouvira.api.service.PublicIds;
 import app.ouvira.api.config.security.AuthUser;
 import app.ouvira.api.dto.MeetingDetailResponse;
 import app.ouvira.api.dto.MeetingSummaryResponse;
@@ -29,6 +30,8 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @RequestMapping("/api/meetings")
 public class MeetingController {
 
+    private final PublicIds ids;
+
     private final UploadService uploads;
     private final MeetingService meetings;
     private final TaskService tasks;
@@ -37,7 +40,8 @@ public class MeetingController {
     private final AudioService audio;
 
     public MeetingController(UploadService uploads, MeetingService meetings, TaskService tasks,
-                             MeetingEventsService events, AudioService audio) {
+                             MeetingEventsService events, AudioService audio, PublicIds ids) {
+        this.ids = ids;
         this.audio = audio;
         this.uploads = uploads;
         this.meetings = meetings;
@@ -62,25 +66,29 @@ public class MeetingController {
     }
 
     @GetMapping("/{id}")
-    public MeetingDetailResponse get(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+    public MeetingDetailResponse get(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
+        long id = ids.meeting(rawId);
         return meetings.get(user.id(), id);
     }
 
     @PatchMapping("/{id}")
-    public MeetingDetailResponse update(@AuthenticationPrincipal AuthUser user, @PathVariable long id,
+    public MeetingDetailResponse update(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId,
                                         @Valid @RequestBody UpdateMeetingRequest request) {
+        long id = ids.meeting(rawId);
         return meetings.update(user.id(), id, request);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+    public ResponseEntity<Void> delete(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
+        long id = ids.meeting(rawId);
         meetings.delete(user.id(), id);
         return ResponseEntity.noContent().build();
     }
 
     /** Serve o áudio guardado; o Spring responde Range (206) para o player poder avançar e voltar. */
     @GetMapping("/{id}/audio")
-    public ResponseEntity<Resource> audio(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+    public ResponseEntity<Resource> audio(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
+        long id = ids.meeting(rawId);
         AudioService.AudioFile file = audio.open(user.id(), id);
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(file.contentType()))
@@ -90,24 +98,28 @@ public class MeetingController {
 
     /** Apaga só o áudio; transcrição e resumo continuam. */
     @DeleteMapping("/{id}/audio")
-    public ResponseEntity<Void> deleteAudio(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+    public ResponseEntity<Void> deleteAudio(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
+        long id = ids.meeting(rawId);
         audio.delete(user.id(), id);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{id}/reprocess")
-    public ResponseEntity<QueueResponse> reprocess(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+    public ResponseEntity<QueueResponse> reprocess(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
+        long id = ids.meeting(rawId);
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(meetings.reprocess(user.id(), id));
     }
 
     @GetMapping(value = "/{id}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter events(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+    public SseEmitter events(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
+        long id = ids.meeting(rawId);
         return events.subscribe(user.id(), id);
     }
 
     @PostMapping("/{id}/tasks")
-    public ResponseEntity<TaskResponse> addTask(@AuthenticationPrincipal AuthUser user, @PathVariable long id,
+    public ResponseEntity<TaskResponse> addTask(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId,
                                                 @Valid @RequestBody TaskRequest request) {
+        long id = ids.meeting(rawId);
         return ResponseEntity.status(HttpStatus.CREATED).body(tasks.create(user.id(), id, request));
     }
 }

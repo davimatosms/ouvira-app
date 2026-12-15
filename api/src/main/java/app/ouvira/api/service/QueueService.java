@@ -35,7 +35,7 @@ public class QueueService {
 
     public QueueResponse info(Meeting meeting, Job job) {
         long position = Job.PROCESSING.equals(job.getStatus()) ? 1 : jobs.countAhead(job.getId()) + 1;
-        return new QueueResponse(meeting.getId(), meeting.getStatus(), position, etaText(job));
+        return new QueueResponse(meeting.getPublicId(), meeting.getStatus(), position, etaText(job));
     }
 
     String etaText(Job job) {

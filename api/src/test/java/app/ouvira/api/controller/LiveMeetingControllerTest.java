@@ -36,9 +36,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 @WebMvcTest(LiveMeetingController.class)
-@Import({WebConfig.class, ApiExceptionHandler.class, MeetingExceptionHandler.class, SecurityConfig.class})
+@Import({app.ouvira.api.service.PublicIds.class, WebConfig.class, ApiExceptionHandler.class, MeetingExceptionHandler.class, SecurityConfig.class})
 @TestPropertySource(properties = "ouvira.live.chunk-rate-limit-per-minute=3")
 class LiveMeetingControllerTest {
+
+    /** Converte o id público (#161) no id interno. */
+    @MockitoBean app.ouvira.api.repository.MeetingRepository meetingRepository;
 
     @Autowired MockMvc mvc;
     @MockitoBean LiveMeetingService live;
@@ -58,11 +61,11 @@ class LiveMeetingControllerTest {
 
     @Test
     void startCriado201() throws Exception {
-        when(live.start(1L, "Daily")).thenReturn(new LiveMeetingResponse(9L, "LIVE", 0));
+        when(live.start(1L, "Daily")).thenReturn(new LiveMeetingResponse(new java.util.UUID(0, 9L), "LIVE", 0));
         mvc.perform(post("/api/meetings/live").with(usuario(1)).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"Daily\"}"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(9))
+                .andExpect(jsonPath("$.id").value("00000000-0000-0000-0000-000000000009"))
                 .andExpect(jsonPath("$.status").value("LIVE"))
                 .andExpect(jsonPath("$.nextSeq").value(0));
     }
@@ -78,7 +81,7 @@ class LiveMeetingControllerTest {
 
     @Test
     void trechoAceito202() throws Exception {
-        when(live.chunk(eq(2L), eq(9L), any(), eq(0), eq(0L))).thenReturn(new LiveMeetingResponse(9L, "LIVE", 1));
+        when(live.chunk(eq(2L), eq(9L), any(), eq(0), eq(0L))).thenReturn(new LiveMeetingResponse(new java.util.UUID(0, 9L), "LIVE", 1));
         mvc.perform(multipart("/api/meetings/9/live/chunks").file(trecho()).param("seq", "0").param("startMs", "0").with(usuario(2)))
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.nextSeq").value(1));
@@ -98,7 +101,7 @@ class LiveMeetingControllerTest {
     @Test
     void trechosPassandoDoLimiteDa429PorUsuario() throws Exception {
         when(live.chunk(any(Long.class), any(Long.class), any(), any(Integer.class), any(Long.class)))
-                .thenReturn(new LiveMeetingResponse(9L, "LIVE", 1));
+                .thenReturn(new LiveMeetingResponse(new java.util.UUID(0, 9L), "LIVE", 1));
         for (int i = 0; i < 3; i++) {
             mvc.perform(multipart("/api/meetings/9/live/chunks").file(trecho()).param("seq", "0").with(usuario(4)))
                     .andExpect(status().isAccepted());
@@ -111,7 +114,7 @@ class LiveMeetingControllerTest {
 
     @Test
     void stopEnfileira201() throws Exception {
-        when(live.stop(1L, 9L)).thenReturn(new QueueResponse(9L, "QUEUED", 1, "em alguns minutos"));
+        when(live.stop(1L, 9L)).thenReturn(new QueueResponse(new java.util.UUID(0, 9L), "QUEUED", 1, "em alguns minutos"));
         mvc.perform(post("/api/meetings/9/live/stop").with(usuario(1)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("QUEUED"));
@@ -119,7 +122,7 @@ class LiveMeetingControllerTest {
 
     @Test
     void verAoVivoDevolveTrechosENotas() throws Exception {
-        when(live.view(1L, 9L)).thenReturn(new LiveViewResponse(9L, "LIVE", 3, 30_000, "- tópico", null,
+        when(live.view(1L, 9L)).thenReturn(new LiveViewResponse(new java.util.UUID(0, 9L), "LIVE", 3, 30_000, "- tópico", null,
                 List.of(new LiveSegmentEvent(4, 0, 12_000, "um"))));
         when(live.view(1L, 8L)).thenThrow(new NotFoundException("Reunião não encontrada."));
         when(live.view(1L, 7L)).thenThrow(new ConflictException("Esta reunião não está ao vivo."));

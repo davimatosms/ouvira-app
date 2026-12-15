@@ -39,10 +39,13 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 @WebMvcTest(ShareController.class)
-@Import({WebConfig.class, ApiExceptionHandler.class, MeetingExceptionHandler.class, SecurityConfig.class,
+@Import({app.ouvira.api.service.PublicIds.class, WebConfig.class, ApiExceptionHandler.class, MeetingExceptionHandler.class, SecurityConfig.class,
         PublicRouteHeadersFilter.class})
 @TestPropertySource(properties = "ouvira.share.rate-limit-per-minute=3")
 class ShareControllerTest {
+
+    /** Converte o id público (#161) no id interno. */
+    @MockitoBean app.ouvira.api.repository.MeetingRepository meetingRepository;
 
     static final String TOKEN = "Zx3".repeat(14) + "q";   // 43 caracteres
 

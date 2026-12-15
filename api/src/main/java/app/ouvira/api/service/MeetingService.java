@@ -74,7 +74,7 @@ public class MeetingService {
             byMeeting.computeIfAbsent(s.getMeetingId(), k -> new ArrayList<>()).add(s);
         }
         return found.stream()
-                .map(m -> new MeetingSummaryResponse(m.getId(), m.getTitle(), m.getType(), m.getDurationS(),
+                .map(m -> new MeetingSummaryResponse(m.getPublicId(), m.getTitle(), m.getType(), m.getDurationS(),
                         m.getCreatedAt(), m.getStatus(),
                         SpeakerPalette.toResponses(byMeeting.getOrDefault(m.getId(), List.of())), m.getSource()))
                 .toList();
@@ -185,7 +185,7 @@ public class MeetingService {
         Summary summary = summaries.findById(m.getId()).orElse(null);
         // Áudio só da dona: membro de equipe não vê nem o prazo.
         boolean audio = mine && m.hasAudio(OffsetDateTime.now());
-        return new MeetingDetailResponse(m.getId(), m.getTitle(), m.getType(), m.getStatus(), m.getDurationS(),
+        return new MeetingDetailResponse(m.getPublicId(), m.getTitle(), m.getType(), m.getStatus(), m.getDurationS(),
                 m.getCreatedAt(), speakerResponses, segmentResponses,
                 summary == null ? null : summary.getSummaryMd(),
                 summary == null ? List.of() : List.copyOf(summary.getDecisions()),

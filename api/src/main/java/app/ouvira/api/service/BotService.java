@@ -320,15 +320,16 @@ public class BotService {
         }
         String title = s.getTitle() == null || s.getTitle().isBlank() ? "Reunião no " + s.getPlatform().label() : s.getTitle();
         var queued = uploads.uploadFromBot(s.getOwnerId(), file, title, s.getPlatform().meetingSource());
+        long meetingId = meetings.findIdByPublicId(queued.id()).orElseThrow();
         return tx.execute(status -> {
             BotSession fresh = sessions.findById(sessionId).orElseThrow();
             OffsetDateTime now = now();
-            fresh.setMeetingId(queued.id());
+            fresh.setMeetingId(meetingId);
             String detail = fresh.getStatus() == BotStatus.REMOVIDO ? "O Ouvira foi removido da chamada; usei o áudio gravado até ali." : null;
             move(fresh, BotStatus.PROCESSANDO, detail, now);
             mirror(fresh, now);
             shareWithFollowers(fresh);
-            return new BotInternalDtos.AudioReceipt(queued.id());
+            return new BotInternalDtos.AudioReceipt(meetingId);
         });
     }
 
