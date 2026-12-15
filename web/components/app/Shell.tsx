@@ -73,7 +73,7 @@ function SidebarBody({ path, onNavigate, onFeedback }: { path: string; onNavigat
             <span className="text-ink-2">Uso em {month}</span>
             <span>{hoursText(used)} / {hoursText(limit)}</span>
           </div>
-          <ProgressBar value={limit ? used / limit : 0} className="mt-2" />
+          <ProgressBar value={limit ? used / limit : 0} label="Minutos usados no mês" className="mt-2" />
         </div>
         <div className="flex items-center gap-2.5 border-t border-line px-5 py-3.5">
           <Avatar letter={initials(name)} speaker={0} size={28} className="!bg-ceu !text-ink" />

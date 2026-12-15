@@ -150,7 +150,7 @@ export function AccountView() {
                 <p className="text-[28px] font-semibold leading-none tracking-[-0.02em]">{hoursText(used)} <span className="text-[14px] font-normal text-ink-2">de {hoursText(limit)}</span></p>
                 <span className="text-[14px] font-semibold">{pct}%</span>
               </div>
-              <ProgressBar value={limit ? used / limit : 0} className="mt-3 h-1.5" />
+              <ProgressBar value={limit ? used / limit : 0} label="Minutos usados no mês" className="mt-3 h-1.5" />
               <p className="mt-3 text-[12px] text-mute">Restam {hoursText(Math.max(0, limit - used))} em {month}. Os minutos são contados pela duração do áudio enviado.</p>
             </div>
           </Card>

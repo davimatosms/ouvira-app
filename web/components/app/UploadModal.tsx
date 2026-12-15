@@ -192,7 +192,7 @@ export function UploadModal() {
                 </div>
                 {it.state === "sending" ? (
                   <div className="flex w-[170px] items-center gap-2">
-                    <ProgressBar value={it.pct} className="flex-1" />
+                    <ProgressBar value={it.pct} label={`Envio de ${it.file.name}`} className="flex-1" />
                     <span className="w-9 text-right text-[12px] font-medium tabular-nums text-ink-2">{Math.round(it.pct * 100)}%</span>
                   </div>
                 ) : it.state === "done" ? (
