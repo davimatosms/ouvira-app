@@ -6,6 +6,32 @@ export const DEMO_CODE = "123456";
 
 export class ApiError extends Error {}
 
+/** Sem Retry-After legível, espera um minuto (a janela curta da API é de um minuto). */
+const ESPERA_PADRAO_S = 60;
+/** Nunca espera mais que uma hora (a janela longa da API). */
+const ESPERA_MAX_S = 3600;
+
+/** 429 da API: quanto esperar antes de tentar de novo. */
+export class LimiteDeEnvio extends ApiError {
+  readonly esperaS: number;
+  constructor(message: string, esperaS: number) {
+    super(message);
+    this.esperaS = esperaS;
+  }
+}
+
+/** Lê o Retry-After (segundos ou data HTTP). Cai no padrão quando falta ou não dá para ler. */
+export function lerRetryAfter(valor: string | null, agoraMs = Date.now()): number {
+  const v = valor?.trim();
+  if (v) {
+    const s = Number(v);
+    if (Number.isFinite(s) && s >= 0) return Math.min(Math.max(1, Math.ceil(s)), ESPERA_MAX_S);
+    const data = Date.parse(v);
+    if (!Number.isNaN(data)) return Math.min(Math.max(1, Math.ceil((data - agoraMs) / 1000)), ESPERA_MAX_S);
+  }
+  return ESPERA_PADRAO_S;
+}
+
 const DEMO_USER: User = { id: "demo", name: "Pessoa Demo", email: "demo@ouvira.app", avatarUrl: null };
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -149,6 +175,13 @@ export function uploadMeeting(
     xhr.onload = () => {
       if (xhr.status === 401 && opts.token) { void sessaoExpirou(); reject(new ApiError(MSG_SESSAO_EXPIRADA)); return; }
       if (apiFora(xhr.status)) { reject(new ApiError(MSG_API_FORA)); return; }
+      if (xhr.status === 429) {
+        // Limite de envios (#176/#185): quem decide esperar e reenviar é o enviarComEspera (src/adiado.ts).
+        let m = "Você enviou muitos áudios em pouco tempo.";
+        try { m = JSON.parse(xhr.responseText).message ?? m; } catch { /* */ }
+        reject(new LimiteDeEnvio(m, lerRetryAfter(xhr.getResponseHeader("Retry-After"))));
+        return;
+      }
       if (xhr.status >= 200 && xhr.status < 300) {
         try { resolve({ id: String(JSON.parse(xhr.responseText).id) }); } catch { reject(new ApiError("Resposta inesperada da API.")); }
       } else {
