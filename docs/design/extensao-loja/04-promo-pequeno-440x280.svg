@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="280" viewBox="0 0 440 280"><title>Chrome Web Store · bloco promocional pequeno</title>
+<rect id="loja-promo-fundo" x="0" y="0" width="440" height="280" rx="0" fill="#0E1A2B"/>
+<g id="loja-promo-marca"><path id="loja-promo-marca-fala" transform="translate(40 48) scale(0.08594)" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#E3ECFD"/><path id="loja-promo-marca-escuta" transform="translate(40 48) scale(0.08594)" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#2459E8"/></g>
+<text id="loja-promo-nome" font-family="Inter, Helvetica, sans-serif" font-size="32" font-weight="800" fill="#FFFFFF" text-anchor="start" letter-spacing="-0.8"><tspan x="98" y="82.0">Ouvira</tspan></text>
+<text id="loja-promo-titulo" font-family="Inter, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="start"><tspan x="40" y="160.0">Grave a reunião. Receba</tspan><tspan x="40" y="187.5">quem falou, o resumo e as</tspan><tspan x="40" y="215.0">tarefas.</tspan></text>
+<text id="loja-promo-sub" font-family="Inter, Helvetica, sans-serif" font-size="15" font-weight="500" fill="#BBD3F9" text-anchor="start"><tspan x="40" y="264.0">Meet, Teams e Zoom · em português</tspan></text>
+</svg>
