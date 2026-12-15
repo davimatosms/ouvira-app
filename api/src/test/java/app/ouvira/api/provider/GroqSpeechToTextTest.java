@@ -73,6 +73,37 @@ class GroqSpeechToTextTest {
     }
 
     @Test
+    void textoComAcentosEPontuacaoChegaIntactoAteOsTrechosEOsTurnos() {
+        // issue 96: o trecho vinha "Isso cabe no or Cabe mas com uma condi..." (corte no primeiro acento)
+        String frase = "Isso cabe no orçamento? Cabe, mas com uma condição. Eu quero um relatório semanal.";
+        String fim = "Se em duas semanas o resultado for muito baixo, a gente pausa os anúncios. Combinado.";
+        server.expect(requestTo(URL))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("orçamento")))
+                .andRespond(withSuccess(json(seg(72, 80, frase), seg(80, 88, fim)).getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                        MediaType.APPLICATION_JSON));
+        server.expect(requestTo(URL)).andRespond(withSuccess(json(), MediaType.APPLICATION_JSON));
+
+        Transcript t = stt.transcribe(Path.of("/tmp/a.mp3"), "pt");
+
+        assertEquals(frase, t.segments().get(0).text());
+        assertEquals(fim, t.segments().get(1).text());
+        List<app.ouvira.api.service.Aligner.Turn> turns = app.ouvira.api.service.Aligner.align(t,
+                List.of(new SpeakerSegment(70_000, 90_000, "SPEAKER_00")));
+        assertEquals(1, turns.size());
+        assertEquals(frase + " " + fim, turns.get(0).text());
+        server.verify();
+    }
+
+    @Test
+    void soMandaOPromptEmPortugues() {
+        server.expect(requestTo(URL)).andExpect(content().string(org.hamcrest.Matchers.not(
+                org.hamcrest.Matchers.containsString("name=\"prompt\"")))).andRespond(withSuccess(json(), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(URL)).andRespond(withSuccess(json(), MediaType.APPLICATION_JSON));
+        stt.transcribe(Path.of("/tmp/a.mp3"), "en");
+        server.verify();
+    }
+
+    @Test
     void mergeUsaOPontoMedioDaSobreposicao() {
         var parts = List.of(
                 List.of(new Transcript.Segment(599_000, 601_000, "a"), new Transcript.Segment(601_100, 602_000, "dup")),

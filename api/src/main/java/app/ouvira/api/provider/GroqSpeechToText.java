@@ -35,6 +35,13 @@ public class GroqSpeechToText implements SpeechToText {
     /** Esperas maiores que isso não são feitas aqui: a exceção devolve o job para a fila. */
     static final long MAX_INLINE_WAIT_SEC = 60;
     static final long OVERLAP_MS = 2000;
+    /**
+     * Contexto em português, com acentos e pontuação, mandado como {@code prompt} ao Whisper. Sem ele, o modelo às vezes
+     * cai num modo sem pontuação e corta palavras no primeiro acento ("or" no lugar de "orçamento?"). O prompt só
+     * orienta o estilo da escrita; o texto não aparece na transcrição.
+     */
+    static final String PROMPT_PT = "Olá, pessoal. Vamos começar a reunião: orçamento, relatório, decisões, anúncios "
+            + "e próximos passos. Combinado? Então está ótimo, obrigado!";
 
     @FunctionalInterface
     interface Sleeper {
@@ -119,6 +126,9 @@ public class GroqSpeechToText implements SpeechToText {
                 form.add("language", language);
                 form.add("response_format", "verbose_json");
                 form.add("temperature", "0");
+                if (language != null && language.toLowerCase(java.util.Locale.ROOT).startsWith("pt")) {
+                    form.add("prompt", PROMPT_PT);
+                }
                 ResponseEntity<GroqResponse> entity = http.post().uri("/audio/transcriptions")
                         .contentType(org.springframework.http.MediaType.MULTIPART_FORM_DATA)
                         .body(form).retrieve().toEntity(GroqResponse.class);
