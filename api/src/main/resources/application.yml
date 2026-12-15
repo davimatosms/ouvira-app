@@ -177,3 +177,7 @@ ouvira:
     groq-daily-threshold: ${ALERT_GROQ_DAILY_THRESHOLD:0.8}  # fração da cota diária da Groq que dispara o alerta
   feedback:
     rate-limit-per-minute: 10
+  live:                                      # reunião ao vivo (notas ao vivo)
+    max-chunk-bytes: 2097152                 # 2 MB por trecho
+    max-total-bytes: 524288000               # 500 MB no total, como o upload
+    chunk-rate-limit-per-minute: ${LIVE_CHUNK_RATE_LIMIT_PER_MINUTE:60}

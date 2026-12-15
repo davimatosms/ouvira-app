@@ -1,0 +1,116 @@
+package app.ouvira.api.controller;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import app.ouvira.api.config.WebConfig;
+import app.ouvira.api.config.security.AuthUser;
+import app.ouvira.api.config.security.SecurityConfig;
+import app.ouvira.api.dto.LiveMeetingResponse;
+import app.ouvira.api.dto.QueueResponse;
+import app.ouvira.api.exception.ApiExceptionHandler;
+import app.ouvira.api.exception.ConflictException;
+import app.ouvira.api.exception.MeetingExceptionHandler;
+import app.ouvira.api.exception.NotFoundException;
+import app.ouvira.api.exception.PaymentRequiredException;
+import app.ouvira.api.service.LiveMeetingService;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+@WebMvcTest(LiveMeetingController.class)
+@Import({WebConfig.class, ApiExceptionHandler.class, MeetingExceptionHandler.class, SecurityConfig.class})
+@TestPropertySource(properties = "ouvira.live.chunk-rate-limit-per-minute=3")
+class LiveMeetingControllerTest {
+
+    @Autowired MockMvc mvc;
+    @MockitoBean LiveMeetingService live;
+
+    private static RequestPostProcessor usuario(long id) {
+        return authentication(new UsernamePasswordAuthenticationToken(new AuthUser(id, "u" + id + "@x.com"), null, List.of()));
+    }
+
+    private static MockMultipartFile trecho() {
+        return new MockMultipartFile("file", "t.webm", "audio/webm", new byte[] {1, 2, 3});
+    }
+
+    @Test
+    void semLoginNaoEntra() throws Exception {
+        mvc.perform(post("/api/meetings/live")).andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    void startCriado201() throws Exception {
+        when(live.start(1L, "Daily")).thenReturn(new LiveMeetingResponse(9L, "LIVE", 0));
+        mvc.perform(post("/api/meetings/live").with(usuario(1)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Daily\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(9))
+                .andExpect(jsonPath("$.status").value("LIVE"))
+                .andExpect(jsonPath("$.nextSeq").value(0));
+    }
+
+    @Test
+    void startSemPlanoDa402ComCodigo() throws Exception {
+        when(live.start(eq(1L), any())).thenThrow(new PaymentRequiredException("Notas ao vivo são dos planos pagos."));
+        mvc.perform(post("/api/meetings/live").with(usuario(1)))
+                .andExpect(status().isPaymentRequired())
+                .andExpect(jsonPath("$.code").value("PLAN_REQUIRED"))
+                .andExpect(jsonPath("$.message").value("Notas ao vivo são dos planos pagos."));
+    }
+
+    @Test
+    void trechoAceito202() throws Exception {
+        when(live.chunk(eq(2L), eq(9L), any(), eq(0), eq(0L))).thenReturn(new LiveMeetingResponse(9L, "LIVE", 1));
+        mvc.perform(multipart("/api/meetings/9/live/chunks").file(trecho()).param("seq", "0").param("startMs", "0").with(usuario(2)))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.nextSeq").value(1));
+    }
+
+    @Test
+    void trechoForaDeOrdemDa409ENaoEncontradaDa404() throws Exception {
+        when(live.chunk(eq(3L), eq(9L), any(), eq(5), eq(0L))).thenThrow(new ConflictException("Trecho fora de ordem: a API espera o trecho 1."));
+        when(live.chunk(eq(3L), eq(8L), any(), eq(0), eq(0L))).thenThrow(new NotFoundException("Reunião não encontrada."));
+        mvc.perform(multipart("/api/meetings/9/live/chunks").file(trecho()).param("seq", "5").with(usuario(3)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Trecho fora de ordem: a API espera o trecho 1."));
+        mvc.perform(multipart("/api/meetings/8/live/chunks").file(trecho()).param("seq", "0").with(usuario(3)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void trechosPassandoDoLimiteDa429PorUsuario() throws Exception {
+        when(live.chunk(any(Long.class), any(Long.class), any(), any(Integer.class), any(Long.class)))
+                .thenReturn(new LiveMeetingResponse(9L, "LIVE", 1));
+        for (int i = 0; i < 3; i++) {
+            mvc.perform(multipart("/api/meetings/9/live/chunks").file(trecho()).param("seq", "0").with(usuario(4)))
+                    .andExpect(status().isAccepted());
+        }
+        mvc.perform(multipart("/api/meetings/9/live/chunks").file(trecho()).param("seq", "0").with(usuario(4)))
+                .andExpect(status().isTooManyRequests());
+        mvc.perform(multipart("/api/meetings/9/live/chunks").file(trecho()).param("seq", "0").with(usuario(5)))
+                .andExpect(status().isAccepted());
+    }
+
+    @Test
+    void stopEnfileira201() throws Exception {
+        when(live.stop(1L, 9L)).thenReturn(new QueueResponse(9L, "QUEUED", 1, "em alguns minutos"));
+        mvc.perform(post("/api/meetings/9/live/stop").with(usuario(1)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("QUEUED"));
+    }
+}
