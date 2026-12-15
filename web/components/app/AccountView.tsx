@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Avatar } from "@/components/ui/primitives";
-import { IS_DEMO, api } from "@/lib/api";
+import { ApiError, IS_DEMO, api } from "@/lib/api";
 import { hoursText, initials } from "@/lib/format";
 import type { Preferences } from "@/lib/types";
 import { useLoad } from "@/lib/useLoad";
@@ -36,6 +36,7 @@ export function AccountView() {
   const prefs = useLoad(() => api.getPreferences(), "preferencias");
   const consent = useLoad(() => api.getTrainingConsent(), "treino");
   const [delOpen, setDelOpen] = useState(false);
+  const [allOpen, setAllOpen] = useState(false);
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -92,6 +93,19 @@ export function AccountView() {
     }
   }
 
+  async function logoutAll() {
+    setBusy("logoutAll");
+    setError("");
+    try {
+      await api.logoutAll();
+      router.replace("/entrar/");
+    } catch (e) {
+      // Erro: continua logado neste aparelho e pode tentar de novo.
+      setError(e instanceof ApiError && e.status === 0 ? e.message : "Não foi possível sair de todos os dispositivos agora. Tente de novo em instantes.");
+      setBusy("");
+    }
+  }
+
   const used = me?.usage.minutesUsed ?? 0;
   const limit = me?.usage.minutesLimit ?? 600;
   const pct = limit ? Math.min(100, Math.round((used / limit) * 100)) : 0;
@@ -136,7 +150,7 @@ export function AccountView() {
                 <p className="text-[28px] font-semibold leading-none tracking-[-0.02em]">{hoursText(used)} <span className="text-[14px] font-normal text-ink-2">de {hoursText(limit)}</span></p>
                 <span className="text-[14px] font-semibold">{pct}%</span>
               </div>
-              <ProgressBar value={limit ? used / limit : 0} className="mt-3 h-1.5" />
+              <ProgressBar value={limit ? used / limit : 0} label="Minutos usados no mês" className="mt-3 h-1.5" />
               <p className="mt-3 text-[12px] text-mute">Restam {hoursText(Math.max(0, limit - used))} em {month}. Os minutos são contados pela duração do áudio enviado.</p>
             </div>
           </Card>
@@ -161,7 +175,7 @@ export function AccountView() {
                 {consent.data ? <Switch checked={consent.data.accepted} onChange={(v) => void setTrain(v)} label="Permitir o uso das minhas reuniões para treinar IA" /> : <Spinner />}
               </li>
             </ul>
-            {error && !delOpen && !busy && <Notice tone="error" className="m-5 mt-0">{error}</Notice>}
+            {error && !delOpen && !allOpen && !busy && <Notice tone="error" className="m-5 mt-0">{error}</Notice>}
           </Card>
 
           <IntegrationsCard />
@@ -180,15 +194,31 @@ export function AccountView() {
             </div>
             <div className="flex items-center justify-between gap-4 border-t border-line px-5 py-4">
               <div>
+                <p className="text-[13px] font-medium">Sair de todos os dispositivos</p>
+                <p className="text-[12px] text-mute">Encerra o acesso em todos os aparelhos e navegadores em que você entrou, inclusive neste. Útil se perdeu o celular ou entrou num computador emprestado.</p>
+              </div>
+              <Button variant="secondary" className="shrink-0" onClick={() => { setError(""); setAllOpen(true); }}><LogoutIcon className="size-4" /> Sair de todos</Button>
+            </div>
+            <div className="flex items-center justify-between gap-4 border-t border-line px-5 py-4">
+              <div>
                 <p className="text-[13px] font-medium text-err">Excluir conta</p>
                 <p className="text-[12px] text-mute">Apaga perfil, reuniões, áudios guardados e transcrições em até 30 dias. Não dá para desfazer.</p>
               </div>
               <Button variant="dangerOutline" onClick={() => { setConfirm(""); setError(""); setDelOpen(true); }}><TrashIcon className="size-4" /> Excluir conta</Button>
             </div>
-            {error && !delOpen && <Notice tone="error" className="m-5 mt-0">{error}</Notice>}
+            {error && !delOpen && !allOpen && <Notice tone="error" className="m-5 mt-0">{error}</Notice>}
           </Card>
         </div>
       </div>
+
+      <Modal open={allOpen} onClose={() => { setAllOpen(false); setError(""); }} title="Sair de todos os dispositivos?" width={460} closable={busy !== "logoutAll"}>
+        <p className="-mt-2 text-[14px] leading-[1.55] text-ink-2">Você vai precisar entrar de novo em todos os aparelhos, inclusive neste.</p>
+        {error && <Notice tone="error" className="mt-4">{error}</Notice>}
+        <div className="mt-6 flex justify-end gap-2">
+          <Button variant="secondary" onClick={() => { setAllOpen(false); setError(""); }} disabled={busy === "logoutAll"}>Cancelar</Button>
+          <Button onClick={() => void logoutAll()} disabled={busy === "logoutAll"}>{busy === "logoutAll" ? <Spinner /> : <LogoutIcon className="size-4" />} Sair de todos</Button>
+        </div>
+      </Modal>
 
       <Modal open={delOpen} onClose={() => setDelOpen(false)} title="Excluir sua conta?" width={500} closable={busy !== "delete"}>
         <p className="-mt-3 mb-4 text-[13px] font-semibold text-err">Isso não pode ser desfeito.</p>

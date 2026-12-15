@@ -50,6 +50,19 @@ public class LiveMeetingController {
         return ResponseEntity.status(HttpStatus.CREATED).body(live.stop(user.id(), id));
     }
 
+    /** Sinal de vida durante a pausa: a reunião não é fechada como abandonada (#180). */
+    @PostMapping("/{id}/live/ping")
+    public LiveMeetingResponse ping(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
+        return live.ping(user.id(), ids.meeting(rawId));
+    }
+
+    /** Descarta a reunião ao vivo parcial quando a extensão enviou a gravação inteira de outro jeito (#180). */
+    @DeleteMapping("/{id}/live")
+    public ResponseEntity<Void> discard(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
+        live.discard(user.id(), ids.meeting(rawId));
+        return ResponseEntity.noContent().build();
+    }
+
     /** Para a tela abrir (ou reabrir) no meio da reunião: trechos já transcritos e as notas até agora. */
     @GetMapping("/{id}/live")
     public LiveViewResponse view(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
