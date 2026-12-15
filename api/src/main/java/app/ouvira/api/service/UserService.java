@@ -1,5 +1,6 @@
 package app.ouvira.api.service;
 
+import app.ouvira.api.config.security.AdminAccess;
 import app.ouvira.api.dto.MeResponse;
 import app.ouvira.api.dto.PreferencesRequest;
 import app.ouvira.api.dto.PreferencesResponse;
@@ -18,17 +19,24 @@ public class UserService {
     private final PlanService plans;
 
     private final AudioService audio;
+    private final AdminAccess admins;
 
-    public UserService(AppUserRepository users, UsageService usage, AudioService audio, PlanService plans) {
+    public UserService(AppUserRepository users, UsageService usage, AudioService audio, PlanService plans,
+                       AdminAccess admins) {
         this.users = users;
         this.audio = audio;
         this.usage = usage;
         this.plans = plans;
+        this.admins = admins;
     }
 
     public MeResponse me(long userId) {
         usage.resetIfNewMonth(userId);
-        return MeResponse.of(find(userId), plans.monthlyMinutes(userId));
+        return me(find(userId), userId);
+    }
+
+    private MeResponse me(AppUser user, long userId) {
+        return MeResponse.of(user, plans.monthlyMinutes(userId), admins.isAdmin(user.getEmail()));
     }
 
     /** Marca as boas-vindas como vistas (idempotente: guarda só a primeira vez). */
@@ -45,14 +53,14 @@ public class UserService {
     public MeResponse rename(long userId, String name) {
         AppUser user = find(userId);
         user.setName(name.trim());
-        return MeResponse.of(users.save(user), plans.monthlyMinutes(userId));
+        return me(users.save(user), userId);
     }
 
     @Transactional
     public MeResponse setNotifyEmail(long userId, boolean notifyEmail) {
         AppUser user = find(userId);
         user.setNotifyEmail(notifyEmail);
-        return MeResponse.of(users.save(user), plans.monthlyMinutes(userId));
+        return me(users.save(user), userId);
     }
 
     public PreferencesResponse preferences(long userId) {

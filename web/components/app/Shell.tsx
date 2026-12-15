@@ -9,7 +9,7 @@ import { FEATURES } from "@/lib/features";
 import { hoursText, initials } from "@/lib/format";
 import { ONBOARDING_SKIP_KEY, useApp } from "./AppProvider";
 import { FeedbackModal } from "./FeedbackModal";
-import { AskIcon, BellIcon, CalendarIcon, CardIcon, CloseIcon, FeedbackIcon, LogoutIcon, MeetingsIcon, MenuIcon, MicIcon, SearchIcon, TasksIcon, UserIcon } from "./icons";
+import { AskIcon, BellIcon, CalendarIcon, CardIcon, ChartIcon, CloseIcon, FeedbackIcon, LogoutIcon, MeetingsIcon, MenuIcon, MicIcon, SearchIcon, TasksIcon, UserIcon } from "./icons";
 import { Kbd, ProgressBar, SoonBadge, buttonClass } from "./ui";
 import { RecordModal } from "./RecordModal";
 import { UploadModal } from "./UploadModal";
@@ -21,6 +21,10 @@ const NAV = [
   { href: "/app/perguntar/", label: "Perguntar", Icon: AskIcon, match: (p: string) => p.startsWith("/app/perguntar"), soon: !FEATURES.ask },
   { href: "/app/planos/", label: "Planos", Icon: CardIcon, match: (p: string) => p.startsWith("/app/planos") },
   { href: "/app/conta/", label: "Conta e uso", Icon: UserIcon, match: (p: string) => p.startsWith("/app/conta") },
+];
+/** Só para quem a API marca como admin (ADMIN_EMAILS): métricas do beta, lista de espera e convites. */
+const ADMIN_NAV = [
+  { href: "/app/admin/", label: "Admin", Icon: ChartIcon, match: (p: string) => p.startsWith("/app/admin"), soon: false },
 ];
 
 function AppLogo() {
@@ -47,7 +51,7 @@ function SidebarBody({ path, onNavigate, onFeedback }: { path: string; onNavigat
       </div>
       <p className="mt-3 px-5 text-[11px] font-semibold tracking-[0.08em] text-mute">MENU</p>
       <nav aria-label="Principal" className="mt-2 flex flex-col gap-0.5 px-3">
-        {NAV.map(({ href, label, Icon, match, soon }) => {
+        {(me?.admin ? [...NAV, ...ADMIN_NAV] : NAV).map(({ href, label, Icon, match, soon }) => {
           const on = match(path);
           return (
             <Link key={href} href={href} onClick={onNavigate} aria-current={on ? "page" : undefined} className={cx("flex h-[30px] items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors", on ? "bg-azul-soft font-semibold text-azul" : "font-medium text-ink hover:bg-sand")}>

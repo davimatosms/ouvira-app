@@ -6,6 +6,8 @@ export type User = { id: string; name: string | null; email: string; avatarUrl: 
 export type Me = User & {
   usage: { minutesUsed: number; minutesLimit: number };
   notifyEmail?: boolean;
+  /** O e-mail está em ADMIN_EMAILS: o menu mostra o painel do admin. A API continua decidindo o acesso. */
+  admin?: boolean;
 };
 /** Planos e cobrança (GET /api/plans, GET /api/me/subscription). Preços em centavos de real, por usuário por mês. */
 export type PlanCode = "FREE" | "PRO" | "EQUIPE" | "EMPRESA";

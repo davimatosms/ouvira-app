@@ -228,8 +228,8 @@ export const api = {
       if (!getToken()) throw new ApiError("Sessão expirada.", 401);
       return demo.me(readDemoUser());
     }
-    const r = await req<RawUser & { usage: Me["usage"]; notifyEmail?: boolean }>("/api/me");
-    return { ...toUser(r), usage: r.usage, notifyEmail: r.notifyEmail };
+    const r = await req<RawUser & { usage: Me["usage"]; notifyEmail?: boolean; admin?: boolean }>("/api/me");
+    return { ...toUser(r), usage: r.usage, notifyEmail: r.notifyEmail, admin: r.admin === true };
   },
   /** POST /api/me/onboarding: fim das boas-vindas; o app para de abri-las depois do login. */
   async completeOnboarding(): Promise<void> {
