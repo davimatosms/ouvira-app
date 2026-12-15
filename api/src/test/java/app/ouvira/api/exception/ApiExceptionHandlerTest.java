@@ -32,4 +32,21 @@ class ApiExceptionHandlerTest {
             logger.detachAppender(appender);
         }
     }
+
+    @Test
+    void limiteComTempoDeEsperaMandaRetryAfter() {
+        var res = new ApiExceptionHandler().tooMany(new TooManyRequestsException("Espere.", 40));
+
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, res.getStatusCode());
+        assertEquals("40", res.getHeaders().getFirst("Retry-After"));
+        assertEquals("Espere.", res.getBody().message());
+    }
+
+    @Test
+    void limiteSemTempoConhecidoNaoMandaRetryAfter() {
+        var res = new ApiExceptionHandler().tooMany(new TooManyRequestsException());
+
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, res.getStatusCode());
+        assertNull(res.getHeaders().getFirst("Retry-After"));
+    }
 }

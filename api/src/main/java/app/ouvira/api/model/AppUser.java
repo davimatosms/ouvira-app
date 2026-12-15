@@ -33,6 +33,10 @@ public class AppUser {
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
+    /** Versão da sessão (#174). Só o banco escreve (TokenVersions.bump), para um save antigo não desfazer a troca. */
+    @Column(name = "token_version", nullable = false, insertable = false, updatable = false)
+    private int tokenVersion;
+
     @Column(name = "monthly_seconds_used", nullable = false)
     private int monthlySecondsUsed;
 
@@ -80,6 +84,7 @@ public class AppUser {
     public String getAvatarUrl() { return avatarUrl; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getLastLoginAt() { return lastLoginAt; }
+    public int getTokenVersion() { return tokenVersion; }
     public int getMonthlySecondsUsed() { return monthlySecondsUsed; }
 
     public Instant getTrainingConsentAt() { return trainingConsentAt; }
