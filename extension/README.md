@@ -35,6 +35,16 @@ A extensão pede só o que usa. O `npm run build` roda `scripts/check-manifest.m
 
 Sem `host_permissions` e sem `<all_urls>`: a extensão não lê páginas. A API responde por CORS (`chrome-extension://<id>` em `CORS_ORIGINS`). O content script (a pílula "Ouvira gravando") só roda em `meet.google.com`, `teams.microsoft.com`, `teams.live.com` e `app.zoom.us`.
 
+## Login expirado e API fora (#169)
+- **401 com login:** a extensão sai da conta, marca `sessaoExpirada` e o popup volta para a tela de entrar com "Sua sessão expirou. Entre de novo.". Sair pelo avatar não mostra esse aviso.
+- **API fora** (sem resposta ou 5xx): "Não conseguimos falar com o Ouvira agora. Tente de novo em instantes.". Na tela de gravar, o aviso aparece e dá para gravar mesmo assim.
+- **Gravação em andamento não se perde:** a tela de gravando aparece mesmo se a sessão expirar no meio. Se o envio no fim falhar, o áudio fica no documento offscreen e o popup mostra "Tentar de novo" e "Descartar gravação" (descartar pede um segundo toque).
+
+## Testes
+```bash
+npm test             # empacota test/*.test.ts com o esbuild do Vite e roda node --test
+```
+
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`).
 - Login por e-mail com o captcha ligado: falta testar de ponta a ponta com a site key real (o domínio do app precisa estar na lista de hostnames do Turnstile).
