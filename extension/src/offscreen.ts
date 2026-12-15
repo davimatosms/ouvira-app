@@ -165,6 +165,7 @@ chrome.runtime.onMessage.addListener((m: Msg, _s, respond) => {
     case "stop": stop(m); respond({ ok: true }); return false;
     case "retry":
       if (!pendente) { respond({ ok: false }); return false; }
+      pendente.parcial?.trocarToken(m.token); // os próximos pings usam o login novo (#202)
       void enviar(pendente.blob, pendente.title, pendente.meetingType, m.token, m.apiUrl, pendente.parcial);
       respond({ ok: true });
       return false;
