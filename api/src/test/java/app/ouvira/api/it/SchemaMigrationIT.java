@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;
 import org.flywaydb.core.api.MigrationState;
@@ -49,6 +50,27 @@ class SchemaMigrationIT extends PostgresIT {
                 "share_link", "job", "groq_usage", "waitlist", "login_code", "invite", "feedback", "admin_alert", "meeting_export",
                 "ask_history")) {
             assertTrue(tabelas.contains(t), "falta a tabela " + t);
+        }
+    }
+
+    /** #161: as tabelas cujos ids saem na API têm um id público UUID, obrigatório e único, preenchido pelo banco. */
+    @Test
+    void idsPublicosSaoUuidObrigatoriosEUnicos() {
+        List<String> tabelas = List.of("meeting", "task", "team", "team_invite", "app_user", "webhook_endpoint",
+                "webhook_delivery", "mcp_token", "ask_history", "bot_session", "calendar_event");
+        for (String t : tabelas) {
+            Map<String, Object> col = jdbc.queryForMap("SELECT data_type, is_nullable, column_default FROM information_schema.columns "
+                    + "WHERE table_schema = 'public' AND table_name = ? AND column_name = 'public_id'", t);
+            assertEquals("uuid", col.get("data_type"), t);
+            assertEquals("NO", col.get("is_nullable"), t);
+            assertTrue(String.valueOf(col.get("column_default")).contains("gen_random_uuid"), t);
+            assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM pg_indexes WHERE tablename = ? "
+                    + "AND indexdef LIKE 'CREATE UNIQUE INDEX%(public_id)'", Integer.class, t), "índice único em " + t);
+        }
+        // lista de espera e convites do beta não ganham coluna nova: os links já enviados usam token/código
+        for (String t : List.of("waitlist", "invite")) {
+            assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM information_schema.columns "
+                    + "WHERE table_name = ? AND column_name = 'public_id'", Integer.class, t), t);
         }
     }
 

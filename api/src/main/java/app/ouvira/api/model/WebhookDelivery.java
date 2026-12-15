@@ -1,5 +1,6 @@
 package app.ouvira.api.model;
 
+import java.util.UUID;
 import jakarta.persistence.*;
 import java.time.OffsetDateTime;
 
@@ -16,6 +17,10 @@ public class WebhookDelivery {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    /** Id que sai na API (#161): aleatório, para não revelar quantos registros existem. A chave interna segue {@code id}. */
+    @Column(name = "public_id", nullable = false, updatable = false, unique = true)
+    private UUID publicId = UUID.randomUUID();
 
     @Column(name = "endpoint_id", nullable = false, updatable = false)
     private Long endpointId;
@@ -57,6 +62,8 @@ public class WebhookDelivery {
         this.event = event;
         this.payloadJson = payloadJson;
     }
+
+    public UUID getPublicId() { return publicId; }
 
     public Long getId() { return id; }
     public Long getEndpointId() { return endpointId; }
