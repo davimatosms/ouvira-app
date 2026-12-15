@@ -1,4 +1,8 @@
-export type Status = "QUEUED" | "PROCESSING" | "DONE" | "FAILED";
+export type Status = "LIVE" | "QUEUED" | "PROCESSING" | "DONE" | "FAILED";
+/** Trecho da transcrição ao vivo (SSE `live.segment`): ainda sem falante. */
+export type LiveSegment = { id: string; startMs: number; endMs: number; text: string };
+/** `GET /api/meetings/{id}/live`: estado da reunião ao vivo para a tela abrir no meio dela. */
+export type LiveView = { id: string; transcribedMs: number; notesMd: string | null; notesUpdatedAt: string | null; segments: LiveSegment[] };
 export type MeetingType = "geral" | "daily" | "1:1" | "entrevista" | "aula" | "cliente";
 
 /** onboarded: já passou pelas boas-vindas (ausente em API antiga ou no modo demo). */

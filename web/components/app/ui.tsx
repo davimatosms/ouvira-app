@@ -34,6 +34,7 @@ export function BrandMark({ size = 160, className, pulse }: { size?: number; cla
 }
 
 const STATUS: Record<Status, { label: string; cls: string }> = {
+  LIVE: { label: "Ao vivo", cls: "bg-azul-soft text-azul-2" },
   DONE: { label: "Pronta", cls: "bg-ok-soft text-ok" },
   PROCESSING: { label: "Transcrevendo…", cls: "bg-warn-soft text-warn" },
   QUEUED: { label: "Na fila", cls: "bg-neutral-soft text-ink-2" },
@@ -45,7 +46,7 @@ export function StatusBadge({ status, className }: { status: Status; className?:
   const { label, cls } = STATUS[status];
   return (
     <span className={cx("inline-flex h-[22px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded px-2.5 text-[12px] font-medium", cls, className)}>
-      <span aria-hidden className={cx("size-1.5 rounded-full bg-current", status === "PROCESSING" && "animate-pulse motion-reduce:animate-none")} />
+      <span aria-hidden className={cx("size-1.5 rounded-full bg-current", (status === "PROCESSING" || status === "LIVE") && "animate-pulse motion-reduce:animate-none")} />
       {label}
     </span>
   );

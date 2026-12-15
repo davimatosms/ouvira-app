@@ -98,7 +98,7 @@ function MeetingsList({ urlQ }: { urlQ: string }) {
 
   // Reuniões gravadas pela extensão aparecem sozinhas: recarrega a lista enquanto houver
   // alguma em andamento (rápido) e, de tempos em tempos, para achar as recém-criadas. Demo também.
-  const active = data?.some((x) => x.status === "PROCESSING" || x.status === "QUEUED");
+  const active = data?.some((x) => x.status === "PROCESSING" || x.status === "QUEUED" || x.status === "LIVE");
   useEffect(() => {
     const iv = setInterval(() => { if (document.visibilityState === "visible") reload(); }, active ? (IS_DEMO ? 3000 : 5000) : 20000);
     return () => clearInterval(iv);

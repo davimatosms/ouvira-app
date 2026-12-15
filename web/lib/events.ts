@@ -1,14 +1,48 @@
 import { BASE, expireSession, getToken, stepNumber } from "./api";
-import type { Live } from "./types";
+import type { Live, LiveSegment } from "./types";
+
+type RawStatus = { status: Live["status"]; step: string | null; progress: number; queuePosition?: number | null; etaText?: string | null; errorCode?: string | null };
+type Handlers = {
+  status: (e: Live) => void;
+  segment?: (s: LiveSegment) => void;
+  notes?: (n: { notesMd: string; updatedAt: string | null }) => void;
+};
+
+const toLive = (p: RawStatus): Live => ({
+  status: p.status, step: stepNumber(p.step), progress: Math.min(1, Math.max(0, (p.progress ?? 0) / 100)),
+  queuePosition: p.queuePosition ?? undefined, etaText: p.etaText ?? undefined, errorCode: p.errorCode || undefined,
+});
 
 /**
- * Acompanha `GET /api/meetings/{id}/events` (SSE). EventSource não manda Authorization,
- * então lemos o stream com fetch e interpretamos as linhas `data:`. Reconecta com espera
- * crescente até a reunião chegar em DONE/FAILED. Devolve a função que cancela.
+ * Lê `GET /api/meetings/{id}/events` (SSE). EventSource não manda Authorization, então lemos o stream com fetch e
+ * interpretamos as linhas `event:` e `data:`. Eventos: `status` (sempre), e `live.segment` e `live.notes` enquanto a
+ * reunião está ao vivo. Reconecta com espera crescente até a reunião chegar em DONE/FAILED. Devolve a função que cancela.
  */
-export function watchMeeting(id: string, onEvent: (e: Live) => void): () => void {
+function stream(id: string, on: Handlers): () => void {
   const ctrl = new AbortController();
   let tries = 0;
+
+  /** Devolve true quando a reunião terminou (DONE/FAILED) e o stream pode parar. */
+  function handle(name: string, data: string): boolean {
+    let p;
+    try {
+      p = JSON.parse(data);
+    } catch {
+      return false; // linha que não é JSON: ignora
+    }
+    if (name === "live.segment") {
+      on.segment?.({ id: String(p.id), startMs: p.startMs ?? 0, endMs: p.endMs ?? 0, text: p.text ?? "" });
+      return false;
+    }
+    if (name === "live.notes") {
+      on.notes?.({ notesMd: p.notesMd ?? "", updatedAt: p.updatedAt ?? null });
+      return false;
+    }
+    if (name !== "status" && name !== "message") return false;
+    tries = 0;
+    on.status(toLive(p as RawStatus));
+    return p.status === "DONE" || p.status === "FAILED";
+  }
 
   async function run() {
     while (!ctrl.signal.aborted && tries < 8) {
@@ -18,10 +52,8 @@ export function watchMeeting(id: string, onEvent: (e: Live) => void): () => void
           signal: ctrl.signal,
         });
         if (res.status === 401) return expireSession();
-        if (res.status === 404 || !res.ok || !res.body) {
-          if (res.status === 404) return;
-          throw new Error(String(res.status));
-        }
+        if (res.status === 404) return;
+        if (!res.ok || !res.body) throw new Error(String(res.status));
         const reader = res.body.getReader();
         const dec = new TextDecoder();
         let buf = "";
@@ -31,18 +63,11 @@ export function watchMeeting(id: string, onEvent: (e: Live) => void): () => void
           buf += dec.decode(value, { stream: true }).replace(/\r\n/g, "\n");
           let i: number;
           while ((i = buf.indexOf("\n\n")) >= 0) {
-            const block = buf.slice(0, i);
+            const lines = buf.slice(0, i).split("\n");
             buf = buf.slice(i + 2);
-            const data = block.split("\n").filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trimStart()).join("\n");
-            if (!data) continue;
-            try {
-              const p = JSON.parse(data) as { status: Live["status"]; step: string | null; progress: number; queuePosition?: number | null; etaText?: string | null; errorCode?: string | null };
-              tries = 0;
-              onEvent({ status: p.status, step: stepNumber(p.step), progress: Math.min(1, Math.max(0, (p.progress ?? 0) / 100)), queuePosition: p.queuePosition ?? undefined, etaText: p.etaText ?? undefined, errorCode: p.errorCode || undefined });
-              if (p.status === "DONE" || p.status === "FAILED") return;
-            } catch {
-              /* linha que não é JSON: ignora */
-            }
+            const name = lines.find((l) => l.startsWith("event:"))?.slice(6).trim() || "message";
+            const data = lines.filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trimStart()).join("\n");
+            if (data && handle(name, data)) return;
           }
         }
         // O servidor fechou sem DONE/FAILED (timeout de 30 min): reconecta.
@@ -55,4 +80,14 @@ export function watchMeeting(id: string, onEvent: (e: Live) => void): () => void
   }
   void run();
   return () => ctrl.abort();
+}
+
+/** Andamento da reunião (fila e processamento). */
+export function watchMeeting(id: string, onEvent: (e: Live) => void): () => void {
+  return stream(id, { status: onEvent });
+}
+
+/** Reunião ao vivo: status, trechos novos da transcrição e notas. */
+export function watchLive(id: string, on: Handlers): () => void {
+  return stream(id, on);
 }
