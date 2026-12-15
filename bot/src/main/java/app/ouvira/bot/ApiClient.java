@@ -16,7 +16,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /** Fala com a API do Ouvira (rotas /api/internal/bot, autenticadas por X-Bot-Token). Sem estado. */
-public class ApiClient {
+public class ApiClient implements SessionBackend {
 
     /** Sessão que o robô deve assumir. */
     public record Claim(long sessionId, String platform, String meetingUrl, String botName, String title, int maxMinutes, int admitTimeoutMinutes) {}
@@ -43,6 +43,7 @@ public class ApiClient {
     }
 
     /** Informa o status (também serve de sinal de vida). Devolve {@code stop}: a pessoa tirou o robô. */
+    @Override
     public boolean report(long sessionId, String status, String detail) throws IOException, InterruptedException {
         String body = json.writeValueAsString(detail == null ? Map.of("status", status) : Map.of("status", status, "detail", detail));
         HttpResponse<String> r = send(post("/api/internal/bot/sessions/" + sessionId + "/status")
@@ -52,6 +53,7 @@ public class ApiClient {
     }
 
     /** Envia o áudio gravado; devolve o id da reunião criada. */
+    @Override
     public long uploadAudio(long sessionId, Path audio) throws IOException, InterruptedException {
         String boundary = "----ouvira" + UUID.randomUUID();
         byte[] head = ("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + audio.getFileName()
@@ -70,6 +72,7 @@ public class ApiClient {
     }
 
     /** Alguém digitou o comando de saída: a API apaga tudo desta reunião. */
+    @Override
     public void optOut(long sessionId) throws IOException, InterruptedException {
         ensureOk(send(post("/api/internal/bot/sessions/" + sessionId + "/opt-out").POST(HttpRequest.BodyPublishers.noBody()).build()));
     }
