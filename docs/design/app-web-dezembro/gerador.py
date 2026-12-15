@@ -60,15 +60,15 @@ def lista_espera(confirmada):
     marca = 64  # BrandMark size=128 desenha o símbolo com 64 px
     if confirmada:
         badge, bw = pill(0, 0, "E-mail confirmado", "ok")
-        titulo = "Sua vaga está confirmada"
-        texto = ("Você está na lista de espera da Ouvira. Quando abrirmos novas vagas no beta, "
-                 "o convite chega neste mesmo e-mail.")
+        titulo = "Seu link de indicação está pronto"
+        texto = ("Sua vaga já estava garantida desde a inscrição. Agora você tem um link de indicação "
+                 "para subir na fila. O convite do beta chega neste mesmo e-mail.")
         botoes = [("Conhecer a Ouvira", "pri")]
     else:
         badge, bw = None, 0
         titulo = "Este link não vale mais"
-        texto = ("O link de confirmação está incompleto ou já expirou. Entre na lista de novo "
-                 "com o seu e-mail e mandamos um link novo.")
+        texto = ("O link de confirmação está incompleto ou já expirou. Sua vaga na lista continua valendo. "
+                 "Para ganhar o link de indicação, entre na lista de novo com o seu e-mail e mandamos um link novo.")
         botoes = [("Entrar na lista de novo", "pri"), ("Conhecer a Ouvira", "sec")]
     linhas = len(ui.quebrar(texto, 15, cw - 80))
     ch = 48 + marca + (28 + 22 if badge else 0) + 20 + 34 + 16 + round(linhas * 15 * 1.55) + 32 + len(botoes) * 52 + 36

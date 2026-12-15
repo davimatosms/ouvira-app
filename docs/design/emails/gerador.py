@@ -105,21 +105,21 @@ def passos(e, lista):
 out = []
 
 # 01 ------------------------------------------------------------
-e = Email("01-confirmar-lista.svg", "Confirme seu e-mail para entrar na lista da Ouvira",
-          "É só um clique para garantir seu lugar na fila do beta.")
+e = Email("01-confirmar-lista.svg", "Sua vaga na lista de espera da Ouvira está garantida",
+          "Confirme o e-mail para ganhar seu link de indicação e subir na fila.")
 e.topo()
-e.titulo("Confirme seu e-mail")
+e.titulo("Sua vaga está garantida.")
 e.par("Oi! Você pediu para entrar na lista de espera da Ouvira, o app que transcreve suas reuniões em português, separa quem falou o quê e resume tudo com decisões e tarefas.")
-e.par("Para garantir seu lugar, confirme que este e-mail é seu.", gap=24)
-e.botao("Confirmar e-mail", "botao-confirmar")
+e.par("Quer subir na fila? Confirme seu e-mail para ganhar seu link de indicação. Cada amigo que entrar por ele e confirmar coloca você mais perto do convite.", gap=24)
+e.botao("Confirmar e ganhar meu link", "botao-confirmar")
 e.y += 24
 caixa(e, 72, C["primaria_suave"], "caixa-depois", C["primaria_borda"])
 e.add(ui.txt(X0 + 20, e.y + 28, "O que acontece depois", 14, 700, C["primaria_escura"], id="depois-titulo"))
-e.add(ui.txt(X0 + 20, e.y + 50, "\n".join(ui.quebrar("Você entra na fila e a gente avisa por e-mail quando sua vaga abrir. Sem spam.", 14, TW - 40)), 14, 400, C["texto"], id="depois-texto"))
+e.add(ui.txt(X0 + 20, e.y + 50, "\n".join(ui.quebrar("Você já está na fila, mesmo sem confirmar. A gente avisa por e-mail quando sua vaga abrir. Sem spam.", 14, TW - 40)), 14, 400, C["texto"], id="depois-texto"))
 e.y += 72 + 20
 e.par("Se o botão não funcionar, copie este endereço no navegador:", 13, 400, C["texto_sec"], gap=4)
 e.par("ouvira.app/confirmar/a1b2c3d4e5f6", 13, 500, C["primaria_escura"], gap=8)
-e.rodape("Você recebeu este e-mail porque alguém usou este endereço para entrar na lista de espera da Ouvira. Se não foi você, é só ignorar: nada será ativado.")
+e.rodape("Você recebeu este e-mail porque alguém usou este endereço para entrar na lista de espera da Ouvira. Não foi você? Escreva para o nosso contato e tiramos este endereço da lista.")
 out.append((e.arq, e.salvar()))
 
 # 02 ------------------------------------------------------------

@@ -104,10 +104,10 @@ class EmailTemplateTest {
     void listaDeEsperaTemHtmlComBotaoELinkETextoPuro() {
         String link = "https://ouvira.app/lista-de-espera/confirmar/?token=abc&x=1";
         EmailMessage m = composer.waitlistConfirmation("a@x.com", link);
-        assertThat(m.subject()).isEqualTo("Confirme sua vaga na lista de espera da Ouvira");
+        assertThat(m.subject()).isEqualTo("Sua vaga na lista de espera da Ouvira está garantida");
         assertThat(m.hasHtml()).isTrue();
         assertThat(m.html()).contains("href=\"https://ouvira.app/lista-de-espera/confirmar/?token=abc&amp;x=1\"")
-                .contains("Confirmar minha vaga").doesNotContain("{{").doesNotContain("<!--");
+                .contains("Confirmar e ganhar meu link").doesNotContain("{{").doesNotContain("<!--");
         assertThat(m.text()).contains(link).doesNotContain("{{");
     }
 

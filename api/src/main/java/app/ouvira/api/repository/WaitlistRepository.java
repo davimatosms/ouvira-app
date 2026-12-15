@@ -18,16 +18,15 @@ public interface WaitlistRepository extends JpaRepository<WaitlistEntry, Long> {
 
     /**
      * Posição na fila do beta, na mesma ordem dos convites ({@link InviteRepository#lockNextToInvite}):
-     * mais indicações confirmadas primeiro, depois a data de inscrição. Vazio se a inscrição não está na fila
-     * (não confirmou, já foi convidada ou já tem conta).
+     * mais indicações confirmadas primeiro, depois a data de inscrição. Toda inscrição conta, confirmada ou não.
+     * Vazio se a inscrição não está na fila (já foi convidada ou já tem conta).
      */
     @Query(value = """
             WITH fila AS (
                 SELECT w.id, w.created_at,
                        (SELECT count(*) FROM waitlist r WHERE r.referred_by = w.id AND r.confirmed_at IS NOT NULL) AS refs
                 FROM waitlist w
-                WHERE w.confirmed_at IS NOT NULL
-                  AND NOT EXISTS (SELECT 1 FROM invite i WHERE i.waitlist_id = w.id OR i.email = w.email)
+                WHERE NOT EXISTS (SELECT 1 FROM invite i WHERE i.waitlist_id = w.id OR i.email = w.email)
                   AND NOT EXISTS (SELECT 1 FROM app_user u WHERE u.email = w.email)
             )
             SELECT pos FROM (SELECT id, row_number() OVER (ORDER BY refs DESC, created_at, id) AS pos FROM fila) o

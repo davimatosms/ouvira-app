@@ -95,7 +95,7 @@ public class WaitlistService {
         return appUrl + CONFIRM_PAGE + URLEncoder.encode(token, StandardCharsets.UTF_8);
     }
 
-    /** Confirma a vaga (de novo é só leitura) e devolve o link de indicação e a posição na fila. */
+    /** Confirma o e-mail (de novo é só leitura) e devolve o link de indicação e a posição na fila. A vaga já valia desde a inscrição. */
     public ConfirmStatus confirm(String token) {
         WaitlistEntry entry = repository.findByConfirmToken(token)
                 .orElseThrow(() -> new NotFoundException("Link de confirmação inválido ou expirado."));

@@ -306,7 +306,11 @@ def formulario(x, y, w, estado="normal", escuro=False, h=64, rotulo="Entrar na l
         R(x, y, w, h, h / 2, "#FFFFFF", "#BBD3F9", filt="fSombraD3", nome="form-sucesso")
         C(x + 34, y + h / 2, 17, "#15803D", nome="form-sucesso-check-fundo")
         PATH(f"M{x + 26} {y + h / 2}L{x + 32} {y + h / 2 + 6}L{x + 43} {y + h / 2 - 6}", stroke="#FFFFFF", sw=3, nome="form-sucesso-check")
-        T(x + 62, y + h / 2 + 6, "Pronto! Confirme no seu e-mail para ganhar seu link de indicação.", 16, 700, nome="form-sucesso-texto")
+        msg = "Vaga garantida! Confirme o e-mail para ganhar seu link de indicação."
+        if w < 680:  # não cabe numa linha: quebra como o navegador
+            T(x + 62, y + h / 2 - 4, "Vaga garantida! Confirme o e-mail para\nganhar seu link de indicação.", 16, 700, lh=1.25, nome="form-sucesso-texto")
+        else:
+            T(x + 62, y + h / 2 + 6, msg, 16, 700, nome="form-sucesso-texto")
         return h
     borda = {"foco": P_["accent"], "erro": "#B91C1C"}.get(estado)
     if estado == "foco":
