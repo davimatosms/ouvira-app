@@ -5,7 +5,7 @@ import { Pendente } from "@/components/sections/Pendente";
 export const metadata: Metadata = {
   title: "Termos de uso · Ouvira",
   description: "Termos de uso do beta gratuito da Ouvira: o que oferecemos, o que esperamos de quem grava e os limites do serviço.",
-  alternates: { canonical: "/termos" },
+  alternates: { canonical: "/termos/" },
 };
 
 export default function Termos() {

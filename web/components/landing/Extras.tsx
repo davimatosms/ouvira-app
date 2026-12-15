@@ -27,7 +27,7 @@ export function Benefit() {
 /* ---------------------------------------------------------------- recursos novos */
 export function NewFeatures() {
   return (
-    <section id="recursos" aria-labelledby="novos-titulo" className="scroll-mt-24 px-4 pt-20 lg:px-16 lg:pt-32">
+    <section id="novidades" aria-labelledby="novos-titulo" className="scroll-mt-24 px-4 pt-20 lg:px-16 lg:pt-32">
       <div className="mx-auto max-w-[1312px]">
         <Reveal className="grid gap-5 lg:grid-cols-[1fr_430px] lg:items-end">
           <div>
