@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { bricolage } from "@/components/ui/fonts";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -16,10 +17,11 @@ const umamiWebsiteId = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
 const ogAlt = "Ouvira: a reunião acabou. O resumo já está pronto.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://ouvira.matosstudio.tech"),
+  metadataBase: new URL(SITE_URL),
   title,
   description,
   applicationName: "Ouvira",
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [

@@ -5,7 +5,7 @@ import { Pendente } from "@/components/sections/Pendente";
 export const metadata: Metadata = {
   title: "Privacidade · Ouvira",
   description: "Como a Ouvira trata seu áudio e seus dados: áudio guardado na sua conta (7 dias no Grátis, 1 ano nos planos pagos; você apaga quando quiser), treino de IA só com o seu aceite e direitos da LGPD.",
-  alternates: { canonical: "/privacidade" },
+  alternates: { canonical: "/privacidade/" },
 };
 
 export default function Privacidade() {
