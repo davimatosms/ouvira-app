@@ -36,6 +36,22 @@ RUN case "$TARGETARCH" in \
  && curl -fsSL -o models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx \
       $R/speaker-recongition-models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx
 
+# Modelo de embeddings do Perguntar (RAG): paraphrase-multilingual-MiniLM-L12-v2 em ONNX, 384 dimensões.
+# Revisão fixa no Hugging Face e sha256 conferido. Só liga com OUVIRA_EMBEDDING_ENABLED=true.
+FROM --platform=$BUILDPLATFORM ubuntu:24.04 AS embeddings
+ARG EMBEDDING_REPO=sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+ARG EMBEDDING_REVISION=e8f8c211226b894fcb81acc59f3b34ba3efd5f42
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /opt/embeddings
+RUN H=https://huggingface.co/${EMBEDDING_REPO}/resolve/${EMBEDDING_REVISION} \
+ && curl -fsSL --retry 3 -o model.onnx $H/onnx/model.onnx \
+ && curl -fsSL --retry 3 -o tokenizer.json $H/tokenizer.json \
+ && printf '%s  %s\n' \
+      10f7a088420252b26caf819236ca2c9d2987afd0fc06fec7553b542a5655a05a model.onnx \
+      2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8 tokenizer.json \
+    | sha256sum -c -
+
 # eclipse-temurin:21-jre é Ubuntu (glibc); o sherpa-onnx não roda em Alpine (musl).
 # ffmpeg/ffprobe: etapa PREPARE. curl: healthcheck do docker-compose.
 FROM eclipse-temurin:21-jre
@@ -46,6 +62,7 @@ RUN apt-get update \
  && useradd --system --uid 10001 --home-dir /app ouvira \
  && mkdir -p /data/audio && chown -R ouvira:ouvira /data
 COPY --from=sherpa /opt/sherpa /opt/sherpa
+COPY --from=embeddings /opt/embeddings /opt/embeddings
 COPY --from=build /app/app.jar app.jar
 USER ouvira
 EXPOSE 8080
@@ -55,7 +72,8 @@ ENV JAVA_OPTS="-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError" \
     OUVIRA_AUDIO_FFMPEG_ENABLED=true \
     OUVIRA_DIARIZATION_ENABLED=true \
     OUVIRA_DIARIZATION_MODELS_DIR=/opt/sherpa/models \
-    OUVIRA_DIARIZATION_LIBS_DIR=/opt/sherpa/libs
+    OUVIRA_DIARIZATION_LIBS_DIR=/opt/sherpa/libs \
+    OUVIRA_EMBEDDING_MODELS_DIR=/opt/embeddings
 HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
   CMD curl -fsS http://localhost:8080/actuator/health/readiness || exit 1
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]

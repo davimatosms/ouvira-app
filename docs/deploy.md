@@ -98,6 +98,19 @@ convite (quem já tem conta continua entrando). `BETA_INVITE_DAYS` é a validade
 Postgres 1 GB. O robô de agenda fica desligado; se ligar (`COMPOSE_PROFILES=bot`), use 1 robô com
 `BOT_MEM_LIMIT=2g`. O worker processa um job por vez de qualquer forma.
 
+**Perguntar com o modelo real**: a imagem já traz o modelo de embeddings
+(paraphrase-multilingual-MiniLM-L12-v2 em ONNX, revisão fixa, sha256 conferido no build) em
+`/opt/embeddings`: cerca de 480 MB a mais na imagem. Para ligar, ponha `OUVIRA_EMBEDDING_ENABLED=true` no `.env`
+e rode o deploy. Sem a flag, o Perguntar usa o embedder falso (só serve para teste). Com ela:
+
+- **Memória**: o modelo ocupa uns 500 a 600 MB fora do heap, somados ao sherpa da diarização. Com o
+  limite padrão da API (3 GB, heap de 60%) sobra pouco para os dois; vale baixar o heap para 50%
+  (`JAVA_OPTS=-XX:MaxRAMPercentage=50 -XX:+ExitOnOutOfMemoryError`) ou subir `API_MEM_LIMIT` para `3500m`.
+- **Reuniões antigas**: o backfill indexa sozinho, 5 reuniões a cada 5 minutos
+  (`OUVIRA_EMBEDDING_BACKFILL_BATCH` e `OUVIRA_EMBEDDING_BACKFILL_DELAY_MS`).
+- **Conferir**: no log da API, a criação do bean `OnnxEmbedder` sem erro; no app, uma pergunta sobre
+  uma reunião recente responde com citação.
+
 ## 6. Secrets e variáveis do GitHub
 
 *Settings → Secrets and variables → Actions*:
