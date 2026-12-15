@@ -1,6 +1,7 @@
 import "@fontsource-variable/inter";
 import "./popup.css";
 import * as api from "./api";
+import { montarRecentes, type ItemRecente } from "./recentes";
 import { config, isDemo } from "./config";
 import { elapsedMs, fmtTime, LOGIN_PENDENTE_MS, MEETING_TYPES, type Auth, type LoginPendente, type MeetingType, type Msg, type RecState, type Usage } from "./types";
 
@@ -15,6 +16,7 @@ let view: View = "auto";
 let auth: Auth | null = null;
 let rec: RecState | undefined;
 let usage: Usage | null = null;
+let recentes: ItemRecente[] = []; // vazio enquanto carrega ou se falhar: a lista só não aparece
 let email = "";
 let meetingType: MeetingType = "geral";
 let mic = false;
@@ -84,7 +86,7 @@ async function pedirCodigo() {
 
 async function doLogin(fn: () => Promise<Auth>) {
   formError = ""; busy = true;
-  try { auth = await fn(); await api.saveAuth(auth); await chrome.storage.local.remove("loginPendente"); view = "auto"; loadUsage(); }
+  try { auth = await fn(); await api.saveAuth(auth); await chrome.storage.local.remove("loginPendente"); view = "auto"; loadUsage(); loadRecentes(); }
   catch (err) { formError = (err as Error).message; }
   busy = false; render();
 }
@@ -154,8 +156,9 @@ async function telaPronto() {
     <div style="border-top:1px solid var(--borda)"></div>
     <div><div class="sec" style="font-weight:600;font-size:13px;margin-bottom:6px">Uso do mês · ${hm(used)} de ${hm(lim)}</div>
       <div class="bar"><i style="width:${Math.min(100, (used / lim) * 100)}%"></i></div></div>
-    <p class="nota">${LOCK}<span>${mic ? "A aba e o seu microfone são gravados." : "Só a aba é gravada. Seu microfone fica de fora."}</span></p>`);
-  on("#avatar", async () => { await api.logout(); auth = null; usage = null; render(); });
+    <p class="nota">${LOCK}<span>${mic ? "A aba e o seu microfone são gravados." : "Só a aba é gravada. Seu microfone fica de fora."}</span></p>
+    ${listaRecentes()}`);
+  on("#avatar", async () => { await api.logout(); auth = null; usage = null; recentes = []; render(); });
   on("#tipo", (e) => (meetingType = (e.target as HTMLSelectElement).value as MeetingType), "change");
   on("#mic", async (e) => {
     const el = e.target as HTMLInputElement;
@@ -167,6 +170,18 @@ async function telaPronto() {
     render();
   }, "change");
   on("#comecar", () => { view = "consent"; formError = ""; render(); });
+}
+
+function listaRecentes() {
+  if (!recentes.length) return "";
+  return `<div class="recentes"><div class="sec" style="font-weight:600;font-size:13px">Últimas reuniões</div><ul>${recentes.map((r) => `
+    <li><a href="${esc(r.href)}" target="_blank" rel="noopener"><span class="t">${esc(r.titulo)}</span>
+      <span class="q">${esc(r.quando)}</span><span class="s ${r.tom}">${esc(r.status)}</span></a></li>`).join("")}</ul></div>`;
+}
+async function loadRecentes() {
+  try { recentes = montarRecentes(await api.ultimasReunioes(), config.appUrl); }
+  catch { recentes = []; } // falhar aqui não atrapalha a gravação
+  if (auth && !rec) render();
 }
 
 function telaConsent() {
@@ -300,7 +315,7 @@ function render() {
   }
   if (view === "erro-captura") return telaErro(captureError, () => { view = "consent"; render(); });
   if (view === "consent") return telaConsent();
-  void telaPronto().then(() => $("#avatar") && on("#avatar", async () => { await api.logout(); auth = null; usage = null; render(); }));
+  void telaPronto().then(() => $("#avatar") && on("#avatar", async () => { await api.logout(); auth = null; usage = null; recentes = []; render(); }));
 }
 
 (async function main() {
@@ -313,13 +328,13 @@ function render() {
     email = lp.email;
     if (lp.sentAt && Date.now() - lp.sentAt < LOGIN_PENDENTE_MS) { view = "codigo"; resendAt = lp.sentAt + 60_000; }
   }
-  if (auth) loadUsage();
+  if (auth) { loadUsage(); loadRecentes(); }
   render();
   chrome.storage.onChanged.addListener((c, area) => {
     if (area !== "local") return;
     if (c.rec) { rec = c.rec.newValue; render(); }
     if (c.sessaoExpirada) sessaoExpirada = !!c.sessaoExpirada.newValue;
-    if (c.auth || c.sessaoExpirada) { auth = (c.auth ? c.auth.newValue : auth) ?? null; render(); }
+    if (c.auth || c.sessaoExpirada) { auth = (c.auth ? c.auth.newValue : auth) ?? null; if (!auth) recentes = []; render(); }
   });
   window.setInterval(() => { if (view === "codigo" && $("#reenviar")) { const s = Math.ceil((resendAt - Date.now()) / 1000); if (s >= -1 && s <= 60) { const el = $("#reenviar")!; if (s > 0) el.textContent = `Reenviar em 0:${String(s).padStart(2, "0")}`; else if (!$("#reenvia")) render(); } } }, 1000);
 })();

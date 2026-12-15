@@ -10,6 +10,9 @@ Quem tem plano pago grava "ao vivo": ao começar, a extensão abre a reunião co
 - Pausa: a cada 30 s a extensão confere se algo chegou ao servidor no último minuto; se não, manda `POST /api/meetings/{id}/live/ping`. Assim uma pausa longa não fecha a reunião como abandonada (#180).
 - Reunião parada pelo app web (ou fechada pelo servidor depois de 15 min sem sinal, ex.: aba fechada): a extensão encerra a gravação, porque o áudio já está na conta.
 
+## Últimas reuniões (#196)
+Logado, a tela de gravar lista as 3 reuniões mais novas da conta (`GET /api/meetings?limit=3`): título, data ("Hoje, 09:30") e status (Na fila, Processando, Pronta, Erro). Clicar abre a reunião no app web (`VITE_OUVIRA_APP_URL/app/reuniao/?id=<id>`). A lista carrega depois da tela e nunca trava o botão de gravar; se falhar, ela só não aparece. Sem a paginação (#186) na API, a extensão recebe a lista toda e corta as 3 primeiras. No modo demo aparecem 3 exemplos. Regras em `src/recentes.ts`.
+
 ## Testes
 ```bash
 npm test             # node --test, sem dependência nova (src/live.ts contra uma API falsa)
