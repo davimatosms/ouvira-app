@@ -57,4 +57,11 @@ public class MeController {
         service.delete(user.id());
         return ResponseEntity.noContent().build();
     }
+
+    /** Sair de todos os dispositivos: todo token emitido antes, inclusive o desta requisição, deixa de valer. */
+    @PostMapping("/logout-all")
+    public ResponseEntity<Void> logoutAll(@AuthenticationPrincipal AuthUser user) {
+        service.logoutAll(user.id());
+        return ResponseEntity.noContent().build();
+    }
 }
