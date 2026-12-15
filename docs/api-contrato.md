@@ -18,7 +18,8 @@ O header `Authorization: Bearer <jwt>` vale para todas as rotas, exceto as de lo
 | POST | `/api/billing/portal` | — | `{ url }` do portal do cliente; `400` sem assinatura |
 | POST | `/api/billing/webhook` | corpo cru do Stripe + header `Stripe-Signature` (público) | `200 { received: true }`; `400` assinatura inválida |
 | PATCH | `/api/me` | `{ name?, notifyEmail? }` | `/api/me` atualizado |
-| DELETE | `/api/me` | — | `204`: exclui a conta e todos os dados (LGPD) |
+| DELETE | `/api/me` | — | `204`: exclui a conta e todos os dados (LGPD), e os tokens dela deixam de valer na hora |
+| POST | `/api/me/logout-all` | — | `204`: sai de todos os dispositivos. Todo token emitido antes, inclusive o desta chamada, passa a receber `401` (o front manda para o login). Um login novo volta a valer |
 | POST | `/api/auth/logout` | — | `204` |
 
 `user` = `{ id, name, email, avatarUrl }`. Quem entra pela primeira vez por e-mail tem `name` nulo; o onboarding pede o nome.
