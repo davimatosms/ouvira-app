@@ -158,6 +158,10 @@ ouvira:
     code-pepper: ${CODE_PEPPER:}
     google-client-id: ${GOOGLE_CLIENT_ID:}
     turnstile-secret: ${TURNSTILE_SECRET:}
+    rate-limit:                              # por IP e por minuto (o limite por e-mail fica no LoginCodeService)
+      email-start-per-minute: ${LOGIN_START_RATE_LIMIT_PER_MINUTE:5}
+      email-verify-per-minute: ${LOGIN_VERIFY_RATE_LIMIT_PER_MINUTE:10}
+      google-per-minute: ${LOGIN_GOOGLE_RATE_LIMIT_PER_MINUTE:10}
   mail:
     from: ${MAIL_FROM:Ouvira <nao-responda@ouvira.app>}
     contact: ${MAIL_CONTACT:contato@matosstudio.tech}   # {{contato}} no rodapé dos e-mails em HTML

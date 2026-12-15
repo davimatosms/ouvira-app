@@ -27,6 +27,9 @@ public class WebConfig implements WebMvcConfigurer {
     private final int askLimit;
     private final int mcpLimit;
     private final int mcpIpLimit;
+    private final int loginStartLimit;
+    private final int loginVerifyLimit;
+    private final int loginGoogleLimit;
 
     public WebConfig(@Value("${ouvira.cors-origins}") String[] corsOrigins,
                      @Value("${ouvira.waitlist.rate-limit-per-minute:5}") int waitlistLimit,
@@ -34,7 +37,10 @@ public class WebConfig implements WebMvcConfigurer {
                      @Value("${ouvira.feedback.rate-limit-per-minute:10}") int feedbackLimit,
                      @Value("${ouvira.ask.rate-limit-per-minute:6}") int askLimit,
                      @Value("${ouvira.mcp.rate-limit-per-minute:60}") int mcpLimit,
-                     @Value("${ouvira.mcp.ip-rate-limit-per-minute:300}") int mcpIpLimit) {
+                     @Value("${ouvira.mcp.ip-rate-limit-per-minute:300}") int mcpIpLimit,
+                     @Value("${ouvira.auth.rate-limit.email-start-per-minute:5}") int loginStartLimit,
+                     @Value("${ouvira.auth.rate-limit.email-verify-per-minute:10}") int loginVerifyLimit,
+                     @Value("${ouvira.auth.rate-limit.google-per-minute:10}") int loginGoogleLimit) {
         this.corsOrigins = corsOrigins;
         this.waitlistLimit = waitlistLimit;
         this.publicShareLimit = publicShareLimit;
@@ -42,6 +48,9 @@ public class WebConfig implements WebMvcConfigurer {
         this.askLimit = askLimit;
         this.mcpLimit = mcpLimit;
         this.mcpIpLimit = mcpIpLimit;
+        this.loginStartLimit = loginStartLimit;
+        this.loginVerifyLimit = loginVerifyLimit;
+        this.loginGoogleLimit = loginGoogleLimit;
     }
 
     @Override
@@ -71,6 +80,17 @@ public class WebConfig implements WebMvcConfigurer {
                 .addPathPatterns("/mcp");
         registry.addInterceptor(new RateLimitInterceptor(mcpIpLimit, Clock.systemUTC(), r -> "ip:" + r.getRemoteAddr(), TooManyRequestsException::new))
                 .addPathPatterns("/mcp");
+        // Login: limite por IP, além do limite por e-mail do LoginCodeService (contra chute de código e envio em massa)
+        registry.addInterceptor(new RateLimitInterceptor(loginStartLimit, Clock.systemUTC(), WebConfig::ipKey, TooManyRequestsException::new))
+                .addPathPatterns("/api/auth/email/start");
+        registry.addInterceptor(new RateLimitInterceptor(loginVerifyLimit, Clock.systemUTC(), WebConfig::ipKey, TooManyRequestsException::new))
+                .addPathPatterns("/api/auth/email/verify");
+        registry.addInterceptor(new RateLimitInterceptor(loginGoogleLimit, Clock.systemUTC(), WebConfig::ipKey, TooManyRequestsException::new))
+                .addPathPatterns("/api/auth/google");
+    }
+
+    private static String ipKey(HttpServletRequest request) {
+        return "ip:" + request.getRemoteAddr();
     }
 
     /** Chave do limite do MCP: o hash do token enviado (nunca o token em si). */
