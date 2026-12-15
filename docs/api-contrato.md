@@ -147,7 +147,7 @@ Erros de convite: `403 { status: "erro", message, code }`. Lista estável:
 - Erros: `400` com a mensagem do campo; `429` acima de 10 envios por minuto por usuário.
 
 ## Admin
-Rotas em `/api/admin/**` exigem o JWT de um usuário cujo e-mail está em `ADMIN_EMAILS` (separados por vírgula; vazio = ninguém é admin). Sem isso: `401` sem token, `403` com token de quem não é admin. O papel vem do e-mail do JWT conferido a cada requisição contra a variável, então tirar um e-mail da lista corta o acesso na hora (sem segredo novo para vazar).
+Rotas em `/api/admin/**` exigem o JWT de um usuário cujo e-mail está em `ADMIN_EMAILS` (separados por vírgula; vazio = ninguém é admin). Sem isso: `401` sem token, `404` ("Rota não encontrada.", igual a uma rota que não existe) com token de quem não é admin, para não confirmar que a rota existe. O papel vem do e-mail do JWT conferido a cada requisição contra a variável, então tirar um e-mail da lista corta o acesso na hora (sem segredo novo para vazar).
 
 | Método | Rota | Corpo | Resposta |
 |---|---|---|---|

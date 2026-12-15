@@ -68,6 +68,6 @@ class AdminMetricsHttpPostgresIT extends PostgresIT {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.admin").value(false));
         mvc.perform(get("/api/admin/metrics").header(HttpHeaders.AUTHORIZATION, ana))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isNotFound());
     }
 }
