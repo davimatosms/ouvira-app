@@ -46,6 +46,9 @@ type Ctx = {
   track: (id: string, title: string, queue?: QueueInfo) => void;
 };
 
+/** Marca, só nesta aba, que as boas-vindas foram encerradas mesmo sem a API confirmar (não reabrem em loop). */
+export const ONBOARDING_SKIP_KEY = "ouvira:onboarding-skip";
+
 const AppCtx = createContext<Ctx | null>(null);
 export function useApp() {
   const c = useContext(AppCtx);

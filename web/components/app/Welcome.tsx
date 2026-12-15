@@ -8,7 +8,7 @@ import { Logo } from "@/components/ui/Logo";
 import { api } from "@/lib/api";
 import { EXTENSION_URL } from "@/lib/extension";
 import { EASE_SOFT } from "@/lib/tokens";
-import { useApp } from "./AppProvider";
+import { ONBOARDING_SKIP_KEY, useApp } from "./AppProvider";
 import { LockIcon } from "@/components/ui/icons";
 import { BetaPill } from "./InviteViews";
 import { OnboardingConnections, clearOnboardingReturn } from "./OnboardingConnections";
@@ -23,7 +23,19 @@ const MESSAGE = "Oi, pessoal! Vou gravar esta reunião para gerar a transcriçã
 
 export function Welcome() {
   const router = useRouter();
-  const { me, setName, openRecord } = useApp();
+  /** Marca as boas-vindas como feitas na conta (para não abrirem de novo) e segue para o app. */
+  async function finish(record: boolean) {
+    try {
+      await api.completeOnboarding();
+      await refreshMe();
+    } catch {
+      // Sem rede ou erro da API: segue mesmo assim nesta aba; as boas-vindas voltam no próximo login.
+      sessionStorage.setItem(ONBOARDING_SKIP_KEY, "1");
+    }
+    router.push("/app/");
+    if (record) openRecord();
+  }
+  const { me, setName, openRecord, refreshMe } = useApp();
   const [step, setStep] = useState(0);
   const [name, setNameLocal] = useState(me?.name ?? "");
   const [saving, setSaving] = useState(false);
@@ -178,12 +190,12 @@ export function Welcome() {
             </div>
           ) : (
             <div className="mt-6 flex flex-col items-center gap-3">
-              <Button size="lg" className="w-full" disabled={!agreed} onClick={() => { router.push("/app/"); openRecord(); }}>
+              <Button size="lg" className="w-full" disabled={!agreed} onClick={() => void finish(true)}>
                 <MicIcon className="size-5" /> Gravar minha primeira reunião
               </Button>
               <div className="flex w-full items-center justify-between">
                 <Button variant="ghost" onClick={() => setStep(CONNECT)}>Voltar</Button>
-                <button type="button" onClick={() => router.push("/app/")} className="rounded-md text-[14px] font-semibold text-ink-2 hover:underline">Ir para minhas reuniões</button>
+                <button type="button" onClick={() => void finish(false)} className="rounded-md text-[14px] font-semibold text-ink-2 hover:underline">Ir para minhas reuniões</button>
               </div>
             </div>
           )}
