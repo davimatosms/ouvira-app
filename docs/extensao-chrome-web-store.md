@@ -21,7 +21,7 @@ npm run pack
 - O script confere que a versão do `package.json` e a do `public/manifest.json` são iguais. A cada envio novo à loja, suba as duas (ex.: 0.2.0 → 0.2.1).
 - Sem `VITE_GOOGLE_CLIENT_ID`, o botão "Entrar com Google" não funciona; o login por código no e-mail funciona.
 - `VITE_OUVIRA_TURNSTILE=1` só quando a API tiver `TURNSTILE_SECRET` (ver `extension/README.md`).
-- A API precisa liberar CORS para `chrome-extension://<id da extensão>`. O id definitivo só aparece depois do primeiro envio (ver passo 5).
+- A API precisa liberar CORS para `chrome-extension://<id da extensão>`: acrescente essa origem na variável `CORS_ORIGINS` da API (separada por vírgula das outras). O id definitivo só aparece depois do primeiro envio (ver seção 6, passo 3).
 
 Para conferir o que foi empacotado: `unzip -l extension/ouvira-extensao-*.zip`.
 
@@ -112,7 +112,7 @@ E confirme as três declarações da loja (que só valem enquanto forem verdade;
 1. Criar a conta de desenvolvedor em <https://chrome.google.com/webstore/devconsole> (taxa única, aceite dos termos).
 2. "Novo item" → enviar o `ouvira-extensao-<versão>.zip`.
 3. O painel mostra o **id da extensão**. Com ele:
-   - liberar CORS na API para `chrome-extension://<id>`;
+   - acrescentar `chrome-extension://<id>` em `CORS_ORIGINS` da API e reiniciar a API;
    - no Google Cloud, cadastrar o redirect `https://<id>.chromiumapp.org/` no client OAuth (é o valor de `chrome.identity.getRedirectURL()`).
    Se mudou algo de build, gere o zip de novo com a versão seguinte e envie.
 4. Preencher a ficha (seção 2), as imagens (seção 3), as permissões (seção 4) e a privacidade (seção 5).
