@@ -7,6 +7,7 @@ import { Landing } from "@/components/landing/Landing";
 import { Pricing } from "@/components/landing/Pricing";
 import { StructuredData } from "@/components/landing/StructuredData";
 import { Nav } from "@/components/landing/Nav";
+import { SkipLink } from "@/components/ui/SkipLink";
 import { Benefit, Demo, NewFeatures } from "@/components/landing/Extras";
 import { Facts, Features, HowItWorks, Portuguese, Privacy } from "@/components/landing/Sections";
 
@@ -19,8 +20,9 @@ export default function Home() {
   return (
     <Landing>
       <StructuredData />
+      <SkipLink />
       <Nav />
-      <main>
+      <main id="conteudo" tabIndex={-1} className="focus:outline-none">
         <Hero />
         <Facts />
         <Benefit />

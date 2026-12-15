@@ -2,12 +2,14 @@ import type { ReactNode } from "react";
 import { Footer } from "../landing/Footer";
 import { Landing } from "../landing/Landing";
 import { Nav } from "../landing/Nav";
+import { SkipLink } from "../ui/SkipLink";
 
 export function LegalLayout({ title, updated, intro, children }: { title: string; updated: string; intro: string; children: ReactNode }) {
   return (
     <Landing>
+      <SkipLink target="topo" />
       <Nav base="/" />
-      <main id="topo" className="px-5 pb-10 pt-[120px] lg:pt-[156px]">
+      <main id="topo" tabIndex={-1} className="px-5 focus:outline-none pb-10 pt-[120px] lg:pt-[156px]">
         <article className="mx-auto max-w-[720px]">
           <p role="note" className="inline-block rounded-full border border-ceu bg-azul-soft px-4 py-2 text-[14px] font-bold text-azul-3">
             Rascunho — revisar com um advogado antes de publicar

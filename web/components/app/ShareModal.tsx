@@ -171,7 +171,7 @@ export function ShareModal({ open, onClose, meetingId, title, status: realStatus
           {info && (
             <div className="mb-5 border-b border-line pb-5">
               <p className="mb-2 text-[14px] font-bold">Link ativo</p>
-              <div className="flex items-center gap-2 rounded-lg border border-line bg-bg p-1.5 pl-4">
+              <div className="flex items-center gap-2 rounded-lg border border-line bg-bg p-1.5 pl-4 focus-within:border-azul focus-within:ring-2 focus-within:ring-azul-soft">
                 <input readOnly value={info.url} aria-label="Link de compartilhamento" onFocus={(e) => e.target.select()} className="min-w-0 flex-1 bg-transparent text-[14px] focus:outline-none" />
                 <Button size="sm" onClick={() => void copy()}>
                   {copied ? <CheckIcon className="size-4" /> : <LinkIcon className="size-4" />} {copied ? "Copiado" : "Copiar"}

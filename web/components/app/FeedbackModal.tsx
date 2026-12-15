@@ -102,7 +102,7 @@ export function FeedbackModal({ open, onClose }: { open: boolean; onClose: () =>
             rows={4}
             maxLength={2000}
             placeholder="Conte com suas palavras. Prints e detalhes ajudam."
-            className="mt-2 w-full resize-y rounded-lg border border-line bg-white px-4 py-3 text-[15px] leading-[1.5] text-ink placeholder:text-dot focus:border-azul focus:outline-none focus:ring-4 focus:ring-azul-soft disabled:bg-sand disabled:text-mute"
+            className="mt-2 w-full resize-y rounded-lg border border-line bg-white px-4 py-3 text-[15px] leading-[1.5] text-ink placeholder:text-placeholder focus:border-azul focus:outline-none focus:ring-4 focus:ring-azul-soft disabled:bg-sand disabled:text-mute"
           />
           {meeting && (
             <label className="mt-3 flex cursor-pointer items-start gap-3 text-[15px]">
