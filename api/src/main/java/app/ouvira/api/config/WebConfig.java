@@ -62,7 +62,7 @@ public class WebConfig implements WebMvcConfigurer {
                 .allowedOriginPatterns(corsOrigins)
                 .allowedMethods("GET", "POST", "PATCH", "DELETE", "OPTIONS")
                 .allowedHeaders("Authorization", "Content-Type", RequestIdFilter.HEADER)
-                .exposedHeaders(RequestIdFilter.HEADER)
+                .exposedHeaders(RequestIdFilter.HEADER, app.ouvira.api.controller.MeetingController.NEXT_CURSOR, "Retry-After")
                 .maxAge(3600);
     }
 
