@@ -11,6 +11,7 @@ O Davi decide prioridades quando quiser e aprova o que tiver a etiqueta `precisa
 | DEV 2 | `.claude/agents/dev.md` (mesmas regras) | junto com o DEV, em sessão separada |
 | DEV 3 | `.claude/agents/dev.md` (mesmas regras) | junto com o DEV, em sessão separada |
 | QA | `.claude/agents/qa.md` | a cada 3 h, 1h30 depois do DEV |
+| QA 2 | `.claude/agents/qa.md` (mesmas regras) | revisa os PRs do DEV 2 e do DEV 3, em sessão separada |
 | Marketing | `.claude/agents/marketing.md` | sexta, 17h10 |
 | Resumo do dia | (prompt da rotina) | todo dia, 22h40 |
 
@@ -81,6 +82,7 @@ O time tem três DEVs em sessões separadas, cada um numa área, para não mexer
   etiqueta `dev-3`. O PO põe a etiqueta ao escrever a issue;
 - o DEV 1 pega `pronto-pra-dev` **sem** `dev-2` e sem `dev-3`; o DEV 2 e o DEV 3 pegam só as da sua etiqueta;
 - `em-dev` continua valendo: issue com `em-dev` ninguém mais pega;
+- QA revisa os PRs do DEV 1; QA 2 revisa os PRs das issues `dev-2` e `dev-3`. Nenhuma sessão aprova o próprio PR;
 - antes de abrir PR, cada DEV olha os PRs abertos do outro e cita no PR qualquer arquivo que os dois mexem.
 
 ## Autonomia do PO (pedido do Davi em 15/12/2026)
