@@ -72,7 +72,15 @@ public class BillingService {
 
     // ---- checkout e portal ----
 
+    /** Mensagem do checkout fechado (beta sem Stripe). */
+    public static final String CHECKOUT_CLOSED = "Os planos pagos abrem depois do beta. Por enquanto, todo mundo usa o plano Grátis, sem cartão.";
+
+    public boolean checkoutOpen() {
+        return provider.checkoutOpen();
+    }
+
     public UrlResponse checkout(long userId, CheckoutRequest request) {
+        if (!provider.checkoutOpen()) throw new ConflictException(CHECKOUT_CLOSED);
         Plan plan = Plan.parse(request.plan());
         BillingInterval interval = BillingInterval.parse(request.interval());
         if (plan == null || !plan.isPaid()) throw new BadRequestException("Escolha um plano pago.");

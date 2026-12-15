@@ -1,6 +1,7 @@
 package app.ouvira.api.controller;
 
 import app.ouvira.api.config.security.AuthUser;
+import app.ouvira.api.dto.BillingStatusResponse;
 import app.ouvira.api.dto.CheckoutRequest;
 import app.ouvira.api.dto.PlanResponse;
 import app.ouvira.api.dto.SubscriptionResponse;
@@ -36,6 +37,13 @@ public class BillingController {
     @GetMapping("/me/subscription")
     public SubscriptionResponse subscription(@AuthenticationPrincipal AuthUser user) {
         return plans.subscription(user.id());
+    }
+
+    /** Se dá para assinar agora. No beta sem Stripe, a página de planos troca os botões por um aviso. */
+    @GetMapping("/billing/status")
+    public BillingStatusResponse status() {
+        boolean open = billing.checkoutOpen();
+        return new BillingStatusResponse(open, open ? null : BillingService.CHECKOUT_CLOSED);
     }
 
     @PostMapping("/billing/checkout")

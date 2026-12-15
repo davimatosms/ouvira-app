@@ -400,6 +400,11 @@ export const api = {
     const r = await req<Omit<Subscription, "teamId"> & { teamId: number | null }>("/api/me/subscription");
     return { ...r, teamId: r.teamId == null ? null : id(r.teamId) };
   },
+  /** GET /api/billing/status: se dá para assinar agora. No beta sem Stripe vem fechado, com o aviso. */
+  async billingStatus(): Promise<{ checkoutOpen: boolean; message: string | null }> {
+    if (IS_DEMO) return { checkoutOpen: true, message: null };
+    return req<{ checkoutOpen: boolean; message: string | null }>("/api/billing/status");
+  },
   /** POST /api/billing/checkout: devolve o endereço do pagamento (Stripe). No demo ativa o plano na hora. */
   async checkout(input: CheckoutInput): Promise<string> {
     if (IS_DEMO) {

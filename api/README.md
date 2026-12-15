@@ -33,7 +33,8 @@ As migrações Flyway (`src/main/resources/db/migration`) rodam na subida. Stack
 | `TRAINING_CONSENT_VERSION` | `2026-12-04` | versão do texto de aceite de treino de IA; mude ao alterar o texto (gravada como prova) |
 | `MONTHLY_MINUTES` (ou `PLAN_FREE_MINUTES`) | `300` | minutos de áudio por mês no plano Grátis (upload e `usage.minutesLimit` de `/api/me`) |
 | `PLAN_PRO_MINUTES` / `PLAN_EQUIPE_MINUTES` / `PLAN_EMPRESA_MINUTES` | `1200` / `2400` / `6000` | minutos por mês dos planos pagos (por pessoa; nas equipes, por licença) |
-| `STRIPE_SECRET_KEY` | vazio | com chave: cobrança real pelo Stripe; vazio: gateway de demonstração (ativa o plano sem cobrar) |
+| `STRIPE_SECRET_KEY` | vazio | com chave: cobrança real pelo Stripe; vazio: gateway de demonstração |
+| `BILLING_DEMO_CHECKOUT` | `false` | só vale sem `STRIPE_SECRET_KEY`: `true` (dev e demo) deixa o checkout de demonstração ativar o plano sem cobrar; `false` (produção no beta) fecha o checkout com `409` |
 | `STRIPE_WEBHOOK_SECRET` | vazio | segredo do endpoint do webhook (`whsec_...`); sem ele todo webhook é recusado |
 | `STRIPE_PRICE_PRO_MENSAL` / `_PRO_ANUAL` / `_EQUIPE_MENSAL` / `_EQUIPE_ANUAL` / `_EMPRESA_MENSAL` / `_EMPRESA_ANUAL` | vazio | ids dos preços (`price_...`) criados no Stripe; plano sem id responde 400 no checkout |
 | `DAILY_MINUTES_PER_USER` | `120` | teto diário de áudio por usuário (403 ao passar), para ninguém consumir a cota de todos |
@@ -98,7 +99,8 @@ Quatro planos (`enum Plan`): Grátis, Pro (R$ 39 mensal, R$ 29 no anual), Equipe
 - `POST /api/billing/portal` devolve `{url}` do portal do cliente (trocar cartão, mudar licenças, cancelar, faturas).
 - `POST /api/billing/webhook` (público; segurança = assinatura `Stripe-Signature` sobre o corpo cru, `400` se inválida): trata `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted` e `invoice.payment_failed`. Idempotente (`billing_event`). Outros tipos são ignorados com `200`.
 - Áudio e plano: ao mudar de plano, o `AudioService.applyPlanRetention` recalcula `audio_expires_at` das reuniões: pago estende para 1 ano a contar da gravação; voltar ao Grátis encurta para 7 dias **a partir de agora** e grava `app_user.audio_shortened_at`, que vira o `audioNotice` de `/api/me/subscription`.
-- Sem `STRIPE_SECRET_KEY` entra o `FakeBillingProvider` (dev e demo): o checkout ativa o plano na hora, sem cartão; o webhook fica desligado.
+- Sem `STRIPE_SECRET_KEY` entra o `FakeBillingProvider`; o webhook fica desligado. Com `BILLING_DEMO_CHECKOUT=true` (dev e demo), o checkout ativa o plano na hora, sem cartão. Sem essa flag (padrão, produção no beta), o checkout responde `409` com "Os planos pagos abrem depois do beta..." e ninguém ganha plano pago sem pagar.
+- `GET /api/billing/status`: `{checkoutOpen, message}`. Com o checkout fechado, a página de planos troca os botões de assinar por esse aviso.
 
 ### Configurar o Stripe (modo de teste primeiro)
 

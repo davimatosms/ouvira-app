@@ -10,13 +10,25 @@ import java.util.UUID;
 /**
  * Cobrança de mentira, para dev e demo (sem {@code STRIPE_SECRET_KEY}). O "checkout" ativa a assinatura na
  * hora, sem cartão, e devolve para a página de planos. Nunca cobra ninguém e não aceita webhook.
+ * Em produção sem Stripe (beta), vem fechado: o checkout recusa e ninguém ganha plano pago de graça.
  */
 public class FakeBillingProvider implements BillingProvider {
 
     private final Clock clock;
+    private final boolean checkoutOpen;
 
     public FakeBillingProvider(Clock clock) {
+        this(clock, true);
+    }
+
+    public FakeBillingProvider(Clock clock, boolean checkoutOpen) {
         this.clock = clock;
+        this.checkoutOpen = checkoutOpen;
+    }
+
+    @Override
+    public boolean checkoutOpen() {
+        return checkoutOpen;
     }
 
     @Override

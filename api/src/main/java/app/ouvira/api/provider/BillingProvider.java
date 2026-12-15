@@ -59,4 +59,9 @@ public interface BillingProvider {
     record BillingEvent(String id, EventType type, Owner owner, Plan plan, BillingInterval interval, Integer seats,
                         String customerId, String subscriptionId, String status, OffsetDateTime periodEnd,
                         Boolean cancelAtPeriodEnd) {}
+
+    /** Se dá para assinar agora. Só o gateway de demonstração pode vir fechado (beta sem Stripe). */
+    default boolean checkoutOpen() {
+        return true;
+    }
 }

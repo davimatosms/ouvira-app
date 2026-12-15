@@ -66,6 +66,9 @@ ouvira:
     paid-audio-days: ${AUDIO_RETENTION_DAYS:365}
   billing:
     # Sem STRIPE_SECRET_KEY entra o gateway de demonstração (ativa o plano sem cobrar). Passo a passo no api/README.md.
+    # Sem Stripe, o checkout de demonstração só abre com BILLING_DEMO_CHECKOUT=true (dev e demo). Em produção, no beta,
+    # fica fechado: assinar responde 409 e ninguém ganha plano pago sem pagar.
+    demo-checkout: ${BILLING_DEMO_CHECKOUT:false}
     stripe:
       secret-key: ${STRIPE_SECRET_KEY:}
       webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
