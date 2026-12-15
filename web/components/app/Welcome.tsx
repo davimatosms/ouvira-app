@@ -2,29 +2,52 @@
 
 import { m, AnimatePresence } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { cx } from "@/components/ui/primitives";
 import { Logo } from "@/components/ui/Logo";
 import { api } from "@/lib/api";
 import { EXTENSION_URL } from "@/lib/extension";
 import { EASE_SOFT } from "@/lib/tokens";
-import { useApp } from "./AppProvider";
+import { ONBOARDING_SKIP_KEY, useApp } from "./AppProvider";
 import { LockIcon } from "@/components/ui/icons";
 import { BetaPill } from "./InviteViews";
+import { OnboardingConnections, clearOnboardingReturn } from "./OnboardingConnections";
 import { FileIcon, MicIcon, SearchIcon, SparkIcon, UploadIcon } from "./icons";
 import { Button, Notice, inputClass } from "./ui";
 
 const GROUP_URL = process.env.NEXT_PUBLIC_BETA_GROUP_URL;
+/** Passo de conexões (agendas e integrações) e o último passo (áudio e aviso aos participantes). */
+const CONNECT = 2;
+const LAST = 3;
 const MESSAGE = "Oi, pessoal! Vou gravar esta reunião para gerar a transcrição e o resumo com a Ouvira. O áudio e o texto ficam só comigo. Alguém se opõe?";
 
 export function Welcome() {
   const router = useRouter();
-  const { me, setName, openRecord } = useApp();
+  /** Marca as boas-vindas como feitas na conta (para não abrirem de novo) e segue para o app. */
+  async function finish(record: boolean) {
+    try {
+      await api.completeOnboarding();
+      await refreshMe();
+    } catch {
+      // Sem rede ou erro da API: segue mesmo assim nesta aba; as boas-vindas voltam no próximo login.
+      sessionStorage.setItem(ONBOARDING_SKIP_KEY, "1");
+    }
+    router.push("/app/");
+    if (record) openRecord();
+  }
+  const { me, setName, openRecord, refreshMe } = useApp();
   const [step, setStep] = useState(0);
   const [name, setNameLocal] = useState(me?.name ?? "");
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
   const [agreed, setAgreed] = useState(false);
+
+  // Volta do OAuth (Agenda ou Integrações) ou link da Conta: abre direto no passo de conexões.
+  useEffect(() => {
+    const passo = new URLSearchParams(window.location.search).get("passo");
+    clearOnboardingReturn();
+    if (passo === "conexoes") queueMicrotask(() => setStep(CONNECT));
+  }, []);
 
   async function next() {
     if (step === 0) {
@@ -55,17 +78,17 @@ export function Welcome() {
     { Icon: SparkIcon, t: "Resume e lista tarefas", d: "Decisões e responsáveis, sem ninguém anotar." },
     { Icon: SearchIcon, t: "Acha o que foi dito", d: "Clique numa fala e vá direto ao trecho." },
   ];
-  const STEPS = ["O que a Ouvira faz", "Sua primeira reunião", "Seu áudio fica com você"];
+  const STEPS = ["O que a Ouvira faz", "Sua primeira reunião", "Conecte suas ferramentas", "Seu áudio fica com você"];
 
   return (
     <main className="relative grid min-h-dvh place-items-center bg-bg px-4 pb-10 pt-24">
       <Logo variant="completo" title="Ouvira" className="absolute left-4 top-6 h-7 w-auto text-ink sm:left-10 sm:top-8" />
       <div className="w-full max-w-[600px]">
         <p className="mb-4 text-center text-[12px] font-bold uppercase tracking-[0.12em] text-azul-2" aria-live="polite">
-          Passo {step + 1} de 3 · {STEPS[step]}
+          Passo {step + 1} de {STEPS.length} · {STEPS[step]}
         </p>
         <div className="mb-6 flex justify-center gap-2" aria-hidden>
-          {[0, 1, 2].map((i) => (
+          {STEPS.map((_, i) => (
             <span key={i} className={cx("h-1.5 w-12 rounded-full transition-colors duration-500", i <= step ? "bg-azul" : "bg-line")} />
           ))}
         </div>
@@ -127,10 +150,17 @@ export function Welcome() {
                       </div>
                     </div>
                   </div>
-                  <Notice tone="info" className="mt-4">Dica: avise quem está na reunião antes de gravar. Tem uma mensagem pronta no próximo passo.</Notice>
+                  <Notice tone="info" className="mt-4">Dica: avise quem está na reunião antes de gravar. Tem uma mensagem pronta no último passo.</Notice>
                 </>
               )}
-              {step === 2 && (
+              {step === CONNECT && (
+                <>
+                  <h1 className="font-display text-[28px] font-extrabold leading-[1.15] tracking-[-0.035em]">Conecte suas ferramentas</h1>
+                  <p className="mt-2 text-[15px] leading-[1.5] text-ink-2">Com a agenda conectada, a Ouvira sabe das suas reuniões. Com as integrações, o resumo e as tarefas vão direto para onde você já trabalha. Dá para conectar mais de uma conta e fazer isso depois.</p>
+                  <OnboardingConnections />
+                </>
+              )}
+              {step === LAST && (
                 <div className="text-center">
                   <span className="mx-auto mb-5 grid size-16 place-items-center rounded-full bg-azul-soft text-azul"><LockIcon className="size-7" /></span>
                   <h1 className="font-display text-[26px] font-extrabold leading-[1.15] tracking-[-0.035em]">Seu áudio fica guardado no seu perfil</h1>
@@ -148,21 +178,24 @@ export function Welcome() {
               )}
             </m.div>
           </AnimatePresence>
-          {step < 2 ? (
+          {step < LAST ? (
             <div className="mt-8 flex items-center justify-between gap-3">
               {step > 0 ? <Button variant="ghost" size="lg" onClick={() => setStep((s) => s - 1)}>Voltar</Button> : <span />}
-              <Button size="lg" onClick={() => void next()} disabled={saving || (step === 0 && !name.trim())}>
-                Continuar
-              </Button>
+              <div className="flex items-center gap-2">
+                {step === CONNECT && <Button variant="ghost" size="lg" onClick={() => setStep(LAST)}>Pular por agora</Button>}
+                <Button size="lg" onClick={() => void next()} disabled={saving || (step === 0 && !name.trim())}>
+                  Continuar
+                </Button>
+              </div>
             </div>
           ) : (
             <div className="mt-6 flex flex-col items-center gap-3">
-              <Button size="lg" className="w-full" disabled={!agreed} onClick={() => { router.push("/app/"); openRecord(); }}>
+              <Button size="lg" className="w-full" disabled={!agreed} onClick={() => void finish(true)}>
                 <MicIcon className="size-5" /> Gravar minha primeira reunião
               </Button>
               <div className="flex w-full items-center justify-between">
-                <Button variant="ghost" onClick={() => setStep(1)}>Voltar</Button>
-                <button type="button" onClick={() => router.push("/app/")} className="rounded-md text-[14px] font-semibold text-ink-2 hover:underline">Ir para minhas reuniões</button>
+                <Button variant="ghost" onClick={() => setStep(CONNECT)}>Voltar</Button>
+                <button type="button" onClick={() => void finish(false)} className="rounded-md text-[14px] font-semibold text-ink-2 hover:underline">Ir para minhas reuniões</button>
               </div>
             </div>
           )}

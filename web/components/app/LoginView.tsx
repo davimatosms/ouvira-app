@@ -196,7 +196,8 @@ export function LoginView() {
 
   function done(u: User) {
     setPendingInvite(null);
-    router.replace(u.name ? "/app/" : "/app/boas-vindas/");
+    // Boas-vindas na primeira vez: o Google já traz o nome, então o nome sozinho não basta (issue 94).
+    router.replace(u.onboarded === false || !u.name ? "/app/boas-vindas/" : "/app/");
   }
 
   async function googleDemo() {

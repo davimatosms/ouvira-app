@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import type { IntegrationId } from "@/lib/types";
 import { IntegrationsCard } from "./AccountExtras";
 import { McpCard, WebhooksCard } from "./DeveloperCards";
+import { ContinueOnboardingNotice } from "./OnboardingConnections";
 import { INTEGRATION_NAMES } from "./ExportModal";
 import { Notice, PageHeader, Spinner, buttonClass } from "./ui";
 
@@ -46,7 +47,8 @@ export function IntegracoesView() {
   return (
     <div>
       <PageHeader title="Integrações" />
-      <div className="mb-4 max-w-[900px]">
+      <div className="mb-4 flex max-w-[900px] flex-col gap-3">
+        <ContinueOnboardingNotice />
         {nome && status === "enviando" && <Notice tone="info"><span className="inline-flex items-center gap-2"><Spinner /> Concluindo a conexão com o {nome}…</span></Notice>}
         {nome && status === "ok" && <Notice tone="ok">{nome} conectado. Agora você pode usar “Enviar para…” nas suas reuniões prontas.</Notice>}
         {nome && status === "negado" && <Notice tone="warn">A conexão com o {nome} foi cancelada. Nada foi conectado; você pode tentar de novo abaixo.</Notice>}

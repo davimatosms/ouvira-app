@@ -31,6 +31,16 @@ public class UserService {
         return MeResponse.of(find(userId), plans.monthlyMinutes(userId));
     }
 
+    /** Marca as boas-vindas como vistas (idempotente: guarda só a primeira vez). */
+    @Transactional
+    public void completeOnboarding(long userId) {
+        AppUser user = find(userId);
+        if (user.getOnboardedAt() == null) {
+            user.setOnboardedAt(java.time.Instant.now());
+            users.save(user);
+        }
+    }
+
     @Transactional
     public MeResponse rename(long userId, String name) {
         AppUser user = find(userId);

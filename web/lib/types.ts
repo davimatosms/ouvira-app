@@ -1,7 +1,8 @@
 export type Status = "QUEUED" | "PROCESSING" | "DONE" | "FAILED";
 export type MeetingType = "geral" | "daily" | "1:1" | "entrevista" | "aula" | "cliente";
 
-export type User = { id: string; name: string | null; email: string; avatarUrl: string | null };
+/** onboarded: já passou pelas boas-vindas (ausente em API antiga ou no modo demo). */
+export type User = { id: string; name: string | null; email: string; avatarUrl: string | null; onboarded?: boolean };
 export type Me = User & {
   usage: { minutesUsed: number; minutesLimit: number };
   notifyEmail?: boolean;

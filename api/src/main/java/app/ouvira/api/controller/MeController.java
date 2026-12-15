@@ -34,6 +34,13 @@ public class MeController {
         return result != null ? result : service.me(user.id());
     }
 
+    /** Fim das boas-vindas: o app para de abrir a tela de boas-vindas depois do login. */
+    @PostMapping("/onboarding")
+    public ResponseEntity<Void> completeOnboarding(@AuthenticationPrincipal AuthUser user) {
+        service.completeOnboarding(user.id());
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/preferences")
     public PreferencesResponse preferences(@AuthenticationPrincipal AuthUser user) {
         return service.preferences(user.id());

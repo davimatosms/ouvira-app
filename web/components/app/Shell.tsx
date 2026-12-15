@@ -7,7 +7,7 @@ import { Avatar, cx } from "@/components/ui/primitives";
 import { Logo } from "@/components/ui/Logo";
 import { FEATURES } from "@/lib/features";
 import { hoursText, initials } from "@/lib/format";
-import { useApp } from "./AppProvider";
+import { ONBOARDING_SKIP_KEY, useApp } from "./AppProvider";
 import { FeedbackModal } from "./FeedbackModal";
 import { AskIcon, BellIcon, CalendarIcon, CardIcon, CloseIcon, FeedbackIcon, LogoutIcon, MeetingsIcon, MenuIcon, MicIcon, SearchIcon, TasksIcon, UserIcon } from "./icons";
 import { Kbd, ProgressBar, SoonBadge, buttonClass } from "./ui";
@@ -168,6 +168,13 @@ export function Shell({ children }: { children: ReactNode }) {
 /** Mostra o menu em todas as telas do app, menos nas boas-vindas. */
 export function ShellGate({ children }: { children: ReactNode }) {
   const path = usePathname() ?? "";
-  if (path.startsWith("/app/boas-vindas")) return <>{children}</>;
+  const router = useRouter();
+  const { me } = useApp();
+  const welcome = path.startsWith("/app/boas-vindas");
+  // Quem já tinha sessão aberta antes das boas-vindas existirem também passa por elas uma vez.
+  useEffect(() => {
+    if (!welcome && me?.onboarded === false && !sessionStorage.getItem(ONBOARDING_SKIP_KEY)) router.replace("/app/boas-vindas/");
+  }, [welcome, me?.onboarded, router]);
+  if (welcome) return <>{children}</>;
   return <Shell>{children}</Shell>;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Avatar } from "@/components/ui/primitives";
@@ -118,6 +119,10 @@ export function AccountView() {
                 <p className="flex flex-wrap items-center gap-x-1.5 break-all text-[13px] text-ink-2">{me?.email}{IS_DEMO && <span className="inline-flex items-center gap-1 text-mute">· <GoogleG size={12} /> Entrou com Google</span>}</p>
               </div>
               <Button variant="secondary" onClick={() => void logout()}><LogoutIcon className="size-4" /> Sair</Button>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-5 py-3">
+              <p className="text-[12px] text-mute">Quer rever o que a Ouvira faz ou conectar suas agendas e ferramentas?</p>
+              <Link href="/app/boas-vindas/" className="text-[13px] font-semibold text-azul hover:underline">Ver as boas-vindas de novo</Link>
             </div>
           </Card>
 
