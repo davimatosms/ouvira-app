@@ -22,6 +22,19 @@ Sem `VITE_OUVIRA_API_URL` o build roda em modo demo, sem rede:
 - `VITE_GOOGLE_CLIENT_ID`: client id OAuth (tipo "Web application") com o redirect `chrome.identity.getRedirectURL()`.
 - `VITE_OUVIRA_TURNSTILE=1`: use quando a API tiver `TURNSTILE_SECRET`. Antes de pedir o código por e-mail, o service worker abre `{VITE_OUVIRA_APP_URL}/extensao/captcha/` com `launchWebAuthFlow`; a página mostra o Turnstile e devolve o token no fragmento do endereço de volta (`https://<id>.chromiumapp.org/#turnstile=...`). A página só aceita endereço de volta de extensão. Sem a variável, a extensão manda o token vazio (serve só enquanto a API não exige o captcha).
 
+## Permissões (manifest.json)
+A extensão pede só o que usa. O `npm run build` roda `scripts/check-manifest.mjs`, que falha se aparecer permissão fora desta lista, permissão sem uso no código, `host_permissions` ou content script fora dos sites de reunião. Permissão nova: abrir antes uma issue `precisa-do-davi`.
+
+| Permissão | Por que precisa |
+|---|---|
+| `tabCapture` | Capturar o áudio da aba da reunião (`chrome.tabCapture.getMediaStreamId` no popup). |
+| `offscreen` | O `MediaRecorder` roda num documento offscreen, que continua gravando quando o popup fecha. |
+| `storage` | Guardar o login e o estado da gravação (`chrome.storage.local`). |
+| `activeTab` | Ler o endereço e o título só da aba em que a pessoa clicou no ícone, para saber se é Meet, Teams ou Zoom. Não mostra aviso na instalação. |
+| `identity` | `launchWebAuthFlow` para entrar com Google e para a verificação anti-robô do login por e-mail. |
+
+Sem `host_permissions` e sem `<all_urls>`: a extensão não lê páginas. A API responde por CORS (`chrome-extension://<id>` em `CORS_ORIGINS`). O content script (a pílula "Ouvira gravando") só roda em `meet.google.com`, `teams.microsoft.com`, `teams.live.com` e `app.zoom.us`.
+
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`).
 - Login por e-mail com o captcha ligado: falta testar de ponta a ponta com a site key real (o domínio do app precisa estar na lista de hostnames do Turnstile).

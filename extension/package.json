@@ -4,9 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && node scripts/check-manifest.mjs && vite build",
     "dev": "vite build --watch",
     "typecheck": "tsc --noEmit",
+    "check:manifest": "node scripts/check-manifest.mjs",
     "pack": "npm run build && node scripts/pack.mjs"
   },
   "devDependencies": {
