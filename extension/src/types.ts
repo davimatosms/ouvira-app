@@ -33,6 +33,8 @@ export interface RecState {
   liveError?: string;
   /** O envio falhou depois de gravar: o áudio continua no offscreen e dá para tentar de novo (#169). */
   retryable?: boolean;
+  /** 60 s seguidos sem som na aba e no microfone: pílula e popup avisam (#195). */
+  semSom?: boolean;
 }
 
 export const elapsedMs = (s: RecState, now = Date.now()) =>
@@ -43,6 +45,8 @@ export const elapsedMs = (s: RecState, now = Date.now()) =>
  * service worker (a verificação anti-robô abre uma janela e fecha o popup); sentAt 0 = ainda pedindo.
  */
 export interface LoginPendente { email: string; sentAt: number }
+export const MSG_SEM_SOM = "Não estamos ouvindo nada. Confira se o som da reunião está ligado.";
+
 export const LOGIN_PENDENTE_MS = 10 * 60_000;
 
 // Mensagens
@@ -59,7 +63,8 @@ export type Msg =
   | { to: "background"; type: "upload-done"; meetingId: string }
   | { to: "background"; type: "upload-error"; error: string; retryable?: boolean }
   | { to: "background"; type: "live-on"; meetingId: string }
-  | { to: "background"; type: "live-off"; error: string };
+  | { to: "background"; type: "live-off"; error: string }
+  | { to: "background"; type: "sem-som"; semSom: boolean };
 
 export const fmtTime = (ms: number) => {
   const s = Math.floor(ms / 1000);

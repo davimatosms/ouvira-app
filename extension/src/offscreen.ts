@@ -6,6 +6,7 @@
 // a reunião parcial é apagada depois, para não ficarem duas.
 import { uploadMeeting } from "./api";
 import { LiveUploader, enviarInteira, type LiveLost } from "./live";
+import { DetectorSilencio, MEDIR_A_CADA_MS, nivelRms } from "./silencio";
 import type { MeetingType, Msg } from "./types";
 
 const TRECHO_AO_VIVO_MS = 5_000;
@@ -24,6 +25,30 @@ let desde = 0;
 let fimUltimoTrecho = 0;
 
 const send = (m: Msg) => chrome.runtime.sendMessage(m).catch(() => {});
+
+// Aviso de gravação sem som (#195): mede o nível da mistura a cada segundo, sem guardar nada.
+const detector = new DetectorSilencio();
+let medidor: ReturnType<typeof setInterval> | null = null;
+let semSom = false;
+function avisarSemSom(v: boolean) {
+  if (v === semSom) return;
+  semSom = v;
+  send({ to: "background", type: "sem-som", semSom: v });
+}
+function medirSom(analisador: AnalyserNode) {
+  const amostras = new Float32Array(analisador.fftSize);
+  detector.reiniciar();
+  medidor = setInterval(() => {
+    if (recorder?.state !== "recording") return;
+    analisador.getFloatTimeDomainData(amostras);
+    avisarSemSom(detector.medir(nivelRms(amostras), Date.now()));
+  }, MEDIR_A_CADA_MS);
+}
+function pararMedidor() {
+  if (medidor) clearInterval(medidor);
+  medidor = null;
+  semSom = false;
+}
 function pararBatida() {
   if (batida) clearInterval(batida);
   batida = null;
@@ -41,11 +66,16 @@ async function start(p: Extract<Msg, { to: "offscreen"; type: "start" }>) {
   const tabSrc = ctx.createMediaStreamSource(tab);
   tabSrc.connect(dest);
   tabSrc.connect(ctx.destination); // a aba continua tocando o som
+  const analisador = ctx.createAnalyser();
+  analisador.fftSize = 2048;
+  tabSrc.connect(analisador);
   if (p.mic) {
     try {
       const m = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
       streams.push(m);
-      ctx.createMediaStreamSource(m).connect(dest); // microfone só vai pra gravação, não pro alto-falante
+      const micSrc = ctx.createMediaStreamSource(m);
+      micSrc.connect(dest); // microfone só vai pra gravação, não pro alto-falante
+      micSrc.connect(analisador);
     } catch { /* sem permissão: segue só com a aba */ }
   }
   // Abre a reunião ao vivo antes do primeiro trecho (o seq 0 leva o cabeçalho do webm).
@@ -82,16 +112,20 @@ async function start(p: Extract<Msg, { to: "offscreen"; type: "start" }>) {
   };
   recorder.start(live ? TRECHO_AO_VIVO_MS : 1000);
   desde = Date.now();
+  medirSom(analisador);
 }
 
 function pause() {
   if (recorder?.state === "recording") { gravadoMs += Date.now() - desde; recorder.pause(); }
+  detector.reiniciar(); // o tempo pausado não conta como silêncio
+  avisarSemSom(false);
 }
 function resume() {
   if (recorder?.state === "paused") { recorder.resume(); desde = Date.now(); }
 }
 
 function cleanup() {
+  pararMedidor();
   streams.forEach((s) => s.getTracks().forEach((t) => t.stop()));
   streams = [];
   ctx?.close().catch(() => {});
