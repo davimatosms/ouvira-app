@@ -2,6 +2,7 @@ import { demoAdminInvites, demoAdminMetrics, demoAdminWaitlist } from "./demoAdm
 import { DEMO_CODE, demo, demoInviteCheck, demoUser, demoUserFor } from "./demo";
 import { demoAudioBlob, demoExtras } from "./demoExtras";
 import { demoCheckout, demoPortal, demoSubscription } from "./demoPlan";
+import { mensagem429 } from "./espera";
 import { PLAN_CATALOG } from "./plans";
 import type { AdminInvite, AdminMetrics, AdminWaitlist, Answer, AskHistoryItem, AutoJoinRule, BotSession, BotSettings, CalendarConnection, CalendarEvent, CalendarId, CheckoutInput, CoachReport, CoachTrends, CoachWeekly, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, LiveView, McpInfo, McpToken, Me, Meeting, MeetingExport, MeetingInsights, MeetingSource, MeetingSummary, MeetingTeam, MeetingType, Plan, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Subscription, Task, Team, TeamInvite, TeamMember, TrainingConsent, User, Webhook, WebhookDelivery, WebhookEvent } from "./types";
 
@@ -132,7 +133,7 @@ async function req<T>(path: string, init: RequestInit & { json?: unknown } = {})
     const body = await res.json().catch(() => null);
     if (res.status === 401 && !path.startsWith("/api/auth/")) expireSession();
     const rid = res.headers.get("X-Request-Id") ?? undefined;
-    const msg = res.status === 429 ? "Muitas tentativas seguidas. Espere um minuto e tente de novo." : (body?.message ?? "Não deu certo. Tente de novo em instantes.");
+    const msg = res.status === 429 ? mensagem429(body?.message, res.headers.get("Retry-After")) : (body?.message ?? "Não deu certo. Tente de novo em instantes.");
     throw new ApiError(msg, res.status, body?.code ?? body?.errorCode ?? undefined, rid);
   }
   if (res.status === 204) return undefined as T;
@@ -159,7 +160,9 @@ function uploadXhr(file: File, title: string, type: MeetingType, onProgress?: (f
       if (xhr.status >= 200 && xhr.status < 300) return resolve(toQueue((body ?? {}) as { id?: number }));
       if (xhr.status === 401) expireSession();
       const fallback = xhr.status === 413 ? "O arquivo passa do limite de 500 MB." : "Não deu certo. Tente de novo em instantes.";
-      reject(new ApiError(body?.message ?? fallback, xhr.status));
+      const msg = body?.message ?? fallback;
+      // 429 do envio: com Retry-After diz quanto esperar; sem ele, fica como antes (a mensagem da API).
+      reject(new ApiError(xhr.status === 429 ? mensagem429(body?.message, xhr.getResponseHeader("Retry-After"), msg) : msg, xhr.status));
     };
     xhr.send(f);
   });
