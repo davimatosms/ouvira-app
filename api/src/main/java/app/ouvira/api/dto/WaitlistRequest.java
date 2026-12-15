@@ -18,4 +18,6 @@ public record WaitlistRequest(
         @Size(max = 100, message = "Origem inválida.")
         String utmCampaign,
         @Size(max = 255, message = "Origem inválida.")
-        String referrer) {}
+        String referrer,
+        @Size(max = 40, message = "Código de indicação inválido.")
+        String ref) {}

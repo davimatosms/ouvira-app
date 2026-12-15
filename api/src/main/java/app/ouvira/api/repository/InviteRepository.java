@@ -18,7 +18,8 @@ public interface InviteRepository extends JpaRepository<Invite, Long> {
     List<Invite> findAllByOrderByCreatedAtDescIdDesc();
 
     /**
-     * Ids da lista de espera a convidar: confirmados, por ordem de inscrição, sem convite e sem conta.
+     * Ids da lista de espera a convidar: confirmados, sem convite e sem conta. Quem tem mais indicações
+     * confirmadas vem primeiro; no empate, a ordem de inscrição.
      * {@code SKIP LOCKED} evita convidar a mesma pessoa em duas chamadas de admin ao mesmo tempo.
      */
     @Query(value = """
@@ -26,7 +27,8 @@ public interface InviteRepository extends JpaRepository<Invite, Long> {
             WHERE w.confirmed_at IS NOT NULL
               AND NOT EXISTS (SELECT 1 FROM invite i WHERE i.waitlist_id = w.id OR i.email = w.email)
               AND NOT EXISTS (SELECT 1 FROM app_user u WHERE u.email = w.email)
-            ORDER BY w.created_at, w.id
+            ORDER BY (SELECT count(*) FROM waitlist r WHERE r.referred_by = w.id AND r.confirmed_at IS NOT NULL) DESC,
+                     w.created_at, w.id
             LIMIT :n
             FOR UPDATE OF w SKIP LOCKED
             """, nativeQuery = true)

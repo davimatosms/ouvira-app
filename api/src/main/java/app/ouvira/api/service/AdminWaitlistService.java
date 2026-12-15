@@ -30,7 +30,7 @@ public class AdminWaitlistService {
         var team = admins.baseEmails();
         var entries = repo.page(team, OffsetDateTime.now(clock), limit, offset).stream()
                 .map(r -> new AdminWaitlistResponse.Entry(r.id(), r.email(), r.source(), r.utmMedium(), r.utmCampaign(),
-                        r.referrer(), instant(r.createdAt()), instant(r.confirmedAt()), r.team(), r.inviteStatus()))
+                        r.referrer(), instant(r.createdAt()), instant(r.confirmedAt()), r.team(), r.inviteStatus(), r.referrals()))
                 .toList();
         var bySource = repo.bySource(team).stream()
                 .map(c -> new AdminWaitlistResponse.SourceCount(c.source(), c.total(), c.confirmed()))

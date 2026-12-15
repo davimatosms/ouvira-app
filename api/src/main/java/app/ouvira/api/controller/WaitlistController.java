@@ -1,6 +1,7 @@
 package app.ouvira.api.controller;
 
 import app.ouvira.api.dto.StatusResponse;
+import app.ouvira.api.dto.WaitlistConfirmResponse;
 import app.ouvira.api.dto.WaitlistRequest;
 import app.ouvira.api.service.WaitlistService;
 import app.ouvira.api.service.WaitlistService.JoinResult;
@@ -25,7 +26,7 @@ public class WaitlistController {
     @PostMapping
     public ResponseEntity<StatusResponse> join(@Valid @RequestBody WaitlistRequest request) {
         JoinResult result = service.join(request.email(),
-                new WaitlistService.Origin(request.source(), request.utmMedium(), request.utmCampaign(), request.referrer()));
+                new WaitlistService.Origin(request.source(), request.utmMedium(), request.utmCampaign(), request.referrer(), request.ref()));
         HttpStatus status = result == JoinResult.CREATED ? HttpStatus.CREATED : HttpStatus.OK;
         return ResponseEntity.status(status).body(StatusResponse.ok());
     }
@@ -36,12 +37,12 @@ public class WaitlistController {
      * que confirma e mostra o resultado em vez de um JSON cru.
      */
     @GetMapping("/confirm")
-    public ResponseEntity<StatusResponse> confirm(@RequestParam("token") String token,
+    public ResponseEntity<WaitlistConfirmResponse> confirm(@RequestParam("token") String token,
                                                   @RequestHeader(value = HttpHeaders.ACCEPT, required = false) String accept) {
         if (accept != null && accept.contains(MediaType.TEXT_HTML_VALUE)) {
             return ResponseEntity.status(HttpStatus.SEE_OTHER).location(URI.create(service.confirmPageUrl(token))).build();
         }
-        service.confirm(token);
-        return ResponseEntity.ok(StatusResponse.ok());
+        WaitlistService.ConfirmStatus st = service.confirm(token);
+        return ResponseEntity.ok(new WaitlistConfirmResponse("ok", st.refCode(), st.referrals(), st.position()));
     }
 }

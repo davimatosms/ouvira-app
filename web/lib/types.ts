@@ -245,6 +245,8 @@ export type AdminWaitlistEntry = {
   team: boolean;
   /** Status do convite do beta para esse e-mail; null se ainda não foi convidado. */
   inviteStatus: "PENDING" | "USED" | "EXPIRED" | "REVOKED" | null;
+  /** Indicações dessa inscrição que já confirmaram o e-mail (sobem a pessoa na fila do beta). */
+  referrals: number;
 };
 
 export type AdminInvite = {

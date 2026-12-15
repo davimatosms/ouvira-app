@@ -14,6 +14,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class WaitlistServiceTest {
 
@@ -108,14 +109,69 @@ class WaitlistServiceTest {
     }
 
     @Test
-    void confirmaMarcaConfirmedAt() {
+    void confirmaMarcaConfirmedAtEDevolveIndicacaoEPosicao() {
         WaitlistEntry entry = new WaitlistEntry("a@b.com", "tok", null);
+        ReflectionTestUtils.setField(entry, "id", 7L);
         when(repo.findByConfirmToken("tok")).thenReturn(Optional.of(entry));
+        when(repo.saveAndFlush(entry)).thenReturn(entry);
+        when(repo.countConfirmedReferrals(7L)).thenReturn(2L);
+        when(repo.queuePosition(7L)).thenReturn(Optional.of(3L));
 
-        service.confirm("tok");
+        WaitlistService.ConfirmStatus st = service.confirm("tok");
 
         assertThat(entry.isConfirmed()).isTrue();
-        verify(repo).save(entry);
+        verify(repo).saveAndFlush(entry);
+        assertThat(st.refCode()).matches("[a-z2-9]{8}").isEqualTo(entry.getRefCode());
+        assertThat(st.referrals()).isEqualTo(2);
+        assertThat(st.position()).isEqualTo(3L);
+    }
+
+    @Test
+    void confirmarDeNovoSoLe() {
+        WaitlistEntry entry = new WaitlistEntry("a@b.com", "tok", null);
+        ReflectionTestUtils.setField(entry, "id", 7L);
+        entry.confirm();
+        entry.setRefCode("abcd2345");
+        when(repo.findByConfirmToken("tok")).thenReturn(Optional.of(entry));
+        when(repo.queuePosition(7L)).thenReturn(Optional.empty());
+
+        WaitlistService.ConfirmStatus st = service.confirm("tok");
+
+        verify(repo, never()).saveAndFlush(any());
+        assertThat(st.refCode()).isEqualTo("abcd2345");
+        assertThat(st.position()).isNull();
+    }
+
+    @Test
+    void novaInscricaoGanhaCodigoEGuardaQuemIndicou() {
+        WaitlistEntry quemIndicou = new WaitlistEntry("ze@exemplo.com", "t0", null);
+        ReflectionTestUtils.setField(quemIndicou, "id", 42L);
+        when(repo.findByEmail("lia@exemplo.com")).thenReturn(Optional.empty());
+        when(repo.findByRefCode("zezinho2")).thenReturn(Optional.of(quemIndicou));
+
+        service.join("lia@exemplo.com", new WaitlistService.Origin("tabnews", null, null, null, " ZeZinho2 "));
+
+        ArgumentCaptor<WaitlistEntry> saved = ArgumentCaptor.forClass(WaitlistEntry.class);
+        verify(repo).saveAndFlush(saved.capture());
+        assertThat(saved.getValue().getReferredBy()).isEqualTo(42L);
+        assertThat(saved.getValue().getRefCode()).matches("[a-z2-9]{8}");
+    }
+
+    @Test
+    void codigoDeIndicacaoInvalidoOuDesconhecidoEhIgnorado() {
+        when(repo.findByEmail(anyString())).thenReturn(Optional.empty());
+        when(repo.findByRefCode(anyString())).thenReturn(Optional.empty());
+
+        service.join("m@exemplo.com", new WaitlistService.Origin(null, null, null, null, "naoexiste"));
+        service.join("n@exemplo.com", new WaitlistService.Origin(null, null, null, null, "<script>"));
+
+        ArgumentCaptor<WaitlistEntry> saved = ArgumentCaptor.forClass(WaitlistEntry.class);
+        verify(repo, times(2)).saveAndFlush(saved.capture());
+        assertThat(saved.getAllValues()).allSatisfy(e -> assertThat(e.getReferredBy()).isNull());
+        verify(repo, times(1)).findByRefCode(anyString()); // "<script>" nem chega a ser buscado
+        assertThat(WaitlistService.sanitizeRef("abc")).isNull();
+        assertThat(WaitlistService.sanitizeRef("ab-cd")).isNull();
+        assertThat(WaitlistService.sanitizeRef(" ABCD2345 ")).isEqualTo("abcd2345");
     }
 
     @Test

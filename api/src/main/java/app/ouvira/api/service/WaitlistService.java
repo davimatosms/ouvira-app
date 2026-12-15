@@ -22,11 +22,22 @@ public class WaitlistService {
     public enum JoinResult { CREATED, ALREADY_EXISTS }
 
     /** De onde veio a inscrição, como a landing mandou (o serviço limpa antes de salvar). */
-    public record Origin(String source, String utmMedium, String utmCampaign, String referrer) {
+    public record Origin(String source, String utmMedium, String utmCampaign, String referrer, String ref) {
+        public Origin(String source, String utmMedium, String utmCampaign, String referrer) {
+            this(source, utmMedium, utmCampaign, referrer, null);
+        }
+
         public static Origin of(String source) {
-            return new Origin(source, null, null, null);
+            return new Origin(source, null, null, null, null);
         }
     }
+
+    /** O que a página de confirmação mostra: o código de indicação, as indicações confirmadas e a posição na fila. */
+    public record ConfirmStatus(String refCode, long referrals, Long position) {}
+
+    /** Código de indicação: minúsculas e números, sem letras que se confundem (0/o, 1/l/i). */
+    private static final String REF_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
+    static final int REF_LENGTH = 8;
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -57,9 +68,16 @@ public class WaitlistService {
             return JoinResult.ALREADY_EXISTS;
         }
         String token = newToken();
+        WaitlistEntry entry = new WaitlistEntry(email, token, sanitizeSource(o.source()),
+                sanitizeTag(o.utmMedium()), sanitizeTag(o.utmCampaign()), referrerHost(o.referrer()));
+        entry.setRefCode(newRefCode());
+        String ref = sanitizeRef(o.ref());
+        if (ref != null) {
+            // Indicação só conta para e-mail novo; quem indicou é outra inscrição (este e-mail ainda não existe).
+            repository.findByRefCode(ref).ifPresent(r -> entry.setReferredBy(r.getId()));
+        }
         try {
-            repository.saveAndFlush(new WaitlistEntry(email, token, sanitizeSource(o.source()),
-                    sanitizeTag(o.utmMedium()), sanitizeTag(o.utmCampaign()), referrerHost(o.referrer())));
+            repository.saveAndFlush(entry);
         } catch (DataIntegrityViolationException e) {
             return JoinResult.ALREADY_EXISTS; // corrida entre duas requisições
         }
@@ -77,13 +95,44 @@ public class WaitlistService {
         return appUrl + CONFIRM_PAGE + URLEncoder.encode(token, StandardCharsets.UTF_8);
     }
 
-    public void confirm(String token) {
+    /** Confirma a vaga (de novo é só leitura) e devolve o link de indicação e a posição na fila. */
+    public ConfirmStatus confirm(String token) {
         WaitlistEntry entry = repository.findByConfirmToken(token)
                 .orElseThrow(() -> new NotFoundException("Link de confirmação inválido ou expirado."));
+        boolean changed = false;
         if (!entry.isConfirmed()) {
             entry.confirm();
-            repository.save(entry);
+            changed = true;
         }
+        if (entry.getRefCode() == null) {
+            entry.setRefCode(newRefCode());
+            changed = true;
+        }
+        if (changed) {
+            entry = repository.saveAndFlush(entry);
+        }
+        long id = entry.getId();
+        return new ConfirmStatus(entry.getRefCode(), repository.countConfirmedReferrals(id),
+                repository.queuePosition(id).orElse(null));
+    }
+
+    private String newRefCode() {
+        for (int attempt = 0; attempt < 5; attempt++) {
+            StringBuilder sb = new StringBuilder(REF_LENGTH);
+            for (int i = 0; i < REF_LENGTH; i++) {
+                sb.append(REF_ALPHABET.charAt(RANDOM.nextInt(REF_ALPHABET.length())));
+            }
+            String code = sb.toString();
+            if (!repository.existsByRefCode(code)) return code;
+        }
+        throw new IllegalStateException("Não deu para gerar um código de indicação único.");
+    }
+
+    /** Código vindo da URL: minúsculas, só letras e números, 4 a 16 caracteres; fora disso é ignorado. */
+    static String sanitizeRef(String s) {
+        if (s == null) return null;
+        String v = s.trim().toLowerCase(Locale.ROOT);
+        return v.matches("[a-z0-9]{4,16}") ? v : null;
     }
 
     private static String newToken() {

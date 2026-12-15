@@ -53,7 +53,7 @@ export function WaitlistForm({ inputId, onBlue = false, className }: { inputId: 
                 <m.path d="M5 12.5l4.5 4.5L19 7.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5, delay: 0.2, ease: "easeOut" }} />
               </svg>
             </span>
-            <span className="text-left text-[15px] font-bold leading-tight text-navy sm:text-[16px]">Pronto! Avisamos quando sua vaga abrir.</span>
+            <span className="text-left text-[15px] font-bold leading-tight text-navy sm:text-[16px]">Pronto! Confirme no seu e-mail para ganhar seu link de indicação.</span>
           </m.div>
         ) : (
           <m.form key="form" noValidate onSubmit={onSubmit} aria-busy={loading} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2 }} className="flex flex-col gap-2.5 sm:block">

@@ -35,7 +35,15 @@ export type WaitlistOrigin = {
   utmCampaign?: string;
   /** Host do site que trouxe a pessoa (só quando é outro site). */
   referrer?: string;
+  /** Código de indicação de quem mandou o link (`?ref=`). */
+  ref?: string;
 };
+
+/** Código de indicação da URL: minúsculas, só letras e números, 4 a 16 caracteres; fora disso é ignorado. */
+export function sanitizeRef(raw: string): string {
+  const v = raw.trim().toLowerCase();
+  return /^[a-z0-9]{4,16}$/.test(v) ? v : "";
+}
 
 /** Origem completa: utm_source/utm_medium/utm_campaign da URL e o host de quem indicou. */
 export function detectOrigin(): WaitlistOrigin {
@@ -47,6 +55,8 @@ export function detectOrigin(): WaitlistOrigin {
     const campaign = sanitizeSource(params.get("utm_campaign") ?? "");
     if (medium) origin.utmMedium = medium;
     if (campaign) origin.utmCampaign = campaign;
+    const ref = sanitizeRef(params.get("ref") ?? "");
+    if (ref) origin.ref = ref;
     if (document.referrer) {
       const url = new URL(document.referrer);
       if (url.hostname !== window.location.hostname) origin.referrer = url.hostname.replace(/^www\./, "");
@@ -88,7 +98,19 @@ export async function joinWaitlist(email: string): Promise<WaitlistResult> {
   }
 }
 
-export type WaitlistConfirmResult = "confirmed" | "invalid" | "error";
+/** Vaga confirmada: o link de indicação, as indicações que já confirmaram e a posição na fila (null se já foi convidada). */
+export type WaitlistConfirmed = { refCode: string; referrals: number; position: number | null };
+
+export type WaitlistConfirmResult =
+  | ({ state: "confirmed" } & WaitlistConfirmed)
+  | { state: "invalid" }
+  | { state: "error" };
+
+/** Link de indicação de quem confirmou a vaga. */
+export function referralLink(refCode: string): string {
+  const base = typeof window === "undefined" ? "https://ouvira.matosstudio.tech" : window.location.origin;
+  return `${base}/?ref=${encodeURIComponent(refCode)}`;
+}
 
 /**
  * Confirma a vaga na lista de espera com o token do e-mail (`GET /api/waitlist/confirm?token=`).
@@ -96,19 +118,27 @@ export type WaitlistConfirmResult = "confirmed" | "invalid" | "error";
  * Sem `NEXT_PUBLIC_API_URL`, roda em modo demo: qualquer token confirma.
  */
 export async function confirmWaitlist(token: string): Promise<WaitlistConfirmResult> {
-  if (!token.trim()) return "invalid";
+  if (!token.trim()) return { state: "invalid" };
   if (!API_URL) {
     console.warn("[waitlist] NEXT_PUBLIC_API_URL não definida: modo demo, nada foi confirmado.");
     await new Promise((resolve) => setTimeout(resolve, 500));
-    return "confirmed";
+    return { state: "confirmed", refCode: "demo2345", referrals: 1, position: 12 };
   }
   try {
     const url = `${API_URL.replace(/\/+$/, "")}/api/waitlist/confirm?token=${encodeURIComponent(token.trim())}`;
     const res = await fetch(url, { headers: { Accept: "application/json" } });
-    if (res.ok) return "confirmed";
-    if (res.status === 404 || res.status === 400) return "invalid";
-    return "error";
+    if (res.ok) {
+      const body = await res.json().catch(() => null);
+      return {
+        state: "confirmed",
+        refCode: typeof body?.refCode === "string" ? body.refCode : "",
+        referrals: typeof body?.referrals === "number" ? body.referrals : 0,
+        position: typeof body?.position === "number" ? body.position : null,
+      };
+    }
+    if (res.status === 404 || res.status === 400) return { state: "invalid" };
+    return { state: "error" };
   } catch {
-    return "error";
+    return { state: "error" };
   }
 }

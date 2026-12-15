@@ -75,9 +75,13 @@ class WaitlistControllerTest {
 
     @Test
     void confirmaToken() throws Exception {
+        when(service.confirm("abc")).thenReturn(new WaitlistService.ConfirmStatus("abcd2345", 2, 5L));
         mvc.perform(get("/api/waitlist/confirm").param("token", "abc").accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("ok"));
+                .andExpect(jsonPath("$.status").value("ok"))
+                .andExpect(jsonPath("$.refCode").value("abcd2345"))
+                .andExpect(jsonPath("$.referrals").value(2))
+                .andExpect(jsonPath("$.position").value(5));
         org.mockito.Mockito.verify(service).confirm("abc");
     }
 

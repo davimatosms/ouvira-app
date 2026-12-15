@@ -3,7 +3,7 @@
 Tela desktop (1440 de largura):
   01  painel do admin: quadro "Lista de espera" nas métricas e a tabela com os e-mails, mais recentes primeiro
       (e-mail, inscrição em horário de Brasília, origem com campanha/meio/site, equipe ou externo, convite)
-      e o resumo "Inscrições por origem" (sem a equipe, confirmados entre parênteses)
+      e o resumo "Inscrições por origem", e a coluna "Indicações" (indicações confirmadas de cada inscrição) (sem a equipe, confirmados entre parênteses)
 O item "Admin" do menu só aparece para quem está em ADMIN_EMAILS.
 
 Reaproveita os helpers de docs/design/app-web-pro/gerador.py.
@@ -112,8 +112,8 @@ def tela_lista_espera():
     rh = 52
     th = 40 + len(linhas) * rh
     p.append(R(tx + .5, ty + .5, tw - 1, th - 1, 10, "#FFFFFF", C["borda"]))
-    cols = [tx + 16, tx + 340, tx + 520, tx + 840, tx + 980]
-    for cx, rot in zip(cols, ["E-MAIL", "INSCRIÇÃO", "ORIGEM", "QUEM", "CONVITE"]):
+    cols = [tx + 16, tx + 320, tx + 490, tx + 790, tx + 920, tx + 1040]
+    for cx, rot in zip(cols, ["E-MAIL", "INSCRIÇÃO", "ORIGEM", "INDICAÇÕES", "QUEM", "CONVITE"]):
         p.append(T(cx, ty + 25, rot, 12, 600, C["texto_mudo"], ls=0.5))
     p.append(LN(tx, ty + 40, tw))
     for i, (email, quando, origem, detalhe, externo, convite) in enumerate(linhas):
@@ -126,8 +126,10 @@ def tela_lista_espera():
             p.append(T(cols[2], yy + 23, origem, 13, 400, C["texto_sec"]) + T(cols[2], yy + 40, detalhe, 12, 400, C["texto_mudo"]))
         else:
             p.append(T(cols[2], base, origem, 13, 400, C["texto_sec"]))
-        p.append(selo(cols[3], yy + 16, "Externo" if externo else "Equipe", externo))
-        p.append(T(cols[4], base, convite, 13, 400, C["texto_sec"]))
+        ind = [2, 0, 0, 1, 0, 0, 3, 0][i]
+        p.append(T(cols[3], base, str(ind) if ind else "—", 13, 400, C["texto"] if ind else C["texto_sec"]))
+        p.append(selo(cols[4], yy + 16, "Externo" if externo else "Equipe", externo))
+        p.append(T(cols[5], base, convite, 13, 400, C["texto_sec"]))
     b, _ = btn(0, 0, "Mostrar mais (40 restantes)", "sec", None, 28)
     p.append(em(tx, ty + th + 12, b))
     # convites (resumo: a seção já existe e não mudou)

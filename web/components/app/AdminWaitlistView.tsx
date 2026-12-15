@@ -81,13 +81,14 @@ export function AdminWaitlistView() {
               <th className="px-4 py-2.5 font-semibold">E-mail</th>
               <th className="px-4 py-2.5 font-semibold">Inscrição</th>
               <th className="px-4 py-2.5 font-semibold">Origem</th>
+              <th className="px-4 py-2.5 font-semibold">Indicações</th>
               <th className="px-4 py-2.5 font-semibold">Quem</th>
               <th className="px-4 py-2.5 font-semibold">Convite</th>
             </tr>
           </thead>
           <tbody>
             {entries.length === 0 && (
-              <tr><td colSpan={5} className="px-4 py-4 text-ink-2">{loading ? "Carregando..." : "Ninguém na lista de espera ainda."}</td></tr>
+              <tr><td colSpan={6} className="px-4 py-4 text-ink-2">{loading ? "Carregando..." : "Ninguém na lista de espera ainda."}</td></tr>
             )}
             {entries.map((w) => (
               <tr key={w.id} className="border-b border-line last:border-0">
@@ -101,6 +102,7 @@ export function AdminWaitlistView() {
                     </span>
                   )}
                 </td>
+                <td className="px-4 py-2.5 tabular-nums">{w.referrals > 0 ? w.referrals : "—"}</td>
                 <td className="px-4 py-2.5">
                   <span className={`inline-block rounded-full px-2 py-0.5 text-[12px] font-semibold ${w.team ? "bg-sand text-ink-2" : "bg-ceu text-ink"}`}>{w.team ? "Equipe" : "Externo"}</span>
                 </td>
