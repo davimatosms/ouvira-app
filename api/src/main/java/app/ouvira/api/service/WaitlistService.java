@@ -8,12 +8,16 @@ import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.Locale;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 @Service
 public class WaitlistService {
+
+    private static final Logger log = LoggerFactory.getLogger(WaitlistService.class);
 
     public enum JoinResult { CREATED, ALREADY_EXISTS }
 
@@ -45,7 +49,12 @@ public class WaitlistService {
         } catch (DataIntegrityViolationException e) {
             return JoinResult.ALREADY_EXISTS; // corrida entre duas requisições
         }
-        emailSender.sendWaitlistConfirmation(email, confirmPageUrl(token));
+        try {
+            emailSender.sendWaitlistConfirmation(email, confirmPageUrl(token));
+        } catch (RuntimeException e) {
+            // O e-mail já está salvo: falha no envio (cota do SMTP, rede) não pode virar erro na landing.
+            log.warn("Lista de espera: e-mail salvo, mas a confirmação não foi enviada ({})", e.getClass().getSimpleName());
+        }
         return JoinResult.CREATED;
     }
 
