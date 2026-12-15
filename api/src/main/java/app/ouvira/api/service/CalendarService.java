@@ -44,6 +44,8 @@ import javax.crypto.spec.SecretKeySpec;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -429,11 +431,38 @@ public class CalendarService {
         }
     }
 
+    /** Na subida, uma linha por agenda: disponível (com o endereço de retorno a cadastrar) ou o motivo. Nunca os valores. */
+    @EventListener(ApplicationReadyEvent.class)
+    public void logAvailability() {
+        for (CalendarType t : List.of(CalendarType.GOOGLE, CalendarType.OUTLOOK)) {
+            String reason = unavailableReason(t);
+            if (reason == null) {
+                log.info("Agenda {}: disponível (retorno OAuth {})", t.label(), callbackUrl(t));
+            } else {
+                log.info("Agenda {}: indisponível, {}", t.label(), reason);
+            }
+        }
+    }
+
+    /** Por que a agenda aparece como indisponível, ou null se está disponível. */
+    String unavailableReason(CalendarType type) {
+        CalendarProvider p = providers.get(type);
+        if (p == null) return "sem integração neste servidor";
+        if (!p.available()) {
+            return type == CalendarType.OUTLOOK ? "faltam MS_OAUTH_CLIENT_ID e MS_OAUTH_CLIENT_SECRET"
+                    : type == CalendarType.GOOGLE ? "faltam GOOGLE_OAUTH_CLIENT_ID e GOOGLE_OAUTH_CLIENT_SECRET"
+                    : "desligada";
+        }
+        if (type != CalendarType.DEMO && !cipher.enabled()) {
+            return "falta INTEGRATIONS_ENC_KEY válida (32 bytes em base64: openssl rand -base64 32)";
+        }
+        return null;
+    }
+
     // ---- internos ----
 
     private boolean isAvailable(CalendarType type) {
-        CalendarProvider p = providers.get(type);
-        return p != null && p.available() && (type == CalendarType.DEMO || cipher.enabled());
+        return unavailableReason(type) == null;
     }
 
     private CalendarProvider available(CalendarType type) {
