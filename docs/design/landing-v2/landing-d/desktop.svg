@@ -50,14 +50,14 @@
 <text id="ld-form-botao-texto-46" font-family="Inter" font-size="16" font-weight="600" fill="#FFFFFF" text-anchor="middle"><tspan x="859.0" y="485.5">Entrar na lista</tspan></text>
 <path id="ld-form-botao-seta-47" d="M917.0 480.0H929.0M924.0 475.0L929.0 480.0L924.0 485.0" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <circle id="ld-check-fundo-48" cx="427.6" cy="543.7" r="7" fill="#2459E8"/>
-<path id="ld-check-49" d="M424.49600000000004 543.8199999999999L426.946 546.3399999999999L431.146 541.3" fill="none" stroke="#FFFFFF" stroke-width="1.9600000000000002" stroke-linecap="round" stroke-linejoin="round"/>
-<text id="ld-cta-nota-50" font-family="Inter" font-size="13.5" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="442.146" y="548.0">Grátis no beta</tspan></text>
+<path id="ld-check-49" d="M424.496 543.8199999999999L426.94599999999997 546.3399999999999L431.14599999999996 541.3" fill="none" stroke="#FFFFFF" stroke-width="1.9600000000000002" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="ld-cta-nota-50" font-family="Inter" font-size="13.5" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="442.14599999999996" y="548.0">Grátis no beta</tspan></text>
 <circle id="ld-check-fundo-51" cx="577.3" cy="543.7" r="7" fill="#2459E8"/>
-<path id="ld-check-52" d="M574.104 543.8199999999999L576.554 546.3399999999999L580.754 541.3" fill="none" stroke="#FFFFFF" stroke-width="1.9600000000000002" stroke-linecap="round" stroke-linejoin="round"/>
-<text id="ld-cta-nota-53" font-family="Inter" font-size="13.5" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="591.754" y="548.0">Sem cartão de crédito</tspan></text>
+<path id="ld-check-52" d="M574.1039999999999 543.8199999999999L576.5539999999999 546.3399999999999L580.7539999999999 541.3" fill="none" stroke="#FFFFFF" stroke-width="1.9600000000000002" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="ld-cta-nota-53" font-family="Inter" font-size="13.5" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="591.7539999999999" y="548.0">Sem cartão de crédito</tspan></text>
 <circle id="ld-check-fundo-54" cx="780.9" cy="543.7" r="7" fill="#2459E8"/>
-<path id="ld-check-55" d="M777.7660000000001 543.8199999999999L780.216 546.3399999999999L784.416 541.3" fill="none" stroke="#FFFFFF" stroke-width="1.9600000000000002" stroke-linecap="round" stroke-linejoin="round"/>
-<text id="ld-cta-nota-56" font-family="Inter" font-size="13.5" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="795.416" y="548.0">Extensão grátis para o Chrome</tspan></text>
+<path id="ld-check-55" d="M777.766 543.8199999999999L780.2159999999999 546.3399999999999L784.4159999999999 541.3" fill="none" stroke="#FFFFFF" stroke-width="1.9600000000000002" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="ld-cta-nota-56" font-family="Inter" font-size="13.5" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="795.4159999999999" y="548.0">Extensão grátis para o Chrome</tspan></text>
 <text id="ld-hero-nota-57" font-family="Inter" font-size="13.5" font-weight="400" fill="#4A5A70" text-anchor="middle"><tspan x="720" y="574.0">Avisamos quando sua vaga abrir.</tspan></text>
 <g id="ld-hero-app-58" transform="rotate(-2 720 900)">
 <g id="ld-tela-app-59" transform="translate(280 612) scale(0.733)">

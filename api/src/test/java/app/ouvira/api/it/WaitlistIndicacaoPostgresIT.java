@@ -26,7 +26,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Indicação na lista de espera de ponta a ponta: link próprio na confirmação, indicação contada só depois de
- * confirmada, posição na fila e convites na mesma ordem (mais indicações primeiro).
+ * confirmada, posição na fila (toda inscrição conta, confirmada ou não) e convites na mesma ordem (mais indicações primeiro).
  */
 @EnabledIfEnvironmentVariable(named = "OUVIRA_IT", matches = "true")
 @AutoConfigureMockMvc
@@ -76,9 +76,9 @@ class WaitlistIndicacaoPostgresIT extends PostgresIT {
         assertThat((Integer) JsonPath.read(confirmar("caio@w.com"), "$.position")).isEqualTo(2);
         assertThat((Integer) JsonPath.read(confirmar("bia@z.com"), "$.position")).isEqualTo(3);
 
-        // Convites seguem a mesma ordem
-        List<Long> proximos = tx.execute(s -> invites.lockNextToInvite(3));
-        assertThat(proximos).containsExactly(id("ana@y.com"), id("caio@w.com"), id("bia@z.com"));
+        // Convites seguem a mesma ordem; a Duda não confirmou, mas a vaga vale desde a inscrição
+        List<Long> proximos = tx.execute(s -> invites.lockNextToInvite(5));
+        assertThat(proximos).containsExactly(id("ana@y.com"), id("caio@w.com"), id("bia@z.com"), id("duda@v.com"));
 
         // Quem já foi convidado sai da fila
         jdbc.update("INSERT INTO invite (waitlist_id, email, code_hash, expires_at) VALUES (?, 'ana@y.com', md5(random()::text), now() + interval '14 days')",

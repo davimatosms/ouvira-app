@@ -9,12 +9,12 @@ type State = { state: "loading" } | WaitlistConfirmResult;
 
 const COPY: Record<WaitlistConfirmResult["state"], { title: string; text: string }> = {
   confirmed: {
-    title: "Sua vaga está confirmada",
-    text: "Você está na lista de espera da Ouvira. Quando abrirmos novas vagas no beta, o convite chega neste mesmo e-mail.",
+    title: "Seu link de indicação está pronto",
+    text: "Sua vaga já estava garantida desde a inscrição. Agora você tem um link de indicação para subir na fila. O convite do beta chega neste mesmo e-mail.",
   },
   invalid: {
     title: "Este link não vale mais",
-    text: "O link de confirmação está incompleto ou já expirou. Entre na lista de novo com o seu e-mail e mandamos um link novo.",
+    text: "O link de confirmação está incompleto ou já expirou. Sua vaga na lista continua valendo. Para ganhar o link de indicação, entre na lista de novo com o seu e-mail e mandamos um link novo.",
   },
   error: {
     title: "Não deu para confirmar agora",

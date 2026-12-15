@@ -1,17 +1,15 @@
-Falta só confirmar sua vaga na lista de espera da Ouvira.
+Sua vaga na lista de espera da Ouvira está garantida.
 
 A Ouvira transcreve suas reuniões em português, separa quem falou e entrega resumo, decisões e tarefas.
-Para garantir seu lugar na fila do beta, abra o link:
+Quer subir na fila? Confirme seu e-mail para ganhar seu link de indicação. Cada amigo que entrar por ele e confirmar coloca você mais perto do convite:
 
 {{link}}
 
 O que acontece depois:
-1. Você confirma o e-mail e entra na fila.
+1. Você já está na fila, mesmo sem confirmar.
 2. Quando abrirmos novas vagas, o convite chega neste e-mail.
 3. No beta, a Ouvira é grátis e você fala direto com quem constrói o produto.
 
-Não foi você? É só ignorar este e-mail.
-
-Contato: {{contato}}
+Não foi você? Escreva para {{contato}} e tiramos este endereço da lista.
 
 Equipe Ouvira

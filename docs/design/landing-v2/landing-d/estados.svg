@@ -144,7 +144,7 @@
 <rect id="le-form-sucesso-140" x="64" y="1518" width="600" height="64" rx="32.0" fill="#FFFFFF" stroke="#BBD3F9" stroke-width="1" filter="url(#fSombraD3)"/>
 <circle id="le-form-sucesso-check-fundo-141" cx="98" cy="1550.0" r="17" fill="#15803D"/>
 <path id="le-form-sucesso-check-142" d="M90 1550.0L96 1556.0L107 1544.0" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<text id="le-form-sucesso-texto-143" font-family="Inter" font-size="16" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="126" y="1556.0">Pronto! Avisamos quando sua vaga abrir.</tspan></text>
+<text id="le-form-sucesso-texto-143" font-family="Inter" font-size="16" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="126" y="1546.0">Vaga garantida! Confirme o e-mail para</tspan><tspan x="126" y="1566.0">ganhar seu link de indicação.</tspan></text>
 <text id="le-estados-form-rotulo-144" font-family="Inter" font-size="15" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="744" y="1500.0">Erro</tspan></text>
 <text id="le-estados-form-nota-145" font-family="Inter" font-size="13" font-weight="500" fill="#4A5A70" text-anchor="start"><tspan x="791.76" y="1500.0">borda #B91C1C, mensagem role=alert</tspan></text>
 <rect id="le-form-campo-146" x="744" y="1518" width="600" height="64" rx="32.0" fill="#FFFFFF" stroke="#B91C1C" stroke-width="1.5" filter="url(#fSombraD3)"/>

@@ -95,7 +95,7 @@ class BetaFechadoPostgresIT extends PostgresIT {
     @Test
     void convitesPelaOrdemDaListaSemReconvidar() throws Exception {
         naLista("ana@x.com", true, "2026-11-01T10:00:00Z");
-        naLista("bia@x.com", false, "2026-11-02T10:00:00Z");   // não confirmou: fica de fora
+        naLista("bia@x.com", false, "2026-11-02T10:00:00Z");   // não confirmou: a vaga vale igual
         naLista("caio@x.com", true, "2026-11-03T10:00:00Z");
         naLista("duda@x.com", true, "2026-11-04T10:00:00Z");
         novoUsuario("duda@x.com");                              // já tem conta: fica de fora
@@ -105,9 +105,10 @@ class BetaFechadoPostgresIT extends PostgresIT {
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("X-Request-Id")));
 
-        assertEquals(2, r.get("invited").size());
+        assertEquals(3, r.get("invited").size());
         assertEquals("ana@x.com", r.get("invited").get(0).get("email").asText());
-        assertEquals("caio@x.com", r.get("invited").get(1).get("email").asText());
+        assertEquals("bia@x.com", r.get("invited").get(1).get("email").asText());
+        assertEquals("caio@x.com", r.get("invited").get(2).get("email").asText());
         assertEquals("PENDING", r.get("invited").get(0).get("status").asText());
         assertTrue(r.get("invited").get(0).get("link").asText().startsWith("https://app.ouvira.test/entrar?convite="));
         assertFalse(r.get("invited").get(0).get("sentAt").isNull());
@@ -125,7 +126,7 @@ class BetaFechadoPostgresIT extends PostgresIT {
 
         mvc.perform(get("/api/admin/invites?status=PENDING").header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$.length()").value(3))
                 .andExpect(jsonPath("$[0].link").doesNotExist());
     }
 

@@ -35,10 +35,10 @@ public class EmailComposer {
         this.groupUrl = groupUrl == null ? "" : groupUrl.trim();
     }
 
-    /** Confirmação da lista de espera: modelos {@code lista-espera.html} e {@code lista-espera.txt}. */
+    /** Inscrição na lista de espera (vaga garantida; confirmar dá o link de indicação): modelos {@code lista-espera.html} e {@code lista-espera.txt}. */
     public EmailMessage waitlistConfirmation(String to, String confirmUrl) {
         Map<String, String> vars = Map.of("link", confirmUrl, "contato", contact, "assetsBase", appUrl);
-        return new EmailMessage(to, "Confirme sua vaga na lista de espera da Ouvira",
+        return new EmailMessage(to, "Sua vaga na lista de espera da Ouvira está garantida",
                 EmailTemplate.text("lista-espera", vars), EmailTemplate.html("lista-espera", vars));
     }
 

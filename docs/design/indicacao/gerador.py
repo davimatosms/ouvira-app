@@ -44,8 +44,8 @@ def paragrafo(x, y, texto, largura, tam=15, cor=None, anc="start"):
 def confirmada(posicao, indicacoes, id_marca):
     cw, cx = 580, (W - 580) // 2
     ix, iw = cx + 40, cw - 80
-    texto = ("Você está na lista de espera da Ouvira. Quando abrirmos novas vagas no beta, "
-             "o convite chega neste mesmo e-mail.")
+    texto = ("Sua vaga já estava garantida desde a inscrição. Agora você tem um link de indicação "
+             "para subir na fila. O convite do beta chega neste mesmo e-mail.")
     dica = "Cada amigo que entrar pelo seu link e confirmar o e-mail coloca você mais perto do convite."
     n_txt = len(ui.quebrar(texto, 15, iw))
     n_dica = len(ui.quebrar(dica, 14, iw - 40))
@@ -59,7 +59,7 @@ def confirmada(posicao, indicacoes, id_marca):
     badge, bw = pill(0, 0, "E-mail confirmado", "ok")
     p.append(em((W - bw) // 2, y, badge))
     y += 22 + 28 + 28
-    titulo = "Sua vaga está confirmada"
+    titulo = "Seu link de indicação está pronto"
     p.append(TT(round((W - ui.larg_texto(titulo, 26, 800)) / 2), y, titulo, 26))
     y += 12 + 16
     par, _ = paragrafo(W // 2, y, texto, iw, 15, None, "middle")
@@ -106,7 +106,7 @@ def landing_sucesso():
     p.append(ui.circulo(x + 34, y + h / 2, 17, C["sucesso"]))
     p.append(f'<path id="form-sucesso-check" d="M{x + 26} {y + h / 2}L{x + 32} {y + h / 2 + 6}L{x + 43} {y + h / 2 - 6}" '
              f'fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>')
-    p.append(T(x + 62, y + h / 2 + 6, "Pronto! Confirme no seu e-mail para ganhar seu link de indicação.", 16, 700, C["texto"]))
+    p.append(T(x + 62, y + h / 2 + 6, "Vaga garantida! Confirme o e-mail para ganhar seu link de indicação.", 16, 700, C["texto"]))
     return p
 
 
