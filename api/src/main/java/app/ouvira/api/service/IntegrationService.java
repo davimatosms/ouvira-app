@@ -144,9 +144,10 @@ public class IntegrationService {
     public ExportResponse export(long userId, long meetingId, ExportRequest request) {
         IntegrationType type = type(request.tipo());
         Content content = content(request.conteudo());
-        TaskExporter exporter = available(type);
+        // dona antes de tudo: reunião de outra pessoa dá 404 mesmo com a integração fora do ar (#156)
         Meeting meeting = meetings.findByIdAndOwnerId(meetingId, userId)
                 .orElseThrow(() -> new NotFoundException("Reunião não encontrada."));
+        TaskExporter exporter = available(type);
         if (!Meeting.DONE.equals(meeting.getStatus())) throw new ConflictException("Só dá para enviar reuniões prontas.");
         String token = tokenOf(userId, type);
 
