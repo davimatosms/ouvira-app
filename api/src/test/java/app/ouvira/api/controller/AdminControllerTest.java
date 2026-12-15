@@ -18,6 +18,8 @@ import app.ouvira.api.exception.MeetingExceptionHandler;
 import app.ouvira.api.model.AppUser;
 import app.ouvira.api.model.Invite;
 import app.ouvira.api.service.AdminMetricsService;
+import app.ouvira.api.service.AdminWaitlistService;
+import app.ouvira.api.dto.AdminWaitlistResponse;
 import app.ouvira.api.service.FeedbackService;
 import app.ouvira.api.service.InviteService;
 import app.ouvira.api.service.JwtService;
@@ -48,6 +50,7 @@ class AdminControllerTest {
     @MockitoBean InviteService invites;
     @MockitoBean FeedbackService feedback;
     @MockitoBean AdminMetricsService metrics;
+    @MockitoBean AdminWaitlistService waitlist;
 
     private String bearer(long id, String email) throws Exception {
         AppUser u = new AppUser(email);
@@ -189,5 +192,21 @@ class AdminControllerTest {
                 .andExpect(jsonPath("$.usage.groqAudioDailyQuotaSeconds").value(28800))
                 .andExpect(jsonPath("$.feedback.avgRating").value(4.5))
                 .andExpect(jsonPath("$.daily[0].date").value("2026-12-02"));
+    }
+
+    @Test
+    void listaDeEsperaSoParaAdmin() throws Exception {
+        mvc.perform(get("/api/admin/waitlist").header(HttpHeaders.AUTHORIZATION, bearer(2, "comum@x.com")))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(waitlist);
+
+        when(waitlist.page(20, 40)).thenReturn(new AdminWaitlistResponse(41, 20, 40, java.util.List.of(
+                new AdminWaitlistResponse.Entry(9, "bia@z.com", "hero", NOW, null, false, "PENDING"))));
+        mvc.perform(get("/api/admin/waitlist?limit=20&offset=40").header(HttpHeaders.AUTHORIZATION, bearer(1, "admin@ouvira.app")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(41))
+                .andExpect(jsonPath("$.entries[0].email").value("bia@z.com"))
+                .andExpect(jsonPath("$.entries[0].team").value(false))
+                .andExpect(jsonPath("$.entries[0].inviteStatus").value("PENDING"));
     }
 }

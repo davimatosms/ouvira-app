@@ -220,6 +220,26 @@ export type AdminMetrics = {
 };
 
 /** Convite do beta (rotas /api/admin/invites). `link` só vem ao criar ou reenviar. */
+/** GET /api/admin/waitlist: e-mails da lista de espera, mais recentes primeiro (só admin). */
+export type AdminWaitlist = {
+  total: number;
+  limit: number;
+  offset: number;
+  entries: AdminWaitlistEntry[];
+};
+export type AdminWaitlistEntry = {
+  id: number;
+  email: string;
+  /** utm_source, referrer ou "direto"; null em cadastros antigos. */
+  source: string | null;
+  createdAt: string;
+  confirmedAt: string | null;
+  /** true quando o e-mail é de um admin (com ou sem +tag). */
+  team: boolean;
+  /** Status do convite do beta para esse e-mail; null se ainda não foi convidado. */
+  inviteStatus: "PENDING" | "USED" | "EXPIRED" | "REVOKED" | null;
+};
+
 export type AdminInvite = {
   id: string;
   email: string;

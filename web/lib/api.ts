@@ -1,9 +1,9 @@
-import { demoAdminInvites, demoAdminMetrics } from "./demoAdmin";
+import { demoAdminInvites, demoAdminMetrics, demoAdminWaitlist } from "./demoAdmin";
 import { DEMO_CODE, demo, demoInviteCheck, demoUser, demoUserFor } from "./demo";
 import { demoAudioBlob, demoExtras } from "./demoExtras";
 import { demoCheckout, demoPortal, demoSubscription } from "./demoPlan";
 import { PLAN_CATALOG } from "./plans";
-import type { AdminInvite, AdminMetrics, Answer, AskHistoryItem, AutoJoinRule, BotSession, BotSettings, CalendarConnection, CalendarEvent, CalendarId, CheckoutInput, CoachReport, CoachTrends, CoachWeekly, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, McpInfo, McpToken, Me, Meeting, MeetingExport, MeetingInsights, MeetingSource, MeetingSummary, MeetingTeam, MeetingType, Plan, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Subscription, Task, Team, TeamInvite, TeamMember, TrainingConsent, User, Webhook, WebhookDelivery, WebhookEvent } from "./types";
+import type { AdminInvite, AdminMetrics, AdminWaitlist, Answer, AskHistoryItem, AutoJoinRule, BotSession, BotSettings, CalendarConnection, CalendarEvent, CalendarId, CheckoutInput, CoachReport, CoachTrends, CoachWeekly, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, McpInfo, McpToken, Me, Meeting, MeetingExport, MeetingInsights, MeetingSource, MeetingSummary, MeetingTeam, MeetingType, Plan, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Subscription, Task, Team, TeamInvite, TeamMember, TrainingConsent, User, Webhook, WebhookDelivery, WebhookEvent } from "./types";
 
 export const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
 export const IS_DEMO = !BASE;
@@ -286,6 +286,12 @@ export const api = {
   async adminMetrics(days: number): Promise<AdminMetrics> {
     if (IS_DEMO) return demoAdminMetrics(days);
     return req<AdminMetrics>(`/api/admin/metrics?days=${days}`);
+  },
+
+  /** GET /api/admin/waitlist?limit=&offset=: e-mails da lista de espera, mais recentes primeiro. 403 para quem não é admin. */
+  async adminWaitlist(limit: number, offset: number): Promise<AdminWaitlist> {
+    if (IS_DEMO) return demoAdminWaitlist(limit, offset);
+    return req<AdminWaitlist>(`/api/admin/waitlist?limit=${limit}&offset=${offset}`);
   },
 
   // ---- convites do beta (admin)

@@ -1,4 +1,4 @@
-import type { AdminInvite, AdminMetrics } from "./types";
+import type { AdminInvite, AdminMetrics, AdminWaitlist, AdminWaitlistEntry } from "./types";
 
 /** Modo demo: métricas de mentira, estáveis (sem aleatório), só para ver a tela. */
 export function demoAdminMetrics(days: number): AdminMetrics {
@@ -56,6 +56,23 @@ function patch(id: string, fn: (i: AdminInvite) => AdminInvite): AdminInvite {
   list[idx] = fn(list[idx]);
   return list[idx];
 }
+const DEMO_WAITLIST = ["marina.costa", "joao.pereira", "davi+teste", "carla.mendes", "rafael.lima", "bruna.alves", "tiago.rocha", "ana.souza"];
+/** Lista de espera de exemplo: mais recentes primeiro, uma entrada da equipe. */
+export function demoAdminWaitlist(limit: number, offset: number): AdminWaitlist {
+  const status: AdminWaitlistEntry["inviteStatus"][] = [null, null, null, "PENDING", "USED", "EXPIRED", null, "USED"];
+  const sources = ["linkedin", "direto", null, "x", "linkedin", "direto", "hero", null];
+  const all: AdminWaitlistEntry[] = DEMO_WAITLIST.map((name, k) => ({
+    id: DEMO_WAITLIST.length - k,
+    email: `${name}@exemplo.com`,
+    source: sources[k],
+    createdAt: new Date(Date.now() - (k * 7 + 1) * 3600_000).toISOString(),
+    confirmedAt: null,
+    team: name.startsWith("davi"),
+    inviteStatus: status[k],
+  }));
+  return { total: all.length, limit, offset, entries: all.slice(offset, offset + limit) };
+}
+
 export const demoAdminInvites = {
   list: () => invitesList().map((i) => ({ ...i, link: null })),
   next(count: number): AdminInvite[] {
