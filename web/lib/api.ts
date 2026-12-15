@@ -264,6 +264,12 @@ export const api = {
     if (!IS_DEMO) await req<void>("/api/auth/logout", { method: "POST" }).catch(() => {});
     setToken(null);
   },
+  /** POST /api/me/logout-all: encerra todas as sessões, inclusive esta. Só apaga o token local se a API confirmar. */
+  async logoutAll(): Promise<void> {
+    if (IS_DEMO) await wait(700);
+    else await req<void>("/api/me/logout-all", { method: "POST" });
+    setToken(null);
+  },
   async deleteAccount(): Promise<void> {
     if (IS_DEMO) await wait(700);
     else await req<void>("/api/me", { method: "DELETE" });
