@@ -82,7 +82,7 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
     }
     case "upload-progress":
       if (rec?.status === "uploading") {
-        await setRec({ ...rec, progress: m.total ? m.loaded / m.total : 0, uploadedBytes: m.loaded, totalBytes: m.total });
+        await setRec({ ...rec, progress: m.total ? m.loaded / m.total : 0, uploadedBytes: m.loaded, totalBytes: m.total, adiadoAte: undefined });
       }
       return;
     case "upload-done":
@@ -90,9 +90,13 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
       await closeOffscreen();
       return;
     case "upload-error":
-      if (rec) await setRec({ ...rec, status: "error", error: m.error, retryable: !!m.retryable });
+      if (rec) await setRec({ ...rec, status: "error", error: m.error, retryable: !!m.retryable, adiadoAte: undefined, downloadUrl: m.downloadUrl });
       // Com o áudio guardado no offscreen, ele fica aberto para "Tentar de novo".
       if (!m.retryable) await closeOffscreen();
+      return;
+    case "upload-delayed":
+      // #185: limite de envios da API; o offscreen espera o Retry-After e tenta de novo sozinho.
+      if (rec?.status === "uploading") await setRec({ ...rec, adiadoAte: m.until, progress: 0, uploadedBytes: 0 });
       return;
     case "live-on":
       if (rec && (rec.status === "recording" || rec.status === "paused")) await setRec({ ...rec, live: true, meetingId: m.meetingId });
@@ -103,7 +107,7 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
     case "retry-upload": {
       if (rec?.status !== "error" || !rec.retryable || !(await hasOffscreen())) return { ok: false };
       const token = ((await chrome.storage.local.get("auth")).auth as { token: string } | undefined)?.token ?? null;
-      await setRec({ ...rec, status: "uploading", progress: 0, uploadedBytes: 0, totalBytes: 0, error: undefined, retryable: false });
+      await setRec({ ...rec, status: "uploading", progress: 0, uploadedBytes: 0, totalBytes: 0, error: undefined, retryable: false, downloadUrl: undefined });
       await toOffscreen({ to: "offscreen", type: "retry", token, apiUrl: config.apiUrl });
       return { ok: true };
     }

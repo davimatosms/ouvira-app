@@ -3,6 +3,7 @@
 // Plano Grátis (ou sem rede no começo): grava tudo e envia no fim, como antes.
 // Nos dois casos a gravação inteira fica aqui também: se o envio ao vivo falhar, ela vai inteira no fim.
 import { uploadMeeting } from "./api";
+import { enviarComEspera } from "./adiado";
 import { LiveUploader, type LiveLost } from "./live";
 import type { MeetingType, Msg } from "./types";
 
@@ -92,16 +93,30 @@ let pendente: { blob: Blob; title: string; meetingType: MeetingType } | null = n
 async function enviar(blob: Blob, title: string, meetingType: MeetingType, token: string | null, apiUrl: string) {
   if (blob.size === 0) { send({ to: "background", type: "upload-error", error: "A gravação ficou vazia." }); return; }
   pendente = { blob, title, meetingType };
+  soltarArquivo();
   try {
-    const { id } = await uploadMeeting(
-      blob, { title, type: meetingType, token, apiUrl },
-      (loaded, total) => send({ to: "background", type: "upload-progress", loaded, total }),
+    // 429 (limite de envios): espera o Retry-After e tenta de novo, no máximo 3 vezes (#185).
+    const { id } = await enviarComEspera(
+      () => uploadMeeting(
+        blob, { title, type: meetingType, token, apiUrl },
+        (loaded, total) => send({ to: "background", type: "upload-progress", loaded, total }),
+      ),
+      { onAdiado: (until, attempt) => send({ to: "background", type: "upload-delayed", until, attempt }) },
     );
     pendente = null;
     send({ to: "background", type: "upload-done", meetingId: id });
   } catch (e) {
-    send({ to: "background", type: "upload-error", error: e instanceof Error ? e.message : "O envio falhou.", retryable: true });
+    // A gravação continua aqui: "Tentar de novo" reenvia, e o endereço deixa a pessoa baixar o arquivo.
+    arquivo = URL.createObjectURL(blob);
+    send({ to: "background", type: "upload-error", error: e instanceof Error ? e.message : "O envio falhou.", retryable: true, downloadUrl: arquivo });
   }
+}
+
+/** Endereço blob: da gravação para o botão "Baixar o arquivo" do popup (mesma origem da extensão). */
+let arquivo: string | null = null;
+function soltarArquivo() {
+  if (arquivo) URL.revokeObjectURL(arquivo);
+  arquivo = null;
 }
 
 function stop(p: Extract<Msg, { to: "offscreen"; type: "stop" }>) {

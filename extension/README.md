@@ -50,7 +50,12 @@ Sem `host_permissions` e sem `<all_urls>`: a extensão não lê páginas. A API 
 ## Login expirado e API fora (#169)
 - **401 com login:** a extensão sai da conta, marca `sessaoExpirada` e o popup volta para a tela de entrar com "Sua sessão expirou. Entre de novo.". Sair pelo avatar não mostra esse aviso.
 - **API fora** (sem resposta ou 5xx): "Não conseguimos falar com o Ouvira agora. Tente de novo em instantes.". Na tela de gravar, o aviso aparece e dá para gravar mesmo assim.
-- **Gravação em andamento não se perde:** a tela de gravando aparece mesmo se a sessão expirar no meio. Se o envio no fim falhar, o áudio fica no documento offscreen e o popup mostra "Tentar de novo" e "Descartar gravação" (descartar pede um segundo toque).
+- **Gravação em andamento não se perde:** a tela de gravando aparece mesmo se a sessão expirar no meio. Se o envio no fim falhar, o áudio fica no documento offscreen e o popup mostra "Tentar de novo" e "Descartar gravação" (descartar pede um segundo toque). O botão "Baixar o arquivo" salva a gravação em `.webm`.
+
+## Limite de envios (#185)
+- A API responde 429 com `Retry-After` quando a pessoa envia muitos áudios em pouco tempo (PR #176). A extensão guarda a gravação, mostra "Envio adiado: tento de novo em X" e reenvia depois da espera, no máximo 3 vezes (`src/adiado.ts`).
+- Depois da terceira, para de tentar e mostra a tela de envio não concluído, com "Baixar o arquivo" e "Tentar de novo".
+- Sem `Retry-After` legível (ex.: API antiga sem o cabeçalho exposto no CORS), espera 1 minuto. Nunca espera mais de 1 hora.
 
 ## Testes
 ```bash

@@ -33,6 +33,10 @@ export interface RecState {
   liveError?: string;
   /** O envio falhou depois de gravar: o áudio continua no offscreen e dá para tentar de novo (#169). */
   retryable?: boolean;
+  /** #185: envio adiado pelo limite da API; tenta de novo neste horário (ms). */
+  adiadoAte?: number;
+  /** #185: endereço (blob:) da gravação guardada no documento offscreen, para baixar o arquivo. */
+  downloadUrl?: string;
 }
 
 export const elapsedMs = (s: RecState, now = Date.now()) =>
@@ -57,7 +61,8 @@ export type Msg =
   | { to: "background"; type: "email-start"; email: string }
   | { to: "background"; type: "upload-progress"; loaded: number; total: number }
   | { to: "background"; type: "upload-done"; meetingId: string }
-  | { to: "background"; type: "upload-error"; error: string; retryable?: boolean }
+  | { to: "background"; type: "upload-error"; error: string; retryable?: boolean; downloadUrl?: string }
+  | { to: "background"; type: "upload-delayed"; until: number; attempt: number }
   | { to: "background"; type: "live-on"; meetingId: string }
   | { to: "background"; type: "live-off"; error: string };
 
