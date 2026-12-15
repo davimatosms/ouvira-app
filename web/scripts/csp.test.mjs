@@ -36,8 +36,9 @@ test("Umami entra no script-src e no connect-src só quando configurado", () => 
   assert.match(com, /connect-src [^;]*https:\/\/umami\.exemplo\.com/);
 });
 
-test("meta vai logo depois do <head>, antes de qualquer script, e passa na checagem", () => {
+test("meta vai logo depois do <meta charSet>, antes de qualquer script, e passa na checagem", () => {
   const out = withCsp(PAGE, policy({ hashes: inlineHashes(PAGE), api: null, umami: null }));
+  assert.ok(out.includes('<meta charSet="utf-8"/><meta http-equiv="Content-Security-Policy"'));
   assert.ok(out.indexOf("Content-Security-Policy") < out.indexOf("<script"));
   assert.equal(check(out), null);
   // Rodar de novo troca a meta em vez de duplicar.
@@ -57,4 +58,20 @@ test("originOf ignora vazio e URL inválida e corta o caminho", () => {
   assert.equal(originOf(undefined), null);
   assert.equal(originOf("não é url"), null);
   assert.equal(originOf("https://api.ouvira.app/api/"), "https://api.ouvira.app");
+});
+
+test("charset continua nos primeiros 1024 bytes mesmo com política grande", () => {
+  // Simula o Next: vários <link> entre o charset e o primeiro script, e uma política com muitos hashes.
+  const links = '<link rel="preload" href="/_next/static/media/x.woff2" as="font"/>'.repeat(20);
+  const page = PAGE.replace('<meta charSet="utf-8"/>', `<meta charSet="utf-8"/>${links}`);
+  const hashes = Array.from({ length: 40 }, (_, i) => sha(`s${i}`));
+  const out = withCsp(page, policy({ hashes: [...hashes, ...inlineHashes(page)], api: "https://api.ouvira.app", umami: "https://umami.exemplo.com" }));
+  assert.ok(out.indexOf('<meta charSet="utf-8"/>') < 100);
+  assert.equal(check(out), null);
+});
+
+test("checagem acusa charset depois dos 1024 bytes", () => {
+  const page = PAGE.replace('<meta charSet="utf-8"/>', `<title>${"x".repeat(1100)}</title><meta charSet="utf-8"/>`);
+  const out = withCsp(page, policy({ hashes: inlineHashes(page), api: null, umami: null }));
+  assert.match(check(out), /1024 bytes/);
 });

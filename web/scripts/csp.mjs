@@ -3,7 +3,7 @@
 // O site é export estático (servido pelo Nginx da VPS, depois Cloudflare Pages), então o `headers()` do
 // next.config não vale. Este script percorre `out/**/*.html`, calcula o SHA-256 de cada <script> inline que
 // executa (os do Next/React e o da classe `js`) e põe uma <meta http-equiv="Content-Security-Policy"> logo
-// depois do <head>, antes de qualquer script. Assim o script-src fica sem 'unsafe-inline' e sem 'unsafe-eval'.
+// depois do <meta charSet>, antes de qualquer script. Assim o script-src fica sem 'unsafe-inline' e sem 'unsafe-eval'.
 //
 // A meta não aceita frame-ancestors nem Report-Only: o bloqueio de iframe vem do X-Frame-Options: DENY do Nginx.
 // Origens externas liberadas: Google login (GIS), Turnstile, a API (NEXT_PUBLIC_API_URL) e o Umami, se houver.
@@ -64,21 +64,36 @@ export function policy({ hashes, api, umami }) {
   return Object.entries(dirs).map(([k, v]) => `${k} ${v.join(" ")}`).join("; ") + "; upgrade-insecure-requests";
 }
 
-/** Põe (ou troca) a meta CSP logo depois do <head>. Lança erro se o HTML não tiver <head>. */
+const CHARSET_RE = /<meta\s+charset\s*=\s*"?utf-8"?\s*\/?>/i;
+
+/**
+ * Põe (ou troca) a meta CSP logo depois do <meta charSet="utf-8"> (ou do <head>, se não houver charset).
+ * O charset precisa ficar nos primeiros 1024 bytes: o Nginx não manda charset no Content-Type, e lido em outra
+ * codificação o texto dos scripts muda e o hash deixa de bater. Lança erro se o HTML não tiver <head>.
+ */
 export function withCsp(html, csp) {
   const clean = html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/i, "");
   const head = /<head\b[^>]*>/i.exec(clean);
   if (!head) throw new Error("HTML sem <head>");
-  const at = head.index + head[0].length;
+  const charset = CHARSET_RE.exec(clean);
+  const at = charset && charset.index > head.index ? charset.index + charset[0].length : head.index + head[0].length;
   const attr = csp.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
   return `${clean.slice(0, at)}<meta http-equiv="Content-Security-Policy" content="${attr}"/>${clean.slice(at)}`;
 }
 
-/** Confere o HTML final: a meta vem antes do primeiro <script> e cobre todo script inline executável. */
+/**
+ * Confere o HTML final: o charset fica nos primeiros 1024 bytes, a meta CSP vem antes do primeiro <script> e cobre
+ * todo script inline executável.
+ */
 export function check(html) {
   const meta = html.indexOf('<meta http-equiv="Content-Security-Policy"');
   const firstScript = html.search(/<script\b/i);
   if (meta < 0) return "sem a meta CSP";
+  const charset = CHARSET_RE.exec(html);
+  if (!charset) return "sem <meta charSet=\"utf-8\">";
+  if (Buffer.byteLength(html.slice(0, charset.index + charset[0].length), "utf8") > 1024) {
+    return "o <meta charSet> passou dos primeiros 1024 bytes";
+  }
   if (firstScript >= 0 && firstScript < meta) return "há <script> antes da meta CSP";
   const content = /<meta http-equiv="Content-Security-Policy" content="([^"]*)"/i.exec(html)[1];
   const missing = inlineHashes(html).filter((h) => !content.includes(h));
