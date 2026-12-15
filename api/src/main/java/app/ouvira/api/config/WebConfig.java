@@ -30,6 +30,7 @@ public class WebConfig implements WebMvcConfigurer {
     private final int loginStartLimit;
     private final int loginVerifyLimit;
     private final int loginGoogleLimit;
+    private final int liveChunkLimit;
 
     public WebConfig(@Value("${ouvira.cors-origins}") String[] corsOrigins,
                      @Value("${ouvira.waitlist.rate-limit-per-minute:5}") int waitlistLimit,
@@ -40,7 +41,8 @@ public class WebConfig implements WebMvcConfigurer {
                      @Value("${ouvira.mcp.ip-rate-limit-per-minute:300}") int mcpIpLimit,
                      @Value("${ouvira.auth.rate-limit.email-start-per-minute:5}") int loginStartLimit,
                      @Value("${ouvira.auth.rate-limit.email-verify-per-minute:10}") int loginVerifyLimit,
-                     @Value("${ouvira.auth.rate-limit.google-per-minute:10}") int loginGoogleLimit) {
+                     @Value("${ouvira.auth.rate-limit.google-per-minute:10}") int loginGoogleLimit,
+                     @Value("${ouvira.live.chunk-rate-limit-per-minute:60}") int liveChunkLimit) {
         this.corsOrigins = corsOrigins;
         this.waitlistLimit = waitlistLimit;
         this.publicShareLimit = publicShareLimit;
@@ -51,6 +53,7 @@ public class WebConfig implements WebMvcConfigurer {
         this.loginStartLimit = loginStartLimit;
         this.loginVerifyLimit = loginVerifyLimit;
         this.loginGoogleLimit = loginGoogleLimit;
+        this.liveChunkLimit = liveChunkLimit;
     }
 
     @Override
@@ -87,6 +90,9 @@ public class WebConfig implements WebMvcConfigurer {
                 .addPathPatterns("/api/auth/email/verify");
         registry.addInterceptor(new RateLimitInterceptor(loginGoogleLimit, Clock.systemUTC(), WebConfig::ipKey, TooManyRequestsException::new))
                 .addPathPatterns("/api/auth/google");
+        // Reunião ao vivo: trechos a cada poucos segundos; o limite segura cliente em loop (por usuário)
+        registry.addInterceptor(new RateLimitInterceptor(liveChunkLimit, Clock.systemUTC(), WebConfig::userOrIp, TooManyRequestsException::new))
+                .addPathPatterns("/api/meetings/*/live/chunks");
     }
 
     private static String ipKey(HttpServletRequest request) {

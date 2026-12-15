@@ -1,0 +1,45 @@
+package app.ouvira.api.controller;
+
+import app.ouvira.api.config.security.AuthUser;
+import app.ouvira.api.dto.LiveMeetingResponse;
+import app.ouvira.api.dto.LiveStartRequest;
+import app.ouvira.api.dto.QueueResponse;
+import app.ouvira.api.service.LiveMeetingService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+/** Reunião ao vivo: começar, receber os trechos de áudio e parar (notas ao vivo, parte 1). */
+@RestController
+@RequestMapping("/api/meetings")
+public class LiveMeetingController {
+
+    private final LiveMeetingService live;
+
+    public LiveMeetingController(LiveMeetingService live) {
+        this.live = live;
+    }
+
+    @PostMapping("/live")
+    public ResponseEntity<LiveMeetingResponse> start(@AuthenticationPrincipal AuthUser user,
+                                                     @Valid @RequestBody(required = false) LiveStartRequest body) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(live.start(user.id(), body == null ? null : body.title()));
+    }
+
+    @PostMapping(value = "/{id}/live/chunks", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<LiveMeetingResponse> chunk(@AuthenticationPrincipal AuthUser user, @PathVariable long id,
+                                                     @RequestPart("file") MultipartFile file,
+                                                     @RequestParam("seq") int seq,
+                                                     @RequestParam(value = "startMs", defaultValue = "0") long startMs) {
+        return ResponseEntity.accepted().body(live.chunk(user.id(), id, file, seq, startMs));
+    }
+
+    @PostMapping("/{id}/live/stop")
+    public ResponseEntity<QueueResponse> stop(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(live.stop(user.id(), id));
+    }
+}
