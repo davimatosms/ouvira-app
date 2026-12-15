@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Avatar, cx } from "@/components/ui/primitives";
 import { Logo } from "@/components/ui/Logo";
+import { SkipLink } from "@/components/ui/SkipLink";
 import { FEATURES } from "@/lib/features";
 import { hoursText, initials } from "@/lib/format";
 import { ONBOARDING_SKIP_KEY, useApp } from "./AppProvider";
@@ -96,6 +97,9 @@ export function Shell({ children }: { children: ReactNode }) {
   const [feedback, setFeedback] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const search = useRef<HTMLInputElement>(null);
+  const menuBtn = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLElement>(null);
+  const wasOpen = useRef(false);
 
   // ⌘K / Ctrl+K foca a busca; Esc fecha a gaveta.
   useEffect(() => {
@@ -115,6 +119,33 @@ export function Shell({ children }: { children: ReactNode }) {
       document.body.style.overflow = "";
     };
   }, [drawer]);
+  // Gaveta aberta: foco vai para dentro e o Tab fica preso nela. Ao fechar, volta ao botão do menu.
+  useEffect(() => {
+    if (!drawer) {
+      if (wasOpen.current) menuBtn.current?.focus();
+      wasOpen.current = false;
+      return;
+    }
+    wasOpen.current = true;
+    const node = drawerRef.current;
+    node?.querySelector<HTMLElement>("button")?.focus();
+    const onTab = (e: KeyboardEvent) => {
+      if (e.key !== "Tab" || !node) return;
+      const f = [...node.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),[tabindex="0"]')];
+      if (!f.length) return;
+      const first = f[0];
+      const last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onTab);
+    return () => document.removeEventListener("keydown", onTab);
+  }, [drawer]);
 
   function onSearch(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -124,6 +155,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-bg lg:pl-[232px]">
+      <SkipLink />
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[232px] flex-col border-r border-line bg-white lg:flex">
         <SidebarBody path={path} onFeedback={() => setFeedback(true)} />
       </aside>
@@ -131,7 +163,7 @@ export function Shell({ children }: { children: ReactNode }) {
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <button type="button" aria-label="Fechar menu" onClick={() => setDrawer(false)} className="absolute inset-0 bg-ink/40" />
-          <aside role="dialog" aria-modal="true" aria-label="Menu" className="absolute inset-y-0 left-0 flex w-[260px] max-w-[85vw] flex-col border-r border-line bg-white">
+          <aside ref={drawerRef} role="dialog" aria-modal="true" aria-label="Menu" className="absolute inset-y-0 left-0 flex w-[260px] max-w-[85vw] flex-col border-r border-line bg-white">
             <button type="button" onClick={() => setDrawer(false)} aria-label="Fechar menu" className="absolute right-2 top-2 grid size-8 place-items-center rounded-md text-mute hover:bg-sand">
               <CloseIcon className="size-[18px]" />
             </button>
@@ -141,7 +173,7 @@ export function Shell({ children }: { children: ReactNode }) {
       )}
 
       <header className="sticky top-0 z-20 flex h-[52px] items-center gap-3 border-b border-line bg-white px-4 sm:px-6">
-        <button type="button" onClick={() => setDrawer(true)} aria-label="Abrir menu" className="grid size-8 place-items-center rounded-md text-ink-2 hover:bg-sand lg:hidden">
+        <button ref={menuBtn} type="button" onClick={() => setDrawer(true)} aria-label="Abrir menu" aria-expanded={drawer} className="grid size-8 place-items-center rounded-md text-ink-2 hover:bg-sand lg:hidden">
           <MenuIcon className="size-5" />
         </button>
         <form onSubmit={onSearch} role="search" className="relative hidden w-full max-w-[380px] sm:block">
@@ -160,7 +192,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1320px] px-4 pb-16 pt-5 sm:px-7">{children}</main>
+      <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-[1320px] px-4 pb-16 pt-5 focus:outline-none sm:px-7">{children}</main>
 
       <RecordModal />
       <UploadModal />

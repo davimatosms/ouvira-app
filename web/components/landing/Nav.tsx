@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, m } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Logo } from "../ui/Logo";
 import { CloseIcon, MenuIcon } from "../ui/icons";
 import { NAV_LINKS } from "./data";
@@ -22,6 +22,7 @@ function Arrow({ className = "size-4" }: { className?: string }) {
 export function Nav({ base = "" }: { base?: string }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -32,7 +33,11 @@ export function Nav({ base = "" }: { base?: string }) {
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      toggle.current?.focus();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
@@ -75,6 +80,7 @@ export function Nav({ base = "" }: { base?: string }) {
         </a>
 
         <button
+          ref={toggle}
           type="button"
           className="ld-btn ld-chip grid size-11 place-items-center rounded-full bg-white text-navy hover:bg-soft lg:hidden"
           aria-expanded={open}
