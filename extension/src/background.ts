@@ -90,8 +90,9 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
       await closeOffscreen();
       return;
     case "upload-error":
-      if (rec) await setRec({ ...rec, status: "error", error: m.error });
-      await closeOffscreen();
+      if (rec) await setRec({ ...rec, status: "error", error: m.error, retryable: !!m.retryable });
+      // Com o áudio guardado no offscreen, ele fica aberto para "Tentar de novo".
+      if (!m.retryable) await closeOffscreen();
       return;
     case "live-on":
       if (rec && (rec.status === "recording" || rec.status === "paused")) await setRec({ ...rec, live: true, meetingId: m.meetingId });
@@ -99,8 +100,16 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
     case "live-off":
       if (rec) await setRec({ ...rec, live: false, liveError: m.error });
       return;
+    case "retry-upload": {
+      if (rec?.status !== "error" || !rec.retryable || !(await hasOffscreen())) return { ok: false };
+      const token = ((await chrome.storage.local.get("auth")).auth as { token: string } | undefined)?.token ?? null;
+      await setRec({ ...rec, status: "uploading", progress: 0, uploadedBytes: 0, totalBytes: 0, error: undefined, retryable: false });
+      await toOffscreen({ to: "offscreen", type: "retry", token, apiUrl: config.apiUrl });
+      return { ok: true };
+    }
     case "dismiss":
       await setRec(undefined);
+      await closeOffscreen(); // descarta a gravação que não subiu, se houver
       return;
   }
 }

@@ -31,6 +31,8 @@ export interface RecState {
   live?: boolean;
   /** O envio ao vivo parou com este motivo; a gravação segue e vai inteira no fim. */
   liveError?: string;
+  /** O envio falhou depois de gravar: o áudio continua no offscreen e dá para tentar de novo (#169). */
+  retryable?: boolean;
 }
 
 export const elapsedMs = (s: RecState, now = Date.now()) =>
@@ -46,15 +48,16 @@ export const LOGIN_PENDENTE_MS = 10 * 60_000;
 // Mensagens
 export type Msg =
   | { to: "background"; type: "start"; streamId: string; tabId: number; platform: string; title: string; meetingType: MeetingType; mic: boolean }
-  | { to: "background"; type: "pause" | "resume" | "stop" | "dismiss" }
+  | { to: "background"; type: "pause" | "resume" | "stop" | "dismiss" | "retry-upload" }
   | { to: "offscreen"; type: "start"; streamId: string; mic: boolean; token: string | null; apiUrl: string; title: string }
   | { to: "offscreen"; type: "pause" | "resume" }
+  | { to: "offscreen"; type: "retry"; token: string | null; apiUrl: string }
   | { to: "offscreen"; type: "stop"; token: string | null; title: string; meetingType: MeetingType; apiUrl: string }
   | { to: "background"; type: "whoami" }
   | { to: "background"; type: "email-start"; email: string }
   | { to: "background"; type: "upload-progress"; loaded: number; total: number }
   | { to: "background"; type: "upload-done"; meetingId: string }
-  | { to: "background"; type: "upload-error"; error: string }
+  | { to: "background"; type: "upload-error"; error: string; retryable?: boolean }
   | { to: "background"; type: "live-on"; meetingId: string }
   | { to: "background"; type: "live-off"; error: string };
 

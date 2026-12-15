@@ -4,7 +4,7 @@
 // Nos dois casos a gravação inteira fica aqui também: se o envio ao vivo falhar, ela vai inteira no fim.
 import { uploadMeeting } from "./api";
 import { LiveUploader, type LiveLost } from "./live";
-import type { Msg } from "./types";
+import type { MeetingType, Msg } from "./types";
 
 const TRECHO_AO_VIVO_MS = 5_000;
 
@@ -86,16 +86,21 @@ function cleanup() {
   recorder = null;
 }
 
-async function enviarTudo(p: Extract<Msg, { to: "offscreen"; type: "stop" }>, blob: Blob) {
+// Gravação que não conseguiu subir (API fora, sessão expirada): fica aqui até dar certo ou a pessoa descartar.
+let pendente: { blob: Blob; title: string; meetingType: MeetingType } | null = null;
+
+async function enviar(blob: Blob, title: string, meetingType: MeetingType, token: string | null, apiUrl: string) {
   if (blob.size === 0) { send({ to: "background", type: "upload-error", error: "A gravação ficou vazia." }); return; }
+  pendente = { blob, title, meetingType };
   try {
     const { id } = await uploadMeeting(
-      blob, { title: p.title, type: p.meetingType, token: p.token, apiUrl: p.apiUrl },
+      blob, { title, type: meetingType, token, apiUrl },
       (loaded, total) => send({ to: "background", type: "upload-progress", loaded, total }),
     );
+    pendente = null;
     send({ to: "background", type: "upload-done", meetingId: id });
   } catch (e) {
-    send({ to: "background", type: "upload-error", error: e instanceof Error ? e.message : "O envio falhou." });
+    send({ to: "background", type: "upload-error", error: e instanceof Error ? e.message : "O envio falhou.", retryable: true });
   }
 }
 
@@ -120,7 +125,7 @@ function stop(p: Extract<Msg, { to: "offscreen"; type: "stop" }>) {
         /* senão, cai para o envio da gravação inteira */
       }
     }
-    await enviarTudo(p, blob);
+    await enviar(blob, p.title, p.meetingType, p.token, p.apiUrl);
   };
   if (r.state !== "inactive") r.stop(); else r.onstop(new Event("stop"));
 }
@@ -134,6 +139,11 @@ chrome.runtime.onMessage.addListener((m: Msg, _s, respond) => {
     case "pause": pause(); respond({ ok: true }); return false;
     case "resume": resume(); respond({ ok: true }); return false;
     case "stop": stop(m); respond({ ok: true }); return false;
+    case "retry":
+      if (!pendente) { respond({ ok: false }); return false; }
+      void enviar(pendente.blob, pendente.title, pendente.meetingType, m.token, m.apiUrl);
+      respond({ ok: true });
+      return false;
   }
   return false;
 });
