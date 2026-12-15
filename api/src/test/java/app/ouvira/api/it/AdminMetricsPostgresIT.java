@@ -3,7 +3,10 @@ package app.ouvira.api.it;
 import static org.junit.jupiter.api.Assertions.*;
 
 import app.ouvira.api.dto.AdminMetricsResponse;
+import app.ouvira.api.repository.AdminMetricsRepository;
 import app.ouvira.api.service.AdminMetricsService;
+import java.time.OffsetDateTime;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +16,27 @@ import org.springframework.beans.factory.annotation.Autowired;
 class AdminMetricsPostgresIT extends PostgresIT {
 
     @Autowired AdminMetricsService service;
+    @Autowired AdminMetricsRepository repo;
+
+    @Test
+    void listaDeEsperaSeparaOsCadastrosDaEquipe() {
+        jdbc.update("DELETE FROM waitlist");
+        assertEquals(new AdminMetricsRepository.WaitlistCounts(0, 0, null), repo.waitlist(Set.of("davi@x.com")));
+
+        jdbc.update("INSERT INTO waitlist (email, confirm_token, created_at) VALUES ('davi@x.com', 't1', '2026-12-15T11:00:00Z')");
+        jdbc.update("INSERT INTO waitlist (email, confirm_token, created_at) VALUES ('davi+teste@x.com', 't2', '2026-12-15T12:00:00Z')");
+        jdbc.update("INSERT INTO waitlist (email, confirm_token, created_at) VALUES ('ana@y.com', 't3', '2026-12-15T11:30:00Z')");
+        jdbc.update("INSERT INTO waitlist (email, confirm_token, created_at) VALUES ('bia@z.com', 't4', '2026-12-15T11:45:00Z')");
+
+        var w = repo.waitlist(Set.of("davi@x.com"));
+        assertEquals(4, w.total());
+        assertEquals(2, w.external());
+        assertEquals(OffsetDateTime.parse("2026-12-15T11:45:00Z").toInstant(), w.lastExternalAt().toInstant());
+
+        var semAdmins = repo.waitlist(Set.of());
+        assertEquals(4, semAdmins.external());
+        assertNotNull(service.metrics(7).waitlist());
+    }
 
     @Test
     void agregaReunioesFilaEFeedback() {

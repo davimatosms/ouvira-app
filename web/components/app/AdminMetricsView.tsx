@@ -24,6 +24,21 @@ function dur(s: number | null) {
   return `${nf.format(s / 60)} min`;
 }
 
+const brasilia = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Sao_Paulo",
+  day: "2-digit",
+  month: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/** O número grande é só quem é de fora da equipe; o total conta os cadastros de teste dos admins. */
+function waitlistSub(w: AdminMetrics["waitlist"]) {
+  const total = `${num(w.total)} com a equipe`;
+  if (!w.lastExternalAt) return `${total}, nenhum de fora ainda`;
+  return `${total}. Último de fora: ${brasilia.format(new Date(w.lastExternalAt))} (Brasília)`;
+}
+
 function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <Card className="px-4 py-3.5">
@@ -129,7 +144,8 @@ export function AdminMetricsView() {
       {!m && loading && <Skeleton className="h-64 w-full" />}
       {m && (
         <div className={loading ? "opacity-60" : undefined}>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+            <Tile label="Lista de espera" value={num(m.waitlist.external)} sub={waitlistSub(m.waitlist)} />
             <Tile label="Usuários" value={num(m.users.total)} sub={`${m.users.newInWindow} novos, ${m.users.activeInWindow} ativos`} />
             <Tile label="Reuniões" value={num(m.meetings.created)} sub={`${num(m.usage.audioMinutes)} min de áudio prontos`} />
             <Tile label="Sucesso" value={pct(m.meetings.successRate)} sub="prontas entre as terminadas" />

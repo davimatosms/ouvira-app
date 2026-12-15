@@ -159,6 +159,7 @@ class AdminControllerTest {
                 new AdminMetricsResponse.Processing(60.0, 50.0, 120.0, 12.5, 1, 30L),
                 new AdminMetricsResponse.Usage(100.0, 600, 28800),
                 new AdminMetricsResponse.FeedbackStats(4, 4.5),
+                new AdminMetricsResponse.Waitlist(9, 7, NOW),
                 List.of(new AdminMetricsResponse.Day(LocalDate.parse("2026-12-02"), 3, 2, 1, 1)));
     }
 
@@ -181,6 +182,7 @@ class AdminControllerTest {
         mvc.perform(get("/api/admin/metrics?days=30").header(HttpHeaders.AUTHORIZATION, bearer(1, "admin@ouvira.app")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.users.total").value(12))
+                .andExpect(jsonPath("$.waitlist.external").value(7))
                 .andExpect(jsonPath("$.meetings.successRate").value(0.8))
                 .andExpect(jsonPath("$.meetings.failuresByErrorCode.AUDIO_INVALID").value(2))
                 .andExpect(jsonPath("$.processing.p95Seconds").value(120.0))

@@ -1,5 +1,6 @@
 package app.ouvira.api.service;
 
+import app.ouvira.api.config.security.AdminAccess;
 import app.ouvira.api.dto.AdminMetricsResponse;
 import app.ouvira.api.exception.BadRequestException;
 import app.ouvira.api.repository.AdminMetricsRepository;
@@ -25,11 +26,13 @@ public class AdminMetricsService {
 
     private final AdminMetricsRepository repo;
     private final GroqQuotaService quota;
+    private final AdminAccess admins;
     private final Clock clock;
 
-    public AdminMetricsService(AdminMetricsRepository repo, GroqQuotaService quota, Clock clock) {
+    public AdminMetricsService(AdminMetricsRepository repo, GroqQuotaService quota, AdminAccess admins, Clock clock) {
         this.repo = repo;
         this.quota = quota;
+        this.admins = admins;
         this.clock = clock;
     }
 
@@ -62,8 +65,11 @@ public class AdminMetricsService {
         var users = new AdminMetricsResponse.Users(repo.countUsers(), repo.countNewUsers(since), repo.countActiveUsers(since));
         var feedback = new AdminMetricsResponse.FeedbackStats(repo.countFeedback(since),
                 roundOrNull(repo.avgFeedbackRating(since)));
+        var w = repo.waitlist(admins.baseEmails());
+        var waitlist = new AdminMetricsResponse.Waitlist(w.total(), w.external(),
+                w.lastExternalAt() == null ? null : w.lastExternalAt().toInstant());
         var daily = daily(firstDay, days, repo.meetingsPerDay(since), repo.newUsersPerDay(since));
-        return new AdminMetricsResponse(days, since.toInstant(), now, users, meetings, processing, usage, feedback, daily);
+        return new AdminMetricsResponse(days, since.toInstant(), now, users, meetings, processing, usage, feedback, waitlist, daily);
     }
 
     static Double successRate(long done, long failed) {
