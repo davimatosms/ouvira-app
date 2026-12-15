@@ -27,6 +27,10 @@ export interface RecState {
   totalBytes: number;
   meetingId?: string;
   error?: string;
+  /** Plano pago: o áudio está indo em trechos para a reunião ao vivo `meetingId` (#141). */
+  live?: boolean;
+  /** O envio ao vivo parou com este motivo; a gravação segue e vai inteira no fim. */
+  liveError?: string;
 }
 
 export const elapsedMs = (s: RecState, now = Date.now()) =>
@@ -43,14 +47,16 @@ export const LOGIN_PENDENTE_MS = 10 * 60_000;
 export type Msg =
   | { to: "background"; type: "start"; streamId: string; tabId: number; platform: string; title: string; meetingType: MeetingType; mic: boolean }
   | { to: "background"; type: "pause" | "resume" | "stop" | "dismiss" }
-  | { to: "offscreen"; type: "start"; streamId: string; mic: boolean }
+  | { to: "offscreen"; type: "start"; streamId: string; mic: boolean; token: string | null; apiUrl: string; title: string }
   | { to: "offscreen"; type: "pause" | "resume" }
   | { to: "offscreen"; type: "stop"; token: string | null; title: string; meetingType: MeetingType; apiUrl: string }
   | { to: "background"; type: "whoami" }
   | { to: "background"; type: "email-start"; email: string }
   | { to: "background"; type: "upload-progress"; loaded: number; total: number }
   | { to: "background"; type: "upload-done"; meetingId: string }
-  | { to: "background"; type: "upload-error"; error: string };
+  | { to: "background"; type: "upload-error"; error: string }
+  | { to: "background"; type: "live-on"; meetingId: string }
+  | { to: "background"; type: "live-off"; error: string };
 
 export const fmtTime = (ms: number) => {
   const s = Math.floor(ms / 1000);

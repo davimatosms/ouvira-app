@@ -176,6 +176,31 @@ def gravando(h):
     ]
 
 
+def gravando_ao_vivo(h):
+    """Plano pago (#141): o áudio vai em trechos enquanto grava; selo "Ao vivo" e link para a transcrição no app."""
+    lw = 82
+    return [
+        circulo(W / 2 - 74, 104, 14, VERM, op=0.16, id="vivo-rec-halo-externo"),
+        circulo(W / 2 - 74, 104, 9, VERM, op=0.28, id="vivo-rec-halo"),
+        circulo(W / 2 - 74, 104, 5, VERM, id="vivo-rec-ponto"),
+        txt(W / 2 - 58, 110, "Gravando", 17, 700, COR["texto"], id="vivo-rec-rotulo"),
+        txt(W / 2 + 28, 110, "· 00:23:41", 17, 700, COR["texto_sec"], id="vivo-rec-tempo"),
+        txt(W / 2, 140, "Google Meet · aba atual · Reunião geral", 13, 500, COR["texto_sec"], "middle", id="vivo-rec-origem"),
+        grupo("selo-ao-vivo",
+              retangulo(W / 2 - lw / 2, 156, lw, 26, 13, COR["primaria_suave"], COR["primaria_borda"], 1, id="selo-ao-vivo-fundo"),
+              circulo(W / 2 - lw / 2 + 16, 169, 3.5, COR["primaria_escura"], id="selo-ao-vivo-ponto"),
+              txt(W / 2 - lw / 2 + 26, 173.5, "Ao vivo", 12, 600, COR["primaria_escura"], id="selo-ao-vivo-texto")),
+        ui.card(16, 196, 328, 112, 20, "p", id="vivo-onda-card"),
+        onda(36, 216, 288, 72),
+        ui.botao(16, 332, "Pausar", "secundario", "lg", None, w=140, id="vivo-pausar"),
+        ui.botao(164, 332, "Parar", "primario", "lg", None, w=180, id="vivo-parar"),
+        ui.botao(16, 396, "Ver a transcrição ao vivo", "fantasma", "md", None, w=328, id="vivo-ver"),
+        ui.icone("cadeado", 20, 457, 15, COR["texto_sec"], 2, "vivo-nota-icone"),
+        txt(41, 469, "Áudio guardado por 1 ano ·\nvocê pode apagar quando quiser", 12.5, 400, COR["texto_sec"], lh=1.45, id="vivo-nota-apagar"),
+        txt(W / 2, 520, "Pode trocar de aba: a gravação continua.", 12, 400, COR["texto_mudo"], "middle", id="vivo-nota-aba"),
+    ]
+
+
 # ---------------------------------------------------------------- 05
 def enviando(h):
     return [
@@ -322,6 +347,7 @@ if __name__ == "__main__":
     popup("02-pronto.svg", 460, "Ouvira · Pronto para gravar", pronto)
     popup("03-consentimento.svg", 520, "Ouvira · Consentimento", consentimento)
     popup("04-gravando.svg", 470, "Ouvira · Gravando", gravando)
+    popup("04b-gravando-ao-vivo.svg", 550, "Ouvira · Gravando ao vivo", gravando_ao_vivo)
     popup("05-enviando.svg", 450, "Ouvira · Enviando", enviando)
     popup("06-enviado.svg", 480, "Ouvira · Enviado", enviado)
     popup("07-erro.svg", 560, "Ouvira · Erro de permissão", erro)

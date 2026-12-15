@@ -1,0 +1,213 @@
+// Notas ao vivo (#141): manda o áudio em trechos enquanto grava, para planos pagos.
+// Contrato (api/.../LiveMeetingController): POST /api/meetings/live abre a reunião; cada trecho vai em
+// POST /api/meetings/{id}/live/chunks (multipart file + seq + startMs); POST /api/meetings/{id}/live/stop fecha.
+// O servidor ignora seq repetido e responde 409 quando o seq pula; aí lemos o próximo esperado em GET /live.
+// Sem imports de chrome.*: roda no documento offscreen e nos testes (node --test).
+
+export interface LiveDeps {
+  apiUrl: string;
+  token: string | null;
+  fetch?: typeof fetch;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+/** Por que o envio ao vivo parou: o servidor encerrou a reunião, ou um erro que reenviar não resolve. */
+export type LiveLost = { reason: "encerrada" | "erro"; message: string };
+
+interface Pending { seq: number; blob: Blob; startMs: number }
+
+const ESPERA_MAX_MS = 15_000;
+
+export class LiveUploader {
+  /** Próximo seq que o servidor espera (tudo abaixo dele já está salvo). */
+  acked = 0;
+  lost: LiveLost | null = null;
+  /** Chamado quando o envio ao vivo para de vez. */
+  onLost: (l: LiveLost) => void = () => {};
+  /** Chamado a cada trecho confirmado: (confirmados, total na fila até agora). */
+  onProgress: (acked: number, total: number) => void = () => {};
+
+  private nextSeq = 0;
+  private queue: Pending[] = [];
+  private pumping: Promise<void> | null = null;
+  private readonly f: typeof fetch;
+  private readonly sleep: (ms: number) => Promise<void>;
+
+  readonly meetingId: string;
+  private readonly deps: LiveDeps;
+
+  private constructor(meetingId: string, deps: LiveDeps) {
+    this.meetingId = meetingId;
+    this.deps = deps;
+    this.f = deps.fetch ?? ((...a) => fetch(...a));
+    this.sleep = deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+  }
+
+  /**
+   * Abre a reunião ao vivo. Devolve null quando não dá (plano Grátis 402, cota, sem rede, demo):
+   * nesse caso a extensão grava como antes e envia tudo no fim.
+   */
+  static async start(deps: LiveDeps, title: string, timeoutMs = 5_000): Promise<LiveUploader | null> {
+    if (!deps.apiUrl || !deps.token) return null;
+    const f = deps.fetch ?? ((...a) => fetch(...a));
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await f(deps.apiUrl + "/api/meetings/live", {
+        method: "POST", signal: ctrl.signal,
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${deps.token}` },
+        body: JSON.stringify({ title }),
+      });
+      if (res.status !== 201) return null;
+      const body = (await res.json()) as { id: number | string; nextSeq?: number };
+      const up = new LiveUploader(String(body.id), deps);
+      up.acked = up.nextSeq = body.nextSeq ?? 0;
+      return up;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(t);
+    }
+  }
+
+  get total() { return this.nextSeq; }
+  get pending() { return this.queue.length; }
+
+  /** Põe um trecho na fila, em ordem, e dispara o envio. */
+  push(blob: Blob, startMs: number) {
+    if (this.lost || blob.size === 0) return;
+    this.queue.push({ seq: this.nextSeq++, blob, startMs });
+    this.pump();
+  }
+
+  /** Envia a fila em ordem; um envio de cada vez. */
+  private pump(): Promise<void> {
+    if (!this.pumping) {
+      this.pumping = this.loop().finally(() => { this.pumping = null; });
+    }
+    return this.pumping;
+  }
+
+  private async loop() {
+    let espera = 1_000;
+    while (this.queue.length && !this.lost) {
+      const head = this.queue[0]!;
+      let res: Response;
+      try {
+        res = await this.post(head);
+      } catch {
+        await this.sleep(espera); // rede caiu: tenta de novo o mesmo trecho
+        espera = Math.min(espera * 2, ESPERA_MAX_MS);
+        continue;
+      }
+      if (res.status === 202 || res.ok) {
+        espera = 1_000;
+        const body = (await res.json().catch(() => ({}))) as { nextSeq?: number };
+        this.ack(body.nextSeq ?? head.seq + 1);
+      } else if (res.status === 409) {
+        // Fora de ordem ou reunião encerrada. GET /live diz qual dos dois.
+        const ok = await this.resync();
+        if (!ok) return;
+      } else if (res.status === 429 || res.status >= 500) {
+        const ra = Number(res.headers.get("Retry-After"));
+        await this.sleep(ra > 0 ? ra * 1000 : espera);
+        espera = Math.min(espera * 2, ESPERA_MAX_MS);
+      } else {
+        this.fail("erro", await mensagem(res, "Não foi possível enviar o áudio ao vivo."));
+      }
+    }
+  }
+
+  private post(p: Pending) {
+    const form = new FormData();
+    form.append("file", p.blob, `trecho-${p.seq}.webm`);
+    form.append("seq", String(p.seq));
+    form.append("startMs", String(Math.max(0, Math.round(p.startMs))));
+    return this.f(`${this.deps.apiUrl}/api/meetings/${encodeURIComponent(this.meetingId)}/live/chunks`, {
+      method: "POST", headers: this.auth(), body: form,
+    });
+  }
+
+  /** Lê o próximo seq esperado. Falso quando a reunião não está mais ao vivo (parada no app ou abandonada). */
+  private async resync(): Promise<boolean> {
+    let res: Response;
+    try {
+      res = await this.f(`${this.deps.apiUrl}/api/meetings/${encodeURIComponent(this.meetingId)}/live`, { headers: this.auth() });
+    } catch {
+      await this.sleep(1_000);
+      return true; // sem rede: o laço tenta o trecho de novo
+    }
+    if (res.ok) {
+      const body = (await res.json()) as { status?: string; nextSeq?: number };
+      if (body.status && body.status !== "LIVE") {
+        this.fail("encerrada", "A reunião ao vivo foi encerrada no app.");
+        return false;
+      }
+      const next = body.nextSeq ?? this.acked;
+      if (this.queue.length && next < this.queue[0]!.seq) {
+        // O servidor espera um trecho que já descartamos: não dá para emendar sem buraco.
+        this.fail("erro", "O servidor perdeu um trecho do áudio ao vivo.");
+        return false;
+      }
+      const antes = this.queue[0]?.seq;
+      this.ack(next);
+      if (this.queue[0]?.seq === antes) await this.sleep(1_000); // nada andou: não martela a API
+      return true;
+    }
+    if (res.status === 409 || res.status === 404) {
+      this.fail("encerrada", await mensagem(res, "A reunião ao vivo foi encerrada."));
+      return false;
+    }
+    this.fail("erro", await mensagem(res, "Não foi possível conferir a reunião ao vivo."));
+    return false;
+  }
+
+  private ack(next: number) {
+    this.acked = Math.max(this.acked, next);
+    while (this.queue.length && this.queue[0]!.seq < this.acked) this.queue.shift();
+    this.onProgress(this.acked, this.nextSeq);
+  }
+
+  private fail(reason: LiveLost["reason"], message: string) {
+    if (this.lost) return;
+    this.lost = { reason, message };
+    this.queue = [];
+    this.onLost(this.lost);
+  }
+
+  private auth(): Record<string, string> {
+    return this.deps.token ? { Authorization: `Bearer ${this.deps.token}` } : {};
+  }
+
+  /**
+   * Espera a fila esvaziar (até timeoutMs) e fecha a reunião com POST /live/stop, que põe o áudio na fila
+   * de transcrição. Devolve o id; lança se não deu, e a extensão envia a gravação inteira do jeito antigo.
+   */
+  async finish(timeoutMs = 180_000): Promise<{ id: string }> {
+    const fim = Date.now() + timeoutMs;
+    while (this.queue.length && !this.lost) {
+      if (Date.now() > fim) throw new Error("A internet não voltou a tempo de enviar o fim da gravação.");
+      await Promise.race([this.pump(), this.sleep(1_000)]);
+    }
+    if (this.lost) throw new Error(this.lost.message);
+    for (let tentativa = 0; ; tentativa++) {
+      try {
+        const res = await this.f(`${this.deps.apiUrl}/api/meetings/${encodeURIComponent(this.meetingId)}/live/stop`, {
+          method: "POST", headers: this.auth(),
+        });
+        if (res.ok) return { id: this.meetingId };
+        // 409 = já saiu de LIVE (parada no app ou abandonada): a reunião já está na fila.
+        if (res.status === 409) return { id: this.meetingId };
+        if (res.status < 500 && res.status !== 429) throw new Error(await mensagem(res, "Não foi possível encerrar a reunião."));
+      } catch (e) {
+        if (Date.now() > fim || (e instanceof Error && !(e instanceof TypeError))) throw e;
+      }
+      if (Date.now() > fim) throw new Error("Não foi possível encerrar a reunião ao vivo.");
+      await this.sleep(Math.min(1_000 * 2 ** tentativa, ESPERA_MAX_MS));
+    }
+  }
+}
+
+async function mensagem(res: Response, padrao: string) {
+  try { return ((await res.json()) as { message?: string }).message ?? padrao; } catch { return padrao; }
+}
