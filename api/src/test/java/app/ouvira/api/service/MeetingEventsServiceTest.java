@@ -5,8 +5,10 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
+import app.ouvira.api.dto.LiveNotesEvent;
 import app.ouvira.api.dto.LiveSegmentEvent;
 import app.ouvira.api.dto.MeetingStatusEvent;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
@@ -17,10 +19,11 @@ class MeetingEventsServiceTest {
 
     MeetingService meetings = mock(MeetingService.class);
     LiveTranscriptionService live = mock(LiveTranscriptionService.class);
+    LiveNotesService notes = mock(LiveNotesService.class);
     List<String> enviados = new CopyOnWriteArrayList<>();
 
     /** Guarda o nome de cada evento enviado (o primeiro "data:" de cada um). */
-    MeetingEventsService service = new MeetingEventsService(meetings, live) {
+    MeetingEventsService service = new MeetingEventsService(meetings, live, notes) {
         @Override
         SseEmitter newEmitter() {
             return new SseEmitter(1000L) {
@@ -56,5 +59,19 @@ class MeetingEventsServiceTest {
         service.shutdown();
         assertEquals(List.of("status"), enviados);
         verifyNoInteractions(live);
+    }
+
+    @Test
+    void notasAoVivoSaoMandadasSoQuandoMudam() throws Exception {
+        OffsetDateTime t = OffsetDateTime.parse("2026-12-15T12:00:00Z");
+        when(meetings.status(1L, 9L)).thenReturn(new MeetingStatusEvent("LIVE", null, 0));
+        when(live.segmentsAfter(eq(9L), anyLong())).thenReturn(List.of());
+        when(notes.current(9L)).thenReturn(new LiveNotesEvent("- tópico", t));
+
+        service.subscribe(1L, 9L);
+        verify(notes, timeout(TimeUnit.SECONDS.toMillis(6)).atLeast(2)).current(9L);
+        service.shutdown();
+
+        assertEquals(List.of("status", "live.notes"), enviados);
     }
 }

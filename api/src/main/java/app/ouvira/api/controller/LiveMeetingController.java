@@ -3,6 +3,7 @@ package app.ouvira.api.controller;
 import app.ouvira.api.config.security.AuthUser;
 import app.ouvira.api.dto.LiveMeetingResponse;
 import app.ouvira.api.dto.LiveStartRequest;
+import app.ouvira.api.dto.LiveViewResponse;
 import app.ouvira.api.dto.QueueResponse;
 import app.ouvira.api.service.LiveMeetingService;
 import jakarta.validation.Valid;
@@ -13,7 +14,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-/** Reunião ao vivo: começar, receber os trechos de áudio e parar (notas ao vivo, parte 1). */
+/** Reunião ao vivo: começar, receber os trechos de áudio, ver o estado e parar. */
 @RestController
 @RequestMapping("/api/meetings")
 public class LiveMeetingController {
@@ -41,5 +42,11 @@ public class LiveMeetingController {
     @PostMapping("/{id}/live/stop")
     public ResponseEntity<QueueResponse> stop(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
         return ResponseEntity.status(HttpStatus.CREATED).body(live.stop(user.id(), id));
+    }
+
+    /** Para a tela abrir (ou reabrir) no meio da reunião: trechos já transcritos e as notas até agora. */
+    @GetMapping("/{id}/live")
+    public LiveViewResponse view(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+        return live.view(user.id(), id);
     }
 }

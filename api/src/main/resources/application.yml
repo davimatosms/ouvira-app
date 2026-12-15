@@ -181,3 +181,7 @@ ouvira:
     max-chunk-bytes: 2097152                 # 2 MB por trecho
     max-total-bytes: 524288000               # 500 MB no total, como o upload
     chunk-rate-limit-per-minute: ${LIVE_CHUNK_RATE_LIMIT_PER_MINUTE:60}
+    notes-model: ${LIVE_NOTES_MODEL:}           # vazio = mesmo modelo do resumo
+    notes-every-ms: 300000                   # notas com IA a cada ~5 min de fala nova
+    notes-max-day-fraction: 0.15             # notas ao vivo usam no máximo 15% dos tokens do dia
+    abandon-after-minutes: 15                # sem trecho novo há 15 min = reunião abandonada

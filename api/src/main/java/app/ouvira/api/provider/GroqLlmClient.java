@@ -79,10 +79,16 @@ public class GroqLlmClient implements LlmClient {
 
     @Override
     public <T> T structured(String prompt, Class<T> schema) {
+        return structured(prompt, schema, model);
+    }
+
+    @Override
+    public <T> T structured(String prompt, Class<T> schema, String modelOverride) {
+        String useModel = modelOverride == null || modelOverride.isBlank() ? model : modelOverride.strip();
         List<Map<String, String>> messages = new ArrayList<>();
         messages.add(Map.of("role", "user", "content", prompt));
 
-        String content = complete(messages);
+        String content = complete(messages, useModel);
         try {
             return parse(content, schema);
         } catch (InvalidJson first) {
@@ -92,16 +98,16 @@ public class GroqLlmClient implements LlmClient {
                     "Seu JSON está inválido: " + first.getMessage()
                             + ". Responda de novo apenas com o JSON corrigido, seguindo o formato pedido."));
             try {
-                return parse(complete(messages), schema);
+                return parse(complete(messages, useModel), schema);
             } catch (InvalidJson second) {
                 throw new LlmException("O modelo não devolveu um JSON válido: " + second.getMessage());
             }
         }
     }
 
-    private String complete(List<Map<String, String>> messages) {
+    private String complete(List<Map<String, String>> messages, String useModel) {
         Map<String, Object> body = Map.of(
-                "model", model,
+                "model", useModel,
                 "temperature", 0.2,
                 "response_format", Map.of("type", "json_object"),
                 "messages", messages);

@@ -1,6 +1,8 @@
 package app.ouvira.api.service;
 
 import app.ouvira.api.dto.LiveMeetingResponse;
+import app.ouvira.api.dto.LiveNotesEvent;
+import app.ouvira.api.dto.LiveViewResponse;
 import app.ouvira.api.dto.QueueResponse;
 import app.ouvira.api.exception.ConflictException;
 import app.ouvira.api.exception.InvalidUploadException;
@@ -10,6 +12,7 @@ import app.ouvira.api.exception.QuotaExceededException;
 import app.ouvira.api.model.Entitlement;
 import app.ouvira.api.model.Job;
 import app.ouvira.api.model.Meeting;
+import app.ouvira.api.model.MeetingErrorCode;
 import app.ouvira.api.provider.AudioConverter;
 import app.ouvira.api.provider.AudioStorage;
 import app.ouvira.api.repository.JobQueueRepository;
@@ -39,6 +42,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class LiveMeetingService {
 
     public static final String LIVE = "LIVE";
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(LiveMeetingService.class);
     static final String EXTENSION = "webm";
 
     private record LiveRow(String status, String audioKey, int lastSeq) {}
@@ -52,6 +56,7 @@ public class LiveMeetingService {
     private final QueueService queue;
     private final PlanService plans;
     private final LiveTranscriptionService transcription;
+    private final LiveNotesService notes;
     private final TransactionTemplate tx;
     private final long maxChunkBytes;
     private final long maxTotalBytes;
@@ -60,7 +65,7 @@ public class LiveMeetingService {
     public LiveMeetingService(JdbcTemplate jdbc, AudioStorage storage, AudioConverter converter,
                               MeetingRepository meetings, JobQueueRepository jobs, UsageService usage,
                               QueueService queue, PlanService plans, LiveTranscriptionService transcription,
-                              PlatformTransactionManager txManager,
+                              LiveNotesService notes, PlatformTransactionManager txManager,
                               @Value("${ouvira.live.max-chunk-bytes:2097152}") long maxChunkBytes,
                               @Value("${ouvira.live.max-total-bytes:524288000}") long maxTotalBytes,
                               @Value("${ouvira.limits.daily-minutes-per-user:120}") int dailyMinutes) {
@@ -73,6 +78,7 @@ public class LiveMeetingService {
         this.queue = queue;
         this.plans = plans;
         this.transcription = transcription;
+        this.notes = notes;
         this.tx = new TransactionTemplate(txManager);
         this.maxChunkBytes = maxChunkBytes;
         this.maxTotalBytes = maxTotalBytes;
@@ -95,8 +101,9 @@ public class LiveMeetingService {
         }
         try {
             Long id = jdbc.queryForObject("""
-                    INSERT INTO meeting (owner_id, title, type, source, status, live_started_at, live_audio_key, live_last_seq)
-                    VALUES (?, ?, 'geral', 'extension', 'LIVE', now(), ?, -1) RETURNING id
+                    INSERT INTO meeting (owner_id, title, type, source, status, live_started_at, live_last_chunk_at,
+                                         live_audio_key, live_last_seq)
+                    VALUES (?, ?, 'geral', 'extension', 'LIVE', now(), now(), ?, -1) RETURNING id
                     """, Long.class, userId, titleOf(title), key);
             return new LiveMeetingResponse(id, LIVE, 0);
         } catch (RuntimeException e) {
@@ -129,7 +136,9 @@ public class LiveMeetingService {
                 if (Files.size(path) + file.getSize() > maxTotalBytes) {
                     throw new InvalidUploadException("A gravação passou do limite de " + (maxTotalBytes / (1024 * 1024)) + " MB.");
                 }
-                jdbc.update("UPDATE meeting SET live_last_seq = ?, live_audio_ms = greatest(coalesce(live_audio_ms, 0), ?) WHERE id = ?",
+                jdbc.update("""
+                        UPDATE meeting SET live_last_seq = ?, live_audio_ms = greatest(coalesce(live_audio_ms, 0), ?),
+                                           live_last_chunk_at = now() WHERE id = ?""",
                         seq, (int) Math.min(startMs, Integer.MAX_VALUE), meetingId);
                 try (InputStream in = file.getInputStream();
                      OutputStream out = Files.newOutputStream(path, StandardOpenOption.APPEND)) {
@@ -162,6 +171,78 @@ public class LiveMeetingService {
             Job newJob = new Job(meetingId, row.audioKey());
             newJob.setAudioSeconds(duration);
             return queue.info(meeting, jobs.save(newJob));
+        });
+    }
+
+    /** Estado da reunião ao vivo, para a tela abrir no meio dela: trechos já transcritos e notas. */
+    public LiveViewResponse view(long userId, long meetingId) {
+        List<Object[]> rows = jdbc.query("""
+                SELECT status, coalesce(live_last_seq, -1), coalesce(live_transcribed_ms, 0) FROM meeting
+                WHERE id = ? AND owner_id = ?""",
+                (rs, i) -> new Object[] {rs.getString(1), rs.getInt(2), rs.getLong(3)}, meetingId, userId);
+        if (rows.isEmpty()) {
+            throw new NotFoundException("Reunião não encontrada.");
+        }
+        Object[] r = rows.get(0);
+        if (!LIVE.equals(r[0])) {
+            throw new ConflictException("Esta reunião não está ao vivo.");
+        }
+        LiveNotesEvent n = notes.current(meetingId);
+        return new LiveViewResponse(meetingId, LIVE, (int) r[1] + 1, (long) r[2], n == null ? null : n.notesMd(),
+                n == null ? null : n.updatedAt(), transcription.segmentsAfter(meetingId, 0));
+    }
+
+    /**
+     * Fecha reuniões ao vivo sem trecho novo há {@code idleMinutes} (aba fechada, internet caiu): com áudio, entram na
+     * fila como no "Parar"; se passar da cota do dia, ficam com falha e o áudio guardado para reprocessar; sem nenhum
+     * trecho, são apagadas. Devolve quantas fechou.
+     */
+    public int closeAbandoned(int idleMinutes) {
+        List<long[]> idle = jdbc.query("""
+                SELECT id, owner_id, coalesce(live_last_seq, -1) FROM meeting
+                WHERE status = 'LIVE' AND coalesce(live_last_chunk_at, live_started_at) < now() - make_interval(mins => ?)""",
+                (rs, i) -> new long[] {rs.getLong(1), rs.getLong(2), rs.getLong(3)}, idleMinutes);
+        int closed = 0;
+        for (long[] m : idle) {
+            try {
+                if (m[2] < 0) {
+                    discardEmpty(m[1], m[0]);
+                } else {
+                    try {
+                        stop(m[1], m[0]);
+                    } catch (QuotaExceededException e) {
+                        failOverQuota(m[1], m[0], e.getMessage());
+                    }
+                }
+                closed++;
+            } catch (RuntimeException e) {
+                LOG.warn("Não foi possível fechar a reunião ao vivo {}: {}", m[0], e.getMessage());
+            }
+        }
+        return closed;
+    }
+
+    private void discardEmpty(long userId, long meetingId) {
+        String key = tx.execute(status -> {
+            LiveRow row = lockLive(userId, meetingId);
+            jdbc.update("DELETE FROM meeting WHERE id = ?", meetingId);
+            return row.audioKey();
+        });
+        if (key != null) {
+            storage.delete(key);
+        }
+    }
+
+    /** O áudio fica num job com falha, para a pessoa reprocessar quando a cota do dia voltar. */
+    private void failOverQuota(long userId, long meetingId, String message) {
+        tx.executeWithoutResult(status -> {
+            LiveRow row = lockLive(userId, meetingId);
+            jdbc.update("UPDATE meeting SET status = ?, error = ?, error_code = ?, live_audio_key = NULL WHERE id = ?",
+                    Meeting.FAILED, message, MeetingErrorCode.QUOTA_EXCEEDED.name(), meetingId);
+            Job failed = new Job(meetingId, row.audioKey());
+            failed.setStatus(Job.FAILED);
+            failed.setError(message);
+            jobs.save(failed);
         });
     }
 

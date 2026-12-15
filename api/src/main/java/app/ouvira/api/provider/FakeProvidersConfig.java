@@ -73,6 +73,10 @@ public class FakeProvidersConfig {
         return new LlmClient() {
             @Override
             public <T> T structured(String prompt, Class<T> schema) {
+                if (schema == app.ouvira.api.dto.LiveNotesLlm.class) {
+                    return schema.cast(new app.ouvira.api.dto.LiveNotesLlm(
+                            "- Lançamento da versão nova mantido\n- Documentação até sexta-feira"));
+                }
                 if (schema == AskLlmAnswer.class) {
                     return schema.cast(new AskLlmAnswer(
                             "Resposta de exemplo (modo de desenvolvimento, sem Groq), com base no primeiro trecho.", List.of(1)));

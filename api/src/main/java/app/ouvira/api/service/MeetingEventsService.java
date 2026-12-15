@@ -1,5 +1,6 @@
 package app.ouvira.api.service;
 
+import app.ouvira.api.dto.LiveNotesEvent;
 import app.ouvira.api.dto.LiveSegmentEvent;
 import app.ouvira.api.dto.MeetingStatusEvent;
 import app.ouvira.api.model.Meeting;
@@ -15,7 +16,8 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
  * SSE simples: consulta o status a cada 2 s e fecha quando a reunião chega em DONE ou FAILED.
- * Enquanto a reunião está ao vivo, manda também cada trecho novo da transcrição como {@code live.segment}.
+ * Enquanto a reunião está ao vivo, manda também cada trecho novo da transcrição ({@code live.segment}) e as notas
+ * quando mudam ({@code live.notes}).
  */
 @Service
 public class MeetingEventsService {
@@ -25,15 +27,17 @@ public class MeetingEventsService {
 
     private final MeetingService meetings;
     private final LiveTranscriptionService live;
+    private final LiveNotesService notes;
     private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(2, r -> {
         Thread t = new Thread(r, "meeting-events");
         t.setDaemon(true);
         return t;
     });
 
-    public MeetingEventsService(MeetingService meetings, LiveTranscriptionService live) {
+    public MeetingEventsService(MeetingService meetings, LiveTranscriptionService live, LiveNotesService notes) {
         this.meetings = meetings;
         this.live = live;
+        this.notes = notes;
     }
 
     SseEmitter newEmitter() {
@@ -57,6 +61,7 @@ public class MeetingEventsService {
             private MeetingStatusEvent last = null;
             private boolean firstRun = true;
             private long lastSegmentId = 0;
+            private LiveNotesEvent lastNotes = null;
 
             @Override
             public void run() {
@@ -71,6 +76,11 @@ public class MeetingEventsService {
                         for (LiveSegmentEvent seg : live.segmentsAfter(meetingId, lastSegmentId)) {
                             emitter.send(SseEmitter.event().name("live.segment").data(seg));
                             lastSegmentId = seg.id();
+                        }
+                        LiveNotesEvent n = notes.current(meetingId);
+                        if (n != null && !n.equals(lastNotes)) {
+                            emitter.send(SseEmitter.event().name("live.notes").data(n));
+                            lastNotes = n;
                         }
                     }
                     if (Meeting.DONE.equals(current.status()) || Meeting.FAILED.equals(current.status())) {
