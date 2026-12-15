@@ -27,6 +27,7 @@ export function demoAdminMetrics(days: number): AdminMetrics {
     processing: { avgSeconds: 142, p50Seconds: 118, p95Seconds: 410, avgAudioMinutes: 23.4, queuedJobs: 1, oldestQueuedSeconds: 35 },
     usage: { audioMinutes: Math.round(done * 23.4), groqAudioSecondsToday: 5400, groqAudioDailyQuotaSeconds: 28800 },
     feedback: { count: 6, avgRating: 4.3 },
+    waitlist: { total: 23, external: 19, lastExternalAt: new Date(Date.now() - 42 * 60_000).toISOString() },
     daily,
   };
 }

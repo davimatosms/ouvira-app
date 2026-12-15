@@ -2,6 +2,7 @@ package app.ouvira.api.repository;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -101,6 +102,26 @@ public class AdminMetricsRepository {
         jdbc.query("select (created_at at time zone 'UTC')::date as d, count(*) from app_user where created_at >= ? group by d order by d",
                 rs -> { out.put(rs.getObject(1, LocalDate.class), rs.getLong(2)); }, since);
         return out;
+    }
+
+    /** Totais da lista de espera (de sempre, não só da janela). */
+    public record WaitlistCounts(long total, long external, OffsetDateTime lastExternalAt) {}
+
+    /**
+     * Conta a lista de espera. "Externos" são os cadastros cujo e-mail, sem o "+algo" do nome,
+     * não está em {@code teamEmails} (os admins, que cadastram para testar).
+     */
+    public WaitlistCounts waitlist(Collection<String> teamEmails) {
+        String team = String.join(",", teamEmails);
+        return jdbc.queryForObject("""
+                select count(*),
+                       count(*) filter (where not equipe),
+                       max(created_at) filter (where not equipe)
+                  from (select created_at,
+                               regexp_replace(lower(email), '\\+[^@]*@', '@') = any(string_to_array(?, ',')) as equipe
+                          from waitlist) w
+                """, (rs, i) -> new WaitlistCounts(rs.getLong(1), rs.getLong(2),
+                rs.getObject(3, OffsetDateTime.class)), team);
     }
 
     private long count(String sql, Object... args) {

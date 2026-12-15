@@ -7,7 +7,8 @@ import java.util.Map;
 
 /** Métricas do beta para o admin (GET /api/admin/metrics). Datas em UTC. */
 public record AdminMetricsResponse(int days, Instant from, Instant to, Users users, Meetings meetings,
-                                   Processing processing, Usage usage, FeedbackStats feedback, List<Day> daily) {
+                                   Processing processing, Usage usage, FeedbackStats feedback, Waitlist waitlist,
+                                   List<Day> daily) {
 
     public record Users(long total, long newInWindow, long activeInWindow) {}
 
@@ -23,6 +24,12 @@ public record AdminMetricsResponse(int days, Instant from, Instant to, Users use
     public record Usage(double audioMinutes, long groqAudioSecondsToday, long groqAudioDailyQuotaSeconds) {}
 
     public record FeedbackStats(long count, Double avgRating) {}
+
+    /**
+     * Lista de espera, de sempre (não só da janela). {@code external}: sem os e-mails dos admins
+     * (nem as variações com "+algo"); {@code lastExternalAt}: último cadastro externo, nulo se não houver.
+     */
+    public record Waitlist(long total, long external, Instant lastExternalAt) {}
 
     public record Day(LocalDate date, long meetingsCreated, long meetingsDone, long meetingsFailed, long newUsers) {}
 }

@@ -3,6 +3,7 @@ package app.ouvira.api.service;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import app.ouvira.api.config.security.AdminAccess;
 import app.ouvira.api.exception.BadRequestException;
 import app.ouvira.api.repository.AdminMetricsRepository;
 import app.ouvira.api.repository.AdminMetricsRepository.DayCounts;
@@ -21,7 +22,7 @@ class AdminMetricsServiceTest {
 
     AdminMetricsRepository repo = mock(AdminMetricsRepository.class);
     GroqQuotaService quota = mock(GroqQuotaService.class);
-    AdminMetricsService service = new AdminMetricsService(repo, quota, CLOCK);
+    AdminMetricsService service = new AdminMetricsService(repo, quota, new AdminAccess("davi@x.com"), CLOCK);
 
     @Test
     void percentilPorPostoMaisProximo() {
@@ -60,6 +61,7 @@ class AdminMetricsServiceTest {
         when(repo.countQueuedJobs()).thenReturn(2L);
         when(repo.oldestQueuedJob()).thenReturn(OffsetDateTime.parse("2026-12-12T14:58:00Z"));
         when(repo.avgFeedbackRating(any())).thenReturn(4.333);
+        when(repo.waitlist(any())).thenReturn(new AdminMetricsRepository.WaitlistCounts(0, 0, null));
 
         var r = service.metrics(7);
 
@@ -78,7 +80,21 @@ class AdminMetricsServiceTest {
     }
 
     @Test
+    void listaDeEsperaSemOsAdmins() {
+        when(quota.remaining()).thenReturn(new GroqQuotaService.Remaining(0, 0, 0, 0, OffsetDateTime.now(CLOCK), OffsetDateTime.now(CLOCK)));
+        when(repo.waitlist(java.util.Set.of("davi@x.com"))).thenReturn(
+                new AdminMetricsRepository.WaitlistCounts(5, 3, OffsetDateTime.parse("2026-12-12T11:40:00Z")));
+
+        var w = service.metrics(7).waitlist();
+
+        assertEquals(5, w.total());
+        assertEquals(3, w.external());
+        assertEquals(Instant.parse("2026-12-12T11:40:00Z"), w.lastExternalAt());
+    }
+
+    @Test
     void padraoSeteDiasEForaDoLimiteDa400() {
+        when(repo.waitlist(any())).thenReturn(new AdminMetricsRepository.WaitlistCounts(0, 0, null));
         when(quota.remaining()).thenReturn(new GroqQuotaService.Remaining(0, 0, 0, 0, OffsetDateTime.now(CLOCK), OffsetDateTime.now(CLOCK)));
         assertEquals(7, service.metrics(null).days());
         assertThrows(BadRequestException.class, () -> service.metrics(0));
