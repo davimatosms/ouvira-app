@@ -16,7 +16,7 @@ const umamiWebsiteId = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
 const ogAlt = "Ouvira: a reunião acabou. O resumo já está pronto.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://ouvira.app"),
+  metadataBase: new URL("https://ouvira.matosstudio.tech"),
   title,
   description,
   applicationName: "Ouvira",
