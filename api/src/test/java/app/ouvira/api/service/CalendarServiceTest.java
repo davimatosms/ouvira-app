@@ -260,4 +260,20 @@ class CalendarServiceTest {
         assertFalse(list.get(1).connected(), "Outlook sem provider fica indisponível");
         assertFalse(list.get(1).available());
     }
+
+    @Test
+    void dizPorQueAAgendaEstaIndisponivel() {
+        assertNull(service.unavailableReason(CalendarType.GOOGLE));
+        assertTrue(service.unavailableReason(CalendarType.OUTLOOK).contains("sem integração"));
+
+        when(provider.available()).thenReturn(false);
+        assertTrue(service.unavailableReason(CalendarType.GOOGLE).contains("GOOGLE_OAUTH_CLIENT_ID"));
+
+        when(provider.available()).thenReturn(true);
+        CalendarService semChave = new CalendarService(List.of(provider), connections, events, bots, new TokenCipher("abc123"),
+                states, new ObjectMapper(), Clock.fixed(NOW, ZoneOffset.UTC), mock(PlatformTransactionManager.class),
+                "segredo-de-teste-com-mais-de-32-caracteres", "https://app.test", "https://api.test", 5);
+        assertTrue(semChave.unavailableReason(CalendarType.GOOGLE).contains("INTEGRATIONS_ENC_KEY"));
+        assertFalse(semChave.list(7L).get(0).available());
+    }
 }

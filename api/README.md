@@ -162,7 +162,8 @@ Endpoints (login):
 Criar os apps (gratuito):
 1. **Google**: Google Cloud Console, novo projeto, ativar "Google Calendar API", tela de consentimento externa, escopo `https://www.googleapis.com/auth/calendar.events.readonly`, credencial "ID do cliente OAuth" (Aplicativo da Web) com redirect `<PUBLIC_API_URL>/api/calendar/google/callback`. O escopo é sensível: em produção exige verificação do app pelo Google (até lá, 100 usuários de teste). Preencha `GOOGLE_OAUTH_CLIENT_ID` e `GOOGLE_OAUTH_CLIENT_SECRET`.
 2. **Microsoft**: portal Entra, "Registros de aplicativo", contas de qualquer diretório e pessoais, redirect Web `<PUBLIC_API_URL>/api/calendar/outlook/callback`, permissões delegadas `offline_access Calendars.Read User.Read`, criar um segredo de cliente. Para uso fora do seu tenant, faça a verificação de publicador. Preencha `MS_OAUTH_CLIENT_ID` e `MS_OAUTH_CLIENT_SECRET`.
-3. Gere `INTEGRATIONS_ENC_KEY` (cifra os tokens da agenda, AES-GCM) e `BOT_API_TOKEN` (`openssl rand -hex 32`); o mesmo `BOT_API_TOKEN` vai para o contêiner `bot` (`infra/`).
+3. Gere `INTEGRATIONS_ENC_KEY` com `openssl rand -base64 32` (cifra os tokens da agenda, AES-GCM; precisa ser 32 bytes em base64, uma chave em hex desliga agendas e integrações) e `BOT_API_TOKEN` com `openssl rand -hex 32`; o mesmo `BOT_API_TOKEN` vai para o contêiner `bot` (`infra/`). Se a `INTEGRATIONS_ENC_KEY` já existe por causa do Notion, Trello ou Slack, use a mesma.
+4. Recrie a API (`dc up -d api`) e confira no log de subida: aparece uma linha por agenda, `disponível` com o endereço de retorno a cadastrar, ou `indisponível` com o motivo.
 
 Webhooks (push) exigem `PUBLIC_API_URL` em https acessível pela internet; em dev local só o polling funciona.
 
