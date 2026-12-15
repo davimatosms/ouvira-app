@@ -37,6 +37,16 @@ class WaitlistServiceTest {
     }
 
     @Test
+    void falhaNoEnvioDoEmailNaoDerrubaOCadastro() {
+        when(repo.findByEmail("bia@exemplo.com")).thenReturn(Optional.empty());
+        doThrow(new org.springframework.mail.MailSendException("cota do SMTP"))
+                .when(email).sendWaitlistConfirmation(anyString(), anyString());
+
+        assertThat(service.join("bia@exemplo.com", "hero")).isEqualTo(JoinResult.CREATED);
+        verify(repo).saveAndFlush(any(WaitlistEntry.class));
+    }
+
+    @Test
     void linkDaPaginaCodificaOToken() {
         assertThat(service.confirmPageUrl("a+b/c=")).isEqualTo("https://app.test/lista-de-espera/confirmar/?token=a%2Bb%2Fc%3D");
     }
