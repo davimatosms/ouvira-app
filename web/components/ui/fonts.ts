@@ -1,4 +1,7 @@
-import { Bricolage_Grotesque } from "next/font/google";
+import { Bricolage_Grotesque, Inter } from "next/font/google";
+
+/** Corpo do texto: Inter (variável --font-inter no <html>). Usada no app/layout.tsx e no app/global-error.tsx. */
+export const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 /**
  * Títulos (paleta D): Bricolage Grotesque 800 na landing e nos títulos de tela do app (classe font-display).

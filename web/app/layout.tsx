@@ -1,10 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
-import { bricolage } from "@/components/ui/fonts";
+import { bricolage, inter } from "@/components/ui/fonts";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
-
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 const title = "Ouvira · Transcrição e resumo de reuniões em português";
 const description =
