@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BrandMark, Spinner, buttonClass } from "@/components/app/ui";
-import { confirmWaitlist, type WaitlistConfirmResult } from "@/lib/waitlist";
+import { confirmWaitlist, referralLink, type WaitlistConfirmResult, type WaitlistConfirmed } from "@/lib/waitlist";
 
-type State = "loading" | WaitlistConfirmResult;
+type State = { state: "loading" } | WaitlistConfirmResult;
 
-const COPY: Record<Exclude<State, "loading">, { title: string; text: string }> = {
+const COPY: Record<WaitlistConfirmResult["state"], { title: string; text: string }> = {
   confirmed: {
     title: "Sua vaga está confirmada",
     text: "Você está na lista de espera da Ouvira. Quando abrirmos novas vagas no beta, o convite chega neste mesmo e-mail.",
@@ -24,7 +24,8 @@ const COPY: Record<Exclude<State, "loading">, { title: string; text: string }> =
 
 /** Lê o token da URL, confirma na API e mostra o resultado (confirmada, link inválido ou erro de conexão). */
 export function WaitlistConfirmView() {
-  const [state, setState] = useState<State>("loading");
+  const [result, setResult] = useState<State>({ state: "loading" });
+  const state = result.state;
   const [attempt, setAttempt] = useState(0);
   const started = useRef(-1);
 
@@ -33,8 +34,8 @@ export function WaitlistConfirmView() {
     started.current = attempt;
     const token = new URLSearchParams(window.location.search).get("token") ?? "";
     let alive = true;
-    confirmWaitlist(token).then((result) => {
-      if (alive) setState(result);
+    confirmWaitlist(token).then((r) => {
+      if (alive) setResult(r);
     });
     return () => {
       alive = false;
@@ -57,13 +58,14 @@ export function WaitlistConfirmView() {
             )}
             <h1 className="font-display mt-4 text-[28px] font-extrabold leading-[1.15] tracking-[-0.035em] text-ink">{COPY[state].title}</h1>
             <p className="mt-3 text-[15px] leading-[1.55] text-ink-2">{COPY[state].text}</p>
+            {result.state === "confirmed" && result.refCode && <Referral data={result} />}
             <div className="mt-7 flex flex-wrap justify-center gap-3">
               {state === "error" ? (
                 <button
                   type="button"
                   className={buttonClass("primary", "lg")}
                   onClick={() => {
-                    setState("loading");
+                    setResult({ state: "loading" });
                     setAttempt((n) => n + 1);
                   }}
                 >
@@ -72,11 +74,61 @@ export function WaitlistConfirmView() {
               ) : state === "invalid" ? (
                 <Link href="/#lista" className={buttonClass("primary", "lg")}>Entrar na lista de novo</Link>
               ) : null}
-              <Link href="/" className={buttonClass(state === "confirmed" ? "primary" : "secondary", "lg")}>Conhecer a Ouvira</Link>
+              <Link href="/" className={buttonClass(state === "confirmed" && !(result.state === "confirmed" && result.refCode) ? "primary" : "secondary", "lg")}>Conhecer a Ouvira</Link>
             </div>
           </div>
         )}
       </div>
     </main>
+  );
+}
+
+/** Link de indicação, indicações confirmadas e posição na fila. */
+function Referral({ data }: { data: WaitlistConfirmed }) {
+  const [copied, setCopied] = useState(false);
+  const [fail, setFail] = useState(false);
+  const link = referralLink(data.refCode);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setFail(false);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setFail(true);
+    }
+  }
+
+  return (
+    <section className="mt-7 rounded-card border border-line bg-bg p-5 text-left">
+      {data.position !== null ? (
+        <p className="text-[15px] text-ink">
+          Você está na posição <strong className="font-display text-[20px] font-extrabold">{data.position}º</strong> da fila do beta.
+        </p>
+      ) : (
+        <p className="text-[15px] text-ink">O convite do beta já foi enviado para este e-mail.</p>
+      )}
+      <h2 className="mt-4 text-[15px] font-semibold text-ink">Indique amigos e suba na fila</h2>
+      <p className="mt-1 text-[14px] leading-[1.5] text-ink-2">Cada amigo que entrar pelo seu link e confirmar o e-mail coloca você mais perto do convite.</p>
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+        <input
+          readOnly
+          value={link}
+          aria-label="Seu link de indicação"
+          onFocus={(e) => e.currentTarget.select()}
+          className="h-9 min-w-0 flex-1 rounded-[10px] border border-line bg-white px-3 text-[14px] text-ink"
+        />
+        <button type="button" className={buttonClass("primary", "lg")} onClick={copy}>
+          {copied ? "Link copiado" : "Copiar link"}
+        </button>
+      </div>
+      {fail && <p className="mt-2 text-[13px] text-ink-2">Seu navegador não deixou copiar. Selecione o link e copie à mão.</p>}
+      <p className="mt-3 text-[13px] text-mute">
+        {data.referrals === 0
+          ? "Nenhuma indicação confirmada ainda."
+          : `${data.referrals} ${data.referrals === 1 ? "indicação confirmada" : "indicações confirmadas"}.`}
+      </p>
+    </section>
   );
 }

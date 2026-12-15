@@ -202,7 +202,7 @@ class AdminControllerTest {
 
         when(waitlist.page(20, 40)).thenReturn(new AdminWaitlistResponse(41, 20, 40, java.util.List.of(
                 new AdminWaitlistResponse.Entry(9, "bia@z.com", "tabnews", "post", "beta-dez", "tabnews.com.br", NOW, null,
-                        false, "PENDING")),
+                        false, "PENDING", 3)),
                 java.util.List.of(new AdminWaitlistResponse.SourceCount("tabnews", 30, 12))));
         mvc.perform(get("/api/admin/waitlist?limit=20&offset=40").header(HttpHeaders.AUTHORIZATION, bearer(1, "admin@ouvira.app")))
                 .andExpect(status().isOk())

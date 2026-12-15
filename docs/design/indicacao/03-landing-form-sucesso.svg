@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="260" viewBox="0 0 1440 260">
+<rect id="fundo-pagina" width="1440" height="260" fill="#F4F7FB"/>
+<text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="14" font-weight="500" fill="#5E6E85" text-anchor="middle"><tspan x="720" y="80.0">Formulário da lista de espera, depois de enviar o e-mail</tspan></text>
+<rect stroke="#BBD3F9" stroke-width="1" x="380.5" y="120.5" width="679" height="63" rx="31.5" fill="#FFFFFF"/>
+<circle cx="414" cy="152.0" r="17" fill="#15803D"/>
+<path id="form-sucesso-check" d="M406 152.0L412 158.0L423 146.0" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="442" y="158.0">Pronto! Confirme no seu e-mail para ganhar seu link de indicação.</tspan></text>
+</svg>

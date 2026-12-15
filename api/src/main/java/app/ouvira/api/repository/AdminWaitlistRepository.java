@@ -10,9 +10,11 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class AdminWaitlistRepository {
 
-    /** Uma inscrição. {@code team}: e-mail de um admin (com ou sem "+algo"). {@code inviteStatus}: nulo sem convite. */
+    /** Uma inscrição. {@code team}: e-mail de um admin (com ou sem "+algo"). {@code inviteStatus}: nulo sem convite.
+     * {@code referrals}: indicações dessa inscrição que já confirmaram o e-mail. */
     public record Row(long id, String email, String source, String utmMedium, String utmCampaign, String referrer,
-                      OffsetDateTime createdAt, OffsetDateTime confirmedAt, boolean team, String inviteStatus) {}
+                      OffsetDateTime createdAt, OffsetDateTime confirmedAt, boolean team, String inviteStatus,
+                      long referrals) {}
 
     /** Inscrições de fora da equipe por origem ({@code source}; sem origem conta como "direto"). */
     public record SourceCount(String source, long total, long confirmed) {}
@@ -36,7 +38,8 @@ public class AdminWaitlistRepository {
                             when i.used_at is not null then 'USED'
                             when i.revoked_at is not null then 'REVOKED'
                             when i.expires_at <= ? then 'EXPIRED'
-                            else 'PENDING' end
+                            else 'PENDING' end,
+                       (select count(*) from waitlist r where r.referred_by = w.id and r.confirmed_at is not null)
                   from waitlist w
                   left join invite i on i.waitlist_id = w.id
                  order by w.created_at desc, w.id desc
@@ -44,7 +47,7 @@ public class AdminWaitlistRepository {
                 """.formatted(TEAM),
                 (rs, n) -> new Row(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4),
                         rs.getString(5), rs.getString(6), rs.getObject(7, OffsetDateTime.class),
-                        rs.getObject(8, OffsetDateTime.class), rs.getBoolean(9), rs.getString(10)),
+                        rs.getObject(8, OffsetDateTime.class), rs.getBoolean(9), rs.getString(10), rs.getLong(11)),
                 String.join(",", teamEmails), now, limit, offset);
     }
 

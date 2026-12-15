@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="4800" height="1376" viewBox="0 0 4800 1376">
+<rect id="quadro-fundo" width="4800" height="1376" fill="#E8EEF5"/>
+<text id="quadro-titulo" x="120" y="130" font-family="Inter, Helvetica, sans-serif" font-size="64" font-weight="800" fill="#0E1A2B" letter-spacing="-1.5">18 · Lista de espera: indicação</text>
+<text id="rotulo-01-confirmada-com-indicacao" x="120" y="232" font-family="Inter, Helvetica, sans-serif" font-size="28" font-weight="600" fill="#4A5A70">01-confirmada-com-indicacao</text>
+<svg id="01-confirmada-com-indicacao" x="120" y="256" width="1440" height="1000" viewBox="0 0 1440 1000">
+<rect id="t0-fundo-pagina" width="1440" height="1000" fill="#F4F7FB"/>
+<rect stroke="#DCE4EE" stroke-width="1" x="430.5" y="176.5" width="579" height="647" rx="16" fill="#FFFFFF"/>
+<g id="t0-marca-indicacao-fila"><path id="t0-marca-indicacao-fila-fala" transform="translate(688 224) scale(0.125)" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#0E1A2B"/><path id="t0-marca-indicacao-fila-escuta" transform="translate(688 224) scale(0.125)" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#2459E8"/></g>
+<g transform="translate(653 316)"><rect x="0" y="0" width="133" height="22" rx="4" fill="#DCFCE7"/><circle cx="10" cy="11" r="3" fill="#15803D"/><text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="12" font-weight="500" fill="#15803D" text-anchor="start"><tspan x="18" y="15.5">E-mail confirmado</tspan></text></g>
+<text font-variant-numeric="tabular-nums" font-family="Bricolage Grotesque, Inter, Helvetica, sans-serif" font-size="26" font-weight="800" fill="#0E1A2B" letter-spacing="-0.3"><tspan x="529" y="394">Sua vaga está confirmada</tspan></text>
+<text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#4A5A70" text-anchor="middle"><tspan x="720" y="422.0">Você está na lista de espera da Ouvira. Quando abrirmos novas vagas no</tspan><tspan x="720" y="444.5">beta, o convite chega neste mesmo e-mail.</tspan></text>
+<rect stroke="#DCE4EE" stroke-width="1" x="470.5" y="484.5" width="499" height="235" rx="12" fill="#F4F7FB"/>
+<text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="490" y="522.0">Você está na posição </tspan></text>
+<text font-variant-numeric="tabular-nums" font-family="Bricolage Grotesque, Inter, Helvetica, sans-serif" font-size="20" font-weight="800" fill="#0E1A2B" letter-spacing="-0.3"><tspan x="641.05" y="523">12º</tspan></text>
+<text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="686.925" y="522.0">da fila do beta.</tspan></text>
+<text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="15" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="490" y="552.0">Indique amigos e suba na fila</tspan></text>
+<text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="490" y="574.0">Cada amigo que entrar pelo seu link e confirmar o e-mail coloca você</tspan><tspan x="490" y="595.0">mais perto do convite.</tspan></text>
+<rect stroke="#DCE4EE" stroke-width="1" x="490.5" y="630.5" width="356" height="35" rx="10" fill="#FFFFFF"/>
+<text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="13.5" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="502" y="653.0">https://ouvira.matosstudio.tech/?ref=k7m3q9xa</tspan></text>
+<g transform="translate(855 630)"><rect x="0" y="0" width="95" height="36" rx="6" fill="#2459E8"/><text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="13" font-weight="500" fill="#FFFFFF" text-anchor="start"><tspan x="14" y="22.5">Copiar link</tspan></text></g>
+<text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#5E6E85" text-anchor="start"><tspan x="490" y="694.0">1 indicação confirmada.</tspan></text>
+<rect stroke="#C9D3E0" stroke-width="1" x="470.5" y="744.5" width="499" height="43" rx="8" fill="#FFFFFF"/><text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="15" font-weight="500" fill="#0E1A2B" text-anchor="middle"><tspan x="720" y="771.5">Conhecer a Ouvira</tspan></text>
+</svg>
+<text id="rotulo-02-confirmada-ja-convidada" x="1640.0" y="232" font-family="Inter, Helvetica, sans-serif" font-size="28" font-weight="600" fill="#4A5A70">02-confirmada-ja-convidada</text>
+<svg id="02-confirmada-ja-convidada" x="1640.0" y="256" width="1440" height="1000" viewBox="0 0 1440 1000">
+<rect id="t1-fundo-pagina" width="1440" height="1000" fill="#F4F7FB"/>
+<rect stroke="#DCE4EE" stroke-width="1" x="430.5" y="176.5" width="579" height="647" rx="16" fill="#FFFFFF"/>
+<g id="t1-marca-indicacao-convidada"><path id="t1-marca-indicacao-convidada-fala" transform="translate(688 224) scale(0.125)" d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="#0E1A2B"/><path id="t1-marca-indicacao-convidada-escuta" transform="translate(688 224) scale(0.125)" d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="#2459E8"/></g>
+<g transform="translate(653 316)"><rect x="0" y="0" width="133" height="22" rx="4" fill="#DCFCE7"/><circle cx="10" cy="11" r="3" fill="#15803D"/><text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="12" font-weight="500" fill="#15803D" text-anchor="start"><tspan x="18" y="15.5">E-mail confirmado</tspan></text></g>
+<text font-variant-numeric="tabular-nums" font-family="Bricolage Grotesque, Inter, Helvetica, sans-serif" font-size="26" font-weight="800" fill="#0E1A2B" letter-spacing="-0.3"><tspan x="529" y="394">Sua vaga está confirmada</tspan></text>
+<text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#4A5A70" text-anchor="middle"><tspan x="720" y="422.0">Você está na lista de espera da Ouvira. Quando abrirmos novas vagas no</tspan><tspan x="720" y="444.5">beta, o convite chega neste mesmo e-mail.</tspan></text>
+<rect stroke="#DCE4EE" stroke-width="1" x="470.5" y="484.5" width="499" height="235" rx="12" fill="#F4F7FB"/>
+<text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="490" y="522.0">O convite do beta já foi enviado para este e-mail.</tspan></text>
+<text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="15" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="490" y="552.0">Indique amigos e suba na fila</tspan></text>
+<text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="14" font-weight="400" fill="#4A5A70" text-anchor="start"><tspan x="490" y="574.0">Cada amigo que entrar pelo seu link e confirmar o e-mail coloca você</tspan><tspan x="490" y="595.0">mais perto do convite.</tspan></text>
+<rect stroke="#DCE4EE" stroke-width="1" x="490.5" y="630.5" width="356" height="35" rx="10" fill="#FFFFFF"/>
+<text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="13.5" font-weight="400" fill="#0E1A2B" text-anchor="start"><tspan x="502" y="653.0">https://ouvira.matosstudio.tech/?ref=k7m3q9xa</tspan></text>
+<g transform="translate(855 630)"><rect x="0" y="0" width="95" height="36" rx="6" fill="#2459E8"/><text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="13" font-weight="500" fill="#FFFFFF" text-anchor="start"><tspan x="14" y="22.5">Copiar link</tspan></text></g>
+<text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#5E6E85" text-anchor="start"><tspan x="490" y="694.0">3 indicações confirmadas.</tspan></text>
+<rect stroke="#C9D3E0" stroke-width="1" x="470.5" y="744.5" width="499" height="43" rx="8" fill="#FFFFFF"/><text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="15" font-weight="500" fill="#0E1A2B" text-anchor="middle"><tspan x="720" y="771.5">Conhecer a Ouvira</tspan></text>
+</svg>
+<text id="rotulo-03-landing-form-sucesso" x="3160.0" y="232" font-family="Inter, Helvetica, sans-serif" font-size="28" font-weight="600" fill="#4A5A70">03-landing-form-sucesso</text>
+<svg id="03-landing-form-sucesso" x="3160.0" y="256" width="1440" height="260" viewBox="0 0 1440 260">
+<rect id="t2-fundo-pagina" width="1440" height="260" fill="#F4F7FB"/>
+<text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="14" font-weight="500" fill="#5E6E85" text-anchor="middle"><tspan x="720" y="80.0">Formulário da lista de espera, depois de enviar o e-mail</tspan></text>
+<rect stroke="#BBD3F9" stroke-width="1" x="380.5" y="120.5" width="679" height="63" rx="31.5" fill="#FFFFFF"/>
+<circle cx="414" cy="152.0" r="17" fill="#15803D"/>
+<path id="t2-form-sucesso-check" d="M406 152.0L412 158.0L423 146.0" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#0E1A2B" text-anchor="start"><tspan x="442" y="158.0">Pronto! Confirme no seu e-mail para ganhar seu link de indicação.</tspan></text>
+</svg>
+</svg>

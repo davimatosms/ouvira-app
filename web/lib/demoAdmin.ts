@@ -72,6 +72,7 @@ export function demoAdminWaitlist(limit: number, offset: number): AdminWaitlist 
     confirmedAt: null,
     team: name.startsWith("davi"),
     inviteStatus: status[k],
+    referrals: [2, 0, 0, 1, 0, 0, 3, 0][k] ?? 0,
   }));
   const counts = new Map<string, { total: number; confirmed: number }>();
   for (const e of all.filter((e) => !e.team)) {

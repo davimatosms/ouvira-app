@@ -61,6 +61,28 @@ public class WaitlistEntry {
 
     public boolean isConfirmed() { return confirmedAt != null; }
 
+    @Column(name = "ref_code")
+    private String refCode;
+
+    @Column(name = "referred_by")
+    private Long referredBy;
+
+    public String getRefCode() {
+        return refCode;
+    }
+
+    public void setRefCode(String refCode) {
+        this.refCode = refCode;
+    }
+
+    public Long getReferredBy() {
+        return referredBy;
+    }
+
+    public void setReferredBy(Long referredBy) {
+        this.referredBy = referredBy;
+    }
+
     public void confirm() {
         if (confirmedAt == null) confirmedAt = OffsetDateTime.now();
     }
