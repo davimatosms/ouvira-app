@@ -74,8 +74,8 @@ public class AdminMetricsRepository {
     }
 
     public OffsetDateTime oldestQueuedJob() {
-        return jdbc.query("select min(created_at) from job where status = 'QUEUED'",
-                (rs, i) -> rs.getObject(1, OffsetDateTime.class)).stream().findFirst().orElse(null);
+        // min() sempre devolve uma linha; sem job na fila ela vem nula (queryForObject aceita, findFirst não)
+        return jdbc.queryForObject("select min(created_at) from job where status = 'QUEUED'", OffsetDateTime.class);
     }
 
     public long countFeedback(OffsetDateTime since) {
@@ -83,8 +83,9 @@ public class AdminMetricsRepository {
     }
 
     public Double avgFeedbackRating(OffsetDateTime since) {
-        return jdbc.query("select avg(rating)::float8 from feedback where created_at >= ? and rating is not null",
-                (rs, i) -> rs.getObject(1, Double.class), since).stream().findFirst().orElse(null);
+        // avg() sempre devolve uma linha; sem nota na janela ela vem nula
+        return jdbc.queryForObject("select avg(rating)::float8 from feedback where created_at >= ? and rating is not null",
+                Double.class, since);
     }
 
     public List<DayCounts> meetingsPerDay(OffsetDateTime since) {
