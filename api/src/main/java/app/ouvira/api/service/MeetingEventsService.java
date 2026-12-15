@@ -1,5 +1,6 @@
 package app.ouvira.api.service;
 
+import app.ouvira.api.dto.LiveSegmentEvent;
 import app.ouvira.api.dto.MeetingStatusEvent;
 import app.ouvira.api.model.Meeting;
 import jakarta.annotation.PreDestroy;
@@ -12,7 +13,10 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-/** SSE simples: consulta o status a cada 2 s e fecha quando a reunião chega em DONE ou FAILED. */
+/**
+ * SSE simples: consulta o status a cada 2 s e fecha quando a reunião chega em DONE ou FAILED.
+ * Enquanto a reunião está ao vivo, manda também cada trecho novo da transcrição como {@code live.segment}.
+ */
 @Service
 public class MeetingEventsService {
 
@@ -20,20 +24,26 @@ public class MeetingEventsService {
     static final long TIMEOUT_MS = 30 * 60 * 1000L;
 
     private final MeetingService meetings;
+    private final LiveTranscriptionService live;
     private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(2, r -> {
         Thread t = new Thread(r, "meeting-events");
         t.setDaemon(true);
         return t;
     });
 
-    public MeetingEventsService(MeetingService meetings) {
+    public MeetingEventsService(MeetingService meetings, LiveTranscriptionService live) {
         this.meetings = meetings;
+        this.live = live;
+    }
+
+    SseEmitter newEmitter() {
+        return new SseEmitter(TIMEOUT_MS);
     }
 
     /** Falha com 404 na hora se a reunião não for do usuário. */
     public SseEmitter subscribe(long userId, long meetingId) {
         MeetingStatusEvent first = meetings.status(userId, meetingId);
-        SseEmitter emitter = new SseEmitter(TIMEOUT_MS);
+        SseEmitter emitter = newEmitter();
         AtomicReference<ScheduledFuture<?>> task = new AtomicReference<>();
         Runnable cancel = () -> {
             ScheduledFuture<?> f = task.get();
@@ -46,6 +56,7 @@ public class MeetingEventsService {
         Runnable tick = new Runnable() {
             private MeetingStatusEvent last = null;
             private boolean firstRun = true;
+            private long lastSegmentId = 0;
 
             @Override
             public void run() {
@@ -55,6 +66,12 @@ public class MeetingEventsService {
                     if (!current.equals(last)) {
                         emitter.send(SseEmitter.event().name("status").data(current));
                         last = current;
+                    }
+                    if (LiveMeetingService.LIVE.equals(current.status())) {
+                        for (LiveSegmentEvent seg : live.segmentsAfter(meetingId, lastSegmentId)) {
+                            emitter.send(SseEmitter.event().name("live.segment").data(seg));
+                            lastSegmentId = seg.id();
+                        }
                     }
                     if (Meeting.DONE.equals(current.status()) || Meeting.FAILED.equals(current.status())) {
                         cancel.run();

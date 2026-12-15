@@ -50,6 +50,31 @@ class GroqQuotaServiceTest {
     }
 
     @Test
+    void reunioesAoVivoReservamParteDaHoraParaElas() {
+        when(repo.find("STT", "HOUR", HOUR)).thenReturn(new GroqUsage(5000, 3, 0, null, null));
+        assertTrue(quota.deferUntil(job(600)).isEmpty()); // 5000 + 600 <= 7200
+        when(repo.countLiveMeetings()).thenReturn(2L); // reserva 2 × 900 s
+        assertEquals(Optional.of(HOUR.plusHours(1)), quota.deferUntil(job(600))); // 5600 > 5400
+        when(repo.countLiveMeetings()).thenReturn(50L); // reserva nunca passa de metade da hora
+        assertEquals(Optional.of(HOUR.plusHours(1)), quota.deferUntil(job(3600))); // limite 3600, já usou 5000
+        when(repo.find("STT", "HOUR", HOUR)).thenReturn(GroqUsage.EMPTY);
+        assertTrue(quota.deferUntil(job(3600)).isEmpty());
+    }
+
+    @Test
+    void transcricaoAoVivoUsaALimiteInteiroEParaQuandoACotaAcaba() {
+        when(repo.countLiveMeetings()).thenReturn(4L);
+        when(repo.find("STT", "HOUR", HOUR)).thenReturn(new GroqUsage(7100, 3, 0, null, null));
+        assertTrue(quota.liveAllowed(32));
+        assertFalse(quota.liveAllowed(120));
+        when(repo.find("STT", "HOUR", HOUR)).thenReturn(new GroqUsage(0, 3, 0, 0L, null)); // a Groq zerou os pedidos
+        assertFalse(quota.liveAllowed(32));
+        when(repo.find("STT", "HOUR", HOUR)).thenReturn(GroqUsage.EMPTY);
+        when(repo.find("STT", "DAY", DAY)).thenReturn(new GroqUsage(28790, 9, 0, null, null));
+        assertFalse(quota.liveAllowed(32));
+    }
+
+    @Test
     void cabeNaJanelaNaoAdia() {
         assertTrue(quota.deferUntil(job(3600)).isEmpty());
     }

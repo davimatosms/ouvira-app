@@ -56,6 +56,18 @@ class FfmpegAudioConverterTest {
     }
 
     @Test
+    void recortaAJanelaAoVivoComBuscaDepoisDaEntrada() {
+        Path out = converter("", 0).cut(Path.of("ao-vivo.webm"), 28_000, 60_500, dir);
+        assertEquals(dir.resolve("janela-28000-60500.mp3"), out);
+        List<String> cmd = calls.get(0);
+        int input = cmd.indexOf("-i");
+        assertTrue(cmd.indexOf("-ss") > input, "a busca vem depois do -i (WebM ao vivo não tem índice)");
+        assertEquals("28.000", cmd.get(cmd.indexOf("-ss") + 1));
+        assertEquals("60.500", cmd.get(cmd.indexOf("-to") + 1));
+        assertTrue(cmd.containsAll(List.of("-ar", "16000", "-ac", "1", "libmp3lame")));
+    }
+
+    @Test
     void dividePedacosDe10MinutosComOffsetESobreposicao() {
         List<AudioConverter.Chunk> chunks = converter("1500", 0).splitForTranscription(Path.of("a.mp3"), dir);
         assertEquals(3, chunks.size());

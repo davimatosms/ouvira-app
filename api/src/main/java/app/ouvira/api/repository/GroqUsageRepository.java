@@ -48,6 +48,13 @@ public class GroqUsageRepository {
                 .update();
     }
 
+    /** Reuniões ao vivo agora (as abandonadas há mais de 3 horas não contam), para reservar cota a elas. */
+    public long countLiveMeetings() {
+        Long n = jdbc.sql("SELECT count(*) FROM meeting WHERE status = 'LIVE' AND live_started_at > now() - interval '3 hours'")
+                .query(Long.class).single();
+        return n == null ? 0 : n;
+    }
+
     private static Long nullableLong(java.sql.ResultSet rs, String column) throws java.sql.SQLException {
         long v = rs.getLong(column);
         return rs.wasNull() ? null : v;
