@@ -8,3 +8,7 @@ ouvira:
     confirm-base-url: http://localhost:8080
   auth:
     jwt-secret: ${random.uuid}   # aleatório a cada execução
+    rate-limit:                  # folgado nos testes (todos saem do mesmo IP); LoginRateLimitTest testa o limite
+      email-start-per-minute: 1000
+      email-verify-per-minute: 1000
+      google-per-minute: 1000
