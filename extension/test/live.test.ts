@@ -8,7 +8,7 @@ interface Opts { plano?: "pago" | "gratis"; cair?: (n: number, url: string) => b
 
 /** API falsa: guarda os trechos na ordem, ignora seq repetido e responde 409 quando o seq pula. */
 function api(o: Opts = {}) {
-  const s = { status: "LIVE", lastSeq: -1, recebidos: [] as string[], parou: false, chamadas: 0 };
+  const s = { status: "LIVE", lastSeq: -1, recebidos: [] as string[], parou: false, chamadas: 0, aberturas: [] as unknown[] };
   const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
   const fetch = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const url = String(input);
@@ -16,6 +16,7 @@ function api(o: Opts = {}) {
     if (o.cair?.(n, url)) throw new TypeError("Failed to fetch");
     const method = init?.method ?? "GET";
     if (url.endsWith("/api/meetings/live") && method === "POST") {
+      s.aberturas.push(JSON.parse(String(init?.body ?? "{}")));
       return o.plano === "gratis" ? json(402, { message: "Notas ao vivo são dos planos pagos." }) : json(201, { id: 7, status: "LIVE", nextSeq: 0 });
     }
     if (url.endsWith("/live/chunks")) {
@@ -116,4 +117,11 @@ test("401 (login expirado) para o ao vivo com erro, e a gravação segue para o 
   up.push(new Blob(["x"]), 0);
   await assert.rejects(up.finish(5_000), /Sessão expirada/);
   assert.equal(up.lost?.reason, "erro");
+});
+
+test("o tipo escolhido no popup vai na abertura da reunião ao vivo (#179)", async () => {
+  const { s, deps } = api();
+  await LiveUploader.start(deps, "Venda", "cliente");
+  await LiveUploader.start(deps, "Sem tipo");
+  assert.deepEqual(s.aberturas, [{ title: "Venda", type: "cliente" }, { title: "Sem tipo" }]);
 });

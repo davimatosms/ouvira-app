@@ -47,7 +47,7 @@ export class LiveUploader {
    * Abre a reunião ao vivo. Devolve null quando não dá (plano Grátis 402, cota, sem rede, demo):
    * nesse caso a extensão grava como antes e envia tudo no fim.
    */
-  static async start(deps: LiveDeps, title: string, timeoutMs = 5_000): Promise<LiveUploader | null> {
+  static async start(deps: LiveDeps, title: string, type?: string, timeoutMs = 5_000): Promise<LiveUploader | null> {
     if (!deps.apiUrl || !deps.token) return null;
     const f = deps.fetch ?? ((...a) => fetch(...a));
     const ctrl = new AbortController();
@@ -56,7 +56,7 @@ export class LiveUploader {
       const res = await f(deps.apiUrl + "/api/meetings/live", {
         method: "POST", signal: ctrl.signal,
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${deps.token}` },
-        body: JSON.stringify({ title }),
+        body: JSON.stringify({ title, type }), // tipo escolhido no popup: o resumo usa o prompt do tipo (#179)
       });
       if (res.status !== 201) return null;
       const body = (await res.json()) as { id: number | string; nextSeq?: number };

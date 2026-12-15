@@ -32,7 +32,7 @@ public class LiveMeetingController {
     @PostMapping("/live")
     public ResponseEntity<LiveMeetingResponse> start(@AuthenticationPrincipal AuthUser user,
                                                      @Valid @RequestBody(required = false) LiveStartRequest body) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(live.start(user.id(), body == null ? null : body.title()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(live.start(user.id(), body == null ? null : body.title(), body == null ? null : body.type()));
     }
 
     @PostMapping(value = "/{id}/live/chunks", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

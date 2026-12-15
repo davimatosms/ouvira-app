@@ -39,7 +39,7 @@ async function start(p: Extract<Msg, { to: "offscreen"; type: "start" }>) {
     } catch { /* sem permissão: segue só com a aba */ }
   }
   // Abre a reunião ao vivo antes do primeiro trecho (o seq 0 leva o cabeçalho do webm).
-  live = await LiveUploader.start({ apiUrl: p.apiUrl, token: p.token }, p.title);
+  live = await LiveUploader.start({ apiUrl: p.apiUrl, token: p.token }, p.title, p.meetingType);
   if (live) {
     const meetingId = live.meetingId;
     live.onLost = (l) => {

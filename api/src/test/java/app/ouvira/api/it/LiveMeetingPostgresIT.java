@@ -87,6 +87,24 @@ class LiveMeetingPostgresIT extends PostgresIT {
     }
 
     @Test
+    void tipoEscolhidoFicaNaReuniaoAoVivoESemTipoVaiGeral() {
+        long ana = assinantePro("ana@teste.dev");
+        long venda = interno(live.start(ana, "Venda", "Cliente").id());
+        long semTipo = interno(live.start(ana, null, "  ").id());
+
+        assertEquals("cliente", jdbc.queryForObject("SELECT type FROM meeting WHERE id = ?", String.class, venda));
+        assertEquals("geral", jdbc.queryForObject("SELECT type FROM meeting WHERE id = ?", String.class, semTipo));
+    }
+
+    @Test
+    void tipoInvalidoNaoAbreReuniao() {
+        long ana = assinantePro("ana@teste.dev");
+        var e = assertThrows(app.ouvira.api.exception.InvalidUploadException.class, () -> live.start(ana, null, "festa"));
+        assertEquals("Tipo de reunião inválido.", e.getMessage());
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM meeting", Integer.class));
+    }
+
+    @Test
     void semPlanoPagoDa402() {
         long bia = novoUsuario("bia@teste.dev");
         assertThrows(PaymentRequiredException.class, () -> live.start(bia, null));
