@@ -15,6 +15,7 @@ import { useApp } from "./AppProvider";
 import { AlertIcon, CheckIcon, ChevronIcon, ClockIcon, CloseIcon, CopyIcon, DownloadIcon, EditIcon, PauseIcon, PlayIcon, SearchIcon, LockIcon, SendIcon, ShareIcon, TrashIcon, UploadIcon } from "./icons";
 import { ExportModal } from "./ExportModal";
 import { EngagementChip, EngagementDetail, MeetingMoodBar, MoodChip, levelOf, useInsights } from "./Insights";
+import { LiveMeeting } from "./LiveMeeting";
 import { ShareModal } from "./ShareModal";
 import { Button, Card, EmptyState, Modal, Notice, ProgressBar, SectionLabel, Skeleton, SoonBadge, Spinner, StatusBadge, buttonClass, inputClass } from "./ui";
 import { STEPS } from "@/lib/demo";
@@ -153,7 +154,7 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-ink-2">
             <StatusBadge status={m.status} />
             <span>
-              {done ? `${fullDate(m.createdAt)} · ${duration(m.durationSec)} · ${plural(m.speakers.length, "falante", "falantes")}` : m.status === "FAILED" ? `${fullDate(m.createdAt)} · ${duration(m.durationSec)}` : `Enviado ${sentAt(m.createdAt)} · ${duration(m.durationSec)} de áudio`}
+              {done ? `${fullDate(m.createdAt)} · ${duration(m.durationSec)} · ${plural(m.speakers.length, "falante", "falantes")}` : m.status === "FAILED" ? `${fullDate(m.createdAt)} · ${duration(m.durationSec)}` : m.status === "LIVE" ? `Começou ${sentAt(m.createdAt)}` : `Enviado ${sentAt(m.createdAt)} · ${duration(m.durationSec)} de áudio`}
             </span>
           </div>
         </div>
@@ -171,6 +172,7 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
         )}
       </div>
 
+      {m.status === "LIVE" && <LiveMeeting m={m} onEnded={reload} />}
       {(m.status === "PROCESSING" || m.status === "QUEUED") && <Processing m={m} />}
       {m.status === "FAILED" && <Failed m={m} owner={owner} onRetry={async () => {
         try {

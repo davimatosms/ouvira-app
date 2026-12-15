@@ -3,7 +3,7 @@ import { DEMO_CODE, demo, demoInviteCheck, demoUser, demoUserFor } from "./demo"
 import { demoAudioBlob, demoExtras } from "./demoExtras";
 import { demoCheckout, demoPortal, demoSubscription } from "./demoPlan";
 import { PLAN_CATALOG } from "./plans";
-import type { AdminInvite, AdminMetrics, AdminWaitlist, Answer, AskHistoryItem, AutoJoinRule, BotSession, BotSettings, CalendarConnection, CalendarEvent, CalendarId, CheckoutInput, CoachReport, CoachTrends, CoachWeekly, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, McpInfo, McpToken, Me, Meeting, MeetingExport, MeetingInsights, MeetingSource, MeetingSummary, MeetingTeam, MeetingType, Plan, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Subscription, Task, Team, TeamInvite, TeamMember, TrainingConsent, User, Webhook, WebhookDelivery, WebhookEvent } from "./types";
+import type { AdminInvite, AdminMetrics, AdminWaitlist, Answer, AskHistoryItem, AutoJoinRule, BotSession, BotSettings, CalendarConnection, CalendarEvent, CalendarId, CheckoutInput, CoachReport, CoachTrends, CoachWeekly, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, LiveView, McpInfo, McpToken, Me, Meeting, MeetingExport, MeetingInsights, MeetingSource, MeetingSummary, MeetingTeam, MeetingType, Plan, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Subscription, Task, Team, TeamInvite, TeamMember, TrainingConsent, User, Webhook, WebhookDelivery, WebhookEvent } from "./types";
 
 export const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
 export const IS_DEMO = !BASE;
@@ -671,6 +671,18 @@ export const api = {
     await req<void>(`/api/meetings/${encodeURIComponent(meetingId)}/teams/${encodeURIComponent(teamId)}`, { method: "DELETE" });
   },
 
+  /** GET /live: trechos e notas da reunião ao vivo (409 se ela já não está ao vivo). */
+  async getLive(id: string): Promise<LiveView> {
+    if (IS_DEMO) return { id, transcribedMs: 0, notesMd: null, notesUpdatedAt: null, segments: [] };
+    const r = await req<{ id: number; transcribedMs: number; notesMd: string | null; notesUpdatedAt: string | null; segments: { id: number; startMs: number; endMs: number; text: string }[] }>(
+      `/api/meetings/${encodeURIComponent(id)}/live`);
+    return { id: String(r.id), transcribedMs: r.transcribedMs, notesMd: r.notesMd, notesUpdatedAt: r.notesUpdatedAt, segments: (r.segments ?? []).map((x) => ({ ...x, id: String(x.id) })) };
+  },
+  /** POST /live/stop: para a gravação ao vivo e põe a reunião na fila. */
+  async stopLive(id: string): Promise<QueueInfo> {
+    if (IS_DEMO) return { id };
+    return toQueue(await req<{ id: number; queuePosition: number; etaText: string }>(`/api/meetings/${encodeURIComponent(id)}/live/stop`, { method: "POST" }));
+  },
   async reprocess(id: string): Promise<QueueInfo> {
     if (IS_DEMO) {
       await demo.reprocess(id);
