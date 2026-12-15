@@ -242,7 +242,7 @@ class BetaFechadoPostgresIT extends PostgresIT {
     @Test
     void naoAdminNaoAcessaAdmin() throws Exception {
         String comum = "Bearer " + jwt.issue(users.save(new AppUser("comum@x.com")));
-        mvc.perform(get("/api/admin/invites").header(HttpHeaders.AUTHORIZATION, comum)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/invites").header(HttpHeaders.AUTHORIZATION, comum)).andExpect(status().isNotFound());
         mvc.perform(get("/api/admin/feedback")).andExpect(status().isUnauthorized());
     }
 

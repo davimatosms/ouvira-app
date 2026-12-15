@@ -282,13 +282,13 @@ export const api = {
     await req<void>("/api/feedback", { method: "POST", json: body });
   },
 
-  /** GET /api/admin/metrics?days=: métricas do beta. 403 para quem não é admin. */
+  /** GET /api/admin/metrics?days=: métricas do beta. 404 para quem não é admin. */
   async adminMetrics(days: number): Promise<AdminMetrics> {
     if (IS_DEMO) return demoAdminMetrics(days);
     return req<AdminMetrics>(`/api/admin/metrics?days=${days}`);
   },
 
-  /** GET /api/admin/waitlist?limit=&offset=: e-mails da lista de espera, mais recentes primeiro. 403 para quem não é admin. */
+  /** GET /api/admin/waitlist?limit=&offset=: e-mails da lista de espera, mais recentes primeiro. 404 para quem não é admin. */
   async adminWaitlist(limit: number, offset: number): Promise<AdminWaitlist> {
     if (IS_DEMO) return demoAdminWaitlist(limit, offset);
     return req<AdminWaitlist>(`/api/admin/waitlist?limit=${limit}&offset=${offset}`);

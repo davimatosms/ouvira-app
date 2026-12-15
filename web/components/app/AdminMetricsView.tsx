@@ -121,7 +121,8 @@ export function AdminMetricsView() {
       api.adminMetrics(days).then(
         (m): Loaded => ({ forbidden: false, m }),
         (e): Loaded => {
-          if (e instanceof ApiError && e.status === 403) return { forbidden: true };
+          // a API responde 404 para quem não é admin (#160); 403 fica por compatibilidade
+          if (e instanceof ApiError && (e.status === 404 || e.status === 403)) return { forbidden: true };
           throw e;
         },
       ),
