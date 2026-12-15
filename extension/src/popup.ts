@@ -2,6 +2,7 @@ import "@fontsource-variable/inter";
 import "./popup.css";
 import * as api from "./api";
 import { config, isDemo } from "./config";
+import { TITULO_MAX, normalizarTitulo, tituloPadrao, tituloSugerido } from "./titulo";
 import { elapsedMs, fmtTime, LOGIN_PENDENTE_MS, MEETING_TYPES, type Auth, type LoginPendente, type MeetingType, type Msg, type RecState, type Usage } from "./types";
 
 const app = document.getElementById("app")!;
@@ -18,6 +19,7 @@ let usage: Usage | null = null;
 let email = "";
 let meetingType: MeetingType = "geral";
 let mic = false;
+let titulo: string | null = null; // null = a pessoa ainda não mexeu no campo
 let formError = "";
 let busy = false;
 let resendAt = 0;
@@ -43,6 +45,8 @@ async function activeTab() {
   const [t] = await chrome.tabs.query({ active: true, currentWindow: true });
   return t;
 }
+const tipoLabel = () => MEETING_TYPES.find((t) => t.value === meetingType)!.label;
+const sugestaoDeTitulo = (tab?: chrome.tabs.Tab) => tituloSugerido(tab?.title, tituloPadrao(tipoLabel(), new Date()));
 const initials = (a: Auth) => (a.user.name ?? a.user.email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((x) => x[0]!.toUpperCase()).join("");
 
 const shell = (body: string, footer = "", logged = !!auth) => `
@@ -146,6 +150,7 @@ async function telaPronto() {
     <div class="card tab"><div class="glifo">${VIDEO}</div><div>
       <b>${isMeeting ? `Reunião no ${esc(pf.name)}` : pf.ok ? esc(tab?.title?.slice(0, 40) || pf.name) : "Nenhuma aba gravável"}</b><br>
       <span style="color:${isMeeting ? "var(--ok)" : "var(--aviso)"};font-size:13px;font-weight:500">${isMeeting ? '<span class="ponto"></span>aba atual' : pf.ok ? "Não parece uma reunião, mas dá pra gravar" : "Abra a aba da reunião e clique de novo"}</span></div></div>
+    <label class="f">Título da reunião<input id="titulo" type="text" maxlength="${TITULO_MAX}" value="${esc(titulo ?? sugestaoDeTitulo(tab))}" autocomplete="off" spellcheck="true"></label>
     <label class="f">Tipo de reunião<select id="tipo">${MEETING_TYPES.map((t) => `<option value="${t.value}" ${t.value === meetingType ? "selected" : ""}>${t.label}</option>`).join("")}</select></label>
     <label class="chk"><input type="checkbox" id="mic" ${mic ? "checked" : ""}> Incluir meu microfone</label>
     ${apiForaMsg ? `<p class="msg aviso" role="status">${esc(apiForaMsg)} Dá para gravar: o áudio fica guardado e vai quando a conexão voltar.</p>` : ""}
@@ -156,7 +161,9 @@ async function telaPronto() {
       <div class="bar"><i style="width:${Math.min(100, (used / lim) * 100)}%"></i></div></div>
     <p class="nota">${LOCK}<span>${mic ? "A aba e o seu microfone são gravados." : "Só a aba é gravada. Seu microfone fica de fora."}</span></p>`);
   on("#avatar", async () => { await api.logout(); auth = null; usage = null; render(); });
-  on("#tipo", (e) => (meetingType = (e.target as HTMLSelectElement).value as MeetingType), "change");
+  on("#titulo", (e) => (titulo = (e.target as HTMLInputElement).value), "input");
+  // Trocar o tipo refaz a tela: se o título ainda é o padrão, ele acompanha o tipo novo.
+  on("#tipo", (e) => { meetingType = (e.target as HTMLSelectElement).value as MeetingType; render(); }, "change");
   on("#mic", async (e) => {
     const el = e.target as HTMLInputElement;
     mic = el.checked;
@@ -195,10 +202,11 @@ async function iniciar() {
     if (!tab?.id) throw new Error("Nenhuma aba ativa.");
     const pf = detectPlatform(tab.url ?? "");
     const streamId = await new Promise<string>((ok, no) => chrome.tabCapture.getMediaStreamId({ targetTabId: tab.id }, (id) => (chrome.runtime.lastError || !id ? no(new Error(chrome.runtime.lastError?.message ?? "Sem acesso ao áudio da aba.")) : ok(id))));
-    const title = `${MEETING_TYPES.find((t) => t.value === meetingType)!.label} · ${new Date().toLocaleDateString("pt-BR")}`;
+    const title = normalizarTitulo(titulo ?? sugestaoDeTitulo(tab), tituloPadrao(tipoLabel(), new Date()));
     const r = await send({ to: "background", type: "start", streamId, tabId: tab.id, platform: pf.name, title, meetingType, mic }) as { ok: boolean; error?: string };
     if (!r.ok) throw new Error(r.error);
     view = "auto";
+    titulo = null;
   } catch (e) { captureError = (e as Error).message; view = "erro-captura"; }
   render();
 }

@@ -103,19 +103,21 @@ def codigo(h):
 
 # ---------------------------------------------------------------- 02
 def pronto(h):
+    d = 82  # campo de título (#213) empurra o resto para baixo
     p = [
         ui.card(16, 68, 328, 64, 16, "p", id="aba-card"),
         fonte_meet(28, 82),
         txt(76, 95, "Reunião no Google Meet", 15, 700, COR["texto"], id="aba-titulo"),
         circulo(82, 111, 4, COR["sucesso"], id="aba-ponto"),
         txt(92, 115, "aba atual", 13, 500, COR["sucesso"], id="aba-sub"),
-        ui.dropdown(16, 148, 328, "Tipo de reunião", "Reunião geral", id="tipo-reuniao"),
-        ui.botao(16, 244, "Começar a gravar", "primario", "lg", "microfone", w=328, id="comecar"),
-        ui.divisor(16, 322, 328, id="uso-divisor"),
-        ui.barra_progresso(16, 340, 328, 32, "Uso do mês · 3h 12min de 10h", id="uso-mes"),
-        txt(16, 392, "Faltam 6h 48min até renovar, em 01/12.", 12, 400, COR["texto_sec"], id="uso-nota"),
-        ui.icone("cadeado", 16, 418, 14, COR["texto_mudo"], 2, "privacidade-icone"),
-        txt(36, 430, "Só a aba é gravada. Seu microfone fica de fora.", 12, 400, COR["texto_mudo"], id="privacidade-nota"),
+        ui.campo(16, 148, 328, "Título da reunião", "", valor="Planejamento do Q1", id="titulo-reuniao"),
+        ui.dropdown(16, 148 + d, 328, "Tipo de reunião", "Reunião geral", id="tipo-reuniao"),
+        ui.botao(16, 244 + d, "Começar a gravar", "primario", "lg", "microfone", w=328, id="comecar"),
+        ui.divisor(16, 322 + d, 328, id="uso-divisor"),
+        ui.barra_progresso(16, 340 + d, 328, 32, "Uso do mês · 3h 12min de 10h", id="uso-mes"),
+        txt(16, 392 + d, "Faltam 6h 48min até renovar, em 01/12.", 12, 400, COR["texto_sec"], id="uso-nota"),
+        ui.icone("cadeado", 16, 418 + d, 14, COR["texto_mudo"], 2, "privacidade-icone"),
+        txt(36, 430 + d, "Só a aba é gravada. Seu microfone fica de fora.", 12, 400, COR["texto_mudo"], id="privacidade-nota"),
     ]
     return p
 
@@ -410,7 +412,7 @@ if __name__ == "__main__":
     popup("01b-codigo.svg", 460, "Ouvira · Digite o código", codigo, logado=False)
     popup("01d-sessao-expirada.svg", 560, "Ouvira · Sessão expirada", entrar_expirada, logado=False)
     verificacao()
-    popup("02-pronto.svg", 460, "Ouvira · Pronto para gravar", pronto)
+    popup("02-pronto.svg", 542, "Ouvira · Pronto para gravar", pronto)
     popup("02b-api-fora.svg", 460, "Ouvira · API fora do ar", pronto_api_fora)
     popup("03-consentimento.svg", 520, "Ouvira · Consentimento", consentimento)
     popup("04-gravando.svg", 470, "Ouvira · Gravando", gravando)

@@ -58,6 +58,9 @@ Sem `host_permissions` e sem `<all_urls>`: a extensão não lê páginas. A API 
 npm test             # empacota test/*.test.ts com o esbuild do Vite e roda node --test
 ```
 
+## Título da reunião (#213)
+Antes de gravar, o popup mostra o título num campo editável (até 120 caracteres). A sugestão vem do título da aba sem o nome da plataforma ("Planejamento Q1 - Google Meet" vira "Planejamento Q1"). Quando a aba não tem nome de reunião (código do Meet, "Microsoft Teams", "Zoom"), fica o padrão "Tipo · data". Campo vazio também volta ao padrão. A limpeza fica em `src/titulo.ts`.
+
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`).
 - Login por e-mail com o captcha ligado: falta testar de ponta a ponta com a site key real (o domínio do app precisa estar na lista de hostnames do Turnstile).
