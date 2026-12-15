@@ -295,10 +295,10 @@ public class TeamService {
     public List<TaskResponse> tasks(long userId, long teamId, Boolean done) {
         member(userId, teamId);
         List<Task> found = done == null ? tasks.findAllByTeam(teamId) : tasks.findAllByTeamAndDone(teamId, done);
-        Map<Long, String> titles = new HashMap<>();
+        Map<Long, Meeting> byId = new HashMap<>();
         meetings.findAllById(found.stream().map(Task::getMeetingId).collect(Collectors.toSet()))
-                .forEach(m -> titles.put(m.getId(), m.getTitle()));
-        return found.stream().map(t -> TaskService.toResponse(t, titles.get(t.getMeetingId()))).toList();
+                .forEach(m -> byId.put(m.getId(), m));
+        return found.stream().map(t -> TaskService.toResponse(t, byId.get(t.getMeetingId()))).toList();
     }
 
     // ---- apoio ----

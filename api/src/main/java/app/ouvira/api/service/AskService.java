@@ -99,7 +99,8 @@ public class AskService {
         List<AskResponse.Citation> out = new ArrayList<>();
         for (int n : used) {
             Hit h = hits.get(n - 1);
-            out.add(new AskResponse.Citation(String.valueOf(h.meetingId()), title(h), h.startMs() / 1000, quote(h.text())));
+            String id = h.meetingPublicId() != null ? h.meetingPublicId().toString() : String.valueOf(h.meetingId());
+            out.add(new AskResponse.Citation(id, title(h), h.startMs() / 1000, quote(h.text())));
         }
         return out;
     }

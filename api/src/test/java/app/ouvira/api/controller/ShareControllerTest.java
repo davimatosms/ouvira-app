@@ -49,6 +49,7 @@ class ShareControllerTest {
     @MockitoBean app.ouvira.api.repository.TeamRepository teamRepository;
     @MockitoBean app.ouvira.api.repository.TeamInviteRepository teamInviteRepository;
     @MockitoBean app.ouvira.api.repository.AppUserRepository appUserRepository;
+    @MockitoBean app.ouvira.api.repository.TaskRepository taskRepository;
 
     static final String TOKEN = "Zx3".repeat(14) + "q";   // 43 caracteres
 

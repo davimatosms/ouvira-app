@@ -23,7 +23,8 @@ class PublicIdsTest {
     TeamRepository teams = mock(TeamRepository.class);
     TeamInviteRepository invites = mock(TeamInviteRepository.class);
     AppUserRepository users = mock(AppUserRepository.class);
-    PublicIds ids = new PublicIds(meetings, teams, invites, users);
+    app.ouvira.api.repository.TaskRepository tasks = mock(app.ouvira.api.repository.TaskRepository.class);
+    PublicIds ids = new PublicIds(meetings, teams, invites, users, tasks);
 
     @Test
     void uuidConhecidoViraIdInterno() {
@@ -67,5 +68,6 @@ class PublicIdsTest {
         assertThatThrownBy(() -> ids.team("x")).hasMessage("Equipe não encontrada.");
         assertThatThrownBy(() -> ids.invite("x")).hasMessage("Convite não encontrado.");
         assertThatThrownBy(() -> ids.user("x")).hasMessage("Essa pessoa não está na equipe.");
+        assertThatThrownBy(() -> ids.task("x")).hasMessage("Tarefa não encontrada.");
     }
 }

@@ -121,8 +121,8 @@ class AskControllerTest {
     @Test
     void apagarPerguntaDeOutraPessoaDa404() throws Exception {
         mvc.perform(delete("/api/ask/history/4").with(user(13))).andExpect(status().isNoContent());
-        verify(history).delete(13L, 4L);
-        doThrow(new NotFoundException("Pergunta não encontrada.")).when(history).delete(14L, 4L);
+        verify(history).delete(13L, "4");
+        doThrow(new NotFoundException("Pergunta não encontrada.")).when(history).delete(14L, "4");
         mvc.perform(delete("/api/ask/history/4").with(user(14))).andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Pergunta não encontrada."));
     }

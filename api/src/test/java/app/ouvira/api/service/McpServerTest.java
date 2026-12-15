@@ -137,7 +137,7 @@ class McpServerTest {
                 List.of(new SpeakerResponse("SPEAKER_00", "Ana", "#111")),
                 List.of(new SegmentResponse("SPEAKER_00", 75, 80, "Vamos manter o prazo.")),
                 "Resumo da reunião.", List.of("Manter o prazo"),
-                List.of(new TaskResponse(1L, 10L, "Planejamento", "Enviar ata", "Ana", null, false, 70)));
+                List.of(new TaskResponse(new java.util.UUID(0, 1L), new java.util.UUID(0, 10L), "Planejamento", "Enviar ata", "Ana", null, false, 70)));
         when(meetingService.get(5L, 10L)).thenReturn(d);
 
         JsonNode sem = mapper.readTree(rpc(5, callBody("obter_reuniao", "{\"reuniao_id\":10}")).at("/result/content/0/text").asText());
@@ -207,8 +207,8 @@ class McpServerTest {
     @Test
     void listarTarefasFiltraPorConcluidaEPorReuniao() throws Exception {
         when(taskService.list(5L, null)).thenReturn(List.of(
-                new TaskResponse(1L, 10L, "P", "Enviar ata", "Ana", null, false, null),
-                new TaskResponse(2L, 10L, "P", "Pagar fatura", null, null, true, null)));
+                new TaskResponse(new java.util.UUID(0, 1L), new java.util.UUID(0, 10L), "P", "Enviar ata", "Ana", null, false, null),
+                new TaskResponse(new java.util.UUID(0, 2L), new java.util.UUID(0, 10L), "P", "Pagar fatura", null, null, true, null)));
         JsonNode abertas = mapper.readTree(rpc(5, callBody("listar_tarefas", "{\"concluidas\":false}")).at("/result/content/0/text").asText());
         assertEquals(1, abertas.get("total").asInt());
         assertEquals("Enviar ata", abertas.at("/tarefas/0/texto").asText());

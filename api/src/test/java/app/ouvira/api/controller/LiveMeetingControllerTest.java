@@ -45,6 +45,7 @@ class LiveMeetingControllerTest {
     @MockitoBean app.ouvira.api.repository.TeamRepository teamRepository;
     @MockitoBean app.ouvira.api.repository.TeamInviteRepository teamInviteRepository;
     @MockitoBean app.ouvira.api.repository.AppUserRepository appUserRepository;
+    @MockitoBean app.ouvira.api.repository.TaskRepository taskRepository;
 
     @Autowired MockMvc mvc;
     @MockitoBean LiveMeetingService live;
