@@ -69,6 +69,24 @@ main -> workflows Deploy / Deploy web -> VPS (rollback automático se o health c
      entrega do agente; importar o quadro no arquivo é feito no app FigCraft.
    - O QA reprova (`qa-devolveu`) PR que muda tela sem o SVG e o quadro.
 
+## Autonomia do PO (pedido do Davi em 15/12/2026)
+
+O beta saiu. O PO não espera pedido do Davi para escrever trabalho novo: ele cria as issues e prioriza, e o DEV toca
+uma por rodada. Entram:
+
+- funcionalidades do plano (`docs/ouvira.md` e `docs/plano-paridade-readai.md`) que ainda não foram feitas;
+- ideias novas que melhorem o produto para quem usa;
+- melhorias de segurança (autenticação, limites de uso, validação de entrada, cabeçalhos, dependências etc.).
+
+As regras de cima continuam valendo: um PR por vez com `pra-qa`, o DEV não faz push na `main` nem merge, commits só
+com o Davi como autor e sem atribuição do Claude, telas novas também no FigCraft, e nada pode quebrar a lista de
+espera nem o login em produção. Antes de fazer, abra issue `precisa-do-davi` para:
+
+- mudança de infraestrutura (VPS, docker-compose, workflows, domínio, DNS);
+- qualquer custo ou serviço novo, mesmo gratuito;
+- dados de usuários (migração, exportação, apagar ou mudar dado existente);
+- contas externas (lojas, OAuth, provedores, redes sociais).
+
 ## Configuração no GitHub (feita depois do merge deste PR)
 
 1. Criar as etiquetas acima.
