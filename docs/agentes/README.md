@@ -9,6 +9,7 @@ O Davi decide prioridades quando quiser e aprova o que tiver a etiqueta `precisa
 | PO | `.claude/agents/po.md` | todo dia, 8h20 |
 | DEV (Bob) | `.claude/agents/dev.md` | a cada 3 h, das 8h40 às 23h |
 | DEV 2 | `.claude/agents/dev.md` (mesmas regras) | junto com o DEV, em sessão separada |
+| DEV 3 | `.claude/agents/dev.md` (mesmas regras) | junto com o DEV, em sessão separada |
 | QA | `.claude/agents/qa.md` | a cada 3 h, 1h30 depois do DEV |
 | Marketing | `.claude/agents/marketing.md` | sexta, 17h10 |
 | Resumo do dia | (prompt da rotina) | todo dia, 22h40 |
@@ -40,7 +41,8 @@ main -> workflows Deploy / Deploy web -> VPS (rollback automático se o health c
 | `precisa-do-davi` | qualquer um | Parou: depende de decisão ou ação do Davi |
 | `agentes-pausados` | Davi | Numa issue aberta: todos os agentes param |
 | `marketing` | Marketing | Material de divulgação |
-| `dev-2` | PO | Issue do DEV 2 (de preferência site e extensão). O DEV 1 não pega; o DEV 2 só pega estas |
+| `dev-2` | PO | Issue do DEV 2 (site, `web/`). Só o DEV 2 pega |
+| `dev-3` | PO | Issue do DEV 3 (extensão, `extension/`). Só o DEV 3 pega |
 
 ## Regras para todos os agentes
 
@@ -71,13 +73,13 @@ main -> workflows Deploy / Deploy web -> VPS (rollback automático se o health c
      entrega do agente; importar o quadro no arquivo é feito no app FigCraft.
    - O QA reprova (`qa-devolveu`) PR que muda tela sem o SVG e o quadro.
 
-## Dois DEVs (pedido do Davi em 15/12/2026)
+## Três DEVs (pedido do Davi em 15/12/2026)
 
-O time tem dois DEVs em sessões separadas. Para não trabalharem no mesmo código:
+O time tem três DEVs em sessões separadas, cada um numa área, para não mexerem no mesmo código:
 
-- o PO marca com `dev-2` as issues do DEV 2, de preferência de áreas diferentes das do DEV 1 (DEV 1: `api/`;
-  DEV 2: `web/` e `extension/`);
-- o DEV 1 pega `pronto-pra-dev` **sem** `dev-2`; o DEV 2 pega só `pronto-pra-dev` **com** `dev-2`;
+- DEV 1: `api/` (e o que não tiver etiqueta de DEV); DEV 2: `web/`, etiqueta `dev-2`; DEV 3: `extension/`,
+  etiqueta `dev-3`. O PO põe a etiqueta ao escrever a issue;
+- o DEV 1 pega `pronto-pra-dev` **sem** `dev-2` e sem `dev-3`; o DEV 2 e o DEV 3 pegam só as da sua etiqueta;
 - `em-dev` continua valendo: issue com `em-dev` ninguém mais pega;
 - antes de abrir PR, cada DEV olha os PRs abertos do outro e cita no PR qualquer arquivo que os dois mexem.
 
