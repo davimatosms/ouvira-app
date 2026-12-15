@@ -30,8 +30,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 @WebMvcTest({TeamController.class, ScopeController.class})
-@Import({WebConfig.class, ApiExceptionHandler.class, MeetingExceptionHandler.class, SecurityConfig.class})
+@Import({app.ouvira.api.service.PublicIds.class, WebConfig.class, ApiExceptionHandler.class, MeetingExceptionHandler.class, SecurityConfig.class})
 class TeamControllerTest {
+
+    /** Converte o id público (#161) no id interno. */
+    @MockitoBean app.ouvira.api.repository.MeetingRepository meetingRepository;
 
     @Autowired MockMvc mvc;
     @MockitoBean TeamService teams;

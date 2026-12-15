@@ -132,7 +132,7 @@ class McpServerTest {
 
     @Test
     void obterReuniaoTrazResumoETarefasSemAudio() throws Exception {
-        MeetingDetailResponse d = new MeetingDetailResponse(10L, "Planejamento", "geral", "DONE", 600,
+        MeetingDetailResponse d = new MeetingDetailResponse(new java.util.UUID(0, 10L), "Planejamento", "geral", "DONE", 600,
                 OffsetDateTime.parse("2026-12-01T10:00:00Z"),
                 List.of(new SpeakerResponse("SPEAKER_00", "Ana", "#111")),
                 List.of(new SegmentResponse("SPEAKER_00", 75, 80, "Vamos manter o prazo.")),

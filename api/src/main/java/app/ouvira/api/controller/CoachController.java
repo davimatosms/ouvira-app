@@ -1,5 +1,6 @@
 package app.ouvira.api.controller;
 
+import app.ouvira.api.service.PublicIds;
 import app.ouvira.api.config.security.AuthUser;
 import app.ouvira.api.dto.CoachReportResponse;
 import app.ouvira.api.dto.CoachTrendsResponse;
@@ -15,14 +16,18 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class CoachController {
 
+    private final PublicIds ids;
+
     private final CoachService coach;
 
-    public CoachController(CoachService coach) {
+    public CoachController(CoachService coach, PublicIds ids) {
+        this.ids = ids;
         this.coach = coach;
     }
 
     @GetMapping("/api/meetings/{id}/coach")
-    public CoachReportResponse report(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+    public CoachReportResponse report(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
+        long id = ids.meeting(rawId);
         return coach.report(user.id(), id);
     }
 
@@ -33,7 +38,8 @@ public class CoachController {
 
     /** Sentimento e engajamento; a dona vê por falante, membro de equipe só os agregados (ver MeetingAccess). */
     @GetMapping("/api/meetings/{id}/engajamento")
-    public MeetingInsightsResponse insights(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+    public MeetingInsightsResponse insights(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
+        long id = ids.meeting(rawId);
         return coach.insights(user.id(), id);
     }
 

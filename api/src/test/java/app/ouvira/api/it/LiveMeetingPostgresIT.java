@@ -41,6 +41,11 @@ class LiveMeetingPostgresIT extends PostgresIT {
         return new MockMultipartFile("file", "t.webm", "audio/webm", texto.getBytes());
     }
 
+    /** A API devolve o id público (#161); o serviço ainda recebe a chave interna. */
+    private long interno(java.util.UUID publicId) {
+        return jdbc.queryForObject("SELECT id FROM meeting WHERE public_id = ?", Long.class, publicId);
+    }
+
     private Map<String, Object> reuniao(long id) {
         return jdbc.queryForMap("SELECT status, live_started_at, live_audio_key, live_last_seq, source FROM meeting WHERE id = ?", id);
     }
@@ -49,35 +54,36 @@ class LiveMeetingPostgresIT extends PostgresIT {
     void trechosEmOrdemViramUmArquivoEOStopEnfileiraUmJobNormal() throws Exception {
         long ana = assinantePro("ana@teste.dev");
         LiveMeetingResponse r = live.start(ana, "Daily ao vivo");
+        long id = interno(r.id());
         assertEquals("LIVE", r.status());
         assertEquals(0, r.nextSeq());
-        Map<String, Object> m = reuniao(r.id());
+        Map<String, Object> m = reuniao(id);
         assertEquals("LIVE", m.get("status"));
         assertEquals("extension", m.get("source"));
         assertNotNull(m.get("live_started_at"));
         String key = (String) m.get("live_audio_key");
 
-        assertEquals(1, live.chunk(ana, r.id(), trecho("aaa"), 0, 0).nextSeq());
-        assertEquals(2, live.chunk(ana, r.id(), trecho("bbb"), 1, 5000).nextSeq());
+        assertEquals(1, live.chunk(ana, id, trecho("aaa"), 0, 0).nextSeq());
+        assertEquals(2, live.chunk(ana, id, trecho("bbb"), 1, 5000).nextSeq());
         // reenvio de trecho já recebido é ignorado
-        assertEquals(2, live.chunk(ana, r.id(), trecho("bbb"), 1, 5000).nextSeq());
+        assertEquals(2, live.chunk(ana, id, trecho("bbb"), 1, 5000).nextSeq());
         // pulou um trecho: 409 e nada muda
-        assertThrows(ConflictException.class, () -> live.chunk(ana, r.id(), trecho("ddd"), 3, 15000));
-        assertEquals(3, live.chunk(ana, r.id(), trecho("ccc"), 2, 10000).nextSeq());
+        assertThrows(ConflictException.class, () -> live.chunk(ana, id, trecho("ddd"), 3, 15000));
+        assertEquals(3, live.chunk(ana, id, trecho("ccc"), 2, 10000).nextSeq());
 
         assertEquals("aaabbbccc", Files.readString(AUDIO_DIR.resolve(key)));
-        assertEquals(2, reuniao(r.id()).get("live_last_seq"));
+        assertEquals(2, reuniao(id).get("live_last_seq"));
 
-        QueueResponse q = live.stop(ana, r.id());
+        QueueResponse q = live.stop(ana, id);
         assertEquals(r.id(), q.id());
         assertEquals("QUEUED", q.status());
-        assertEquals("QUEUED", reuniao(r.id()).get("status"));
-        assertNull(reuniao(r.id()).get("live_audio_key"));
-        assertEquals(key, jdbc.queryForObject("SELECT audio_path FROM job WHERE meeting_id = ?", String.class, r.id()));
+        assertEquals("QUEUED", reuniao(id).get("status"));
+        assertNull(reuniao(id).get("live_audio_key"));
+        assertEquals(key, jdbc.queryForObject("SELECT audio_path FROM job WHERE meeting_id = ?", String.class, id));
 
         // depois do stop não aceita mais trechos nem um segundo stop
-        assertThrows(ConflictException.class, () -> live.chunk(ana, r.id(), trecho("eee"), 3, 15000));
-        assertThrows(ConflictException.class, () -> live.stop(ana, r.id()));
+        assertThrows(ConflictException.class, () -> live.chunk(ana, id, trecho("eee"), 3, 15000));
+        assertThrows(ConflictException.class, () -> live.stop(ana, id));
     }
 
     @Test
@@ -91,7 +97,7 @@ class LiveMeetingPostgresIT extends PostgresIT {
     void outraPessoaNaoMexeNaReuniao() {
         long ana = assinantePro("ana@teste.dev");
         long caio = assinantePro("caio@teste.dev");
-        long id = live.start(ana, null).id();
+        long id = interno(live.start(ana, null).id());
         assertThrows(NotFoundException.class, () -> live.chunk(caio, id, trecho("x"), 0, 0));
         assertThrows(NotFoundException.class, () -> live.stop(caio, id));
         assertEquals("Reunião ao vivo", jdbc.queryForObject("SELECT title FROM meeting WHERE id = ?", String.class, id));
@@ -108,7 +114,7 @@ class LiveMeetingPostgresIT extends PostgresIT {
     @Test
     void stopSemNenhumTrechoDa409EContinuaAoVivo() {
         long ana = assinantePro("ana@teste.dev");
-        long id = live.start(ana, null).id();
+        long id = interno(live.start(ana, null).id());
         assertThrows(ConflictException.class, () -> live.stop(ana, id));
         assertEquals("LIVE", reuniao(id).get("status"));
     }
@@ -116,7 +122,7 @@ class LiveMeetingPostgresIT extends PostgresIT {
     @Test
     void trechoVazioOuNumeroInvalidoDa400() {
         long ana = assinantePro("ana@teste.dev");
-        long id = live.start(ana, null).id();
+        long id = interno(live.start(ana, null).id());
         assertThrows(InvalidUploadException.class,
                 () -> live.chunk(ana, id, new MockMultipartFile("file", "t.webm", "audio/webm", new byte[0]), 0, 0));
         assertThrows(InvalidUploadException.class, () -> live.chunk(ana, id, trecho("x"), -1, 0));

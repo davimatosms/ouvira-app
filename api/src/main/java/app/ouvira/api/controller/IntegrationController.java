@@ -1,5 +1,6 @@
 package app.ouvira.api.controller;
 
+import app.ouvira.api.service.PublicIds;
 import app.ouvira.api.config.security.AuthUser;
 import app.ouvira.api.dto.ConnectUrlResponse;
 import app.ouvira.api.dto.ExportRequest;
@@ -22,9 +23,12 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 public class IntegrationController {
 
+    private final PublicIds ids;
+
     private final IntegrationService integrations;
 
-    public IntegrationController(IntegrationService integrations) {
+    public IntegrationController(IntegrationService integrations, PublicIds ids) {
+        this.ids = ids;
         this.integrations = integrations;
     }
 
@@ -71,13 +75,15 @@ public class IntegrationController {
     }
 
     @PostMapping("/api/meetings/{id}/export")
-    public ExportResponse export(@AuthenticationPrincipal AuthUser user, @PathVariable long id,
+    public ExportResponse export(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId,
                                  @Valid @RequestBody ExportRequest request) {
+        long id = ids.meeting(rawId);
         return integrations.export(user.id(), id, request);
     }
 
     @GetMapping("/api/meetings/{id}/exports")
-    public List<MeetingExportResponse> exports(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+    public List<MeetingExportResponse> exports(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
+        long id = ids.meeting(rawId);
         return integrations.exports(user.id(), id);
     }
 }

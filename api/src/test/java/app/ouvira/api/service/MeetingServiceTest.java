@@ -149,7 +149,7 @@ class MeetingServiceTest {
         when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(m));
         when(jobs.findFirstByMeetingIdOrderByIdDesc(10L)).thenReturn(Optional.of(job));
         when(storage.exists("x.mp3")).thenReturn(true);
-        when(queue.info(any(), any())).thenReturn(new QueueResponse(10L, "QUEUED", 1, "em alguns minutos"));
+        when(queue.info(any(), any())).thenReturn(new QueueResponse(new java.util.UUID(0, 10L), "QUEUED", 1, "em alguns minutos"));
 
         QueueResponse r = service.reprocess(1L, 10L);
 

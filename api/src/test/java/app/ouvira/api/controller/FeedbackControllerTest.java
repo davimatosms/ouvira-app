@@ -49,7 +49,7 @@ class FeedbackControllerTest {
                 .andExpect(jsonPath("$.id").value(9))
                 .andExpect(jsonPath("$.rating").value(4))
                 .andExpect(jsonPath("$.context").value("meeting"));
-        verify(service).create(1L, new FeedbackRequest("Gostei", 4, 3L, "meeting"));
+        verify(service).create(1L, new FeedbackRequest("Gostei", 4, "3", "meeting"));
     }
 
     @Test

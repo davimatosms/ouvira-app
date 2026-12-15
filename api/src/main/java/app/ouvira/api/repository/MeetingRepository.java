@@ -15,6 +15,10 @@ public interface MeetingRepository extends JpaRepository<Meeting, Long> {
 
     Optional<Meeting> findByIdAndOwnerId(Long id, Long ownerId);
 
+    /** Chave interna pelo id público (#161). */
+    @Query("select m.id from Meeting m where m.publicId = :publicId")
+    Optional<Long> findIdByPublicId(@Param("publicId") java.util.UUID publicId);
+
     /** {@code q} e {@code status} nunca são nulos: texto vazio significa "sem filtro". */
     @Query("""
             select m from Meeting m

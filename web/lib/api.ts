@@ -81,7 +81,7 @@ const toSpeaker = (s: RawSpeaker, i: number): Speaker => {
   return { label: s.label, name: s.name, color: k >= 0 ? k : i };
 };
 const toTask = (t: RawTask): Task => ({ id: String(t.id), meetingId: String(t.meetingId), meetingTitle: t.meetingTitle, text: t.text, owner: t.owner, due: t.due, done: t.done, startSec: t.startSec ?? 0 });
-const toQueue = (q: { id?: number; queuePosition?: number; etaText?: string }): QueueInfo => ({ id: String(q.id ?? ""), queuePosition: q.queuePosition, etaText: q.etaText });
+const toQueue = (q: { id?: number | string; queuePosition?: number; etaText?: string }): QueueInfo => ({ id: String(q.id ?? ""), queuePosition: q.queuePosition, etaText: q.etaText });
 /** Etapa do pipeline (MeetingPipeline) -> 1..4 das etapas desenhadas. */
 export function stepNumber(step: string | null | undefined): number {
   switch (step) {
@@ -91,7 +91,7 @@ export function stepNumber(step: string | null | undefined): number {
     default: return 1;
   }
 }
-type RawMeeting = { id: number; title: string; type: MeetingType; status: Status; durationSec: number | null; createdAt: string; speakers: RawSpeaker[]; segments: Segment[]; summary: string | null; decisions: string[]; tasks: RawTask[]; queuePosition?: number | null; etaText?: string | null; errorCode?: string | null; audioAvailable?: boolean; audioExpiresAt?: string | null; playbackAllowed?: boolean; topics?: Meeting["topics"]; openQuestions?: string[]; speakerStats?: Meeting["speakerStats"]; mine?: boolean };
+type RawMeeting = { id: string; title: string; type: MeetingType; status: Status; durationSec: number | null; createdAt: string; speakers: RawSpeaker[]; segments: Segment[]; summary: string | null; decisions: string[]; tasks: RawTask[]; queuePosition?: number | null; etaText?: string | null; errorCode?: string | null; audioAvailable?: boolean; audioExpiresAt?: string | null; playbackAllowed?: boolean; topics?: Meeting["topics"]; openQuestions?: string[]; speakerStats?: Meeting["speakerStats"]; mine?: boolean };
 const toMeeting = (m: RawMeeting): Meeting => ({
   id: String(m.id), title: m.title, type: m.type, status: m.status, durationSec: m.durationSec ?? 0, createdAt: m.createdAt,
   speakers: (m.speakers ?? []).map(toSpeaker), segments: m.segments ?? [], summary: m.summary ?? "", decisions: m.decisions ?? [], tasks: (m.tasks ?? []).map(toTask),
@@ -278,7 +278,7 @@ export const api = {
       if (/erro/i.test(f.text)) throw new ApiError("Não conseguimos enviar agora.", 503, undefined, "demo-req-0002");
       return;
     }
-    const body = { text: f.text.slice(0, 2000), context: f.context.slice(0, 100), ...(f.rating ? { rating: f.rating } : {}), ...(f.meetingId && /^\d+$/.test(f.meetingId) ? { meetingId: Number(f.meetingId) } : {}) };
+    const body = { text: f.text.slice(0, 2000), context: f.context.slice(0, 100), ...(f.rating ? { rating: f.rating } : {}), ...(f.meetingId && !f.meetingId.startsWith("demo") ? { meetingId: f.meetingId } : {}) };
     await req<void>("/api/feedback", { method: "POST", json: body });
   },
 
@@ -326,7 +326,7 @@ export const api = {
     if (IS_DEMO) return demo.list(q, status, scope);
     const p = new URLSearchParams({ q, status });
     if (scope !== "minhas") p.set("scope", scope);
-    const r = await req<{ id: number; title: string; type: MeetingType; durationSec: number | null; createdAt: string; status: Status; speakers: RawSpeaker[]; mine?: boolean; ownerName?: string | null; source?: MeetingSource }[]>(`/api/meetings?${p}`);
+    const r = await req<{ id: string; title: string; type: MeetingType; durationSec: number | null; createdAt: string; status: Status; speakers: RawSpeaker[]; mine?: boolean; ownerName?: string | null; source?: MeetingSource }[]>(`/api/meetings?${p}`);
     return r.map((m) => ({ id: id(m.id), title: m.title, type: m.type, durationSec: m.durationSec ?? 0, createdAt: m.createdAt, status: m.status, speakers: m.speakers?.length ?? 0, mine: m.mine, ownerName: m.ownerName, source: m.source }));
   },
   async getMeeting(id: string): Promise<Meeting | null> {
@@ -679,21 +679,21 @@ export const api = {
   /** GET /live: trechos e notas da reunião ao vivo (409 se ela já não está ao vivo). */
   async getLive(id: string): Promise<LiveView> {
     if (IS_DEMO) return { id, transcribedMs: 0, notesMd: null, notesUpdatedAt: null, segments: [] };
-    const r = await req<{ id: number; transcribedMs: number; notesMd: string | null; notesUpdatedAt: string | null; segments: { id: number; startMs: number; endMs: number; text: string }[] }>(
+    const r = await req<{ id: string; transcribedMs: number; notesMd: string | null; notesUpdatedAt: string | null; segments: { id: number; startMs: number; endMs: number; text: string }[] }>(
       `/api/meetings/${encodeURIComponent(id)}/live`);
     return { id: String(r.id), transcribedMs: r.transcribedMs, notesMd: r.notesMd, notesUpdatedAt: r.notesUpdatedAt, segments: (r.segments ?? []).map((x) => ({ ...x, id: String(x.id) })) };
   },
   /** POST /live/stop: para a gravação ao vivo e põe a reunião na fila. */
   async stopLive(id: string): Promise<QueueInfo> {
     if (IS_DEMO) return { id };
-    return toQueue(await req<{ id: number; queuePosition: number; etaText: string }>(`/api/meetings/${encodeURIComponent(id)}/live/stop`, { method: "POST" }));
+    return toQueue(await req<{ id: string; queuePosition: number; etaText: string }>(`/api/meetings/${encodeURIComponent(id)}/live/stop`, { method: "POST" }));
   },
   async reprocess(id: string): Promise<QueueInfo> {
     if (IS_DEMO) {
       await demo.reprocess(id);
       return { id };
     }
-    return toQueue(await req<{ id: number; queuePosition: number; etaText: string }>(`/api/meetings/${encodeURIComponent(id)}/reprocess`, { method: "POST" }));
+    return toQueue(await req<{ id: string; queuePosition: number; etaText: string }>(`/api/meetings/${encodeURIComponent(id)}/reprocess`, { method: "POST" }));
   },
   /** Link ativo da reunião (`GET /share`): `null` quando não há link ou ele expirou (404). */
   async getShare(id: string): Promise<ShareInfo | null> {

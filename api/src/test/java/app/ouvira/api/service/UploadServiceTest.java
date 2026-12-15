@@ -39,7 +39,7 @@ class UploadServiceTest {
         when(storage.save(any(), anyString())).thenReturn("abc.mp3");
         when(meetings.save(any(Meeting.class))).thenAnswer(i -> i.getArgument(0));
         when(jobs.save(any(Job.class))).thenAnswer(i -> i.getArgument(0));
-        when(queue.info(any(), any())).thenReturn(new QueueResponse(1L, "QUEUED", 1, "em alguns minutos"));
+        when(queue.info(any(), any())).thenReturn(new QueueResponse(new java.util.UUID(0, 1L), "QUEUED", 1, "em alguns minutos"));
     }
 
     private static MockMultipartFile file(String name, String mime) {

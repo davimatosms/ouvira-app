@@ -337,7 +337,8 @@ class BotServiceTest {
         BotSession s = session(5, 7, BotStatus.GRAVANDO, Duration.ofMinutes(-30));
         when(sessions.findById(5L)).thenReturn(Optional.of(s));
         MockMultipartFile file = new MockMultipartFile("file", "reuniao.webm", "audio/webm", new byte[] {1, 2, 3});
-        when(uploads.uploadFromBot(7L, file, "Daily", "bot_meet")).thenReturn(new QueueResponse(99L, "QUEUED", 1, "em breve"));
+        when(uploads.uploadFromBot(7L, file, "Daily", "bot_meet")).thenReturn(new QueueResponse(new java.util.UUID(0, 99L), "QUEUED", 1, "em breve"));
+        when(meetings.findIdByPublicId(new java.util.UUID(0, 99L))).thenReturn(Optional.of(99L));
 
         BotInternalDtos.AudioReceipt receipt = bots.receiveAudio(5, file);
 

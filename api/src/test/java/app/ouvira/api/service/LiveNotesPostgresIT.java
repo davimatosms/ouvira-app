@@ -70,7 +70,7 @@ class LiveNotesPostgresIT extends PostgresIT {
     @Test
     void notasSaemComCincoMinutosDeFalaENaoRepetemLogoDepois() {
         long ana = pro("ana@teste.dev");
-        long id = live.start(ana, null).id();
+        long id = interno(live.start(ana, null).id());
         trecho(ana, id, 0);
         assertFalse(notes.maybeUpdate(id), "sem 5 min transcritos ainda não há notas");
         transcrito(id);
@@ -89,7 +89,7 @@ class LiveNotesPostgresIT extends PostgresIT {
     @Test
     void semCotaDeTokensAsNotasEsperamOResumoDoFim() {
         long ana = pro("ana@teste.dev");
-        long id = live.start(ana, null).id();
+        long id = interno(live.start(ana, null).id());
         trecho(ana, id, 0);
         transcrito(id);
         HttpHeaders zerado = new HttpHeaders();
@@ -104,7 +104,7 @@ class LiveNotesPostgresIT extends PostgresIT {
     void verAoVivoSoDaDonaEDaReuniaoAoVivo() {
         long ana = pro("ana@teste.dev");
         long bia = pro("bia@teste.dev");
-        long id = live.start(ana, null).id();
+        long id = interno(live.start(ana, null).id());
         assertThrows(NotFoundException.class, () -> live.view(bia, id));
         assertNull(live.view(ana, id).notesMd());
         trecho(ana, id, 0);
@@ -115,12 +115,12 @@ class LiveNotesPostgresIT extends PostgresIT {
     @Test
     void reuniaoAbandonadaComAudioEntraNaFilaESemAudioEApagada() throws Exception {
         long ana = pro("ana@teste.dev");
-        long comAudio = live.start(ana, null).id();
+        long comAudio = interno(live.start(ana, null).id());
         trecho(ana, comAudio, 0);
         trecho(ana, comAudio, 1);
-        long semAudio = live.start(ana, null).id();
+        long semAudio = interno(live.start(ana, null).id());
         Path vazio = storage.resolve(jdbc.queryForObject("SELECT live_audio_key FROM meeting WHERE id = ?", String.class, semAudio));
-        long ativa = live.start(ana, null).id();
+        long ativa = interno(live.start(ana, null).id());
         trecho(ana, ativa, 0);
         parado(comAudio);
         parado(semAudio);
@@ -140,7 +140,7 @@ class LiveNotesPostgresIT extends PostgresIT {
         long ana = pro("ana@teste.dev");
         long cheia = novaReuniaoNaFila(ana, "outra.mp3");
         jdbc.update("UPDATE job SET audio_seconds = 7200 WHERE meeting_id = ?", cheia);
-        long id = live.start(ana, null).id();
+        long id = interno(live.start(ana, null).id());
         trecho(ana, id, 0);
         parado(id);
 
@@ -151,5 +151,10 @@ class LiveNotesPostgresIT extends PostgresIT {
         String audio = jdbc.queryForObject("SELECT audio_path FROM job WHERE meeting_id = ?", String.class, id);
         assertTrue(Files.exists(storage.resolve(audio)), "o áudio fica guardado para reprocessar");
         assertEquals("FAILED", jdbc.queryForObject("SELECT status FROM job WHERE meeting_id = ?", String.class, id));
+    }
+
+    /** A API devolve o id público (#161); o serviço ainda recebe a chave interna. */
+    private long interno(java.util.UUID publicId) {
+        return jdbc.queryForObject("SELECT id FROM meeting WHERE public_id = ?", Long.class, publicId);
     }
 }

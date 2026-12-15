@@ -27,7 +27,7 @@ class FeedbackServiceTest {
 
     FeedbackRepository repo = mock(FeedbackRepository.class);
     MeetingRepository meetings = mock(MeetingRepository.class);
-    FeedbackService service = new FeedbackService(repo, meetings, Clock.fixed(NOW, ZoneOffset.UTC));
+    FeedbackService service = new FeedbackService(repo, meetings, new PublicIds(meetings), Clock.fixed(NOW, ZoneOffset.UTC));
 
     FeedbackServiceTest() {
         when(repo.save(any(Feedback.class))).thenAnswer(i -> InviteServiceTest.withId(i.getArgument(0), 1L));
@@ -37,7 +37,7 @@ class FeedbackServiceTest {
     void guardaTextoAparadoNotaEContexto() {
         when(meetings.findByIdAndOwnerId(3L, 1L)).thenReturn(Optional.of(new Meeting(1L, "Daily", "daily", "upload")));
 
-        FeedbackResponse r = service.create(1L, new FeedbackRequest("  Gostei muito  ", 5, 3L, " meeting "));
+        FeedbackResponse r = service.create(1L, new FeedbackRequest("  Gostei muito  ", 5, "3", " meeting "));
 
         assertThat(r.text()).isEqualTo("Gostei muito");
         assertThat(r.rating()).isEqualTo(5);
@@ -49,7 +49,7 @@ class FeedbackServiceTest {
     @Test
     void reuniaoDeOutroUsuarioDa404() {
         when(meetings.findByIdAndOwnerId(3L, 1L)).thenReturn(Optional.empty());
-        assertThatThrownBy(() -> service.create(1L, new FeedbackRequest("oi", null, 3L, null)))
+        assertThatThrownBy(() -> service.create(1L, new FeedbackRequest("oi", null, "3", null)))
                 .isInstanceOf(NotFoundException.class);
         verify(repo, never()).save(any());
     }
