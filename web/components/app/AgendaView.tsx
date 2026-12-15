@@ -8,6 +8,7 @@ import type { AutoJoinRule, BotSession, BotStatus, CalendarConnection, CalendarE
 import { useLoad } from "@/lib/useLoad";
 import { cx } from "@/components/ui/primitives";
 import { useApp } from "./AppProvider";
+import { ContinueOnboardingNotice } from "./OnboardingConnections";
 import { Button, Card, EmptyState, Notice, PageHeader, SectionLabel, Skeleton, Spinner, Switch, inputClass } from "./ui";
 
 const head = "flex items-center justify-between gap-3 border-b border-line px-5 py-3";
@@ -184,6 +185,7 @@ export function AgendaView() {
     <div>
       <PageHeader title="Agenda" sub="O Ouvira Notetaker entra nas suas reuniões do Meet e do Teams, grava e entrega a transcrição e o resumo, sem você apertar nada." />
       <div className="grid max-w-[900px] gap-4">
+        <ContinueOnboardingNotice />
         {returnNote && statusParam && <Notice tone={returnNote.tone}>{returnNote.text(returnName)}</Notice>}
 
         {/* ---- agendas conectadas */}
