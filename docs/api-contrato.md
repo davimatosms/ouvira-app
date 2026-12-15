@@ -13,7 +13,8 @@ O header `Authorization: Bearer <jwt>` vale para todas as rotas, exceto as de lo
 | GET | `/api/me` | — | `{ id, name, email, avatarUrl, usage: { minutesUsed, minutesLimit }, notifyEmail }` |
 | GET | `/api/plans` | — (público) | `[{ code, name, priceMonthlyCents, priceAnnualCents, minSeats, monthlyMinutes, audioRetentionDays, audioReplay, entitlements }]` (FREE, PRO, EQUIPE, EMPRESA) |
 | GET | `/api/me/subscription` | — | `{ plan, planName, source, teamId, interval, status, seats, seatsUsed, currentPeriodEnd, cancelAtPeriodEnd, canManage, monthlyMinutes, minutesUsed, audioRetentionDays, audioReplay, entitlements, audioNotice, provider }` |
-| POST | `/api/billing/checkout` | `{ plan, interval: "mensal"\|"anual", seats?, teamId? }` | `{ url }` do pagamento; `400` plano ou licenças inválidos, `404` equipe que não é sua, `409` já há assinatura |
+| GET | `/api/billing/status` | — | `{ checkoutOpen, message }`. `checkoutOpen=false` no beta sem Stripe (`message` traz o aviso para a página de planos) |
+| POST | `/api/billing/checkout` | `{ plan, interval: "mensal"\|"anual", seats?, teamId? }` | `{ url }` do pagamento; `400` plano ou licenças inválidos, `404` equipe que não é sua, `409` já há assinatura ou checkout fechado no beta |
 | POST | `/api/billing/portal` | — | `{ url }` do portal do cliente; `400` sem assinatura |
 | POST | `/api/billing/webhook` | corpo cru do Stripe + header `Stripe-Signature` (público) | `200 { received: true }`; `400` assinatura inválida |
 | PATCH | `/api/me` | `{ name?, notifyEmail? }` | `/api/me` atualizado |

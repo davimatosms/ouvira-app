@@ -34,6 +34,13 @@ class BillingConfigTest {
     }
 
     @Test
+    void semStripeOCheckoutFicaFechadoPorPadrao() {
+        runner.run(ctx -> assertFalse(ctx.getBean(BillingProvider.class).checkoutOpen()));
+        runner.withPropertyValues("ouvira.billing.demo-checkout=true").run(ctx ->
+                assertTrue(ctx.getBean(BillingProvider.class).checkoutOpen()));
+    }
+
+    @Test
     void chaveEmBrancoTambemEDemonstracao() {
         runner.withPropertyValues("ouvira.billing.stripe.secret-key=").run(ctx ->
                 assertInstanceOf(FakeBillingProvider.class, ctx.getBean(BillingProvider.class)));

@@ -77,6 +77,28 @@ class BillingControllerTest {
     }
 
     @Test
+    void statusDoCheckoutFechadoNoBeta() throws Exception {
+        when(billing.checkoutOpen()).thenReturn(false);
+        mvc.perform(get("/api/billing/status").with(logado()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.checkoutOpen").value(false))
+                .andExpect(jsonPath("$.message").value(BillingService.CHECKOUT_CLOSED));
+    }
+
+    @Test
+    void statusDoCheckoutAberto() throws Exception {
+        when(billing.checkoutOpen()).thenReturn(true);
+        mvc.perform(get("/api/billing/status").with(logado()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.checkoutOpen").value(true));
+    }
+
+    @Test
+    void statusDoCheckoutExigeLogin() throws Exception {
+        mvc.perform(get("/api/billing/status")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void checkoutSemPlanoDa400EmPortugues() throws Exception {
         mvc.perform(post("/api/billing/checkout").with(logado()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"interval\":\"mensal\"}"))

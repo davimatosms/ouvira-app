@@ -52,6 +52,7 @@ class BillingServiceTest {
         service = new BillingService(provider, subs, events, plans, audio, users, CLOCK,
                 mock(PlatformTransactionManager.class), "http://app/");
         when(provider.name()).thenReturn("stripe");
+        when(provider.checkoutOpen()).thenReturn(true);
         when(events.register(any(), any(), any())).thenReturn(true);
         when(subs.save(any(Subscription.class))).thenAnswer(i -> i.getArgument(0));
         when(subs.findCurrent(any(), any())).thenReturn(Optional.empty());
@@ -191,6 +192,19 @@ class BillingServiceTest {
         assertEquals("demo", saved.getValue().getProvider());
         assertEquals(Plan.PRO, saved.getValue().getPlan());
         assertEquals(Subscription.ATIVA, saved.getValue().getStatus());
+    }
+
+    @Test
+    void checkoutFechadoNoBetaSemStripeNaoAtivaPlano() {
+        BillingService beta = new BillingService(new FakeBillingProvider(CLOCK, false), subs, events, plans, audio, users, CLOCK,
+                mock(PlatformTransactionManager.class), "http://app");
+
+        assertFalse(beta.checkoutOpen());
+        ConflictException e = assertThrows(ConflictException.class,
+                () -> beta.checkout(1L, new CheckoutRequest("PRO", "mensal", null, null)));
+        assertEquals(BillingService.CHECKOUT_CLOSED, e.getMessage());
+        verify(subs, never()).save(any());
+        assertTrue(service.checkoutOpen());
     }
 
     @Test

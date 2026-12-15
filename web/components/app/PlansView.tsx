@@ -28,6 +28,8 @@ export function PlansView() {
   const plans = useLoad(() => api.plans(), "plans");
   const sub = useLoad(() => api.subscription(), "sub");
   const teams = useLoad(() => api.listTeams().catch(() => [] as Team[]), "teams");
+  const billing = useLoad(() => api.billingStatus().catch(() => ({ checkoutOpen: true, message: null })), "billing-status");
+  const closed = billing.data?.checkoutOpen === false;
   const [interval, setInterval] = useState<BillingInterval>("anual");
   const [busy, setBusy] = useState<string | null>(null);
   const [teamId, setTeamId] = useState<string>("");
@@ -83,6 +85,7 @@ export function PlansView() {
         {current?.audioNotice && <Notice tone="warn">{current.audioNotice}</Notice>}
         {current?.status === "em_atraso" && <Notice tone="warn">O último pagamento não passou. Atualize a forma de pagamento em “Gerenciar assinatura” para não perder o plano.</Notice>}
         {IS_DEMO && <Notice tone="info">Modo demonstração: assinar ativa o plano na hora e nada é cobrado.</Notice>}
+        {closed && <Notice tone="info">{billing.data?.message ?? "Os planos pagos abrem depois do beta. Por enquanto, todo mundo usa o plano Grátis, sem cartão."}</Notice>}
 
         <CurrentPlan sub={current} loading={sub.loading && !current} manage={manage} busy={busy === "portal"} />
 
@@ -102,6 +105,7 @@ export function PlansView() {
                 interval={interval}
                 isCurrent={current?.plan === p.code}
                 paid={paid}
+                closed={closed}
                 busy={busy === p.code}
                 disabled={busy !== null}
                 owned={owned}
@@ -160,8 +164,8 @@ function CurrentPlan({ sub, loading, manage, busy }: { sub: Subscription | undef
   );
 }
 
-function PlanCard({ plan, interval, isCurrent, paid, busy, disabled, owned, teamId, setTeamId, seats, setSeats, onSubscribe }: {
-  plan: Plan; interval: BillingInterval; isCurrent: boolean; paid: boolean; busy: boolean; disabled: boolean; owned: Team[];
+function PlanCard({ plan, interval, isCurrent, paid, closed, busy, disabled, owned, teamId, setTeamId, seats, setSeats, onSubscribe }: {
+  plan: Plan; interval: BillingInterval; isCurrent: boolean; paid: boolean; closed: boolean; busy: boolean; disabled: boolean; owned: Team[];
   teamId: string; setTeamId: (v: string) => void; seats: number; setSeats: (n: number) => void; onSubscribe: () => void;
 }) {
   const price = priceOf(plan, interval);
@@ -189,7 +193,7 @@ function PlanCard({ plan, interval, isCurrent, paid, busy, disabled, owned, team
           {plan.audioReplay ? "Player do áudio e download" : "Sem player do áudio"} · {minutesLabel(plan.monthlyMinutes)}
         </li>
       </ul>
-      {teamPlan && !isCurrent && !paid && (
+      {teamPlan && !isCurrent && !paid && !closed && (
         <div className="mt-4 space-y-2 border-t border-line pt-3">
           {noTeam ? (
             <p className="text-[12px] leading-[1.5] text-ink-2">Este plano é de uma equipe. <Link href="/app/conta/#equipes" className="font-semibold text-azul hover:underline">Crie uma equipe</Link> para assinar.</p>
@@ -213,6 +217,8 @@ function PlanCard({ plan, interval, isCurrent, paid, busy, disabled, owned, team
           <span className={buttonClass("secondary", "lg", "w-full cursor-default")}>Plano atual</span>
         ) : isFree ? (
           <span className="block text-center text-[12px] text-mute">Sem cartão. Você continua aqui se cancelar.</span>
+        ) : closed ? (
+          <span className={buttonClass("secondary", "lg", "w-full cursor-default")}>Abre depois do beta</span>
         ) : paid ? (
           <p className="text-center text-[12px] leading-[1.5] text-mute">Para trocar de plano, use “Gerenciar assinatura”.</p>
         ) : (

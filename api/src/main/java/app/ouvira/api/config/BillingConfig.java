@@ -13,7 +13,8 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * Escolhe o gateway: Stripe quando há {@code STRIPE_SECRET_KEY}; senão o de demonstração (dev), que ativa o plano
- * sem cobrar. Os segredos vêm só do ambiente.
+ * sem cobrar. Os segredos vêm só do ambiente. O de demonstração só deixa assinar com
+ * {@code BILLING_DEMO_CHECKOUT=true} (dev e demo); sem isso, o checkout fica fechado (beta em produção).
  */
 @Configuration
 public class BillingConfig {
@@ -42,7 +43,8 @@ public class BillingConfig {
 
     @Bean
     @ConditionalOnExpression("'${ouvira.billing.stripe.secret-key:}'.isEmpty()")
-    BillingProvider fakeBillingProvider(Clock clock) {
-        return new FakeBillingProvider(clock);
+    BillingProvider fakeBillingProvider(Clock clock,
+                                        @Value("${ouvira.billing.demo-checkout:false}") boolean demoCheckout) {
+        return new FakeBillingProvider(clock, demoCheckout);
     }
 }

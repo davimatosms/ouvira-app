@@ -4,10 +4,11 @@ Telas de 1440 de largura, com os textos e valores do código:
   01  /app/planos, plano Grátis ativo, cobrança anual   (web/components/app/PlansView.tsx)
   02  /app/planos, plano Pro ativo, cobrança mensal
   03  landing, seção "Planos", cobrança anual           (web/components/landing/Pricing.tsx)
+  04  /app/planos no beta: checkout fechado, aviso e "Abre depois do beta" (issue 150)
 Valores e benefícios de web/lib/plans.ts (PLAN_CATALOG e PLAN_FEATURES). Não muda preço nem plano.
 
 Uso: python3 -I docs/design/planos/gerador.py
-Depois: python3 -I docs/design/combinar.py docs/design/planos "17 · Planos" 3
+Depois: python3 -I docs/design/combinar.py docs/design/planos "17 · Planos" 2
 Só usa a Paleta D (tokens de web/app/globals.css).
 """
 import os
@@ -91,7 +92,10 @@ def chips(x, y, itens, ativo):
 
 
 # ------------------------------------------------------------ app: /app/planos
-def tela_app(atual, intervalo):
+FECHADO = "Os planos pagos abrem depois do beta. Por enquanto, todo mundo usa o plano Grátis, sem cartão."
+
+
+def tela_app(atual, intervalo, fechado=False):
     pago = atual != "FREE"
     H = 1300
     pro.H = H
@@ -102,6 +106,10 @@ def tela_app(atual, intervalo):
     p += pro.cabecalho("Planos", "Comece de graça, sem cartão. Troque de plano quando precisar de mais.")
     w = 1100
     y = 118
+    if fechado:
+        # Notice tone="info": border-line, bg-sand, text-ink-2, 13 px
+        p.append(R(X0 + .5, y + .5, w - 1, 40, 6, C["neutro_bg"], C["borda"]) + T(X0 + 14, y + 25, FECHADO, 13, 400, C["texto_sec"]))
+        y += 56
     # Seu plano
     ch = 150
     p.append(R(X0 + .5, y + .5, w - 1, ch - 1, 8, "#FFFFFF", C["borda"]))
@@ -146,7 +154,7 @@ def tela_app(atual, intervalo):
         return 132 + sum(round(len(ui.quebrar(f, 13, cw - 62)) * 13 * 1.4) + 8 for f in itens)
 
     # altura igual para os quatro: lista mais longa + bloco de equipe (quando aparece) + botão
-    altura = max(fim_lista(cod, mins, replay) + (150 if MIN_SEATS[cod] > 1 and not pago and cod != atual else 0) + 80
+    altura = max(fim_lista(cod, mins, replay) + (150 if MIN_SEATS[cod] > 1 and not pago and not fechado and cod != atual else 0) + 80
                  for cod, _, _, _, mins, replay in PLANOS)
     for i, (cod, nome, mensal, anual, mins, replay) in enumerate(PLANOS):
         cx = X0 + i * (cw + gap)
@@ -182,6 +190,8 @@ def tela_app(atual, intervalo):
             p.append(R(cx + 20.5, by + .5, cw - 41, 43, 8, "#FFFFFF", C["borda_forte"]) + T(cx + cw / 2, by + 27, "Plano atual", 14, 500, C["texto"], "middle"))
         elif livre:
             p.append(T(cx + cw / 2, by + 27, "Sem cartão. Você continua aqui se cancelar.", 12, 400, C["texto_mudo"], "middle"))
+        elif fechado:
+            p.append(R(cx + 20.5, by + .5, cw - 41, 43, 8, "#FFFFFF", C["borda_forte"]) + T(cx + cw / 2, by + 27, "Abre depois do beta", 14, 500, C["texto"], "middle"))
         elif pago:
             msg = "Para trocar de plano, use “Gerenciar assinatura”."
             p.append(ui.txt(cx + cw / 2, by + 16, "\n".join(ui.quebrar(msg, 12, cw - 40)), 12, 400, C["texto_mudo"], "middle", lh=1.5))
@@ -287,6 +297,8 @@ def main():
     salvar("02-app-planos-pro.svg", p, h)
     p, h = tela_landing()
     salvar("03-landing-planos.svg", p, h)
+    p, h = tela_app("FREE", "anual", fechado=True)
+    salvar("04-app-planos-beta.svg", p, h)
 
 
 if __name__ == "__main__":
