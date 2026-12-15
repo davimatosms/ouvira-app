@@ -40,8 +40,11 @@ public class GroqSpeechToText implements SpeechToText {
      * cai num modo sem pontuação e corta palavras no primeiro acento ("or" no lugar de "orçamento?"). O prompt só
      * orienta o estilo da escrita; o texto não aparece na transcrição.
      */
-    static final String PROMPT_PT = "Olá, pessoal. Vamos começar a reunião: orçamento, relatório, decisões, anúncios "
-            + "e próximos passos. Combinado? Então está ótimo, obrigado!";
+    /**
+     * Só estilo, nunca assunto: o Whisper trata o prompt como texto anterior e pode repetir as palavras dele
+     * em trechos de silêncio ou áudio ruim. O teste {@code promptEmPortuguesSoTemEstilo} guarda isso.
+     */
+    static final String PROMPT_PT = "Transcrição de uma reunião em português do Brasil, com acentuação e pontuação corretas.";
 
     @FunctionalInterface
     interface Sleeper {

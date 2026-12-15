@@ -78,7 +78,7 @@ class GroqSpeechToTextTest {
         String frase = "Isso cabe no orçamento? Cabe, mas com uma condição. Eu quero um relatório semanal.";
         String fim = "Se em duas semanas o resultado for muito baixo, a gente pausa os anúncios. Combinado.";
         server.expect(requestTo(URL))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("orçamento")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(GroqSpeechToText.PROMPT_PT)))
                 .andRespond(withSuccess(json(seg(72, 80, frase), seg(80, 88, fim)).getBytes(java.nio.charset.StandardCharsets.UTF_8),
                         MediaType.APPLICATION_JSON));
         server.expect(requestTo(URL)).andRespond(withSuccess(json(), MediaType.APPLICATION_JSON));
@@ -92,6 +92,18 @@ class GroqSpeechToTextTest {
         assertEquals(1, turns.size());
         assertEquals(frase + " " + fim, turns.get(0).text());
         server.verify();
+    }
+
+    @Test
+    void promptEmPortuguesSoTemEstilo() {
+        // O Whisper pode copiar o prompt para a transcrição: nada de vocabulário de assunto aqui.
+        assertEquals("Transcrição de uma reunião em português do Brasil, com acentuação e pontuação corretas.",
+                GroqSpeechToText.PROMPT_PT);
+        String p = GroqSpeechToText.PROMPT_PT.toLowerCase(java.util.Locale.ROOT);
+        for (String assunto : List.of("orçamento", "relatório", "decis", "anúncio", "próximos passos", "combinado",
+                "obrigad", "pessoal", "projeto", "cliente", "venda", "prazo")) {
+            assertFalse(p.contains(assunto), "prompt não pode ter palavra de assunto: " + assunto);
+        }
     }
 
     @Test
