@@ -55,4 +55,19 @@ class AdminMetricsHttpPostgresIT extends PostgresIT {
                 .andExpect(jsonPath("$.feedback.count").value(1))
                 .andExpect(jsonPath("$.feedback.avgRating").doesNotExist());
     }
+
+    @Test
+    void meDizQuemEAdminParaOMenuMostrarOPainel() throws Exception {
+        String admin = "Bearer " + jwt.issue(users.save(new AppUser("Admin@Ouvira.app")));
+        String ana = "Bearer " + jwt.issue(users.save(new AppUser("ana@x.com")));
+
+        mvc.perform(get("/api/me").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.admin").value(true));
+        mvc.perform(get("/api/me").header(HttpHeaders.AUTHORIZATION, ana))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.admin").value(false));
+        mvc.perform(get("/api/admin/metrics").header(HttpHeaders.AUTHORIZATION, ana))
+                .andExpect(status().isForbidden());
+    }
 }

@@ -39,6 +39,7 @@ export const FeedbackIcon = mk("M4 5h16v11H9l-5 4zM8 9h8M8 12.5h5");
 export const CheckIcon = mk("M5 12.5l4.5 4.5L19 7.5");
 export const LockIcon = mk("M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6zM12 15v2");
 export const CardIcon = mk("M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M7 15h3");
+export const ChartIcon = mk("M4 20h16M7 16v-5M12 16V7M17 16v-8");
 export const PlayIcon = mk("M8 5l11 7-11 7z");
 
 export function GoogleG({ size = 20 }: { size?: number }) {
