@@ -339,16 +339,84 @@ def verificacao():
     salvar("01c-verificacao.svg", svg(Wj, Hj, grupo("verificacao", *p), "Ouvira · Verificação anti-robô da extensão"))
 
 
+# ---------------------------------------------------------------- #169: sessão expirada, API fora, envio que falhou
+def aviso(x, y, w, texto, tipo="info", pref="aviso"):
+    """Faixa de aviso do popup (.msg): fundo suave, barra à esquerda e texto em até 3 linhas."""
+    fundo, borda, barra, cor = ((COR["primaria_suave"], COR["primaria_borda"], COR["primaria"], COR["texto"]) if tipo == "info"
+                                else (COR["aviso_bg"], "#F5D98B", COR["aviso"], "#7C3F06"))
+    linhas = ui.quebrar(texto, 13, w - 32)
+    h = 22 + 19 * len(linhas)
+    return grupo(pref,
+                 retangulo(x, y, w, h, 14, fundo, borda, 1, id=pref + "-fundo"),
+                 retangulo(x, y, 4, h, 2, barra, id=pref + "-barra"),
+                 txt(x + 16, y + 26, "\n".join(linhas), 13, 500, cor, lh=1.45, id=pref + "-texto")), h
+
+
+def entrar_expirada(h):
+    cx = W / 2
+    faixa, fh = aviso(16, 270, 328, "Sua sessão expirou. Entre de novo.", "info", "expirou")
+    return [
+        circulo(cx, 150, 90, "url(#gHalo)", id="expirou-halo"),
+        ui.simbolo(cx - 36, 114, 72, "expirou-simbolo"),
+        txt(cx, 252, "Conecte sua conta Ouvira", 20, 800, COR["texto"], "middle", ls=-0.4, id="expirou-titulo"),
+        faixa,
+        ui.botao(16, 346, "Entrar com Google", "secundario", "lg", None, w=328, id="expirou-google"),
+        google_g(round(cx - ui.larg_texto("Entrar com Google", 16, 600) / 2 - 32, 1), 360, 20),
+        ui.divisor(16, 427, 140, "expirou-ou-linha-esq"),
+        txt(cx, 432, "ou", 13, 500, COR["texto_mudo"], "middle", id="expirou-ou"),
+        ui.divisor(204, 427, 140, "expirou-ou-linha-dir"),
+        ui.botao(16, 450, "Entrar com e-mail", "fantasma", "lg", None, w=328, id="expirou-email"),
+        rodape(h, "Ao entrar, você aceita os Termos e a Política de Privacidade"),
+    ]
+
+
+def pronto_api_fora(h):
+    faixa, fh = aviso(16, 148, 328, "Não conseguimos falar com o Ouvira agora. Tente de novo em instantes. Dá para gravar: o áudio fica guardado e vai quando a conexão voltar.", "aviso", "api-fora")
+    y = 148 + fh + 16
+    return [
+        ui.card(16, 68, 328, 64, 16, "p", id="fora-aba-card"),
+        fonte_meet(28, 82),
+        txt(76, 95, "Reunião no Google Meet", 15, 700, COR["texto"], id="fora-aba-titulo"),
+        circulo(82, 111, 4, COR["sucesso"], id="fora-aba-ponto"),
+        txt(92, 115, "aba atual", 13, 500, COR["sucesso"], id="fora-aba-sub"),
+        faixa,
+        ui.dropdown(16, y, 328, "Tipo de reunião", "Reunião geral", id="fora-tipo-reuniao"),
+        ui.botao(16, y + 96, "Começar a gravar", "primario", "lg", "microfone", w=328, id="fora-comecar"),
+        ui.icone("cadeado", 16, y + 172, 14, COR["texto_mudo"], 2, "fora-privacidade-icone"),
+        txt(36, y + 184, "Só a aba é gravada. Seu microfone fica de fora.", 12, 400, COR["texto_mudo"], id="fora-privacidade-nota"),
+    ]
+
+
+def erro_envio(h):
+    cx = W / 2
+    return [
+        circulo(cx, 118, 76, "url(#gHalo)", id="envio-erro-halo"),
+        ui.simbolo(cx - 34, 84, 68, "envio-erro-simbolo"),
+        circulo(cx + 42, 140, 16, COR["aviso"], "#FFFFFF", 3, id="envio-erro-selo"),
+        ui.icone("alerta", cx + 34, 132, 16, "#FFFFFF", 2.2, "envio-erro-selo-icone"),
+        txt(cx, 214, "A gravação ainda não foi salva", 19, 800, COR["texto"], "middle", ls=-0.3, id="envio-erro-titulo"),
+        txt(cx, 246, "\n".join(ui.quebrar("Não conseguimos falar com o Ouvira agora. Tente de novo em instantes.", 13, 300)),
+            13, 500, COR["erro"], "middle", lh=1.45, id="envio-erro-msg"),
+        txt(cx, 300, "\n".join(ui.quebrar("Daily · 00:41:08. O áudio continua guardado aqui enquanto o Chrome estiver aberto.", 13, 300)),
+            13, 400, COR["texto_sec"], "middle", lh=1.45, id="envio-erro-sub"),
+        ui.botao(16, 352, "Tentar de novo", "primario", "lg", None, w=328, id="envio-erro-tentar"),
+        ui.botao(16, 416, "Descartar gravação", "fantasma", "md", None, w=328, id="envio-erro-descartar"),
+    ]
+
+
 if __name__ == "__main__":
     icones()
     popup("01-entrar.svg", 560, "Ouvira · Entrar", entrar, logado=False)
     popup("01b-codigo.svg", 460, "Ouvira · Digite o código", codigo, logado=False)
+    popup("01d-sessao-expirada.svg", 560, "Ouvira · Sessão expirada", entrar_expirada, logado=False)
     verificacao()
     popup("02-pronto.svg", 460, "Ouvira · Pronto para gravar", pronto)
+    popup("02b-api-fora.svg", 460, "Ouvira · API fora do ar", pronto_api_fora)
     popup("03-consentimento.svg", 520, "Ouvira · Consentimento", consentimento)
     popup("04-gravando.svg", 470, "Ouvira · Gravando", gravando)
     popup("04b-gravando-ao-vivo.svg", 550, "Ouvira · Gravando ao vivo", gravando_ao_vivo)
     popup("05-enviando.svg", 450, "Ouvira · Enviando", enviando)
     popup("06-enviado.svg", 480, "Ouvira · Enviado", enviado)
     popup("07-erro.svg", 560, "Ouvira · Erro de permissão", erro)
+    popup("07b-erro-envio.svg", 480, "Ouvira · Envio não concluído", erro_envio)
     pilula()
