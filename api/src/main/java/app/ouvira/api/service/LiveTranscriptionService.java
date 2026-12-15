@@ -52,6 +52,7 @@ public class LiveTranscriptionService {
     private final AudioConverter converter;
     private final SpeechToText speechToText;
     private final GroqQuotaService quota;
+    private final LiveNotesService notes;
     private final Clock clock;
     private final long everyMs;
     private final boolean enabled;
@@ -62,7 +63,8 @@ public class LiveTranscriptionService {
     });
 
     public LiveTranscriptionService(JdbcTemplate jdbc, PlatformTransactionManager txManager, AudioStorage storage,
-                                    AudioConverter converter, SpeechToText speechToText, GroqQuotaService quota, Clock clock,
+                                    AudioConverter converter, SpeechToText speechToText, GroqQuotaService quota,
+                                    LiveNotesService notes, Clock clock,
                                     @Value("${ouvira.live.transcribe-every-ms:30000}") long everyMs,
                                     @Value("${ouvira.live.transcribe-enabled:true}") boolean enabled) {
         this.jdbc = jdbc;
@@ -71,6 +73,7 @@ public class LiveTranscriptionService {
         this.converter = converter;
         this.speechToText = speechToText;
         this.quota = quota;
+        this.notes = notes;
         this.clock = clock;
         this.everyMs = everyMs;
         this.enabled = enabled;
@@ -85,6 +88,11 @@ public class LiveTranscriptionService {
             } catch (RuntimeException e) {
                 // a gravação nunca para por causa da transcrição ao vivo; o que faltar o pipeline faz no fim
                 log.warn("Transcrição ao vivo da reunião {} falhou: {}", meetingId, e.getMessage());
+            }
+            try {
+                notes.maybeUpdate(meetingId);
+            } catch (RuntimeException e) {
+                log.warn("Notas ao vivo da reunião {} falharam: {}", meetingId, e.getMessage());
             }
         });
     }

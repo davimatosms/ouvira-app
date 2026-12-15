@@ -4,6 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -12,6 +13,8 @@ import app.ouvira.api.config.WebConfig;
 import app.ouvira.api.config.security.AuthUser;
 import app.ouvira.api.config.security.SecurityConfig;
 import app.ouvira.api.dto.LiveMeetingResponse;
+import app.ouvira.api.dto.LiveSegmentEvent;
+import app.ouvira.api.dto.LiveViewResponse;
 import app.ouvira.api.dto.QueueResponse;
 import app.ouvira.api.exception.ApiExceptionHandler;
 import app.ouvira.api.exception.ConflictException;
@@ -112,5 +115,20 @@ class LiveMeetingControllerTest {
         mvc.perform(post("/api/meetings/9/live/stop").with(usuario(1)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("QUEUED"));
+    }
+
+    @Test
+    void verAoVivoDevolveTrechosENotas() throws Exception {
+        when(live.view(1L, 9L)).thenReturn(new LiveViewResponse(9L, "LIVE", 3, 30_000, "- tópico", null,
+                List.of(new LiveSegmentEvent(4, 0, 12_000, "um"))));
+        when(live.view(1L, 8L)).thenThrow(new NotFoundException("Reunião não encontrada."));
+        when(live.view(1L, 7L)).thenThrow(new ConflictException("Esta reunião não está ao vivo."));
+        mvc.perform(get("/api/meetings/9/live").with(usuario(1)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nextSeq").value(3))
+                .andExpect(jsonPath("$.notesMd").value("- tópico"))
+                .andExpect(jsonPath("$.segments[0].text").value("um"));
+        mvc.perform(get("/api/meetings/8/live").with(usuario(1))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/meetings/7/live").with(usuario(1))).andExpect(status().isConflict());
     }
 }
