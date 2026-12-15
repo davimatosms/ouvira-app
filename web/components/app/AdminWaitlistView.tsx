@@ -60,6 +60,20 @@ export function AdminWaitlistView() {
       {error && <Notice tone="error" className="mt-3">Não deu para carregar a lista de espera. Tente atualizar.</Notice>}
       {fail && <Notice tone="error" className="mt-3">{fail}</Notice>}
 
+      {data && data.bySource.length > 0 && (
+        <Card className="mt-3 p-4">
+          <h3 className="text-[14px] font-semibold">Inscrições por origem</h3>
+          <p className="mt-0.5 text-[12px] text-mute">Sem os e-mails da equipe. Confirmados entre parênteses.</p>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {data.bySource.map((s) => (
+              <li key={s.source} className="rounded-full bg-nevoa px-3 py-1 text-[13px]">
+                <span className="font-semibold">{s.source}</span> {s.total} <span className="text-mute">({s.confirmed})</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
       <Card className={`mt-3 overflow-x-auto ${loading ? "opacity-60" : ""}`}>
         <table className="w-full text-left text-[13px]">
           <thead>
@@ -79,7 +93,14 @@ export function AdminWaitlistView() {
               <tr key={w.id} className="border-b border-line last:border-0">
                 <td className="px-4 py-2.5 break-all">{w.email}</td>
                 <td className="px-4 py-2.5 whitespace-nowrap">{brasilia.format(new Date(w.createdAt))}</td>
-                <td className="px-4 py-2.5 text-ink-2">{w.source ?? "—"}</td>
+                <td className="px-4 py-2.5 text-ink-2">
+                  {w.source ?? "—"}
+                  {(w.utmCampaign || w.utmMedium || (w.referrer && w.referrer !== w.source)) && (
+                    <span className="block text-[12px] text-mute">
+                      {[w.utmCampaign, w.utmMedium, w.referrer !== w.source ? w.referrer : null].filter(Boolean).join(" · ")}
+                    </span>
+                  )}
+                </td>
                 <td className="px-4 py-2.5">
                   <span className={`inline-block rounded-full px-2 py-0.5 text-[12px] font-semibold ${w.team ? "bg-sand text-ink-2" : "bg-ceu text-ink"}`}>{w.team ? "Equipe" : "Externo"}</span>
                 </td>

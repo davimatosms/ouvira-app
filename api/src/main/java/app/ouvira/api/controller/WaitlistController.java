@@ -24,7 +24,8 @@ public class WaitlistController {
 
     @PostMapping
     public ResponseEntity<StatusResponse> join(@Valid @RequestBody WaitlistRequest request) {
-        JoinResult result = service.join(request.email(), request.source());
+        JoinResult result = service.join(request.email(),
+                new WaitlistService.Origin(request.source(), request.utmMedium(), request.utmCampaign(), request.referrer()));
         HttpStatus status = result == JoinResult.CREATED ? HttpStatus.CREATED : HttpStatus.OK;
         return ResponseEntity.status(status).body(StatusResponse.ok());
     }

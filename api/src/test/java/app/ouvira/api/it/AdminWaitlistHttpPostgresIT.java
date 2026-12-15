@@ -1,10 +1,12 @@
 package app.ouvira.api.it;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import app.ouvira.api.model.AppUser;
 import app.ouvira.api.repository.AppUserRepository;
+import app.ouvira.api.service.EmailSender;
 import app.ouvira.api.service.JwtService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,6 +15,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** GET /api/admin/waitlist de ponta a ponta: ordem, marca da equipe, estado do convite, páginas e 403. */
@@ -24,6 +28,7 @@ class AdminWaitlistHttpPostgresIT extends PostgresIT {
     @Autowired MockMvc mvc;
     @Autowired AppUserRepository users;
     @Autowired JwtService jwt;
+    @MockitoBean EmailSender emailSender;
 
     @BeforeEach
     void limparLista() {
@@ -79,6 +84,37 @@ class AdminWaitlistHttpPostgresIT extends PostgresIT {
                 .andExpect(jsonPath("$.total").value(4))
                 .andExpect(jsonPath("$.entries.length()").value(2))
                 .andExpect(jsonPath("$.entries[0].email").value("ana@y.com"));
+    }
+
+    @Test
+    void origemDaLandingChegaAoPainelPorCampanhaEPorOrigem() throws Exception {
+        String admin = "Bearer " + jwt.issue(users.save(new AppUser("davi@x.com")));
+        inscrever("{\"email\":\"ana@y.com\",\"source\":\"tabnews\",\"utmMedium\":\"post\",\"utmCampaign\":\"beta-dez\","
+                + "\"referrer\":\"https://www.tabnews.com.br/davi/ouvira?x=1\"}");
+        inscrever("{\"email\":\"bia@z.com\",\"source\":\"tabnews\"}");
+        inscrever("{\"email\":\"caio@w.com\"}");
+        inscrever("{\"email\":\"davi+teste@x.com\",\"source\":\"linkedin\"}");
+        jdbc.update("UPDATE waitlist SET confirmed_at = now() WHERE email = 'ana@y.com'");
+
+        mvc.perform(get("/api/admin/waitlist").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.entries[3].email").value("ana@y.com"))
+                .andExpect(jsonPath("$.entries[3].source").value("tabnews"))
+                .andExpect(jsonPath("$.entries[3].utmMedium").value("post"))
+                .andExpect(jsonPath("$.entries[3].utmCampaign").value("beta-dez"))
+                .andExpect(jsonPath("$.entries[3].referrer").value("tabnews.com.br"))
+                .andExpect(jsonPath("$.bySource.length()").value(2))
+                .andExpect(jsonPath("$.bySource[0].source").value("tabnews"))
+                .andExpect(jsonPath("$.bySource[0].total").value(2))
+                .andExpect(jsonPath("$.bySource[0].confirmed").value(1))
+                .andExpect(jsonPath("$.bySource[1].source").value("direto"))
+                .andExpect(jsonPath("$.bySource[1].total").value(1));
+    }
+
+    private void inscrever(String json) throws Exception {
+        mvc.perform(post("/api/waitlist").contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isCreated());
+        Thread.sleep(5); // created_at diferente para a ordem ser estável
     }
 
     @Test

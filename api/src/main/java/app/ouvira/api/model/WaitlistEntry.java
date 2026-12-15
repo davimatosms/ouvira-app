@@ -25,12 +25,28 @@ public class WaitlistEntry {
 
     private String source;
 
+    @Column(name = "utm_medium")
+    private String utmMedium;
+
+    @Column(name = "utm_campaign")
+    private String utmCampaign;
+
+    /** Só o host do site de onde a pessoa veio (ex.: "tabnews.com.br"). */
+    private String referrer;
+
     protected WaitlistEntry() {}
 
     public WaitlistEntry(String email, String confirmToken, String source) {
+        this(email, confirmToken, source, null, null, null);
+    }
+
+    public WaitlistEntry(String email, String confirmToken, String source, String utmMedium, String utmCampaign, String referrer) {
         this.email = email;
         this.confirmToken = confirmToken;
         this.source = source;
+        this.utmMedium = utmMedium;
+        this.utmCampaign = utmCampaign;
+        this.referrer = referrer;
     }
 
     public Long getId() { return id; }
@@ -39,6 +55,9 @@ public class WaitlistEntry {
     public OffsetDateTime getConfirmedAt() { return confirmedAt; }
     public String getConfirmToken() { return confirmToken; }
     public String getSource() { return source; }
+    public String getUtmMedium() { return utmMedium; }
+    public String getUtmCampaign() { return utmCampaign; }
+    public String getReferrer() { return referrer; }
 
     public boolean isConfirmed() { return confirmedAt != null; }
 

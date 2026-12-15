@@ -27,11 +27,15 @@ public class AdminWaitlistService {
     public AdminWaitlistResponse page(Integer limitParam, Integer offsetParam) {
         int limit = limitParam == null ? DEFAULT_LIMIT : Math.max(1, Math.min(limitParam, MAX_LIMIT));
         int offset = offsetParam == null ? 0 : Math.max(0, offsetParam);
-        var entries = repo.page(admins.baseEmails(), OffsetDateTime.now(clock), limit, offset).stream()
-                .map(r -> new AdminWaitlistResponse.Entry(r.id(), r.email(), r.source(), instant(r.createdAt()),
-                        instant(r.confirmedAt()), r.team(), r.inviteStatus()))
+        var team = admins.baseEmails();
+        var entries = repo.page(team, OffsetDateTime.now(clock), limit, offset).stream()
+                .map(r -> new AdminWaitlistResponse.Entry(r.id(), r.email(), r.source(), r.utmMedium(), r.utmCampaign(),
+                        r.referrer(), instant(r.createdAt()), instant(r.confirmedAt()), r.team(), r.inviteStatus()))
                 .toList();
-        return new AdminWaitlistResponse(repo.count(), limit, offset, entries);
+        var bySource = repo.bySource(team).stream()
+                .map(c -> new AdminWaitlistResponse.SourceCount(c.source(), c.total(), c.confirmed()))
+                .toList();
+        return new AdminWaitlistResponse(repo.count(), limit, offset, entries, bySource);
     }
 
     private static java.time.Instant instant(OffsetDateTime t) {

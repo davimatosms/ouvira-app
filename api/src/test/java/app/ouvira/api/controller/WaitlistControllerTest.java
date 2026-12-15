@@ -1,6 +1,7 @@
 package app.ouvira.api.controller;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -38,7 +39,7 @@ class WaitlistControllerTest {
 
     @Test
     void criado201() throws Exception {
-        when(service.join("ana@exemplo.com", null)).thenReturn(JoinResult.CREATED);
+        when(service.join(eq("ana@exemplo.com"), any(WaitlistService.Origin.class))).thenReturn(JoinResult.CREATED);
         enviar("{\"email\":\"ana@exemplo.com\"}", "10.0.0.1")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("ok"));
@@ -46,7 +47,7 @@ class WaitlistControllerTest {
 
     @Test
     void duplicado200() throws Exception {
-        when(service.join(any(), any())).thenReturn(JoinResult.ALREADY_EXISTS);
+        when(service.join(any(), any(WaitlistService.Origin.class))).thenReturn(JoinResult.ALREADY_EXISTS);
         enviar("{\"email\":\"ana@exemplo.com\"}", "10.0.0.2")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ok"));
@@ -62,7 +63,7 @@ class WaitlistControllerTest {
 
     @Test
     void depoisDoLimite429() throws Exception {
-        when(service.join(any(), any())).thenReturn(JoinResult.CREATED);
+        when(service.join(any(), any(WaitlistService.Origin.class))).thenReturn(JoinResult.CREATED);
         for (int i = 0; i < 5; i++) {
             enviar("{\"email\":\"ana@exemplo.com\"}", "10.0.0.4").andExpect(status().isCreated());
         }

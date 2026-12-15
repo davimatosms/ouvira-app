@@ -2,7 +2,8 @@
 
 Tela desktop (1440 de largura):
   01  painel do admin: quadro "Lista de espera" nas métricas e a tabela com os e-mails, mais recentes primeiro
-      (e-mail, inscrição em horário de Brasília, origem, equipe ou externo, convite)
+      (e-mail, inscrição em horário de Brasília, origem com campanha/meio/site, equipe ou externo, convite)
+      e o resumo "Inscrições por origem" (sem a equipe, confirmados entre parênteses)
 O item "Admin" do menu só aparece para quem está em ADMIN_EMAILS.
 
 Reaproveita os helpers de docs/design/app-web-pro/gerador.py.
@@ -86,29 +87,46 @@ def tela_lista_espera():
     b, bw = btn(0, 0, "Atualizar", "sec", None, 28)
     p.append(em(W - 28 - bw, y - 14, b))
     tx, tw = X0, W - X0 - 28
-    ty = y + 44
-    linhas = [("marina.costa@exemplo.com", "15/12/2026, 09:12", "linkedin", True, "—"),
-              ("joao.pereira@exemplo.com", "15/12/2026, 08:57", "direto", True, "—"),
-              ("davi+teste@exemplo.com", "15/12/2026, 08:41", "—", False, "—"),
-              ("carla.mendes@exemplo.com", "15/12/2026, 08:40", "x", True, "Pendente"),
-              ("rafael.lima@exemplo.com", "14/12/2026, 22:18", "linkedin", True, "Usado"),
-              ("bruna.alves@exemplo.com", "14/12/2026, 19:03", "direto", True, "Expirado"),
-              ("tiago.rocha@exemplo.com", "14/12/2026, 16:45", "hero", True, "—"),
-              ("ana.souza@exemplo.com", "14/12/2026, 11:30", "—", True, "Usado")]
-    rh = 44
+    # resumo por origem
+    oy = y + 44
+    p.append(R(tx + .5, oy + .5, tw - 1, 92, 10, "#FFFFFF", C["borda"]))
+    p.append(T(tx + 16, oy + 26, "Inscrições por origem", 14, 600))
+    p.append(T(tx + 16, oy + 44, "Sem os e-mails da equipe. Confirmados entre parênteses.", 12, 400, C["texto_mudo"]))
+    cx = tx + 16
+    for nome, total, conf in [("tabnews", 21, 14), ("linkedin", 12, 9), ("direto", 8, 5), ("x", 3, 2), ("hero", 2, 1)]:
+        rot = f"{nome} {total} ({conf})"
+        w = round(ui.larg_texto(rot, 13, 500) + 24)
+        p.append(R(cx, oy + 56, w, 24, 12, C["fundo"]))
+        p.append(T(cx + 12, oy + 72.5, nome, 13, 600) + T(cx + 12 + ui.larg_texto(nome + " ", 13, 600), oy + 72.5, f"{total}", 13)
+                 + T(cx + 12 + ui.larg_texto(f"{nome} {total} ", 13, 600), oy + 72.5, f"({conf})", 13, 400, C["texto_mudo"]))
+        cx += w + 8
+    ty = oy + 108
+    linhas = [("marina.costa@exemplo.com", "15/12/2026, 09:12", "tabnews", "beta-dez · post · tabnews.com.br", True, "—"),
+              ("joao.pereira@exemplo.com", "15/12/2026, 08:57", "linkedin", "beta-dez · post", True, "—"),
+              ("davi+teste@exemplo.com", "15/12/2026, 08:41", "direto", "", False, "—"),
+              ("carla.mendes@exemplo.com", "15/12/2026, 08:40", "x", "", True, "Pendente"),
+              ("rafael.lima@exemplo.com", "14/12/2026, 22:18", "linkedin", "beta-dez · post", True, "Usado"),
+              ("bruna.alves@exemplo.com", "14/12/2026, 19:03", "direto", "", True, "Expirado"),
+              ("tiago.rocha@exemplo.com", "14/12/2026, 16:45", "news.ycombinator.com", "", True, "—"),
+              ("ana.souza@exemplo.com", "14/12/2026, 11:30", "—", "", True, "Usado")]
+    rh = 52
     th = 40 + len(linhas) * rh
     p.append(R(tx + .5, ty + .5, tw - 1, th - 1, 10, "#FFFFFF", C["borda"]))
-    cols = [tx + 16, tx + 400, tx + 600, tx + 760, tx + 900]
+    cols = [tx + 16, tx + 340, tx + 520, tx + 840, tx + 980]
     for cx, rot in zip(cols, ["E-MAIL", "INSCRIÇÃO", "ORIGEM", "QUEM", "CONVITE"]):
         p.append(T(cx, ty + 25, rot, 12, 600, C["texto_mudo"], ls=0.5))
     p.append(LN(tx, ty + 40, tw))
-    for i, (email, quando, origem, externo, convite) in enumerate(linhas):
+    for i, (email, quando, origem, detalhe, externo, convite) in enumerate(linhas):
         yy = ty + 40 + i * rh
         if i:
             p.append(LN(tx, yy, tw))
-        base = yy + 27
-        p.append(T(cols[0], base, email, 13) + T(cols[1], base, quando, 13) + T(cols[2], base, origem, 13, 400, C["texto_sec"]))
-        p.append(selo(cols[3], yy + 12, "Externo" if externo else "Equipe", externo))
+        base = yy + 31
+        p.append(T(cols[0], base, email, 13) + T(cols[1], base, quando, 13))
+        if detalhe:
+            p.append(T(cols[2], yy + 23, origem, 13, 400, C["texto_sec"]) + T(cols[2], yy + 40, detalhe, 12, 400, C["texto_mudo"]))
+        else:
+            p.append(T(cols[2], base, origem, 13, 400, C["texto_sec"]))
+        p.append(selo(cols[3], yy + 16, "Externo" if externo else "Equipe", externo))
         p.append(T(cols[4], base, convite, 13, 400, C["texto_sec"]))
     b, _ = btn(0, 0, "Mostrar mais (40 restantes)", "sec", None, 28)
     p.append(em(tx, ty + th + 12, b))

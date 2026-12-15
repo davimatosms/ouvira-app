@@ -201,12 +201,17 @@ class AdminControllerTest {
         verifyNoInteractions(waitlist);
 
         when(waitlist.page(20, 40)).thenReturn(new AdminWaitlistResponse(41, 20, 40, java.util.List.of(
-                new AdminWaitlistResponse.Entry(9, "bia@z.com", "hero", NOW, null, false, "PENDING"))));
+                new AdminWaitlistResponse.Entry(9, "bia@z.com", "tabnews", "post", "beta-dez", "tabnews.com.br", NOW, null,
+                        false, "PENDING")),
+                java.util.List.of(new AdminWaitlistResponse.SourceCount("tabnews", 30, 12))));
         mvc.perform(get("/api/admin/waitlist?limit=20&offset=40").header(HttpHeaders.AUTHORIZATION, bearer(1, "admin@ouvira.app")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(41))
                 .andExpect(jsonPath("$.entries[0].email").value("bia@z.com"))
                 .andExpect(jsonPath("$.entries[0].team").value(false))
-                .andExpect(jsonPath("$.entries[0].inviteStatus").value("PENDING"));
+                .andExpect(jsonPath("$.entries[0].inviteStatus").value("PENDING"))
+                .andExpect(jsonPath("$.entries[0].utmCampaign").value("beta-dez"))
+                .andExpect(jsonPath("$.bySource[0].source").value("tabnews"))
+                .andExpect(jsonPath("$.bySource[0].confirmed").value(12));
     }
 }

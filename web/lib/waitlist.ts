@@ -28,6 +28,35 @@ export function detectSource(): string {
   return "direto";
 }
 
+/** Dados de origem enviados com o cadastro. */
+export type WaitlistOrigin = {
+  source: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  /** Host do site que trouxe a pessoa (só quando é outro site). */
+  referrer?: string;
+};
+
+/** Origem completa: utm_source/utm_medium/utm_campaign da URL e o host de quem indicou. */
+export function detectOrigin(): WaitlistOrigin {
+  const origin: WaitlistOrigin = { source: detectSource() };
+  if (typeof window === "undefined") return origin;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const medium = sanitizeSource(params.get("utm_medium") ?? "");
+    const campaign = sanitizeSource(params.get("utm_campaign") ?? "");
+    if (medium) origin.utmMedium = medium;
+    if (campaign) origin.utmCampaign = campaign;
+    if (document.referrer) {
+      const url = new URL(document.referrer);
+      if (url.hostname !== window.location.hostname) origin.referrer = url.hostname.replace(/^www\./, "");
+    }
+  } catch {
+    /* URL inesperada: fica só a origem */
+  }
+  return origin;
+}
+
 /**
  * Envio do e-mail para a lista de espera (`POST /api/waitlist`).
  * Sem `NEXT_PUBLIC_API_URL`, roda em modo demo: só simula o envio.
@@ -43,7 +72,7 @@ export async function joinWaitlist(email: string): Promise<WaitlistResult> {
     const res = await fetch(`${API_URL.replace(/\/+$/, "")}/api/waitlist`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: email.trim(), source: detectSource() }),
+      body: JSON.stringify({ email: email.trim(), ...detectOrigin() }),
     });
     if (res.ok) return { ok: true };
     if (res.status === 400) {

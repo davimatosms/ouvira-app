@@ -65,12 +65,24 @@ export function demoAdminWaitlist(limit: number, offset: number): AdminWaitlist 
     id: DEMO_WAITLIST.length - k,
     email: `${name}@exemplo.com`,
     source: sources[k],
+    utmMedium: sources[k] === "linkedin" ? "post" : null,
+    utmCampaign: sources[k] === "linkedin" ? "beta-dez" : null,
+    referrer: sources[k] === "linkedin" ? "linkedin.com" : null,
     createdAt: new Date(Date.now() - (k * 7 + 1) * 3600_000).toISOString(),
     confirmedAt: null,
     team: name.startsWith("davi"),
     inviteStatus: status[k],
   }));
-  return { total: all.length, limit, offset, entries: all.slice(offset, offset + limit) };
+  const counts = new Map<string, { total: number; confirmed: number }>();
+  for (const e of all.filter((e) => !e.team)) {
+    const key = e.source ?? "direto";
+    const c = counts.get(key) ?? { total: 0, confirmed: 0 };
+    c.total += 1;
+    if (e.confirmedAt) c.confirmed += 1;
+    counts.set(key, c);
+  }
+  const bySource = [...counts].map(([source, c]) => ({ source, ...c })).sort((a, b) => b.total - a.total || a.source.localeCompare(b.source));
+  return { total: all.length, limit, offset, entries: all.slice(offset, offset + limit), bySource };
 }
 
 export const demoAdminInvites = {

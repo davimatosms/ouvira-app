@@ -11,8 +11,11 @@ import org.springframework.stereotype.Repository;
 public class AdminWaitlistRepository {
 
     /** Uma inscrição. {@code team}: e-mail de um admin (com ou sem "+algo"). {@code inviteStatus}: nulo sem convite. */
-    public record Row(long id, String email, String source, OffsetDateTime createdAt, OffsetDateTime confirmedAt,
-                      boolean team, String inviteStatus) {}
+    public record Row(long id, String email, String source, String utmMedium, String utmCampaign, String referrer,
+                      OffsetDateTime createdAt, OffsetDateTime confirmedAt, boolean team, String inviteStatus) {}
+
+    /** Inscrições de fora da equipe por origem ({@code source}; sem origem conta como "direto"). */
+    public record SourceCount(String source, long total, long confirmed) {}
 
     private static final String TEAM = "regexp_replace(w.email, '\\+[^@]*@', '@') = any(string_to_array(?, ','))";
 
@@ -28,7 +31,7 @@ public class AdminWaitlistRepository {
      */
     public List<Row> page(Collection<String> teamEmails, OffsetDateTime now, int limit, int offset) {
         return jdbc.query("""
-                select w.id, w.email, w.source, w.created_at, w.confirmed_at, %s as team,
+                select w.id, w.email, w.source, w.utm_medium, w.utm_campaign, w.referrer, w.created_at, w.confirmed_at, %s as team,
                        case when i.id is null then null
                             when i.used_at is not null then 'USED'
                             when i.revoked_at is not null then 'REVOKED'
@@ -39,10 +42,24 @@ public class AdminWaitlistRepository {
                  order by w.created_at desc, w.id desc
                  limit ? offset ?
                 """.formatted(TEAM),
-                (rs, n) -> new Row(rs.getLong(1), rs.getString(2), rs.getString(3),
-                        rs.getObject(4, OffsetDateTime.class), rs.getObject(5, OffsetDateTime.class),
-                        rs.getBoolean(6), rs.getString(7)),
+                (rs, n) -> new Row(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4),
+                        rs.getString(5), rs.getString(6), rs.getObject(7, OffsetDateTime.class),
+                        rs.getObject(8, OffsetDateTime.class), rs.getBoolean(9), rs.getString(10)),
                 String.join(",", teamEmails), now, limit, offset);
+    }
+
+    /** Até 20 origens, da que mais trouxe gente para a que menos. Cadastros da equipe ficam de fora. */
+    public List<SourceCount> bySource(Collection<String> teamEmails) {
+        return jdbc.query("""
+                select coalesce(w.source, 'direto') as origem, count(*), count(w.confirmed_at)
+                  from waitlist w
+                 where not (%s)
+                 group by origem
+                 order by count(*) desc, origem
+                 limit 20
+                """.formatted(TEAM),
+                (rs, n) -> new SourceCount(rs.getString(1), rs.getLong(2), rs.getLong(3)),
+                String.join(",", teamEmails));
     }
 
     public long count() {

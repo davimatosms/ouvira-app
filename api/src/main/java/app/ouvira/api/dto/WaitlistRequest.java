@@ -12,4 +12,10 @@ public record WaitlistRequest(
         @Pattern(regexp = "^[^@\\s]+@[^@\\s]+\\.[^@\\s.]{2,}$", message = "Esse e-mail não parece válido.")
         String email,
         @Size(max = 50, message = "Origem inválida.")
-        String source) {}
+        String source,
+        @Size(max = 100, message = "Origem inválida.")
+        String utmMedium,
+        @Size(max = 100, message = "Origem inválida.")
+        String utmCampaign,
+        @Size(max = 255, message = "Origem inválida.")
+        String referrer) {}
