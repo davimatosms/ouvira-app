@@ -27,6 +27,9 @@ import org.springframework.test.context.DynamicPropertySource;
         "spring.datasource.password=${DB_PASSWORD}",
         "spring.jpa.open-in-view=false",
         "ouvira.worker.enabled=false",          // o teste chama o worker na mão
+        // o agendador de webhooks fica ligado nos contextos em cache de outras classes e mexe na fila
+        // enquanto WebhookDeliveryPostgresIT roda (issue #131); quem precisa chama o serviço na mão
+        "ouvira.webhooks.enabled=false",
         "ouvira.groq.api-key=",                 // garante fornecedores falsos
         "ouvira.audio.ffmpeg-enabled=false",
         "ouvira.diarization.enabled=false",
