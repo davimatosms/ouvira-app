@@ -42,7 +42,9 @@ O header `Authorization: Bearer <jwt>` vale para todas as rotas, exceto as de lo
 
 `status`: `QUEUED`, `PROCESSING`, `DONE` ou `FAILED`. `type`: `geral`, `daily`, `1:1`, `entrevista`, `aula` ou `cliente`.
 
-**Id da reunião (#161):** é um UUID (ex.: `3f2b8c1e-…`), em `id` das respostas e no `{id}` das rotas `/api/meetings/{id}…`, inclusive ao vivo (`POST /api/meetings/live` devolve o UUID). Id que não é UUID ou que não existe ou não é do usuário: `404 { status: "erro", message: "Reunião não encontrada." }`. Na transição, o número antigo ainda é aceito; sai na última parte do #161. Nas outras rotas com `{id}` (ex.: `/api/tasks/{id}`), id que não é número dá `400` até a parte delas.
+**Id da reunião (#161):** é um UUID (ex.: `3f2b8c1e-…`), em `id` das respostas e no `{id}` das rotas `/api/meetings/{id}…`, inclusive ao vivo (`POST /api/meetings/live` devolve o UUID). Id que não é UUID ou que não existe ou não é do usuário: `404 { status: "erro", message: "Reunião não encontrada." }`. Na transição, o número antigo ainda é aceito; sai na última parte do #161. **Ids de equipe, convite e membro (#161):** também são UUID: `id` de `/api/teams`, `userId` dos membros, `id` e `teamId` dos convites, `teamId` em `/api/meetings/{id}/teams` e em `GET /api/me/subscription`, e o `id` das reuniões em `/api/teams/{id}/meetings`. Valem no `{id}`, `{userId}`, `{inviteId}` e `{teamId}` das rotas `/api/teams…`, `/api/team-invites…` e `/api/meetings/{id}/teams/{teamId}`, em `?scope=equipe:{id}` e no `teamId` do `POST /api/billing/checkout`. Id inválido ou desconhecido: `404` com "Equipe não encontrada.", "Convite não encontrado." ou "Essa pessoa não está na equipe."; um `scope` que não é `equipe:` + UUID (ou número) dá `400`. Na transição, o número antigo ainda é aceito.
+
+Nas outras rotas com `{id}` (ex.: `/api/tasks/{id}`), id que não é número dá `400` até a parte delas.
 
 ### Códigos de falha (`errorCode`)
 Gravado quando o processamento falha de vez (`status: FAILED`) e apagado quando a reunião volta para a fila (reprocessar). Lista estável: o front escolhe a mensagem pelo código e não deve depender do texto. Código desconhecido = tratar como `INTERNAL`.

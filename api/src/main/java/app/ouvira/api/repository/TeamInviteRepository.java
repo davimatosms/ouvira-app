@@ -4,6 +4,8 @@ import app.ouvira.api.model.TeamInvite;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface TeamInviteRepository extends JpaRepository<TeamInvite, Long> {
 
@@ -14,4 +16,8 @@ public interface TeamInviteRepository extends JpaRepository<TeamInvite, Long> {
     Optional<TeamInvite> findByIdAndTeamId(Long id, Long teamId);
 
     boolean existsByTeamIdAndEmailAndStatus(Long teamId, String email, String status);
+
+    /** Chave interna pelo id público (#161). */
+    @Query("select i.id from TeamInvite i where i.publicId = :publicId")
+    Optional<Long> findIdByPublicId(@Param("publicId") java.util.UUID publicId);
 }

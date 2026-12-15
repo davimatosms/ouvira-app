@@ -1,8 +1,13 @@
 package app.ouvira.api.service;
 
 import app.ouvira.api.exception.NotFoundException;
+import app.ouvira.api.repository.AppUserRepository;
 import app.ouvira.api.repository.MeetingRepository;
+import app.ouvira.api.repository.TeamInviteRepository;
+import app.ouvira.api.repository.TeamRepository;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import org.springframework.stereotype.Component;
 
 /**
@@ -16,30 +21,53 @@ import org.springframework.stereotype.Component;
 public class PublicIds {
 
     private final MeetingRepository meetings;
+    private final TeamRepository teams;
+    private final TeamInviteRepository invites;
+    private final AppUserRepository users;
 
-    public PublicIds(MeetingRepository meetings) {
+    public PublicIds(MeetingRepository meetings, TeamRepository teams, TeamInviteRepository invites,
+                     AppUserRepository users) {
         this.meetings = meetings;
+        this.teams = teams;
+        this.invites = invites;
+        this.users = users;
     }
 
     /** Chave interna da reunião; id inválido ou desconhecido = 404, igual a uma reunião de outra pessoa. */
     public long meeting(String raw) {
+        return resolve(raw, meetings::findIdByPublicId, "Reunião não encontrada.");
+    }
+
+    /** Chave interna da equipe; id inválido ou desconhecido = 404, igual a uma equipe da qual não se é membro. */
+    public long team(String raw) {
+        return resolve(raw, teams::findIdByPublicId, "Equipe não encontrada.");
+    }
+
+    public long invite(String raw) {
+        return resolve(raw, invites::findIdByPublicId, "Convite não encontrado.");
+    }
+
+    /** Membro da equipe: usuário desconhecido = 404 com a mesma mensagem de quem não está na equipe. */
+    public long user(String raw) {
+        return resolve(raw, users::findIdByPublicId, "Essa pessoa não está na equipe.");
+    }
+
+    private static long resolve(String raw, Function<UUID, Optional<Long>> lookup, String notFound) {
         if (raw != null && !raw.isEmpty() && raw.length() <= 18 && raw.chars().allMatch(Character::isDigit)) {
             return Long.parseLong(raw);
         }
-        UUID publicId = parse(raw);
-        return meetings.findIdByPublicId(publicId)
-                .orElseThrow(() -> new NotFoundException("Reunião não encontrada."));
+        return lookup.apply(parse(raw, notFound)).orElseThrow(() -> new NotFoundException(notFound));
     }
 
-    private static UUID parse(String raw) {
+    private static UUID parse(String raw, String notFound) {
         // UUID.fromString aceita formas curtas ("1-2-3-4-5"); só vale o formato completo
         if (raw == null || raw.length() != 36) {
-            throw new NotFoundException("Reunião não encontrada.");
+            throw new NotFoundException(notFound);
         }
         try {
             return UUID.fromString(raw);
-        } catch (IllegalArgumentException | NullPointerException e) {
-            throw new NotFoundException("Reunião não encontrada.");
+        } catch (IllegalArgumentException e) {
+            throw new NotFoundException(notFound);
         }
     }
 }

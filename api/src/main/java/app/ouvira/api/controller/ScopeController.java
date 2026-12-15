@@ -4,6 +4,7 @@ import app.ouvira.api.config.security.AuthUser;
 import app.ouvira.api.dto.TaskResponse;
 import app.ouvira.api.exception.BadRequestException;
 import app.ouvira.api.service.MeetingService;
+import app.ouvira.api.service.PublicIds;
 import app.ouvira.api.service.TaskService;
 import app.ouvira.api.service.TeamService;
 import java.util.List;
@@ -21,13 +22,16 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class ScopeController {
 
-    private static final Pattern TEAM_SCOPE = Pattern.compile("equipe:(\\d{1,18})");
+    private static final Pattern TEAM_SCOPE = Pattern.compile(
+            "equipe:(\\d{1,18}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})");
 
     private final MeetingService meetings;
     private final TaskService tasks;
     private final TeamService teams;
+    private final PublicIds ids;
 
-    public ScopeController(MeetingService meetings, TaskService tasks, TeamService teams) {
+    public ScopeController(MeetingService meetings, TaskService tasks, TeamService teams, PublicIds ids) {
+        this.ids = ids;
         this.meetings = meetings;
         this.tasks = tasks;
         this.teams = teams;
@@ -38,23 +42,23 @@ public class ScopeController {
     public List<?> meetings(@AuthenticationPrincipal AuthUser user, @RequestParam("scope") String scope,
                             @RequestParam(value = "q", required = false) String q,
                             @RequestParam(value = "status", required = false) String status) {
-        Long teamId = teamId(scope);
-        return teamId == null ? meetings.list(user.id(), q, status) : teams.meetings(user.id(), teamId, q, status);
+        String rawTeam = teamId(scope);
+        return rawTeam == null ? meetings.list(user.id(), q, status) : teams.meetings(user.id(), ids.team(rawTeam), q, status);
     }
 
     @GetMapping(path = "/api/tasks", params = "scope")
     public List<TaskResponse> tasks(@AuthenticationPrincipal AuthUser user, @RequestParam("scope") String scope,
                                     @RequestParam(value = "done", required = false) Boolean done) {
-        Long teamId = teamId(scope);
-        return teamId == null ? tasks.list(user.id(), done) : teams.tasks(user.id(), teamId, done);
+        String rawTeam = teamId(scope);
+        return rawTeam == null ? tasks.list(user.id(), done) : teams.tasks(user.id(), ids.team(rawTeam), done);
     }
 
-    /** {@code null} = minhas. */
-    static Long teamId(String scope) {
+    /** {@code null} = minhas; senão o id da equipe como veio (UUID, ou número na transição do #161). */
+    static String teamId(String scope) {
         String s = scope == null ? "" : scope.trim().toLowerCase();
         if (s.isEmpty() || s.equals("minhas")) return null;
         Matcher m = TEAM_SCOPE.matcher(s);
-        if (m.matches()) return Long.parseLong(m.group(1));
+        if (m.matches()) return m.group(1);
         throw new BadRequestException("Escopo inválido. Use minhas ou equipe:{id}.");
     }
 }

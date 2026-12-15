@@ -14,4 +14,8 @@ public interface TeamRepository extends JpaRepository<Team, Long> {
             order by lower(t.name), t.id
             """)
     List<Team> findAllOfUser(@Param("userId") Long userId);
+
+    /** Chave interna pelo id público (#161). */
+    @Query("select t.id from Team t where t.publicId = :publicId")
+    java.util.Optional<Long> findIdByPublicId(@Param("publicId") java.util.UUID publicId);
 }

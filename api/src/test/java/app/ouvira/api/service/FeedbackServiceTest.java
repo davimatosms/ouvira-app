@@ -27,7 +27,7 @@ class FeedbackServiceTest {
 
     FeedbackRepository repo = mock(FeedbackRepository.class);
     MeetingRepository meetings = mock(MeetingRepository.class);
-    FeedbackService service = new FeedbackService(repo, meetings, new PublicIds(meetings), Clock.fixed(NOW, ZoneOffset.UTC));
+    FeedbackService service = new FeedbackService(repo, meetings, new PublicIds(meetings, null, null, null), Clock.fixed(NOW, ZoneOffset.UTC));
 
     FeedbackServiceTest() {
         when(repo.save(any(Feedback.class))).thenAnswer(i -> InviteServiceTest.withId(i.getArgument(0), 1L));
