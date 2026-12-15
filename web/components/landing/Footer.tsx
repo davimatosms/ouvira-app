@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Logo } from "../ui/Logo";
 
 /** E-mail de contato do rodapé. Sem a variável, fica o endereço padrão. */
-const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "contato@ouvira.app";
+const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "contato@matosstudio.tech";
 
 const LINKS = [
   { l: "Privacidade", h: "/privacidade/" },
