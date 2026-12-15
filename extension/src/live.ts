@@ -2,6 +2,9 @@
 // Contrato (api/.../LiveMeetingController): POST /api/meetings/live abre a reunião; cada trecho vai em
 // POST /api/meetings/{id}/live/chunks (multipart file + seq + startMs); POST /api/meetings/{id}/live/stop fecha.
 // O servidor ignora seq repetido e responde 409 quando o seq pula; aí lemos o próximo esperado em GET /live.
+// Pausa (#180): sem trecho por 15 min o servidor fecha a reunião como abandonada, então keepAlive() manda
+// POST /live/ping quando faz tempo que nada chega. Se o ao vivo falhou e a gravação inteira subiu do jeito antigo,
+// discard() apaga a reunião parcial com DELETE /live, para não ficarem duas.
 // Sem imports de chrome.*: roda no documento offscreen e nos testes (node --test).
 
 export interface LiveDeps {
@@ -9,6 +12,7 @@ export interface LiveDeps {
   token: string | null;
   fetch?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
 }
 
 /** Por que o envio ao vivo parou: o servidor encerrou a reunião, ou um erro que reenviar não resolve. */
@@ -17,6 +21,8 @@ export type LiveLost = { reason: "encerrada" | "erro"; message: string };
 interface Pending { seq: number; blob: Blob; startMs: number }
 
 const ESPERA_MAX_MS = 15_000;
+/** Sem contato com o servidor há este tempo, keepAlive() manda um ping (o servidor fecha em 15 min). */
+export const PING_APOS_MS = 60_000;
 
 export class LiveUploader {
   /** Próximo seq que o servidor espera (tudo abaixo dele já está salvo). */
@@ -32,6 +38,11 @@ export class LiveUploader {
   private pumping: Promise<void> | null = null;
   private readonly f: typeof fetch;
   private readonly sleep: (ms: number) => Promise<void>;
+  private readonly now: () => number;
+  /** Último contato bem-sucedido com o servidor (trecho aceito ou ping). */
+  private contato = 0;
+  /** A reunião ao vivo já foi fechada ou descartada por nós: não há mais o que manter vivo. */
+  private terminou = false;
 
   readonly meetingId: string;
   private readonly deps: LiveDeps;
@@ -41,6 +52,8 @@ export class LiveUploader {
     this.deps = deps;
     this.f = deps.fetch ?? ((...a) => fetch(...a));
     this.sleep = deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+    this.now = deps.now ?? Date.now;
+    this.contato = this.now();
   }
 
   /**
@@ -102,6 +115,7 @@ export class LiveUploader {
       }
       if (res.status === 202 || res.ok) {
         espera = 1_000;
+        this.contato = this.now();
         const body = (await res.json().catch(() => ({}))) as { nextSeq?: number };
         this.ack(body.nextSeq ?? head.seq + 1);
       } else if (res.status === 409) {
@@ -180,6 +194,46 @@ export class LiveUploader {
   }
 
   /**
+   * Chamar de tempos em tempos enquanto grava (inclusive pausado): se nada chegou ao servidor no último minuto,
+   * manda POST /live/ping. Continua mesmo depois de uma falha por erro, para a reunião parcial não ser fechada
+   * e transcrita antes de ser descartada no fim. Reunião encerrada no app (409/404) vira onLost("encerrada").
+   */
+  async keepAlive() {
+    if (this.terminou || this.lost?.reason === "encerrada") return;
+    if (this.now() - this.contato < PING_APOS_MS) return;
+    let res: Response;
+    try {
+      res = await this.f(`${this.deps.apiUrl}/api/meetings/${encodeURIComponent(this.meetingId)}/live/ping`, {
+        method: "POST", headers: this.auth(),
+      });
+    } catch {
+      return; // sem rede: tenta na próxima
+    }
+    if (res.ok) { this.contato = this.now(); return; }
+    if (res.status === 409 || res.status === 404) {
+      this.terminou = true;
+      if (!this.lost) this.fail("encerrada", await mensagem(res, "A reunião ao vivo foi encerrada."));
+    }
+  }
+
+  /**
+   * Apaga a reunião ao vivo parcial (DELETE /live). Usar só depois que a gravação inteira subiu por outro caminho.
+   * Devolve falso quando não deu (login expirado, sem rede, já saiu de LIVE): aí o servidor fecha a parcial
+   * sozinho depois de 15 min sem sinal, e ela aparece como uma segunda reunião.
+   */
+  async discard(token: string | null = this.deps.token): Promise<boolean> {
+    this.terminou = true;
+    try {
+      const res = await this.f(`${this.deps.apiUrl}/api/meetings/${encodeURIComponent(this.meetingId)}/live`, {
+        method: "DELETE", headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
    * Espera a fila esvaziar (até timeoutMs) e fecha a reunião com POST /live/stop, que põe o áudio na fila
    * de transcrição. Devolve o id; lança se não deu, e a extensão envia a gravação inteira do jeito antigo.
    */
@@ -195,9 +249,8 @@ export class LiveUploader {
         const res = await this.f(`${this.deps.apiUrl}/api/meetings/${encodeURIComponent(this.meetingId)}/live/stop`, {
           method: "POST", headers: this.auth(),
         });
-        if (res.ok) return { id: this.meetingId };
         // 409 = já saiu de LIVE (parada no app ou abandonada): a reunião já está na fila.
-        if (res.status === 409) return { id: this.meetingId };
+        if (res.ok || res.status === 409) { this.terminou = true; return { id: this.meetingId }; }
         if (res.status < 500 && res.status !== 429) throw new Error(await mensagem(res, "Não foi possível encerrar a reunião."));
       } catch (e) {
         if (Date.now() > fim || (e instanceof Error && !(e instanceof TypeError))) throw e;

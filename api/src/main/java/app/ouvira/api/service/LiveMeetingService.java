@@ -153,6 +153,31 @@ public class LiveMeetingService {
         return response;
     }
 
+    /**
+     * Sinal de vida da extensão enquanto a gravação está pausada (#180): só adia o fechamento por abandono
+     * ({@link #closeAbandoned}), sem mexer no áudio.
+     */
+    public LiveMeetingResponse ping(long userId, long meetingId) {
+        return tx.execute(status -> {
+            LiveRow row = lockLive(userId, meetingId);
+            jdbc.update("UPDATE meeting SET live_last_chunk_at = now() WHERE id = ?", meetingId);
+            return new LiveMeetingResponse(row.publicId(), LIVE, row.lastSeq() + 1);
+        });
+    }
+
+    /**
+     * Descarta a reunião ao vivo e o áudio parcial (#180). A extensão chama quando o ao vivo falhou e ela já
+     * enviou a gravação inteira do jeito antigo, para não ficarem duas reuniões. Só vale enquanto está ao vivo.
+     */
+    public void discard(long userId, long meetingId) {
+        String key = tx.execute(status -> {
+            LiveRow row = lockLive(userId, meetingId);
+            jdbc.update("DELETE FROM meeting WHERE id = ?", meetingId);
+            return row.audioKey();
+        });
+        storage.delete(key);
+    }
+
     /** "Parar": a reunião sai de {@code LIVE} e entra na fila com o arquivo inteiro, como um upload. */
     public QueueResponse stop(long userId, long meetingId) {
         return tx.execute(status -> {
@@ -207,7 +232,7 @@ public class LiveMeetingService {
         for (long[] m : idle) {
             try {
                 if (m[2] < 0) {
-                    discardEmpty(m[1], m[0]);
+                    discard(m[1], m[0]);
                 } else {
                     try {
                         stop(m[1], m[0]);
@@ -221,17 +246,6 @@ public class LiveMeetingService {
             }
         }
         return closed;
-    }
-
-    private void discardEmpty(long userId, long meetingId) {
-        String key = tx.execute(status -> {
-            LiveRow row = lockLive(userId, meetingId);
-            jdbc.update("DELETE FROM meeting WHERE id = ?", meetingId);
-            return row.audioKey();
-        });
-        if (key != null) {
-            storage.delete(key);
-        }
     }
 
     /** O áudio fica num job com falha, para a pessoa reprocessar quando a cota do dia voltar. */
