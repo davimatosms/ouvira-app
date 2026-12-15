@@ -2,6 +2,7 @@ package app.ouvira.api.controller;
 
 import app.ouvira.api.dto.AdminFeedbackResponse;
 import app.ouvira.api.dto.AdminMetricsResponse;
+import app.ouvira.api.dto.AdminWaitlistResponse;
 import app.ouvira.api.dto.InviteBatchRequest;
 import app.ouvira.api.dto.InviteBatchResponse;
 import app.ouvira.api.dto.InviteEmailRequest;
@@ -9,6 +10,7 @@ import app.ouvira.api.dto.InviteResponse;
 import app.ouvira.api.exception.BadRequestException;
 import app.ouvira.api.model.Invite;
 import app.ouvira.api.service.AdminMetricsService;
+import app.ouvira.api.service.AdminWaitlistService;
 import app.ouvira.api.service.FeedbackService;
 import app.ouvira.api.service.InviteService;
 import jakarta.validation.Valid;
@@ -25,11 +27,14 @@ public class AdminController {
     private final InviteService invites;
     private final FeedbackService feedback;
     private final AdminMetricsService metrics;
+    private final AdminWaitlistService waitlist;
 
-    public AdminController(InviteService invites, FeedbackService feedback, AdminMetricsService metrics) {
+    public AdminController(InviteService invites, FeedbackService feedback, AdminMetricsService metrics,
+                           AdminWaitlistService waitlist) {
         this.invites = invites;
         this.feedback = feedback;
         this.metrics = metrics;
+        this.waitlist = waitlist;
     }
 
     @PostMapping("/invites")
@@ -67,6 +72,13 @@ public class AdminController {
     @GetMapping("/metrics")
     public AdminMetricsResponse metrics(@RequestParam(value = "days", required = false) Integer days) {
         return metrics.metrics(days);
+    }
+
+    /** A lista de espera, mais recentes primeiro (limit padrão 50, máximo 200). */
+    @GetMapping("/waitlist")
+    public AdminWaitlistResponse waitlist(@RequestParam(value = "limit", required = false) Integer limit,
+                                          @RequestParam(value = "offset", required = false) Integer offset) {
+        return waitlist.page(limit, offset);
     }
 
     private static Invite.Status parseStatus(String status) {
