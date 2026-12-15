@@ -5,8 +5,8 @@
 // Pausa (#180): um ping a cada minuto sem trecho segura a reunião ao vivo aberta; se ela vai inteira no fim,
 // a reunião parcial é apagada depois, para não ficarem duas.
 import { uploadMeeting } from "./api";
-import { LiveUploader, type LiveLost } from "./live";
-import type { Msg } from "./types";
+import { LiveUploader, enviarInteira, type LiveLost } from "./live";
+import type { MeetingType, Msg } from "./types";
 
 const TRECHO_AO_VIVO_MS = 5_000;
 const BATIDA_MS = 30_000;
@@ -99,19 +99,26 @@ function cleanup() {
   recorder = null;
 }
 
-/** Envia a gravação inteira de uma vez. Devolve se subiu. */
-async function enviarTudo(p: Extract<Msg, { to: "offscreen"; type: "stop" }>, blob: Blob): Promise<boolean> {
-  if (blob.size === 0) { send({ to: "background", type: "upload-error", error: "A gravação ficou vazia." }); return false; }
+// Gravação que não conseguiu subir (API fora, sessão expirada): fica aqui até dar certo ou a pessoa descartar.
+// A reunião ao vivo parcial (se o ao vivo falhou) vai junto: o ping segue enquanto a gravação está pendente,
+// e ela só é apagada depois que a inteira subir (#180). Descartar a pendente fecha o offscreen e o ping para:
+// o servidor fecha a parcial em 15 min e ela é transcrita, então o áudio não se perde.
+let pendente: { blob: Blob; title: string; meetingType: MeetingType; parcial: LiveUploader | null } | null = null;
+
+async function enviar(blob: Blob, title: string, meetingType: MeetingType, token: string | null, apiUrl: string,
+                      parcial: LiveUploader | null) {
+  if (blob.size === 0) { send({ to: "background", type: "upload-error", error: "A gravação ficou vazia." }); return; }
+  pendente = { blob, title, meetingType, parcial };
   try {
-    const { id } = await uploadMeeting(
-      blob, { title: p.title, type: p.meetingType, token: p.token, apiUrl: p.apiUrl },
+    const { id } = await enviarInteira(() => uploadMeeting(
+      blob, { title, type: meetingType, token, apiUrl },
       (loaded, total) => send({ to: "background", type: "upload-progress", loaded, total }),
-    );
+    ), parcial, token);
+    pararBatida();
+    pendente = null;
     send({ to: "background", type: "upload-done", meetingId: id });
-    return true;
   } catch (e) {
-    send({ to: "background", type: "upload-error", error: e instanceof Error ? e.message : "O envio falhou." });
-    return false;
+    send({ to: "background", type: "upload-error", error: e instanceof Error ? e.message : "O envio falhou.", retryable: true });
   }
 }
 
@@ -142,11 +149,7 @@ function stop(p: Extract<Msg, { to: "offscreen"; type: "stop" }>) {
         /* senão, cai para o envio da gravação inteira */
       }
     }
-    const subiu = await enviarTudo(p, blob);
-    // A reunião ao vivo parcial (se houver) sai, para não ficarem duas. Se a inteira não subiu, a parcial fica:
-    // sem o ping, o servidor a fecha em 15 min e ela é transcrita, que é melhor do que perder tudo.
-    if (l && subiu && l.lost?.reason !== "encerrada") await l.discard(p.token ?? null);
-    pararBatida();
+    await enviar(blob, p.title, p.meetingType, p.token, p.apiUrl, l);
   };
   if (r.state !== "inactive") r.stop(); else r.onstop(new Event("stop"));
 }
@@ -160,6 +163,11 @@ chrome.runtime.onMessage.addListener((m: Msg, _s, respond) => {
     case "pause": pause(); respond({ ok: true }); return false;
     case "resume": resume(); respond({ ok: true }); return false;
     case "stop": stop(m); respond({ ok: true }); return false;
+    case "retry":
+      if (!pendente) { respond({ ok: false }); return false; }
+      void enviar(pendente.blob, pendente.title, pendente.meetingType, m.token, m.apiUrl, pendente.parcial);
+      respond({ ok: true });
+      return false;
   }
   return false;
 });

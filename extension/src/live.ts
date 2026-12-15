@@ -261,6 +261,17 @@ export class LiveUploader {
   }
 }
 
+/**
+ * Envio da gravação inteira quando o ao vivo não fechou (#180). Depois que ela sobe, apaga a reunião ao vivo
+ * parcial, para não ficarem duas. Se a inteira não subir, a parcial fica intacta (e o ping continua) para a
+ * próxima tentativa, inclusive o "Tentar de novo" do popup.
+ */
+export async function enviarInteira<T>(subir: () => Promise<T>, parcial: LiveUploader | null, token?: string | null): Promise<T> {
+  const r = await subir();
+  if (parcial && parcial.lost?.reason !== "encerrada") await parcial.discard(token);
+  return r;
+}
+
 async function mensagem(res: Response, padrao: string) {
   try { return ((await res.json()) as { message?: string }).message ?? padrao; } catch { return padrao; }
 }

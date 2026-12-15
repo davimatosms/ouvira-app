@@ -6,7 +6,7 @@ Grava o áudio da aba da reunião (Meet, Teams, Zoom web) com `chrome.tabCapture
 Quem tem plano pago grava "ao vivo": ao começar, a extensão abre a reunião com `POST /api/meetings/live` e manda o áudio em trechos de ~5 s (`POST /api/meetings/{id}/live/chunks`, com `seq` e `startMs`) enquanto grava, e o app web mostra a transcrição chegando. Os trechos vão em ordem, um por vez; rede caindo, 429 ou 5xx tentam o mesmo trecho de novo, e um 409 de seq fora de ordem é resolvido lendo o próximo esperado em `GET /api/meetings/{id}/live`. "Parar" espera a fila esvaziar e chama `POST /live/stop`. Lógica em `src/live.ts`.
 
 - Plano Grátis (402 no início), modo demo ou API fora no começo: grava como antes e envia tudo no fim.
-- A gravação inteira também fica no documento offscreen: se o envio ao vivo falhar de vez (ex.: limite de tamanho), ela vai inteira no fim, como no Grátis. Depois que ela sobe, a extensão apaga a reunião ao vivo parcial (`DELETE /api/meetings/{id}/live`) para não ficarem duas (#180). Se não der para apagar (login expirado, sem rede), o servidor fecha a parcial depois de 15 min sem sinal e ela aparece como uma segunda reunião.
+- A gravação inteira também fica no documento offscreen: se o envio ao vivo falhar de vez (ex.: limite de tamanho), ela vai inteira no fim, como no Grátis. Depois que ela sobe, a extensão apaga a reunião ao vivo parcial (`DELETE /api/meetings/{id}/live`) para não ficarem duas (#180). Se a inteira não subir, a parcial fica guardada junto da gravação pendente, o ping continua, e o "Tentar de novo" apaga a parcial quando a inteira subir; descartar a gravação para o ping, e o servidor fecha a parcial em 15 min (o áudio não se perde). Se não der para apagar (login expirado, sem rede), o servidor fecha a parcial depois de 15 min sem sinal e ela aparece como uma segunda reunião.
 - Pausa: a cada 30 s a extensão confere se algo chegou ao servidor no último minuto; se não, manda `POST /api/meetings/{id}/live/ping`. Assim uma pausa longa não fecha a reunião como abandonada (#180).
 - Reunião parada pelo app web (ou fechada pelo servidor depois de 15 min sem sinal, ex.: aba fechada): a extensão encerra a gravação, porque o áudio já está na conta.
 
@@ -47,6 +47,16 @@ A extensão pede só o que usa. O `npm run build` roda `scripts/check-manifest.m
 | `identity` | `launchWebAuthFlow` para entrar com Google e para a verificação anti-robô do login por e-mail. |
 
 Sem `host_permissions` e sem `<all_urls>`: a extensão não lê páginas. A API responde por CORS (`chrome-extension://<id>` em `CORS_ORIGINS`). O content script (a pílula "Ouvira gravando") só roda em `meet.google.com`, `teams.microsoft.com`, `teams.live.com` e `app.zoom.us`.
+
+## Login expirado e API fora (#169)
+- **401 com login:** a extensão sai da conta, marca `sessaoExpirada` e o popup volta para a tela de entrar com "Sua sessão expirou. Entre de novo.". Sair pelo avatar não mostra esse aviso.
+- **API fora** (sem resposta ou 5xx): "Não conseguimos falar com o Ouvira agora. Tente de novo em instantes.". Na tela de gravar, o aviso aparece e dá para gravar mesmo assim.
+- **Gravação em andamento não se perde:** a tela de gravando aparece mesmo se a sessão expirar no meio. Se o envio no fim falhar, o áudio fica no documento offscreen e o popup mostra "Tentar de novo" e "Descartar gravação" (descartar pede um segundo toque).
+
+## Testes
+```bash
+npm test             # empacota test/*.test.ts com o esbuild do Vite e roda node --test
+```
 
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`).

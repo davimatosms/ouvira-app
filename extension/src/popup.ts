@@ -23,6 +23,7 @@ let busy = false;
 let resendAt = 0;
 let tickTimer: number | undefined;
 let captureError = "";
+let sessaoExpirada = false;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const send = (m: Msg) => chrome.runtime.sendMessage(m) as Promise<any>;
@@ -53,7 +54,7 @@ function telaEntrar() {
   app.innerHTML = shell(`
     <svg class="marca" viewBox="0 0 512 512" aria-hidden="true"><path d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="var(--texto)"/><path d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="var(--pri)"/></svg>
     <h1 class="c">Conecte sua conta Ouvira</h1>
-    <p class="c sec">Entre para gravar reuniões do Meet e do Teams e receber o resumo por e-mail.</p>
+    ${sessaoExpirada ? `<p class="msg" role="status">${esc(api.MSG_SESSAO_EXPIRADA)}${rec?.status === "error" && rec.retryable ? " A gravação continua guardada aqui e vai depois que você entrar." : ""}</p>` : `<p class="c sec">Entre para gravar reuniões do Meet e do Teams e receber o resumo por e-mail.</p>`}
     <button class="btn goo" id="google">${GOOGLE_G}<span>Entrar com Google</span></button>
     <div class="ou">ou entre com seu e-mail</div>
     <form id="f-email" class="row" style="flex-direction:column">
@@ -147,6 +148,7 @@ async function telaPronto() {
       <span style="color:${isMeeting ? "var(--ok)" : "var(--aviso)"};font-size:13px;font-weight:500">${isMeeting ? '<span class="ponto"></span>aba atual' : pf.ok ? "Não parece uma reunião, mas dá pra gravar" : "Abra a aba da reunião e clique de novo"}</span></div></div>
     <label class="f">Tipo de reunião<select id="tipo">${MEETING_TYPES.map((t) => `<option value="${t.value}" ${t.value === meetingType ? "selected" : ""}>${t.label}</option>`).join("")}</select></label>
     <label class="chk"><input type="checkbox" id="mic" ${mic ? "checked" : ""}> Incluir meu microfone</label>
+    ${apiForaMsg ? `<p class="msg aviso" role="status">${esc(apiForaMsg)} Dá para gravar: o áudio fica guardado e vai quando a conexão voltar.</p>` : ""}
     ${formError ? `<p class="erro-msg" role="alert">${esc(formError)}</p>` : ""}
     <button class="btn pri" id="comecar" ${pf.ok ? "" : "disabled"}>Começar a gravar</button>
     <div style="border-top:1px solid var(--borda)"></div>
@@ -258,16 +260,42 @@ function telaErro(msg: string, onRetry: () => void) {
   on("#retry", onRetry);
 }
 
+/** O envio falhou depois de gravar (API fora, sessão expirada): o áudio continua no offscreen (#169). */
+function telaErroEnvio(r: RecState) {
+  app.innerHTML = shell(`
+    <svg class="marca" style="height:90px" viewBox="0 0 512 512" aria-hidden="true"><path d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="var(--texto)"/><path d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="var(--pri)"/></svg>
+    <h1 class="c" style="font-size:19px">A gravação ainda não foi salva</h1>
+    ${r.error ? `<p class="c erro-msg" role="alert">${esc(r.error)}</p>` : ""}
+    <p class="c sec">${esc(r.title)} · ${fmtTime(r.accumulatedMs)}. O áudio continua guardado aqui enquanto o Chrome estiver aberto.</p>
+    <button class="btn pri" id="reenviar-gravacao">Tentar de novo</button>
+    <button class="btn gho md" id="descartar">Descartar gravação</button>`);
+  on("#avatar", async () => { await api.logout(); auth = null; render(); });
+  on("#reenviar-gravacao", () => send({ to: "background", type: "retry-upload" }));
+  on("#descartar", () => { if (confirmarDescarte()) void send({ to: "background", type: "dismiss" }); });
+}
+const confirmarDescarte = () => {
+  const b = $("#descartar") as HTMLButtonElement | null;
+  if (b && b.dataset.confirmar) return true;
+  if (b) { b.dataset.confirmar = "1"; b.textContent = "Toque de novo para apagar o áudio"; }
+  return false;
+};
+
 // ---------------------------------------------------------------- roteamento
-async function loadUsage() { try { usage = await api.getUsage(); render(); } catch { /* segue sem uso */ } }
+let apiForaMsg = "";
+async function loadUsage() {
+  try { usage = await api.getUsage(); apiForaMsg = ""; render(); }
+  catch (e) { apiForaMsg = (e as Error).message === api.MSG_API_FORA ? api.MSG_API_FORA : ""; render(); }
+}
 
 function render() {
   window.clearInterval(tickTimer);
+  // Gravação em andamento aparece mesmo se a sessão expirar no meio: ela continua no offscreen.
+  if (rec && (rec.status === "recording" || rec.status === "paused")) return telaGravando(rec);
+  if (rec?.status === "uploading") return telaEnviando(rec);
   if (!auth) return view === "codigo" ? telaCodigo() : telaEntrar();
   if (rec) {
-    if (rec.status === "recording" || rec.status === "paused") return telaGravando(rec);
-    if (rec.status === "uploading") return telaEnviando(rec);
     if (rec.status === "done") return telaEnviado(rec);
+    if (rec.status === "error" && rec.retryable) return telaErroEnvio(rec);
     if (rec.status === "error") return telaErro(rec.error ?? "", () => send({ to: "background", type: "dismiss" }));
   }
   if (view === "erro-captura") return telaErro(captureError, () => { view = "consent"; render(); });
@@ -278,6 +306,7 @@ function render() {
 (async function main() {
   auth = await api.getAuth();
   rec = (await chrome.storage.local.get("rec")).rec;
+  sessaoExpirada = !!(await chrome.storage.local.get("sessaoExpirada")).sessaoExpirada;
   // Volta para a tela do código se o popup fechou enquanto o código era pedido.
   const lp = (await chrome.storage.local.get("loginPendente")).loginPendente as LoginPendente | undefined;
   if (!auth && lp) {
@@ -289,7 +318,8 @@ function render() {
   chrome.storage.onChanged.addListener((c, area) => {
     if (area !== "local") return;
     if (c.rec) { rec = c.rec.newValue; render(); }
-    if (c.auth) { auth = c.auth.newValue ?? null; render(); }
+    if (c.sessaoExpirada) sessaoExpirada = !!c.sessaoExpirada.newValue;
+    if (c.auth || c.sessaoExpirada) { auth = (c.auth ? c.auth.newValue : auth) ?? null; render(); }
   });
   window.setInterval(() => { if (view === "codigo" && $("#reenviar")) { const s = Math.ceil((resendAt - Date.now()) / 1000); if (s >= -1 && s <= 60) { const el = $("#reenviar")!; if (s > 0) el.textContent = `Reenviar em 0:${String(s).padStart(2, "0")}`; else if (!$("#reenvia")) render(); } } }, 1000);
 })();

@@ -2,7 +2,7 @@
 // Rodar: npm test (node --test com remoção de tipos, sem dependência nova).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LiveUploader } from "../src/live.ts";
+import { LiveUploader, enviarInteira } from "../src/live.ts";
 
 interface Opts { plano?: "pago" | "gratis"; cair?: (n: number, url: string) => boolean }
 
@@ -221,4 +221,36 @@ test("discard sem login (401) ou sem rede devolve falso e não lança", async ()
   assert.equal(await up.discard(), false);
   modo = "sem-rede";
   assert.equal(await up.discard(), false);
+});
+
+test("envio inteiro falha, parcial segue viva; no 'Tentar de novo' a inteira sobe e a parcial é apagada", async () => {
+  const { s, deps } = api();
+  const original = deps.fetch;
+  deps.fetch = (async (u: string, i?: RequestInit) =>
+    String(u).endsWith("/live/chunks") && s.lastSeq >= 0
+      ? new Response(JSON.stringify({ message: "A gravação passou do limite de 500 MB." }), { status: 400 })
+      : original(u, i)) as typeof fetch;
+  const up = (await LiveUploader.start(deps, "Daily"))!;
+  trechos(2).forEach((b, i) => up.push(b, i * 5000));
+  await assert.rejects(up.finish(5_000));
+  let envios = 0;
+  const subir = async () => { envios++; if (envios === 1) throw new Error("Não conseguimos falar com o Ouvira agora."); return { id: "99" }; };
+  // 1ª tentativa: API fora. A parcial não pode sumir nem virar reunião sozinha enquanto a gravação espera.
+  await assert.rejects(enviarInteira(subir, up, "t"));
+  assert.equal(s.apagada, false);
+  await pausa(s, up, 20 * 60_000);
+  assert.equal(s.status, "LIVE");
+  // "Tentar de novo": sobe e a parcial sai.
+  assert.deepEqual(await enviarInteira(subir, up, "t"), { id: "99" });
+  assert.ok(s.apagada);
+});
+
+test("enviarInteira sem ao vivo, ou com a parcial já encerrada no app, não apaga nada", async () => {
+  const { s, deps } = api();
+  assert.deepEqual(await enviarInteira(async () => ({ id: "1" }), null), { id: "1" });
+  const up = (await LiveUploader.start(deps, "Daily"))!;
+  s.status = "QUEUED";
+  await pausa(s, up, 2 * 60_000); // ping vê 409 e marca 'encerrada'
+  await enviarInteira(async () => ({ id: "2" }), up);
+  assert.equal(s.apagada, false);
 });
