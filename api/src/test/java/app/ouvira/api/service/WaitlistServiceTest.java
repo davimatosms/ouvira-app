@@ -47,6 +47,32 @@ class WaitlistServiceTest {
     }
 
     @Test
+    void origemCompletaEhLimpaESoOHostDoReferrerFica() {
+        when(repo.findByEmail("caio@exemplo.com")).thenReturn(Optional.empty());
+
+        service.join("caio@exemplo.com", new WaitlistService.Origin("TabNews", "Post", "Beta Dez!",
+                "https://www.TabNews.com.br/davi/ouvira?ref=abc#x"));
+
+        ArgumentCaptor<WaitlistEntry> saved = ArgumentCaptor.forClass(WaitlistEntry.class);
+        verify(repo).saveAndFlush(saved.capture());
+        assertThat(saved.getValue().getSource()).isEqualTo("tabnews");
+        assertThat(saved.getValue().getUtmMedium()).isEqualTo("post");
+        assertThat(saved.getValue().getUtmCampaign()).isEqualTo("betadez");
+        assertThat(saved.getValue().getReferrer()).isEqualTo("tabnews.com.br");
+    }
+
+    @Test
+    void referrerViraSoOHostOuNada() {
+        assertThat(WaitlistService.referrerHost("https://user:senha@news.ycombinator.com:443/item?id=1")).isEqualTo("news.ycombinator.com");
+        assertThat(WaitlistService.referrerHost("android-app://com.linkedin.android/")).isEqualTo("com.linkedin.android");
+        assertThat(WaitlistService.referrerHost("localhost")).isNull();
+        assertThat(WaitlistService.referrerHost("<script>")).isNull();
+        assertThat(WaitlistService.referrerHost("  ")).isNull();
+        assertThat(WaitlistService.referrerHost(null)).isNull();
+        assertThat(WaitlistService.sanitizeTag("a".repeat(300))).hasSize(60);
+    }
+
+    @Test
     void linkDaPaginaCodificaOToken() {
         assertThat(service.confirmPageUrl("a+b/c=")).isEqualTo("https://app.test/lista-de-espera/confirmar/?token=a%2Bb%2Fc%3D");
     }
@@ -66,7 +92,7 @@ class WaitlistServiceTest {
         when(repo.findByEmail("ana@exemplo.com"))
                 .thenReturn(Optional.of(new WaitlistEntry("ana@exemplo.com", "t", null)));
 
-        assertThat(service.join("ANA@exemplo.com", null)).isEqualTo(JoinResult.ALREADY_EXISTS);
+        assertThat(service.join("ANA@exemplo.com", (String) null)).isEqualTo(JoinResult.ALREADY_EXISTS);
 
         verify(repo, never()).saveAndFlush(any());
         verifyNoInteractions(email);
@@ -77,7 +103,7 @@ class WaitlistServiceTest {
         when(repo.findByEmail(anyString())).thenReturn(Optional.empty());
         when(repo.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("dup"));
 
-        assertThat(service.join("a@b.com", null)).isEqualTo(JoinResult.ALREADY_EXISTS);
+        assertThat(service.join("a@b.com", (String) null)).isEqualTo(JoinResult.ALREADY_EXISTS);
         verifyNoInteractions(email);
     }
 

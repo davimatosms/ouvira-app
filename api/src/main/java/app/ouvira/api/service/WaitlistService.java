@@ -21,6 +21,13 @@ public class WaitlistService {
 
     public enum JoinResult { CREATED, ALREADY_EXISTS }
 
+    /** De onde veio a inscrição, como a landing mandou (o serviço limpa antes de salvar). */
+    public record Origin(String source, String utmMedium, String utmCampaign, String referrer) {
+        public static Origin of(String source) {
+            return new Origin(source, null, null, null);
+        }
+    }
+
     private static final SecureRandom RANDOM = new SecureRandom();
 
     /** Página do front que confirma a vaga (web/app/lista-de-espera/confirmar). */
@@ -39,13 +46,20 @@ public class WaitlistService {
 
     /** Idempotente: e-mail repetido não duplica, não reenvia e não revela nada. */
     public JoinResult join(String rawEmail, String source) {
+        return join(rawEmail, Origin.of(source));
+    }
+
+    /** Idempotente: e-mail repetido não duplica, não reenvia, não muda a origem e não revela nada. */
+    public JoinResult join(String rawEmail, Origin origin) {
+        Origin o = origin == null ? Origin.of(null) : origin;
         String email = rawEmail.trim().toLowerCase(Locale.ROOT);
         if (repository.findByEmail(email).isPresent()) {
             return JoinResult.ALREADY_EXISTS;
         }
         String token = newToken();
         try {
-            repository.saveAndFlush(new WaitlistEntry(email, token, sanitizeSource(source)));
+            repository.saveAndFlush(new WaitlistEntry(email, token, sanitizeSource(o.source()),
+                    sanitizeTag(o.utmMedium()), sanitizeTag(o.utmCampaign()), referrerHost(o.referrer())));
         } catch (DataIntegrityViolationException e) {
             return JoinResult.ALREADY_EXISTS; // corrida entre duas requisições
         }
@@ -76,6 +90,30 @@ public class WaitlistService {
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    /** utm_medium e utm_campaign: a mesma limpeza da origem, mas até 60 caracteres. */
+    static String sanitizeTag(String s) {
+        if (s == null) return null;
+        String clean = s.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9._-]", "");
+        if (clean.length() > 60) clean = clean.substring(0, 60);
+        return clean.isEmpty() ? null : clean;
+    }
+
+    /** Guarda só o host de quem indicou, sem "www.", caminho ou query (que podem ter dados da pessoa). */
+    static String referrerHost(String s) {
+        if (s == null || s.isBlank()) return null;
+        String v = s.trim().toLowerCase(Locale.ROOT);
+        v = v.replaceFirst("^[a-z][a-z0-9+.-]*://", "");
+        v = v.replaceFirst("^[^@/]*@", "");
+        int cut = v.length();
+        for (char c : new char[] {'/', '?', '#', ':'}) {
+            int i = v.indexOf(c);
+            if (i >= 0 && i < cut) cut = i;
+        }
+        v = v.substring(0, cut).replaceFirst("^www\\.", "");
+        if (!v.matches("[a-z0-9.-]{1,100}") || !v.contains(".")) return null;
+        return v;
     }
 
     /** Origem do cadastro: minúsculas, só [a-z0-9._-], até 40 caracteres; vazia vira null. */

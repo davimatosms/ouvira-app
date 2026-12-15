@@ -226,12 +226,19 @@ export type AdminWaitlist = {
   limit: number;
   offset: number;
   entries: AdminWaitlistEntry[];
+  /** Inscrições de fora da equipe por origem (até 20), da maior para a menor. */
+  bySource: AdminWaitlistSourceCount[];
 };
+export type AdminWaitlistSourceCount = { source: string; total: number; confirmed: number };
 export type AdminWaitlistEntry = {
   id: number;
   email: string;
   /** utm_source, referrer ou "direto"; null em cadastros antigos. */
   source: string | null;
+  utmMedium: string | null;
+  utmCampaign: string | null;
+  /** Host do site de onde a pessoa veio, se veio de outro site. */
+  referrer: string | null;
   createdAt: string;
   confirmedAt: string | null;
   /** true quando o e-mail é de um admin (com ou sem +tag). */
