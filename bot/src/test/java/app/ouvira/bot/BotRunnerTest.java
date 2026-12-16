@@ -307,7 +307,7 @@ class BotRunnerTest {
 
     private Outcome run(FakeRecorder recorder, Duration maxRecording) throws InterruptedException {
         BotConfig config = new BotConfig("http://api:8080", "t", 1, Duration.ofSeconds(5), dir.resolve("work"),
-                dir.resolve("debug"), true, BotConfig.DEFAULT_NOTICE, null, Duration.ofSeconds(60), ADMIT);
+                dir.resolve("debug"), true, BotConfig.DEFAULT_NOTICE, null, Duration.ofSeconds(60), ADMIT, 7);
         BotRunner runner = new BotRunner(config, api, () -> now, d -> {
             if (++loops > 10_000) throw new AssertionError("o laço não terminou");
             sleeps.add(d);

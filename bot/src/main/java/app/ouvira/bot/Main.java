@@ -3,6 +3,8 @@ package app.ouvira.bot;
 import java.time.Duration;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -27,8 +29,25 @@ public final class Main {
         BotRunner runner = new BotRunner(config, api);
         ExecutorService pool = Executors.newFixedThreadPool(config.maxConcurrent());
         Runtime.getRuntime().addShutdownHook(new Thread(pool::shutdownNow));
+        startDebugCleanup(new DebugCleaner(config));
         log.info("Ouvira Notetaker no ar: API {}, até {} robôs ao mesmo tempo", config.apiUrl(), config.maxConcurrent());
         new ClaimLoop(api::claim, runner::run, config.maxConcurrent(), config.pollEvery(), pool, Main::sleep).run();
+    }
+
+    /** Limpa os screenshots velhos na subida e depois uma vez por dia, numa thread que não segura o processo. */
+    private static void startDebugCleanup(DebugCleaner cleaner) {
+        ScheduledExecutorService daily = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "limpeza-diagnostico");
+            t.setDaemon(true);
+            return t;
+        });
+        daily.scheduleAtFixedRate(() -> {
+            try {
+                cleaner.clean();
+            } catch (RuntimeException e) {
+                log.warn("Limpeza de diagnóstico falhou: {}", e.getMessage());
+            }
+        }, 0, 1, TimeUnit.DAYS);
     }
 
     /** Quem recebe o que a sessão informa: no ensaio, só o log (a {@link ApiClient} nem é criada). */
