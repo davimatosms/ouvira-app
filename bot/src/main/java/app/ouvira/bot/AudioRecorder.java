@@ -42,9 +42,19 @@ public class AudioRecorder implements AutoCloseable {
 
     /** Começa a gravar (quando o robô é admitido, para não guardar o silêncio da sala de espera). */
     public void start() throws IOException {
-        ffmpeg = new ProcessBuilder(ffmpegCommand(sinkName, output)).redirectErrorStream(true)
-                .redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+        start(ffmpegCommand(sinkName, output));
         log.info("Gravando {} -> {}", sinkName, output);
+    }
+
+    /** Separado de {@link #start()} para testar {@link #isRecording()} com um processo qualquer no lugar do ffmpeg. */
+    void start(List<String> command) throws IOException {
+        ffmpeg = new ProcessBuilder(command).redirectErrorStream(true)
+                .redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+    }
+
+    /** O ffmpeg está rodando? Falso antes de {@link #start()}, depois de {@link #stop()} e se ele morreu sozinho. */
+    public boolean isRecording() {
+        return ffmpeg != null && ffmpeg.isAlive();
     }
 
     /** Para o ffmpeg com "q" (fecha o arquivo direito) e devolve o arquivo, ou null se nada foi gravado. */

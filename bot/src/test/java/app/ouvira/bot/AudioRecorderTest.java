@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 class AudioRecorderTest {
 
@@ -27,5 +28,29 @@ class AudioRecorderTest {
     @Test
     void arquivoDeSaidaFicaNaPastaDeTrabalho() {
         assertEquals(Path.of("/w/sessao-9.ogg"), new AudioRecorder(9, Path.of("/w")).output());
+    }
+
+    @Test
+    void naoEstaGravandoAntesDeIniciar() {
+        assertFalse(new AudioRecorder(1, Path.of("/tmp")).isRecording());
+    }
+
+    @Test
+    @Timeout(10)
+    void estaGravandoEnquantoOProcessoVive() throws Exception {
+        AudioRecorder recorder = new AudioRecorder(1, Path.of("/tmp"));
+        recorder.start(List.of("sleep", "30"));
+        assertTrue(recorder.isRecording());
+        recorder.close();
+        while (recorder.isRecording()) Thread.sleep(10);
+    }
+
+    @Test
+    @Timeout(10)
+    void deixaDeGravarQuandoOProcessoMorreSozinho() throws Exception {
+        AudioRecorder recorder = new AudioRecorder(1, Path.of("/tmp"));
+        recorder.start(List.of("sh", "-c", "exit 1"));
+        while (recorder.isRecording()) Thread.sleep(10);
+        assertFalse(recorder.isRecording());
     }
 }

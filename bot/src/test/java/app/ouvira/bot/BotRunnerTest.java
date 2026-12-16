@@ -177,6 +177,65 @@ class BotRunnerTest {
     }
 
     @Test
+    void gravadorQueNaoIniciaDuasVezesInformaErroESai() throws Exception {
+        meeting.states(PageState.IN_CALL);
+        FakeRecorder recorder = recorder(true);
+        recorder.startErrors = 2;
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals(2, recorder.starts, "tenta uma segunda vez antes de desistir");
+        assertEquals(List.of("ERRO: " + SessionMachine.RECORDER_FAILED_DETAIL), api.reports, "não fica como GRAVANDO");
+        assertTrue(meeting.sent.isEmpty(), "não se anuncia no chat se não está gravando");
+        assertTrue(meeting.left, "sai da reunião");
+        assertTrue(api.uploads.isEmpty());
+        assertTrue(loops < 5, "sai logo, não fica na reunião até o fim: " + loops + " voltas");
+    }
+
+    @Test
+    void gravadorQueFalhaUmaVezEDepoisIniciaSegueNormal() throws Exception {
+        meeting.states(PageState.IN_CALL, PageState.IN_CALL, PageState.ENDED);
+        FakeRecorder recorder = recorder(true);
+        recorder.startErrors = 1;
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals(2, recorder.starts);
+        assertEquals(List.of("GRAVANDO"), api.statuses());
+        assertEquals(List.of(BotConfig.DEFAULT_NOTICE), meeting.sent);
+        assertEquals(List.of(recorder.output()), api.uploads);
+    }
+
+    @Test
+    void ffmpegQueMorreNoMeioInformaErroSaiEEnviaOQueGravou() throws Exception {
+        meeting.states(PageState.IN_CALL);
+        meeting.others = 3;
+        FakeRecorder recorder = recorder(true);
+        recorder.diesAfterChecks = 10;
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals("ERRO: " + SessionMachine.RECORDER_FAILED_DETAIL, api.reports.get(api.reports.size() - 1));
+        assertEquals("GRAVANDO", api.statuses().get(0));
+        assertTrue(meeting.left);
+        assertEquals(List.of(recorder.output()), api.uploads, "envia o áudio parcial");
+        assertTrue(Duration.between(T0, now).compareTo(Duration.ofMinutes(1)) < 0, "sai logo depois que o ffmpeg morre");
+    }
+
+    @Test
+    void ffmpegQueMorreSemTerGravadoNadaSoInformaOErroDoGravador() throws Exception {
+        meeting.states(PageState.IN_CALL);
+        FakeRecorder recorder = recorder(false);
+        recorder.diesAfterChecks = 3;
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals(List.of("GRAVANDO", "ERRO: " + SessionMachine.RECORDER_FAILED_DETAIL), api.reports);
+        assertTrue(api.uploads.isEmpty());
+        assertTrue(meeting.left);
+    }
+
+    @Test
     void escolheAPlataformaPeloNome() {
         assertInstanceOf(GoogleMeetBot.class, BotRunner.platform("MEET"));
         assertInstanceOf(TeamsBot.class, BotRunner.platform("TEAMS"));
@@ -213,10 +272,18 @@ class BotRunnerTest {
         return r;
     }
 
-    /** Gravador sem PulseAudio nem ffmpeg: escreve um arquivo de mentira quando "grava". */
+    /**
+     * Gravador sem PulseAudio nem ffmpeg: escreve um arquivo de mentira quando "grava". {@code startErrors}: quantos
+     * {@code start()} lançam antes de um dar certo; {@code diesAfterChecks}: depois de quantas conferências o
+     * "ffmpeg" morre (-1 = nunca).
+     */
     private static final class FakeRecorder extends AudioRecorder {
         private final boolean recordsAudio;
         int starts;
+        int startErrors;
+        int diesAfterChecks = -1;
+        int checks;
+        boolean running;
         boolean discarded;
 
         FakeRecorder(Path workDir, boolean recordsAudio) {
@@ -227,11 +294,20 @@ class BotRunnerTest {
         @Override
         public void start() throws IOException {
             starts++;
+            if (startErrors-- > 0) throw new IOException("ffmpeg: Connection refused");
+            running = true;
             if (recordsAudio) Files.writeString(output(), "ogg");
         }
 
         @Override
+        public boolean isRecording() {
+            if (running && diesAfterChecks >= 0 && checks++ >= diesAfterChecks) running = false;
+            return running;
+        }
+
+        @Override
         public Path stop() {
+            running = false;
             return Files.exists(output()) ? output() : null;
         }
 
