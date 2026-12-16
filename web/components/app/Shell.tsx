@@ -6,10 +6,11 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { Avatar, cx } from "@/components/ui/primitives";
 import { Logo } from "@/components/ui/Logo";
 import { SkipLink } from "@/components/ui/SkipLink";
-import { atalhoDeBusca, rotuloAtalho } from "@/lib/atalhos";
+import { atalhoDeAjuda, atalhoDeBusca, rotuloAtalho } from "@/lib/atalhos";
 import { FEATURES } from "@/lib/features";
 import { hoursText, initials } from "@/lib/format";
 import { ONBOARDING_SKIP_KEY, useApp } from "./AppProvider";
+import { AtalhosModal } from "./AtalhosModal";
 import { ConnectionBanner } from "./ConnectionBanner";
 import { FeedbackModal } from "./FeedbackModal";
 import { AskIcon, BellIcon, CalendarIcon, CardIcon, ChartIcon, CloseIcon, FeedbackIcon, LogoutIcon, MeetingsIcon, MenuIcon, MicIcon, SearchIcon, TasksIcon, UserIcon } from "./icons";
@@ -41,7 +42,7 @@ function AppLogo() {
 }
 
 /** Conteúdo da barra lateral (fixa no desktop, gaveta no mobile). */
-function SidebarBody({ path, onNavigate, onFeedback }: { path: string; onNavigate?: () => void; onFeedback: () => void }) {
+function SidebarBody({ path, onNavigate, onFeedback, onAtalhos }: { path: string; onNavigate?: () => void; onFeedback: () => void; onAtalhos: () => void }) {
   const { me, logout } = useApp();
   const name = me?.name ?? me?.email ?? "";
   const used = me?.usage.minutesUsed ?? 0;
@@ -77,6 +78,9 @@ function SidebarBody({ path, onNavigate, onFeedback }: { path: string; onNavigat
           </div>
           <ProgressBar value={limit ? used / limit : 0} label="Minutos usados no mês" className="mt-2" />
         </div>
+        <button type="button" onClick={onAtalhos} className="mx-3 mb-3 flex h-[30px] w-[calc(100%-24px)] items-center justify-between rounded-md px-2.5 text-[12px] font-medium text-mute hover:bg-sand hover:text-ink-2">
+          Atalhos <Kbd>?</Kbd>
+        </button>
         <div className="flex items-center gap-2.5 border-t border-line px-5 py-3.5">
           <Avatar letter={initials(name)} speaker={0} size={28} className="!bg-ceu !text-ink" />
           <div className="min-w-0 flex-1">
@@ -97,6 +101,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { openRecord, unread, clearUnread } = useApp();
   const [feedback, setFeedback] = useState(false);
+  const [atalhos, setAtalhos] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   const menuBtn = useRef<HTMLButtonElement>(null);
@@ -105,7 +110,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   const atalho = useSyncExternalStore(semAssinatura, () => rotuloAtalho(navigator.platform), () => "⌘K");
 
-  // "/" (fora de campos de texto), ⌘K e Ctrl+K focam a busca; Esc fecha a gaveta.
+  // "/" (fora de campos de texto), ⌘K e Ctrl+K focam a busca; "?" abre a lista de atalhos; Esc fecha a gaveta.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!e.defaultPrevented && atalhoDeBusca(e, emCampoDeTexto(e.target), !!document.querySelector('[aria-modal="true"]'))) {
@@ -116,6 +121,11 @@ export function Shell({ children }: { children: ReactNode }) {
           alvo.focus();
           alvo.select();
         }
+      }
+      if (!e.defaultPrevented && atalhoDeAjuda(e, emCampoDeTexto(e.target), !!document.querySelector('[aria-modal="true"]'))) {
+        e.preventDefault();
+        setDrawer(false);
+        setAtalhos(true);
       }
       if (e.key === "Escape") setDrawer(false);
     };
@@ -166,7 +176,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh bg-bg lg:pl-[232px]">
       <SkipLink />
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[232px] flex-col border-r border-line bg-white lg:flex">
-        <SidebarBody path={path} onFeedback={() => setFeedback(true)} />
+        <SidebarBody path={path} onFeedback={() => setFeedback(true)} onAtalhos={() => setAtalhos(true)} />
       </aside>
 
       {drawer && (
@@ -176,7 +186,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <button type="button" onClick={() => setDrawer(false)} aria-label="Fechar menu" className="absolute right-2 top-2 grid size-8 place-items-center rounded-md text-mute hover:bg-sand">
               <CloseIcon className="size-[18px]" />
             </button>
-            <SidebarBody path={path} onNavigate={() => setDrawer(false)} onFeedback={() => { setDrawer(false); setFeedback(true); }} />
+            <SidebarBody path={path} onNavigate={() => setDrawer(false)} onFeedback={() => { setDrawer(false); setFeedback(true); }} onAtalhos={() => { setDrawer(false); setAtalhos(true); }} />
           </aside>
         </div>
       )}
@@ -209,6 +219,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <RecordModal />
       <UploadModal />
       {FEATURES.feedback && <FeedbackModal open={feedback} onClose={() => setFeedback(false)} />}
+      <AtalhosModal open={atalhos} onClose={() => setAtalhos(false)} />
     </div>
   );
 }
