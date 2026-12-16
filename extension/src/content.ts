@@ -1,5 +1,7 @@
 // Pílula flutuante na página da reunião (Meet/Teams/Zoom web). Arquivo isolado: sem imports.
-interface Rec { status: string; tabId: number; startedAt: number; accumulatedMs: number }
+interface Rec { status: string; tabId: number; startedAt: number; accumulatedMs: number; semSom?: boolean }
+// Igual a MSG_SEM_SOM em types.ts (este arquivo não importa nada para continuar isolado).
+const MSG_SEM_SOM = "Não estamos ouvindo nada. Confira se o som da reunião está ligado.";
 
 let tabId: number | null = null;
 let rec: Rec | undefined;
@@ -24,7 +26,11 @@ const PILL_CSS = `
 button{all:unset;cursor:pointer;width:28px;height:28px;border-radius:50%;background:#DC2626;display:grid;place-items:center}
 button:focus-visible{outline:2px solid #8FB1F7}
 button i{width:10px;height:10px;background:#fff;border-radius:2px}
-@keyframes p{50%{opacity:.5}}`;
+@keyframes p{50%{opacity:.5}}
+.aviso{position:fixed;top:112px;right:16px;z-index:2147483647;max-width:260px;padding:10px 12px;border-radius:12px;
+ background:#FEF3C7;border:1px solid #F5D98B;color:#7C3F06;font:500 13px/1.4 Inter,system-ui,sans-serif;
+ box-shadow:0 10px 24px rgba(0,0,0,.25)}
+.aviso[hidden]{display:none}`;
 
 function mount() {
   if (host) return;
@@ -32,7 +38,8 @@ function mount() {
   const root = host.attachShadow({ mode: "closed" });
   root.innerHTML = `<style>${PILL_CSS}</style><div class="pill" role="status"><span class="dot"></span>
    <span class="l">Ouvira gravando</span><span class="t">00:00</span>
-   <button title="Parar" aria-label="Parar"><i></i></button></div>`;
+   <button title="Parar" aria-label="Parar"><i></i></button></div>
+   <div class="aviso" role="alert" hidden>${MSG_SEM_SOM}</div>`;
   timeEl = root.querySelector(".t");
   labelEl = root.querySelector(".l");
   root.querySelector("button")!.addEventListener("click", () => chrome.runtime.sendMessage({ to: "background", type: "stop" }));
@@ -49,6 +56,7 @@ function render() {
   const root = (host as unknown as { _root: ShadowRoot })._root;
   root.querySelector(".pill")!.classList.toggle("paused", rec.status === "paused");
   if (labelEl) labelEl.textContent = rec.status === "paused" ? "Ouvira pausada" : "Ouvira gravando";
+  (root.querySelector(".aviso") as HTMLElement).hidden = !(rec.semSom && rec.status === "recording");
   const tick = () => { if (timeEl && rec) timeEl.textContent = fmt(rec.accumulatedMs + (rec.status === "recording" ? Date.now() - rec.startedAt : 0)); };
   tick();
   window.clearInterval(timer);

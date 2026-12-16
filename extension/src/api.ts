@@ -1,5 +1,6 @@
 // Cliente da API da Ouvira (docs/api-contrato.md). Sem apiUrl, roda em modo demo.
 import { config, isDemo } from "./config";
+import { QUANTAS_RECENTES, recentesDemo, type ReuniaoResumo } from "./recentes";
 import type { Auth, MeetingType, Usage, User } from "./types";
 import { precisaRenovar } from "./sessao";
 
@@ -160,6 +161,12 @@ export function renovarSessao(agora = Date.now()): Promise<void> {
     }
   })();
   return renovando;
+}
+
+/** Últimas reuniões da conta (#196). O `limit` vem da paginação (#186); sem ela, a API manda todas e corta aqui. */
+export async function ultimasReunioes(): Promise<ReuniaoResumo[]> {
+  if (isDemo()) return recentesDemo();
+  return (await call<ReuniaoResumo[]>("GET", `/api/meetings?limit=${QUANTAS_RECENTES}`)).slice(0, QUANTAS_RECENTES);
 }
 
 export async function logout(): Promise<void> {

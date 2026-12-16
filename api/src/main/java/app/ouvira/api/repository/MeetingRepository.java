@@ -29,6 +29,23 @@ public interface MeetingRepository extends JpaRepository<Meeting, Long> {
             """)
     List<Meeting> search(@Param("ownerId") Long ownerId, @Param("q") String q, @Param("status") String status);
 
+    /**
+     * Como {@link #search}, mas só as reuniões depois do cursor ({@code beforeAt}, {@code beforeId}) na mesma ordem (#186).
+     * Sem cursor, quem chama passa uma data bem no futuro e {@code Long.MAX_VALUE}.
+     */
+    @Query("""
+            select m from Meeting m
+            where m.ownerId = :ownerId
+              and lower(coalesce(m.title, '')) like lower(concat('%', :q, '%'))
+              and (:status = '' or m.status = :status)
+              and (m.createdAt < :beforeAt or (m.createdAt = :beforeAt and m.id < :beforeId))
+            order by m.createdAt desc, m.id desc
+            """)
+    List<Meeting> searchPage(@Param("ownerId") Long ownerId, @Param("q") String q, @Param("status") String status,
+                             @Param("beforeAt") OffsetDateTime beforeAt, @Param("beforeId") Long beforeId, Pageable page);
+
+    Optional<Meeting> findByPublicIdAndOwnerId(java.util.UUID publicId, Long ownerId);
+
     /** Reuniões com áudio guardado cujo prazo já passou. */
     List<Meeting> findByAudioPathIsNotNullAndAudioExpiresAtBefore(OffsetDateTime cutoff);
 
