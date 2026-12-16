@@ -2,6 +2,7 @@
 import { ABRIR_CONSENT_MS, decidirAtalho, detectPlatform, tituloReuniao, type Avisado } from "./atalho";
 import { startEmailLogin } from "./api";
 import { config } from "./config";
+import { CHAVE_ULTIMA_REUNIAO } from "./pronta";
 import { elapsedMs, type LoginPendente, type Msg, type RecState } from "./types";
 
 const getRec = async () => (await chrome.storage.local.get("rec")).rec as RecState | undefined;
@@ -96,6 +97,7 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
       return;
     case "upload-done":
       if (rec) await setRec({ ...rec, status: "done", progress: 1, meetingId: m.meetingId, accumulatedMs: elapsedMs(rec) });
+      await chrome.storage.local.set({ [CHAVE_ULTIMA_REUNIAO]: m.meetingId }); // o popup acompanha até ficar pronta (#252)
       await closeOffscreen();
       return;
     case "upload-error":
