@@ -1,6 +1,7 @@
 // Cliente da API da Ouvira (docs/api-contrato.md). Sem apiUrl, roda em modo demo.
 import { config, isDemo } from "./config";
 import type { Auth, MeetingType, Usage, User } from "./types";
+import { precisaRenovar } from "./sessao";
 
 export const DEMO_CODE = "123456";
 
@@ -134,6 +135,31 @@ export async function loginWithGoogle(): Promise<Auth> {
 export async function getUsage(): Promise<Usage> {
   if (isDemo()) return { minutesUsed: 192, minutesLimit: 600 };
   return (await call<{ usage: Usage }>("GET", "/api/me")).usage;
+}
+
+let renovando: Promise<void> | null = null;
+
+/**
+ * Troca o token por um novo (POST /api/auth/refresh) quando faltam menos de 3 dias para vencer (#230).
+ * Uma chamada por vez (quem chega junto espera a mesma). 401 vira o aviso de sessão expirada (em `call`);
+ * outra falha fica para a próxima vez, porque o token atual ainda vale. Nunca rejeita.
+ */
+export function renovarSessao(agora = Date.now()): Promise<void> {
+  if (renovando) return renovando;
+  renovando = (async () => {
+    try {
+      if (isDemo()) return;
+      const atual = await getAuth();
+      if (!atual || !precisaRenovar(atual.token, agora)) return;
+      const nova = await call<Partial<Auth>>("POST", "/api/auth/refresh");
+      if (nova?.token) await saveAuth({ token: nova.token, user: nova.user ?? atual.user });
+    } catch {
+      /* 401 já saiu da conta em `call`; o resto tenta de novo depois */
+    } finally {
+      renovando = null;
+    }
+  })();
+  return renovando;
 }
 
 export async function logout(): Promise<void> {
