@@ -18,7 +18,8 @@ O header `Authorization: Bearer <jwt>` vale para todas as rotas, exceto as de lo
 | POST | `/api/billing/portal` | — | `{ url }` do portal do cliente; `400` sem assinatura |
 | POST | `/api/billing/webhook` | corpo cru do Stripe + header `Stripe-Signature` (público) | `200 { received: true }`; `400` assinatura inválida |
 | PATCH | `/api/me` | `{ name?, notifyEmail? }` | `/api/me` atualizado |
-| DELETE | `/api/me` | — | `204`: exclui a conta e todos os dados (LGPD) |
+| DELETE | `/api/me` | — | `204`: exclui a conta e todos os dados (LGPD), e os tokens dela deixam de valer na hora |
+| POST | `/api/me/logout-all` | — | `204`: sai de todos os dispositivos. Todo token emitido antes, inclusive o desta chamada, passa a receber `401` (o front manda para o login). Um login novo volta a valer |
 | POST | `/api/auth/logout` | — | `204` |
 
 `user` = `{ id, name, email, avatarUrl }`. Quem entra pela primeira vez por e-mail tem `name` nulo; o onboarding pede o nome.
@@ -27,7 +28,7 @@ O header `Authorization: Bearer <jwt>` vale para todas as rotas, exceto as de lo
 | Método | Rota | Corpo | Resposta |
 |---|---|---|---|
 | GET | `/api/meetings?q=&status=` | — | `[{ id, title, type, durationSec, createdAt, status, speakers: [{ label, name, color }] }]` (`speakers` é a lista, não a contagem; sem `snippet`, `step` ou `progress`) |
-| POST | `/api/meetings` | multipart: `file`, `title`, `type`, `source` (`upload` ou `extension`) | `201 { id, status: "QUEUED", queuePosition, etaText }`. Formatos: `mp3`, `m4a`, `wav`, `webm`, `ogg`, `mp4`, com MIME de áudio (MIME vazio é recusado; o front corrige pelo nome do arquivo). Erros: `403` cota do mês ou teto diário (a mensagem diz qual), `413` arquivo acima de 500 MB, `400` formato/tipo inválido |
+| POST | `/api/meetings` | multipart: `file`, `title`, `type`, `source` (`upload` ou `extension`) | `201 { id, status: "QUEUED", queuePosition, etaText }`. Formatos: `mp3`, `m4a`, `wav`, `webm`, `ogg`, `mp4`, com MIME de áudio (MIME vazio é recusado; o front corrige pelo nome do arquivo). Erros: `403` cota do mês ou teto diário (a mensagem diz qual), `413` arquivo acima de 500 MB, `400` formato/tipo inválido, `429` acima de 5 envios por minuto ou 30 por hora do mesmo usuário (com `Retry-After` em segundos) |
 | POST | `/api/meetings/live` | JSON opcional `{ title?, type? }` (`type` com os mesmos valores do upload; sem ele, `geral`) | `201 { id, status: "LIVE", nextSeq }`: abre a reunião ao vivo (planos pagos). Erros: `400` "Tipo de reunião inválido.", `402` com `code: "PLAN_REQUIRED"` no Grátis, `403` cota do mês |
 | GET | `/api/meetings/{id}` | — | `{ id, title, type, status, durationSec, createdAt, speakers: [{ label, name, color }] (`color` é hex, ex. `#0F766E`), segments: [{ speaker, startSec, endSec, text }], summary, decisions: [string], tasks: [Task], queuePosition, etaText, errorCode, audioAvailable, audioExpiresAt, playbackAllowed, topics: [{ title, startSec, endSec }], openQuestions: [string], speakerStats: [{ label, seconds, percent, turns }], mine }` (`audioAvailable` = há áudio guardado dentro do prazo; `audioExpiresAt` = quando ele será apagado, ou `null` sem áudio; `playbackAllowed` = o plano da dona deixa ouvir de novo, só nos pagos. `queuePosition`/`etaText` só na fila ou processando; senão `null`. `errorCode` só quando `status` é `FAILED`; senão `null`. Ver [Códigos de falha](#códigos-de-falha-errorcode)) |
 | PATCH | `/api/meetings/{id}` | `{ title?, summary?, speakers? }` | reunião atualizada |

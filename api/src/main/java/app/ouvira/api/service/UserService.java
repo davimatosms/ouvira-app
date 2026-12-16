@@ -1,6 +1,7 @@
 package app.ouvira.api.service;
 
 import app.ouvira.api.config.security.AdminAccess;
+import app.ouvira.api.config.security.TokenVersions;
 import app.ouvira.api.dto.MeResponse;
 import app.ouvira.api.dto.PreferencesRequest;
 import app.ouvira.api.dto.PreferencesResponse;
@@ -20,14 +21,16 @@ public class UserService {
 
     private final AudioService audio;
     private final AdminAccess admins;
+    private final TokenVersions sessions;
 
     public UserService(AppUserRepository users, UsageService usage, AudioService audio, PlanService plans,
-                       AdminAccess admins) {
+                       AdminAccess admins, TokenVersions sessions) {
         this.users = users;
         this.audio = audio;
         this.usage = usage;
         this.plans = plans;
         this.admins = admins;
+        this.sessions = sessions;
     }
 
     public MeResponse me(long userId) {
@@ -83,6 +86,13 @@ public class UserService {
         AppUser user = find(userId);
         audio.deleteAllOf(userId);
         users.delete(user);
+        sessions.forget(userId); // conta apagada: os tokens dela deixam de valer na hora (#174)
+    }
+
+    /** Sair de todos os dispositivos (#174): todo token emitido antes deixa de valer. */
+    public void logoutAll(long userId) {
+        find(userId);
+        sessions.bump(userId);
     }
 
     private AppUser find(long userId) {

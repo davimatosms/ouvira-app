@@ -52,9 +52,10 @@ export function StatusBadge({ status, className }: { status: Status; className?:
   );
 }
 
-export function ProgressBar({ value, className }: { value: number; className?: string }) {
+/** Barra de progresso; `label` dá o nome que o leitor de tela anuncia (ex.: "Minutos usados no mês"). */
+export function ProgressBar({ value, label, className }: { value: number; label: string; className?: string }) {
   return (
-    <div role="progressbar" aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100} className={cx("h-1 overflow-hidden rounded-full bg-neutral-soft", className)}>
+    <div role="progressbar" aria-label={label} aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100} className={cx("h-1 overflow-hidden rounded-full bg-neutral-soft", className)}>
       <div className="h-full rounded-full bg-azul transition-[width] duration-700 ease-out" style={{ width: `${Math.round(Math.min(1, Math.max(0, value)) * 100)}%` }} />
     </div>
   );
@@ -96,14 +97,22 @@ export function Modal({ open, onClose, title, children, width = 560, closable = 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && closable) closeRef.current();
       if (e.key === "Tab" && node) {
-        const f = [...node.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),textarea,select,[tabindex="0"]')];
-        if (!f.length) return;
+        const f = [...node.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),audio[controls],[tabindex="0"]')].filter((el) => el.getClientRects().length > 0);
+        if (!f.length) {
+          e.preventDefault();
+          return;
+        }
         const first = f[0];
         const last = f[f.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
+        const at = document.activeElement;
+        // Foco no próprio diálogo (logo ao abrir) ou fora dele (o elemento sumiu ao trocar de etapa): volta para dentro.
+        if (!at || at === node || !node.contains(at)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        } else if (e.shiftKey && at === first) {
           e.preventDefault();
           last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
+        } else if (!e.shiftKey && at === last) {
           e.preventDefault();
           first.focus();
         }

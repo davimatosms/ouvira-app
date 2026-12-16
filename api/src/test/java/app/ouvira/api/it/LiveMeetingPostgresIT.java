@@ -145,4 +145,34 @@ class LiveMeetingPostgresIT extends PostgresIT {
                 () -> live.chunk(ana, id, new MockMultipartFile("file", "t.webm", "audio/webm", new byte[0]), 0, 0));
         assertThrows(InvalidUploadException.class, () -> live.chunk(ana, id, trecho("x"), -1, 0));
     }
+
+    @Test
+    void pingNaPausaAdiaOFechamentoPorAbandono() {
+        long ana = assinantePro("ana@teste.dev");
+        long id = interno(live.start(ana, null).id());
+        live.chunk(ana, id, trecho("aaa"), 0, 0);
+        // pausada há 20 min: sem o ping, seria fechada como abandonada
+        jdbc.update("UPDATE meeting SET live_last_chunk_at = now() - interval '20 minutes' WHERE id = ?", id);
+        assertEquals(1, live.ping(ana, id).nextSeq());
+        assertEquals(0, live.closeAbandoned(15));
+        assertEquals("LIVE", reuniao(id).get("status"));
+        // ao retomar, o próximo trecho entra normalmente
+        assertEquals(2, live.chunk(ana, id, trecho("bbb"), 1, 5000).nextSeq());
+        assertThrows(NotFoundException.class, () -> live.ping(novoUsuario("caio@teste.dev"), id));
+    }
+
+    @Test
+    void descartarApagaAReuniaoParcialEOAudio() throws Exception {
+        long ana = assinantePro("ana@teste.dev");
+        long id = interno(live.start(ana, null).id());
+        live.chunk(ana, id, trecho("aaa"), 0, 0);
+        String key = (String) reuniao(id).get("live_audio_key");
+        assertThrows(NotFoundException.class, () -> live.discard(novoUsuario("caio@teste.dev"), id));
+        live.discard(ana, id);
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM meeting WHERE id = ?", Integer.class, id));
+        assertFalse(Files.exists(AUDIO_DIR.resolve(key)));
+        // reunião que já saiu de LIVE não é descartada por aqui
+        long normal = novaReuniaoNaFila(ana, "x.mp3");
+        assertThrows(ConflictException.class, () -> live.discard(ana, normal));
+    }
 }

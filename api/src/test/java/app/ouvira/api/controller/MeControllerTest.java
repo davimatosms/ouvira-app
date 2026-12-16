@@ -71,6 +71,17 @@ class MeControllerTest {
     }
 
     @Test
+    void sairDeTodosOsDispositivosDa204() throws Exception {
+        mvc.perform(post("/api/me/logout-all").with(logado())).andExpect(status().isNoContent());
+        verify(service).logoutAll(7);
+    }
+
+    @Test
+    void sairDeTodosSemLoginDa401() throws Exception {
+        mvc.perform(post("/api/me/logout-all")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void deleteDa204() throws Exception {
         mvc.perform(delete("/api/me").with(logado())).andExpect(status().isNoContent());
         verify(service).delete(7);

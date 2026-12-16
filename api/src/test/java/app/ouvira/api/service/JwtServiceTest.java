@@ -24,11 +24,12 @@ class JwtServiceTest {
         id.setAccessible(true);
         id.set(user, 42L);
 
-        Jwt jwt = cfg.jwtDecoder().decode(service.issue(user));
+        Jwt jwt = cfg.jwtDecoder(null).decode(service.issue(user));
 
         assertThat(jwt.getSubject()).isEqualTo("42");
         assertThat(jwt.getClaimAsString("email")).isEqualTo("ana@exemplo.com");
         assertThat(Duration.between(jwt.getIssuedAt(), jwt.getExpiresAt())).isEqualTo(Duration.ofDays(30));
         assertThat(jwt.getHeaders().get("alg")).isEqualTo("HS256");
+        assertThat(((Number) jwt.getClaims().get("ver")).intValue()).isZero();
     }
 }

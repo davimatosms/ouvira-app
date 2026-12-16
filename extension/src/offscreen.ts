@@ -2,23 +2,34 @@
 // Plano pago: manda o áudio em trechos de ~5 s enquanto grava (notas ao vivo, src/live.ts).
 // Plano Grátis (ou sem rede no começo): grava tudo e envia no fim, como antes.
 // Nos dois casos a gravação inteira fica aqui também: se o envio ao vivo falhar, ela vai inteira no fim.
+// Pausa (#180): um ping a cada minuto sem trecho segura a reunião ao vivo aberta; se ela vai inteira no fim,
+// a reunião parcial é apagada depois, para não ficarem duas.
 import { uploadMeeting } from "./api";
-import { LiveUploader, type LiveLost } from "./live";
+import { enviarComEspera } from "./adiado";
+import { LiveUploader, enviarInteira, type LiveLost } from "./live";
 import type { MeetingType, Msg } from "./types";
 
 const TRECHO_AO_VIVO_MS = 5_000;
+const BATIDA_MS = 30_000;
 
 let recorder: MediaRecorder | null = null;
 let ctx: AudioContext | null = null;
 let streams: MediaStream[] = [];
 let chunks: Blob[] = [];
 let live: LiveUploader | null = null;
+// Sinal de vida da reunião ao vivo (o LiveUploader decide se precisa mesmo mandar o ping).
+let batida: ReturnType<typeof setInterval> | null = null;
 // Tempo gravado (sem pausas), para o startMs de cada trecho.
 let gravadoMs = 0;
 let desde = 0;
 let fimUltimoTrecho = 0;
 
 const send = (m: Msg) => chrome.runtime.sendMessage(m).catch(() => {});
+function pararBatida() {
+  if (batida) clearInterval(batida);
+  batida = null;
+}
+
 const agoraGravado = () => gravadoMs + (recorder?.state === "recording" ? Date.now() - desde : 0);
 
 async function start(p: Extract<Msg, { to: "offscreen"; type: "start" }>) {
@@ -42,8 +53,11 @@ async function start(p: Extract<Msg, { to: "offscreen"; type: "start" }>) {
   live = await LiveUploader.start({ apiUrl: p.apiUrl, token: p.token }, p.title, p.meetingType);
   if (live) {
     const meetingId = live.meetingId;
+    const up = live;
+    batida = setInterval(() => void up.keepAlive(), BATIDA_MS);
     live.onLost = (l) => {
       if (l.reason === "encerrada") {
+        pararBatida();
         // Parada no app web (ou abandonada pelo servidor): o áudio já está lá. Encerra a gravação daqui.
         recorder?.stop();
         cleanup();
@@ -87,21 +101,41 @@ function cleanup() {
 }
 
 // Gravação que não conseguiu subir (API fora, sessão expirada): fica aqui até dar certo ou a pessoa descartar.
-let pendente: { blob: Blob; title: string; meetingType: MeetingType } | null = null;
+// A reunião ao vivo parcial (se o ao vivo falhou) vai junto: o ping segue enquanto a gravação está pendente,
+// e ela só é apagada depois que a inteira subir (#180). Descartar a pendente fecha o offscreen e o ping para:
+// o servidor fecha a parcial em 15 min e ela é transcrita, então o áudio não se perde.
+let pendente: { blob: Blob; title: string; meetingType: MeetingType; parcial: LiveUploader | null } | null = null;
 
-async function enviar(blob: Blob, title: string, meetingType: MeetingType, token: string | null, apiUrl: string) {
+async function enviar(blob: Blob, title: string, meetingType: MeetingType, token: string | null, apiUrl: string,
+                      parcial: LiveUploader | null) {
   if (blob.size === 0) { send({ to: "background", type: "upload-error", error: "A gravação ficou vazia." }); return; }
-  pendente = { blob, title, meetingType };
+  pendente = { blob, title, meetingType, parcial };
+  soltarArquivo();
   try {
-    const { id } = await uploadMeeting(
-      blob, { title, type: meetingType, token, apiUrl },
-      (loaded, total) => send({ to: "background", type: "upload-progress", loaded, total }),
-    );
+    // 429 (limite de envios): espera o Retry-After e tenta de novo, no máximo 3 vezes (#185).
+    // Depois que a inteira sobe, a reunião ao vivo parcial (se houver) é apagada (#180).
+    const { id } = await enviarInteira(() => enviarComEspera(
+      () => uploadMeeting(
+        blob, { title, type: meetingType, token, apiUrl },
+        (loaded, total) => send({ to: "background", type: "upload-progress", loaded, total }),
+      ),
+      { onAdiado: (until, attempt) => send({ to: "background", type: "upload-delayed", until, attempt }) },
+    ), parcial, token);
+    pararBatida();
     pendente = null;
     send({ to: "background", type: "upload-done", meetingId: id });
   } catch (e) {
-    send({ to: "background", type: "upload-error", error: e instanceof Error ? e.message : "O envio falhou.", retryable: true });
+    // A gravação continua aqui: "Tentar de novo" reenvia, e o endereço deixa a pessoa baixar o arquivo.
+    arquivo = URL.createObjectURL(blob);
+    send({ to: "background", type: "upload-error", error: e instanceof Error ? e.message : "O envio falhou.", retryable: true, downloadUrl: arquivo });
   }
+}
+
+/** Endereço blob: da gravação para o botão "Baixar o arquivo" do popup (mesma origem da extensão). */
+let arquivo: string | null = null;
+function soltarArquivo() {
+  if (arquivo) URL.revokeObjectURL(arquivo);
+  arquivo = null;
 }
 
 function stop(p: Extract<Msg, { to: "offscreen"; type: "stop" }>) {
@@ -117,15 +151,21 @@ function stop(p: Extract<Msg, { to: "offscreen"; type: "stop" }>) {
       l.onProgress = (acked, total) => send({ to: "background", type: "upload-progress", loaded: acked, total });
       l.onLost = () => {}; // aqui quem decide é o catch abaixo
       try {
-        send({ to: "background", type: "upload-done", meetingId: (await l.finish()).id });
+        const { id } = await l.finish();
+        pararBatida();
+        send({ to: "background", type: "upload-done", meetingId: id });
         return;
       } catch {
         // Encerrada no app enquanto terminava de enviar: o áudio já está lá, não manda de novo.
-        if ((l.lost as LiveLost | null)?.reason === "encerrada") { send({ to: "background", type: "upload-done", meetingId: l.meetingId }); return; }
+        if ((l.lost as LiveLost | null)?.reason === "encerrada") {
+          pararBatida();
+          send({ to: "background", type: "upload-done", meetingId: l.meetingId });
+          return;
+        }
         /* senão, cai para o envio da gravação inteira */
       }
     }
-    await enviar(blob, p.title, p.meetingType, p.token, p.apiUrl);
+    await enviar(blob, p.title, p.meetingType, p.token, p.apiUrl, l);
   };
   if (r.state !== "inactive") r.stop(); else r.onstop(new Event("stop"));
 }
@@ -141,7 +181,8 @@ chrome.runtime.onMessage.addListener((m: Msg, _s, respond) => {
     case "stop": stop(m); respond({ ok: true }); return false;
     case "retry":
       if (!pendente) { respond({ ok: false }); return false; }
-      void enviar(pendente.blob, pendente.title, pendente.meetingType, m.token, m.apiUrl);
+      pendente.parcial?.trocarToken(m.token); // os próximos pings usam o login novo (#202)
+      void enviar(pendente.blob, pendente.title, pendente.meetingType, m.token, m.apiUrl, pendente.parcial);
       respond({ ok: true });
       return false;
   }

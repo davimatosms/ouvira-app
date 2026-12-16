@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar, cx } from "@/components/ui/primitives";
-import { IS_DEMO, api } from "@/lib/api";
+import { ApiError, IS_DEMO, api } from "@/lib/api";
 import { EXTENSION_URL } from "@/lib/extension";
 import { duration, plural, sourceLabel, when } from "@/lib/format";
+import { juntarPaginas } from "@/lib/paginas";
 import { useLoad } from "@/lib/useLoad";
 import type { MeetingSummary, Scope, Status } from "@/lib/types";
 import { TeamInvitesList } from "./AccountExtras";
@@ -94,7 +95,38 @@ function MeetingsList({ urlQ }: { urlQ: string }) {
     const t = setTimeout(() => setTerm(q.trim()), 300);
     return () => clearTimeout(t);
   }, [q]);
-  const { data, loading, error, reload } = useLoad(() => api.listMeetings(term, status, scope), `${term}|${status}|${scope}|${tick}`);
+  const first = useLoad(() => api.listMeetingsPage(term, status, scope), `${term}|${status}|${scope}|${tick}`);
+  const { loading, error, reload } = first;
+  // "Carregar mais": as páginas seguintes ficam guardadas por busca/situação/escopo; mudar um deles recomeça do início.
+  const listKey = `${term}|${status}|${scope}`;
+  const [more, setMore] = useState<{ key: string; items: MeetingSummary[]; next: string | null } | null>(null);
+  const extra = more?.key === listKey ? more : null;
+  const [moreState, setMoreState] = useState<{ key: string; busy: boolean; error: string }>({ key: "", busy: false, error: "" });
+  const moreBusy = moreState.key === listKey && moreState.busy;
+  const moreError = moreState.key === listKey ? moreState.error : "";
+  const data = first.data ? juntarPaginas(first.data.items, extra?.items ?? []) : undefined;
+  const nextCursor = extra ? extra.next : (first.data?.next ?? null);
+
+  async function loadMore() {
+    if (!nextCursor || !data || moreBusy) return;
+    const key = listKey;
+    setMoreState({ key, busy: true, error: "" });
+    try {
+      const page = await api.listMeetingsPage(term, status, scope, nextCursor);
+      setMore({ key, items: data.concat(page.items), next: page.next });
+      setMoreState({ key, busy: false, error: "" });
+      // Na ordem por data, vai direto para a página que começa nas reuniões recém-carregadas.
+      if (sort === "data" && !period && page.items.length) setPage(Math.floor(data.length / PAGE));
+    } catch (e) {
+      // Cursor que não vale mais (a reunião foi apagada): recomeça a lista do início.
+      if (e instanceof ApiError && e.status === 400) {
+        setMore(null);
+        reload();
+      }
+      const msg = e instanceof ApiError && e.status === 400 ? "A lista mudou enquanto você navegava. Ela recomeçou do início." : e instanceof ApiError && e.status === 0 ? e.message : "Não foi possível carregar mais reuniões. Tente de novo.";
+      setMoreState({ key, busy: false, error: msg });
+    }
+  }
 
   // Reuniões gravadas pela extensão aparecem sozinhas: recarrega a lista enquanto houver
   // alguma em andamento (rápido) e, de tempos em tempos, para achar as recém-criadas. Demo também.
@@ -123,7 +155,7 @@ function MeetingsList({ urlQ }: { urlQ: string }) {
 
   return (
     <div>
-      <PageHeader title="Reuniões" sub={data && !loading ? `${data.length} no total` : undefined} />
+      <PageHeader title="Reuniões" sub={data && !loading ? (nextCursor ? `${data.length} carregadas` : `${data.length} no total`) : undefined} />
       <TeamInvitesList invites={invites.data ?? []} onDone={() => { invites.reload(); teams.reload(); reload(); }} className="mb-4 flex flex-col gap-2" />
 
       {!totalEmpty && (
@@ -216,17 +248,21 @@ function MeetingsList({ urlQ }: { urlQ: string }) {
               </li>
             ))}
           </ul>
-          <div className="flex h-11 items-center justify-between border-t border-line px-4">
+          <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2">
             <p className="text-[12px] text-mute" aria-live="polite">
-              {shown.length ? `${cur * PAGE + 1}–${cur * PAGE + slice.length} de ${plural(shown.length, "reunião", "reuniões")}` : "0 reuniões"}
+              {shown.length ? `${cur * PAGE + 1}–${cur * PAGE + slice.length} de ${plural(shown.length, "reunião", "reuniões")}${nextCursor ? " carregadas" : ""}` : "0 reuniões"}
             </p>
             <div className="flex gap-2">
+              {nextCursor && (
+                <Button variant="secondary" size="sm" disabled={moreBusy} onClick={loadMore}>{moreBusy ? "Carregando…" : "Carregar mais"}</Button>
+              )}
               <Button variant="secondary" size="sm" disabled={cur === 0} onClick={() => setPage(cur - 1)}>Anterior</Button>
               <Button variant="secondary" size="sm" disabled={cur >= pages - 1} onClick={() => setPage(cur + 1)}>Próxima</Button>
             </div>
           </div>
         </Card>
       )}
+      {moreError && <Notice tone="error" className="mt-3">{moreError}</Notice>}
     </div>
   );
 }

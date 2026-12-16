@@ -2,8 +2,11 @@ package app.ouvira.api.controller;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -150,5 +153,23 @@ class LiveMeetingControllerTest {
                 .andExpect(jsonPath("$.segments[0].text").value("um"));
         mvc.perform(get("/api/meetings/8/live").with(usuario(1))).andExpect(status().isNotFound());
         mvc.perform(get("/api/meetings/7/live").with(usuario(1))).andExpect(status().isConflict());
+    }
+
+    @Test
+    void pingNaPausaDa200EReuniaoEncerradaDa409() throws Exception {
+        when(live.ping(1L, 9L)).thenReturn(new LiveMeetingResponse(new java.util.UUID(0, 9L), "LIVE", 4));
+        when(live.ping(1L, 7L)).thenThrow(new ConflictException("Esta reunião não está ao vivo."));
+        mvc.perform(post("/api/meetings/9/live/ping").with(usuario(1)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nextSeq").value(4));
+        mvc.perform(post("/api/meetings/7/live/ping").with(usuario(1))).andExpect(status().isConflict());
+    }
+
+    @Test
+    void descartarDa204E409QuandoNaoEstaAoVivo() throws Exception {
+        doThrow(new ConflictException("Esta reunião não está ao vivo.")).when(live).discard(1L, 7L);
+        mvc.perform(delete("/api/meetings/9/live").with(usuario(1))).andExpect(status().isNoContent());
+        verify(live).discard(1L, 9L);
+        mvc.perform(delete("/api/meetings/7/live").with(usuario(1))).andExpect(status().isConflict());
     }
 }
