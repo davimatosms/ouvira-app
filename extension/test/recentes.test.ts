@@ -2,7 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  aplicarChegadaDaLista, gravarLiberado, montarRecentes, podeEscreverPronto, quando, recentesDemo, type ReuniaoResumo,
+  aplicarChegadaDaLista, escHtml, gravarLiberado, htmlBlocoRecentes, montarRecentes, podeEscreverPronto, quando, recentesDemo,
+  type ReuniaoResumo,
 } from "../src/recentes";
 
 const agora = new Date(2026, 11, 15, 18, 0);
@@ -57,6 +58,8 @@ test("lista chegando depois de Já avisei mantém Gravar habilitado e o checkbox
     dom.gravar.disabled = true;
   }
   assert.equal(efeito.repintar, false);
+  assert.equal(efeito.atualizarBloco, false);
+  assert.equal(efeito.estado.bloco, "");
   assert.equal(efeito.estado.tela, "consent");
   assert.equal(efeito.estado.avisei, true);
   assert.equal(dom.avisei.checked, true);
@@ -80,4 +83,25 @@ test("resposta de outra conta é descartada e 401 não pinta a tela de gravar", 
   assert.equal(outra.repintar, false);
   assert.equal(outra.atualizarBloco, false);
   assert.equal(outra.estado.bloco, "");
+
+  const mesma = aplicarChegadaDaLista(pronto, {
+    marcaAntes: "ana", marcaAgora: "ana", sessaoExpirada: false, html: "<ul>Ana</ul>",
+  });
+  assert.equal(mesma.repintar, false);
+  assert.equal(mesma.atualizarBloco, true);
+  assert.equal(mesma.estado.bloco, "<ul>Ana</ul>");
+  assert.equal(mesma.estado.avisei, false);
+  assert.equal(podeEscreverPronto("pronto", true), true);
+});
+
+test("o html da lista escapa título, data e status", () => {
+  const html = htmlBlocoRecentes([{
+    titulo: `A & B <"'`, quando: "Hoje, 09:30", status: "Ao vivo", tom: "andamento",
+    href: "https://app.teste/app/reuniao/?id=1&x=2",
+  }]);
+  assert.equal(html.includes(`A & B <"'`), false);
+  assert.match(html, /A &amp; B &lt;&quot;&#39;/);
+  assert.match(html, /id=1&amp;x=2/);
+  assert.equal(escHtml(`<>"'&`), "&lt;&gt;&quot;&#39;&amp;");
+  assert.equal(htmlBlocoRecentes([]), "");
 });

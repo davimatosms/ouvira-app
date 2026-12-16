@@ -9,6 +9,7 @@ export const QUANTAS_RECENTES = 3;
 
 const STATUS: Record<string, { texto: string; tom: ItemRecente["tom"] }> = {
   QUEUED: { texto: "Na fila", tom: "andamento" },
+  LIVE: { texto: "Ao vivo", tom: "andamento" },
   PROCESSING: { texto: "Processando", tom: "andamento" },
   DONE: { texto: "Pronta", tom: "ok" },
   FAILED: { texto: "Erro", tom: "erro" },
@@ -62,25 +63,34 @@ export interface EfeitoChegada {
   atualizarBloco: boolean;
 }
 
-/** O popup de hoje chama render() quando a lista volta: a tela inteira é recriada. */
+/**
+ * A lista chegou. Só preenche o bloco da tela de gravar, e só se a conta
+ * for a mesma de quando a chamada saiu. Nunca pede para recriar a tela.
+ */
 export function aplicarChegadaDaLista(estado: EstadoAvisado, p: PedidoChegada): EfeitoChegada {
-  if (p.marcaAntes !== null) {
-    return {
-      estado: { tela: p.sessaoExpirada ? "pronto" : estado.tela, avisei: false, bloco: p.html },
-      repintar: true,
-      atualizarBloco: false,
-    };
+  const mesmaConta = p.marcaAntes !== null && p.marcaAntes === p.marcaAgora && !p.sessaoExpirada;
+  if (!mesmaConta || estado.tela !== "pronto") {
+    return { estado, repintar: false, atualizarBloco: false };
   }
-  return { estado, repintar: false, atualizarBloco: false };
+  return { estado: { ...estado, bloco: p.html }, repintar: false, atualizarBloco: true };
 }
 
 export function gravarLiberado(estado: EstadoAvisado): boolean {
   return estado.tela === "consent" && estado.avisei;
 }
 
-/** telaPronto grava o HTML depois do await sem olhar a tela atual. */
-export function podeEscreverPronto(_tela: TelaRecentes, _logado: boolean): boolean {
-  return true;
+export function podeEscreverPronto(tela: TelaRecentes, logado: boolean): boolean {
+  return logado && tela === "pronto";
+}
+
+const ESC: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+export const escHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ESC[c]!);
+
+export function htmlBlocoRecentes(itens: ItemRecente[]): string {
+  if (!itens.length) return "";
+  const lis = itens.map((r) =>
+    `<li><a href="${escHtml(r.href)}" target="_blank" rel="noopener"><span class="t">${escHtml(r.titulo)}</span><span class="q">${escHtml(r.quando)}</span><span class="s ${r.tom}">${escHtml(r.status)}</span></a></li>`).join("");
+  return `<div class="recentes"><div class="sec" style="font-weight:600;font-size:13px">Últimas reuniões</div><ul>${lis}</ul></div>`;
 }
 
 /** Exemplos do modo demo. */

@@ -2,7 +2,9 @@ import "@fontsource-variable/inter";
 import "./popup.css";
 import { chaveReuniao, PLATAFORMAS_DE_REUNIAO, tituloReuniao, type Avisado } from "./atalho";
 import * as api from "./api";
-import { montarRecentes, type ItemRecente } from "./recentes";
+import {
+  aplicarChegadaDaLista, htmlBlocoRecentes, montarRecentes, podeEscreverPronto, type ItemRecente, type TelaRecentes,
+} from "./recentes";
 import { config, isDemo } from "./config";
 import { detectPlatform, fmtTime } from "./util";
 import { elapsedMs, LOGIN_PENDENTE_MS, MEETING_TYPES, MSG_SEM_SOM, type Auth, type LoginPendente, type MeetingType, type Msg, type RecState, type Usage } from "./types";
@@ -131,11 +133,20 @@ function telaCodigo() {
   upd();
 }
 
+function telaRecentes(): TelaRecentes {
+  if (!auth || rec) return "outra";
+  if (view === "consent") return "consent";
+  if (view === "auto") return "pronto";
+  return "outra";
+}
+
 async function telaPronto() {
   const tab = await activeTab();
+  if (!podeEscreverPronto(telaRecentes(), !!auth)) return;
   const pf = detectPlatform(tab?.url ?? "");
   const isMeeting = pf.ok && PLATAFORMAS_DE_REUNIAO.includes(pf.name);
   const [cmd] = await chrome.commands.getAll();
+  if (!podeEscreverPronto(telaRecentes(), !!auth)) return;
   const used = usage ? usage.minutesUsed : 0, lim = usage?.minutesLimit ?? 600;
   const hm = (m: number) => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}min`;
   app.innerHTML = shell(`
@@ -152,7 +163,7 @@ async function telaPronto() {
       <div class="bar"><i style="width:${Math.min(100, (used / lim) * 100)}%"></i></div></div>
     <p class="nota">${LOCK}<span>${mic ? "A aba e o seu microfone são gravados." : "Só a aba é gravada. Seu microfone fica de fora."}</span></p>
     ${cmd?.shortcut ? `<p class="nota atalho">Atalho: <kbd>${esc(cmd.shortcut)}</kbd> começa e para a gravação.</p>` : ""}
-    ${listaRecentes()}`);
+    <div id="ultimas-reunioes">${htmlBlocoRecentes(recentes)}</div>`);
   on("#avatar", async () => { await api.logout(); auth = null; usage = null; recentes = []; render(); });
   on("#tipo", (e) => (meetingType = (e.target as HTMLSelectElement).value as MeetingType), "change");
   on("#mic", async (e) => {
@@ -167,16 +178,20 @@ async function telaPronto() {
   on("#comecar", () => { view = "consent"; formError = ""; render(); });
 }
 
-function listaRecentes() {
-  if (!recentes.length) return "";
-  return `<div class="recentes"><div class="sec" style="font-weight:600;font-size:13px">Últimas reuniões</div><ul>${recentes.map((r) => `
-    <li><a href="${esc(r.href)}" target="_blank" rel="noopener"><span class="t">${esc(r.titulo)}</span>
-      <span class="q">${esc(r.quando)}</span><span class="s ${r.tom}">${esc(r.status)}</span></a></li>`).join("")}</ul></div>`;
-}
 async function loadRecentes() {
-  try { recentes = montarRecentes(await api.ultimasReunioes(), config.appUrl); }
-  catch { recentes = []; } // falhar aqui não atrapalha a gravação
-  if (auth && !rec) render();
+  const marcaAntes = await api.getToken();
+  let itens: ItemRecente[] = [];
+  let sessaoExpiradaResposta = false;
+  try { itens = montarRecentes(await api.ultimasReunioes(), config.appUrl); }
+  catch (e) { sessaoExpiradaResposta = (e as Error).message === api.MSG_SESSAO_EXPIRADA; }
+  const efeito = aplicarChegadaDaLista(
+    { tela: telaRecentes(), avisei: false, bloco: "" },
+    { marcaAntes, marcaAgora: await api.getToken(), sessaoExpirada: sessaoExpiradaResposta, html: htmlBlocoRecentes(itens) },
+  );
+  if (!efeito.atualizarBloco || !podeEscreverPronto(telaRecentes(), !!auth)) return;
+  recentes = itens;
+  const bloco = document.getElementById("ultimas-reunioes");
+  if (bloco) bloco.innerHTML = efeito.estado.bloco;
 }
 
 function telaConsent() {
