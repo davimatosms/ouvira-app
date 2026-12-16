@@ -4,6 +4,7 @@ import { demoAudioBlob, demoExtras } from "./demoExtras";
 import { demoCheckout, demoPortal, demoSubscription } from "./demoPlan";
 import { mensagem429 } from "./espera";
 import { type Pagina, cursorDe, juntarPaginas } from "./paginas";
+import { precisaRenovar, travaAtiva } from "./sessao";
 import { PLAN_CATALOG } from "./plans";
 import type { AdminInvite, AdminMetrics, AdminWaitlist, Answer, AskHistoryItem, AutoJoinRule, BotSession, BotSettings, CalendarConnection, CalendarEvent, CalendarId, CheckoutInput, CoachReport, CoachTrends, CoachWeekly, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, LiveView, McpInfo, McpToken, Me, Meeting, MeetingExport, MeetingInsights, MeetingSource, MeetingSummary, MeetingTeam, MeetingType, Plan, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Subscription, Task, Team, TeamInvite, TeamMember, TrainingConsent, User, Webhook, WebhookDelivery, WebhookEvent } from "./types";
 
@@ -67,6 +68,38 @@ export function expireSession() {
   setToken(null);
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   if (typeof window !== "undefined" && !window.location.pathname.startsWith("/entrar")) window.location.href = "/entrar/";
+}
+
+const TRAVA_KEY = "ouvira.token.renovando";
+let renovando: Promise<void> | null = null;
+
+/**
+ * Troca o token por um novo (POST /api/auth/refresh) quando faltam menos de 3 dias para vencer.
+ * Uma chamada por vez nesta aba (as outras esperam a mesma) e uma marca no localStorage para outra aba
+ * não pedir junto. 401 é sessão encerrada: vai para o login. Qualquer outra falha fica para a próxima
+ * conferência (o token atual ainda vale).
+ */
+export function renovarSessao(): Promise<void> {
+  if (IS_DEMO || !precisaRenovar(getToken(), Date.now())) return Promise.resolve();
+  if (renovando) return renovando;
+  try {
+    if (travaAtiva(store()?.getItem(TRAVA_KEY) ?? null, Date.now())) return Promise.resolve();
+    store()?.setItem(TRAVA_KEY, String(Date.now()));
+  } catch {}
+  renovando = (async () => {
+    try {
+      const r = await req<{ token?: string }>("/api/auth/refresh", { method: "POST" });
+      if (r?.token) setToken(r.token);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) expireSession();
+    } finally {
+      renovando = null;
+      try {
+        store()?.removeItem(TRAVA_KEY);
+      } catch {}
+    }
+  })();
+  return renovando;
 }
 
 // ---- formas cruas da API (dto/ em Java) -> tipos do app
