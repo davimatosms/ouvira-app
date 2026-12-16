@@ -146,7 +146,7 @@ function CurrentPlan({ sub, loading, manage, busy }: { sub: Subscription | undef
         <div>
           <p className="text-[12px] text-mute">Minutos no mês</p>
           <p className="mt-1 text-[14px] font-medium">{sub.minutesUsed.toLocaleString("pt-BR")} de {sub.monthlyMinutes.toLocaleString("pt-BR")} min</p>
-          <ProgressBar value={pct / 100} className="mt-2 h-1.5" />
+          <ProgressBar value={pct / 100} label="Minutos usados no mês" className="mt-2 h-1.5" />
         </div>
         <div>
           <p className="text-[12px] text-mute">Áudio guardado</p>
