@@ -38,6 +38,7 @@ class BotRunnerTest {
 
     private Instant now = T0;
     private int loops;
+    private final List<Duration> sleeps = new ArrayList<>();
     private final FakeBackend api = new FakeBackend();
     private final FakeMeeting meeting = new FakeMeeting();
 
@@ -162,6 +163,56 @@ class BotRunnerTest {
 
         assertTrue(Files.exists(dir.resolve("debug").resolve("pendente-sessao-1.ogg")));
         assertFalse(recorder.discarded, "o áudio não enviado não pode ser apagado");
+        assertEquals(3, api.uploadAttempts);
+        assertEquals("ERRO: " + BotRunner.UPLOAD_FAILED_DETAIL, api.reports.get(api.reports.size() - 1));
+        assertEquals(BotRunner.UPLOAD_RETRY_WAITS, sleeps.subList(sleeps.size() - 2, sleeps.size()),
+                "as esperas entre tentativas passam pelo sleeper");
+    }
+
+    @Test
+    void envioQueFalhaUmaVezEDepoisFuncionaEnviaEApaga() throws Exception {
+        meeting.states(PageState.IN_CALL, PageState.ENDED);
+        api.uploadFailures = 1;
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals(2, api.uploadAttempts);
+        assertEquals(List.of(recorder.output()), api.uploads);
+        assertTrue(recorder.discarded, "enviado: sai da pasta de trabalho");
+        assertFalse(Files.exists(dir.resolve("debug").resolve("pendente-sessao-1.ogg")));
+        assertFalse(api.reports.contains("ERRO: " + BotRunner.UPLOAD_FAILED_DETAIL));
+        assertEquals(Duration.ofSeconds(10), sleeps.get(sleeps.size() - 1));
+    }
+
+    @Test
+    void envioQueFalhaDuasVezesEDepoisFuncionaEnviaEApaga() throws Exception {
+        meeting.states(PageState.IN_CALL, PageState.ENDED);
+        api.uploadFailures = 2;
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals(3, api.uploadAttempts);
+        assertEquals(List.of(recorder.output()), api.uploads);
+        assertTrue(recorder.discarded);
+        assertFalse(api.reports.contains("ERRO: " + BotRunner.UPLOAD_FAILED_DETAIL));
+        assertEquals(BotRunner.UPLOAD_RETRY_WAITS, sleeps.subList(sleeps.size() - 2, sleeps.size()));
+    }
+
+    @Test
+    void envioQueFalhaTresVezesGuardaPendenteEInformaErro() throws Exception {
+        meeting.states(PageState.IN_CALL, PageState.ENDED);
+        api.uploadFailures = 3;
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals(3, api.uploadAttempts);
+        assertTrue(api.uploads.isEmpty());
+        assertTrue(Files.exists(dir.resolve("debug").resolve("pendente-sessao-1.ogg")));
+        assertFalse(recorder.discarded);
+        assertEquals("ERRO: " + BotRunner.UPLOAD_FAILED_DETAIL, api.reports.get(api.reports.size() - 1));
     }
 
     @Test
@@ -259,6 +310,7 @@ class BotRunnerTest {
                 dir.resolve("debug"), true, BotConfig.DEFAULT_NOTICE, null, Duration.ofSeconds(60), ADMIT);
         BotRunner runner = new BotRunner(config, api, () -> now, d -> {
             if (++loops > 10_000) throw new AssertionError("o laço não terminou");
+            sleeps.add(d);
             now = now.plus(d);
         });
         var claim = new ApiClient.Claim(1, "MEET", "https://meet.google.com/abc-defg-hij", "Ouvira Notetaker", "Reunião", 60, 5);
@@ -328,6 +380,9 @@ class BotRunnerTest {
         final List<Long> optOuts = new ArrayList<>();
         boolean stopRequested;
         IOException uploadError;
+        /** Quantas vezes o envio falha antes de funcionar (com {@code uploadError} nulo). */
+        int uploadFailures;
+        int uploadAttempts;
 
         List<String> statuses() {
             return reports.stream().map(r -> r.split(":", 2)[0]).toList();
@@ -341,7 +396,9 @@ class BotRunnerTest {
 
         @Override
         public long uploadAudio(long sessionId, Path audio) throws IOException {
+            uploadAttempts++;
             if (uploadError != null) throw uploadError;
+            if (uploadAttempts <= uploadFailures) throw new IOException("API reiniciando (tentativa " + uploadAttempts + ")");
             uploads.add(audio);
             return 42;
         }
