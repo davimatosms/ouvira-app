@@ -1,16 +1,21 @@
 "use client";
 
 import { AnimatePresence, m } from "motion/react";
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { esperarToken, loadTurnstile } from "@/lib/turnstile";
 import { isValidEmail, joinWaitlist } from "@/lib/waitlist";
 import { cx } from "./primitives";
 
 type Status = "idle" | "loading" | "success";
 
+const TURNSTILE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+
 /**
  * Formulário da lista de espera (direção D): só e-mail, valida no cliente e envia para POST /api/waitlist
  * (lib/waitlist.ts). Estados no FigCraft, página "Landing v2", quadro "Landing D · estados".
  * `onBlue`: sobre o card azul do CTA final (mensagem de erro em branco).
+ * Com a chave do Turnstile no build, a verificação anti-robô (#157) carrega no primeiro foco do campo,
+ * em modo "interaction-only": quase sempre invisível. O token vai junto e a API decide se exige.
  */
 export function WaitlistForm({ inputId, onBlue = false, className }: { inputId: string; onBlue?: boolean; className?: string }) {
   const [email, setEmail] = useState("");
@@ -18,6 +23,42 @@ export function WaitlistForm({ inputId, onBlue = false, className }: { inputId: 
   const [error, setError] = useState("");
   const errId = useId();
   const loading = status === "loading";
+  const tsSlot = useRef<HTMLDivElement>(null);
+  const tsId = useRef<string | null>(null);
+  const tsToken = useRef("");
+  const [tsWanted, setTsWanted] = useState(false);
+
+  useEffect(() => {
+    if (!TURNSTILE_KEY || !tsWanted) return;
+    let alive = true;
+    loadTurnstile().then(
+      (t) => {
+        if (!alive || !tsSlot.current || tsId.current) return;
+        tsId.current = t.render(tsSlot.current, {
+          sitekey: TURNSTILE_KEY,
+          language: "pt-br",
+          appearance: "interaction-only",
+          action: "waitlist",
+          callback: (tk: string) => (tsToken.current = tk),
+          "expired-callback": () => (tsToken.current = ""),
+          "error-callback": () => (tsToken.current = ""),
+        });
+      },
+      () => {},
+    );
+    return () => {
+      alive = false;
+      const t = (window as unknown as { turnstile?: { remove?: (id?: string) => void } }).turnstile;
+      if (tsId.current) t?.remove?.(tsId.current);
+      tsId.current = null;
+      tsToken.current = "";
+    };
+  }, [tsWanted]);
+
+  function resetTurnstile() {
+    tsToken.current = "";
+    if (tsId.current) (window as unknown as { turnstile?: { reset: (id?: string) => void } }).turnstile?.reset(tsId.current);
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -28,11 +69,13 @@ export function WaitlistForm({ inputId, onBlue = false, className }: { inputId: 
     }
     setError("");
     setStatus("loading");
-    const res = await joinWaitlist(email);
+    const token = TURNSTILE_KEY && tsId.current ? await esperarToken(() => tsToken.current) : "";
+    const res = await joinWaitlist(email, token || undefined);
     if (res.ok) setStatus("success");
     else {
       setStatus("idle");
       setError(res.message);
+      resetTurnstile();
     }
   }
 
@@ -69,7 +112,9 @@ export function WaitlistForm({ inputId, onBlue = false, className }: { inputId: 
                 autoComplete="email"
                 placeholder="seu@email.com"
                 value={email}
+                onFocus={() => setTsWanted(true)}
                 onChange={(e) => {
+                  setTsWanted(true);
                   setEmail(e.target.value);
                   if (error) setError("");
                 }}
@@ -85,6 +130,7 @@ export function WaitlistForm({ inputId, onBlue = false, className }: { inputId: 
               <Submit loading={loading} className="hidden sm:absolute sm:right-2 sm:top-2 sm:flex sm:h-12 sm:w-[190px]" />
             </div>
             <Submit loading={loading} className="flex h-[52px] w-full sm:hidden" />
+            {TURNSTILE_KEY ? <div ref={tsSlot} className="flex justify-center empty:hidden" /> : null}
             <p
               id={errId}
               role="alert"
