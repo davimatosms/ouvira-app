@@ -414,7 +414,25 @@ def erro_envio(h):
         txt(cx, 300, "\n".join(ui.quebrar("Daily · 00:41:08. O áudio continua guardado aqui enquanto o Chrome estiver aberto.", 13, 300)),
             13, 400, COR["texto_sec"], "middle", lh=1.45, id="envio-erro-sub"),
         ui.botao(16, 352, "Tentar de novo", "primario", "lg", None, w=328, id="envio-erro-tentar"),
-        ui.botao(16, 416, "Descartar gravação", "fantasma", "md", None, w=328, id="envio-erro-descartar"),
+        ui.botao(16, 416, "Baixar o arquivo", "fantasma", "md", None, w=328, id="envio-erro-baixar"),
+        ui.botao(16, 468, "Descartar gravação", "fantasma", "md", None, w=328, id="envio-erro-descartar"),
+    ]
+
+
+# ---------------------------------------------------------------- 05b (#185)
+def envio_adiado(h):
+    return [
+        txt(16, 92, "Envio adiado", 20, 800, COR["texto"], ls=-0.4, id="adiado-titulo"),
+        txt(16, 116, "Reunião geral · 00:41:08", 13, 500, COR["texto_sec"], id="adiado-sub"),
+        ui.card(16, 140, 328, 112, 20, "p", id="adiado-card"),
+        ui.icone("relogio", 32, 158, 18, COR["aviso"], 2, "adiado-icone"),
+        txt(58, 172, "Envio adiado: tento de novo em 42 s", 13, 700, COR["texto_sec"], id="adiado-quando"),
+        txt(32, 200, "\n".join(ui.quebrar("A Ouvira recebeu muitos envios seus em pouco tempo. A gravação está guardada aqui e vai sozinha.", 12, 296)),
+            12, 400, COR["texto_mudo"], lh=1.45, id="adiado-explica"),
+        ui.divisor(16, 276, 328, id="adiado-divisor"),
+        ui.icone("info", 16, 296, 18, COR["info"], 2, "adiado-info-icone"),
+        txt(42, 305, "\n".join(ui.quebrar("Deixe o Chrome aberto até terminar. Você pode fechar este popup.", 13, 300)),
+            13, 400, COR["texto_sec"], lh=1.5, id="adiado-info"),
     ]
 
 
@@ -430,8 +448,9 @@ if __name__ == "__main__":
     popup("04-gravando.svg", 470, "Ouvira · Gravando", gravando)
     popup("04b-gravando-ao-vivo.svg", 550, "Ouvira · Gravando ao vivo", gravando_ao_vivo)
     popup("05-enviando.svg", 450, "Ouvira · Enviando", enviando)
+    popup("05b-envio-adiado.svg", 380, "Ouvira · Envio adiado", envio_adiado)
     popup("06-enviado.svg", 480, "Ouvira · Enviado", enviado)
     popup("07-erro.svg", 560, "Ouvira · Erro de permissão", erro)
-    popup("07b-erro-envio.svg", 480, "Ouvira · Envio não concluído", erro_envio)
+    popup("07b-erro-envio.svg", 530, "Ouvira · Envio não concluído", erro_envio)
     pilula()
     pilula(arrastando=True)

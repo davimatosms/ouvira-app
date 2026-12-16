@@ -5,6 +5,7 @@
 // Pausa (#180): um ping a cada minuto sem trecho segura a reunião ao vivo aberta; se ela vai inteira no fim,
 // a reunião parcial é apagada depois, para não ficarem duas.
 import { uploadMeeting } from "./api";
+import { enviarComEspera } from "./adiado";
 import { LiveUploader, enviarInteira, type LiveLost } from "./live";
 import type { MeetingType, Msg } from "./types";
 
@@ -109,17 +110,32 @@ async function enviar(blob: Blob, title: string, meetingType: MeetingType, token
                       parcial: LiveUploader | null) {
   if (blob.size === 0) { send({ to: "background", type: "upload-error", error: "A gravação ficou vazia." }); return; }
   pendente = { blob, title, meetingType, parcial };
+  soltarArquivo();
   try {
-    const { id } = await enviarInteira(() => uploadMeeting(
-      blob, { title, type: meetingType, token, apiUrl },
-      (loaded, total) => send({ to: "background", type: "upload-progress", loaded, total }),
+    // 429 (limite de envios): espera o Retry-After e tenta de novo, no máximo 3 vezes (#185).
+    // Depois que a inteira sobe, a reunião ao vivo parcial (se houver) é apagada (#180).
+    const { id } = await enviarInteira(() => enviarComEspera(
+      () => uploadMeeting(
+        blob, { title, type: meetingType, token, apiUrl },
+        (loaded, total) => send({ to: "background", type: "upload-progress", loaded, total }),
+      ),
+      { onAdiado: (until, attempt) => send({ to: "background", type: "upload-delayed", until, attempt }) },
     ), parcial, token);
     pararBatida();
     pendente = null;
     send({ to: "background", type: "upload-done", meetingId: id });
   } catch (e) {
-    send({ to: "background", type: "upload-error", error: e instanceof Error ? e.message : "O envio falhou.", retryable: true });
+    // A gravação continua aqui: "Tentar de novo" reenvia, e o endereço deixa a pessoa baixar o arquivo.
+    arquivo = URL.createObjectURL(blob);
+    send({ to: "background", type: "upload-error", error: e instanceof Error ? e.message : "O envio falhou.", retryable: true, downloadUrl: arquivo });
   }
+}
+
+/** Endereço blob: da gravação para o botão "Baixar o arquivo" do popup (mesma origem da extensão). */
+let arquivo: string | null = null;
+function soltarArquivo() {
+  if (arquivo) URL.revokeObjectURL(arquivo);
+  arquivo = null;
 }
 
 function stop(p: Extract<Msg, { to: "offscreen"; type: "stop" }>) {
@@ -165,6 +181,7 @@ chrome.runtime.onMessage.addListener((m: Msg, _s, respond) => {
     case "stop": stop(m); respond({ ok: true }); return false;
     case "retry":
       if (!pendente) { respond({ ok: false }); return false; }
+      pendente.parcial?.trocarToken(m.token); // os próximos pings usam o login novo (#202)
       void enviar(pendente.blob, pendente.title, pendente.meetingType, m.token, m.apiUrl, pendente.parcial);
       respond({ ok: true });
       return false;
