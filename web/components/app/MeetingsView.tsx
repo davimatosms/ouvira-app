@@ -14,7 +14,7 @@ import type { MeetingSummary, Scope, Status } from "@/lib/types";
 import { TeamInvitesList } from "./AccountExtras";
 import { useApp } from "./AppProvider";
 import { ChevronIcon, MicIcon, SearchIcon, UploadIcon } from "./icons";
-import { Button, Card, EmptyState, Notice, PageHeader, Select, Skeleton, StatusBadge, buttonClass } from "./ui";
+import { Button, Card, EmptyState, Notice, PageHeader, Select, SkeletonRows, StatusBadge, buttonClass } from "./ui";
 
 const FILTERS: { id: Status | ""; label: string }[] = [
   { id: "", label: "Todas" },
@@ -219,9 +219,9 @@ export function MeetingsView() {
       )}
 
       {loading && !data && (
-        <div className="flex flex-col gap-2">
-          {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-12" />)}
-        </div>
+        <Card className="overflow-hidden">
+          <SkeletonRows rows={6} label="Carregando reuniões" />
+        </Card>
       )}
 
       {totalEmpty && (

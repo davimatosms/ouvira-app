@@ -1,9 +1,10 @@
 import "@fontsource-variable/inter";
 import "./popup.css";
-import { chaveReuniao, detectPlatform, PLATAFORMAS_DE_REUNIAO, tituloReuniao, type Avisado } from "./atalho";
+import { chaveReuniao, PLATAFORMAS_DE_REUNIAO, tituloReuniao, type Avisado } from "./atalho";
 import * as api from "./api";
 import { config, isDemo } from "./config";
-import { elapsedMs, fmtTime, LOGIN_PENDENTE_MS, MEETING_TYPES, MSG_SEM_SOM, type Auth, type LoginPendente, type MeetingType, type Msg, type RecState, type Usage } from "./types";
+import { detectPlatform, fmtTime } from "./util";
+import { elapsedMs, LOGIN_PENDENTE_MS, MEETING_TYPES, MSG_SEM_SOM, type Auth, type LoginPendente, type MeetingType, type Msg, type RecState, type Usage } from "./types";
 
 const app = document.getElementById("app")!;
 const MSG_CONSENT = "Oi! Vou gravar o áudio desta reunião com a Ouvira para gerar o resumo. Tudo bem?";

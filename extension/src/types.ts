@@ -71,9 +71,5 @@ export type Msg =
   | { to: "background"; type: "live-off"; error: string }
   | { to: "background"; type: "sem-som"; semSom: boolean };
 
-export const fmtTime = (ms: number) => {
-  const s = Math.floor(ms / 1000);
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${p(h)}:${p(m)}:${p(x)}`;
-};
+// Movida para util.ts (#214); continua exportada daqui para quem já importa de types.
+export { fmtTime } from "./util";
