@@ -39,7 +39,10 @@ async function iniciar(rec: RecState | undefined, m: Inicio): Promise<{ ok: bool
     status: "recording", tabId: m.tabId, platform: m.platform, title: m.title, type: m.meetingType,
     startedAt: Date.now(), accumulatedMs: 0, progress: 0, uploadedBytes: 0, totalBytes: 0,
   });
-  const r = await toOffscreen({ to: "offscreen", type: "start", streamId: m.streamId, mic: m.mic, token, apiUrl: config.apiUrl, title: m.title });
+  const r = await toOffscreen({
+    to: "offscreen", type: "start", streamId: m.streamId, mic: m.mic, token, apiUrl: config.apiUrl,
+    title: m.title, meetingType: m.meetingType,
+  });
   if (!r?.ok) { await setRec(undefined); await closeOffscreen(); return { ok: false, error: r?.error ?? "Não foi possível capturar o áudio." }; }
   // O tempo conta a partir de quando o MediaRecorder começou (abrir a reunião ao vivo leva um instante).
   const atual = await getRec();
