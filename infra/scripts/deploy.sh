@@ -28,6 +28,26 @@ else
 fi
 [[ "$target" =~ ^[A-Za-z0-9_.-]+$ ]] || die "tag inválida: $target"
 
+# Robô (Ouvira Notetaker), só com COMPOSE_PROFILES=bot no .env. Usa a imagem da mesma tag da API e,
+# se ela não existir (tag de antes do robô ser publicado), a latest. Falha aqui não derruba o deploy da API.
+deploy_bot() { # $1 = tag da API
+  [[ ",$(env_get COMPOSE_PROFILES)," == *",bot,"* ]] || return 0
+  local bot_image bot_tag="$1"
+  bot_image="${BOT_IMAGE:-$(env_get BOT_IMAGE)}"
+  bot_image="${bot_image:-${image%/*}/ouvira-bot}"
+  if [[ -z "$(env_get BOT_API_TOKEN)" ]]; then
+    log "robô não iniciado: falta BOT_API_TOKEN no .env (o mesmo valor serve para a API e o robô)"
+    return 0
+  fi
+  if [[ "${DEPLOY_SKIP_PULL:-}" != "1" ]] && ! docker pull "$bot_image:$bot_tag" > /dev/null 2>&1; then
+    bot_tag=latest
+    docker pull "$bot_image:$bot_tag" > /dev/null 2>&1 || { log "robô não iniciado: não achei $bot_image"; return 0; }
+  fi
+  log "subindo o robô $bot_image:$bot_tag"
+  BOT_IMAGE="$bot_image" BOT_TAG="$bot_tag" API_TAG="$1" dc up -d --no-deps bot \
+    || log "o robô não subiu; veja: docker compose logs bot"
+}
+
 write_state() { # $1 = tag ativa, $2 = tag anterior
   umask 077
   printf 'API_IMAGE=%s\nAPI_TAG=%s\nAPI_TAG_PREVIOUS=%s\n' "$image" "$1" "$2" > "$DEPLOY_ENV_FILE.tmp"
@@ -58,6 +78,7 @@ if wait_healthy api 300; then
     API_TAG="$target" dc up -d --no-deps caddy
   fi
   log "deploy ok: $target"
+  deploy_bot "$target"
   # Guarda só a imagem ativa e a anterior (para rollback); apaga as outras tags.
   # Com imagens locais (DEPLOY_SKIP_PULL=1, teste no CI) não apaga nada.
   if [[ "${DEPLOY_SKIP_PULL:-}" != "1" ]]; then
