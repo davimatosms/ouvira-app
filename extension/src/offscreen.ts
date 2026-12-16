@@ -7,6 +7,7 @@
 import { uploadMeeting } from "./api";
 import { enviarComEspera } from "./adiado";
 import { LiveUploader, enviarInteira, type LiveLost } from "./live";
+import { SELO_A_CADA_MS } from "./selo";
 import { ENVIAR_NIVEL_A_CADA_MS, LimitadorNivel } from "./medidor";
 import { abrirMicrofone } from "./microfone";
 import { DetectorSilencio, MEDIR_A_CADA_MS, nivelRms } from "./silencio";
@@ -65,6 +66,12 @@ function pararMedidor() {
   if (medidorVolume) clearInterval(medidorVolume);
   medidorVolume = null;
   semSom = false;
+}
+// Selo do ícone com o tempo gravado (#269): o service worker pode dormir, então o offscreen o acorda.
+let selo: ReturnType<typeof setInterval> | null = null;
+function pararSelo() {
+  if (selo) clearInterval(selo);
+  selo = null;
 }
 function pararBatida() {
   if (batida) clearInterval(batida);
@@ -132,6 +139,8 @@ async function start(p: Extract<Msg, { to: "offscreen"; type: "start" }>) {
   recorder.start(live ? TRECHO_AO_VIVO_MS : 1000);
   desde = Date.now();
   medirSom(analisador);
+  pararSelo();
+  selo = setInterval(() => send({ to: "background", type: "selo" }), SELO_A_CADA_MS);
   medirVolume(analisador);
 }
 
@@ -146,6 +155,7 @@ function resume() {
 
 function cleanup() {
   pararMedidor();
+  pararSelo();
   streams.forEach((s) => s.getTracks().forEach((t) => t.stop()));
   streams = [];
   ctx?.close().catch(() => {});
