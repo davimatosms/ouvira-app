@@ -1,5 +1,6 @@
 // Pílula flutuante na página da reunião (Meet/Teams/Zoom web). Arquivo isolado: só importa
 // módulos que nenhum outro arquivo da extensão importa (o Vite os embute no content.js).
+import { estadoDaPilula } from "./pilula-estado";
 import { Arraste, CHAVE_POSICOES, gravarPosicao, lerPosicao, limitar, plataformaDaPagina, type Ponto } from "./pilula-posicao";
 
 interface Rec { status: string; tabId: number; startedAt: number; accumulatedMs: number }
@@ -9,6 +10,7 @@ let rec: Rec | undefined;
 let host: HTMLElement | null = null;
 let timeEl: HTMLElement | null = null;
 let labelEl: HTMLElement | null = null;
+let pausarEl: HTMLButtonElement | null = null;
 let timer: number | undefined;
 let pillEl: HTMLElement | null = null;
 let posicao: Ponto | null = null; // null = canto padrão (topo, à direita)
@@ -32,6 +34,9 @@ const PILL_CSS = `
 button{all:unset;cursor:pointer;width:28px;height:28px;border-radius:50%;background:#DC2626;display:grid;place-items:center}
 button:focus-visible{outline:2px solid #8FB1F7}
 button i{width:10px;height:10px;background:#fff;border-radius:2px}
+button.pausar{background:#2A3B55}
+button.pausar i{width:10px;height:12px;background:none;border-radius:0;border-left:3px solid #fff;border-right:3px solid #fff;box-sizing:border-box}
+.paused button.pausar i{width:0;height:0;border-style:solid;border-width:6px 0 6px 10px;border-color:transparent transparent transparent #fff;margin-left:2px}
 @keyframes p{50%{opacity:.5}}`;
 
 function mount() {
@@ -41,10 +46,16 @@ function mount() {
   root.innerHTML = `<style>${PILL_CSS}</style><div class="pill" role="status"
    title="Arraste para mudar de lugar. Duplo clique volta ao canto."><span class="dot"></span>
    <span class="l">Ouvira gravando</span><span class="t">00:00</span>
-   <button title="Parar" aria-label="Parar"><i></i></button></div>`;
+   <button class="pausar" title="Pausar" aria-label="Pausar"><i></i></button>
+   <button class="parar" title="Parar" aria-label="Parar"><i></i></button></div>`;
   timeEl = root.querySelector(".t");
   labelEl = root.querySelector(".l");
-  root.querySelector("button")!.addEventListener("click", () => chrome.runtime.sendMessage({ to: "background", type: "stop" }));
+  root.querySelector(".parar")!.addEventListener("click", () => chrome.runtime.sendMessage({ to: "background", type: "stop" }));
+  pausarEl = root.querySelector(".pausar");
+  // Mesma mensagem que o popup usa; o background atualiza o "rec" e tudo se redesenha.
+  pausarEl!.addEventListener("click", () => {
+    if (rec) chrome.runtime.sendMessage({ to: "background", type: estadoDaPilula(rec.status).acao });
+  });
   pillEl = root.querySelector(".pill");
   ligarArraste(pillEl!);
   document.documentElement.appendChild(host);
@@ -52,7 +63,7 @@ function mount() {
   (host as unknown as { _root: ShadowRoot })._root = root;
   aplicarPosicao();
 }
-function unmount() { host?.remove(); host = null; pillEl = null; window.clearInterval(timer); timer = undefined; }
+function unmount() { host?.remove(); host = null; pillEl = null; pausarEl = null; window.clearInterval(timer); timer = undefined; }
 
 // --- Arraste (#211) ---
 const janela = () => ({ w: document.documentElement.clientWidth || window.innerWidth, h: window.innerHeight });
@@ -113,8 +124,10 @@ function render() {
   if (!live || !rec) return unmount();
   mount();
   const root = (host as unknown as { _root: ShadowRoot })._root;
-  root.querySelector(".pill")!.classList.toggle("paused", rec.status === "paused");
-  if (labelEl) labelEl.textContent = rec.status === "paused" ? "Ouvira pausada" : "Ouvira gravando";
+  const e = estadoDaPilula(rec.status);
+  root.querySelector(".pill")!.classList.toggle("paused", e.pausado);
+  if (labelEl) labelEl.textContent = e.texto;
+  if (pausarEl) { pausarEl.title = e.rotulo; pausarEl.setAttribute("aria-label", e.rotulo); }
   const tick = () => { if (timeEl && rec) timeEl.textContent = fmt(rec.accumulatedMs + (rec.status === "recording" ? Date.now() - rec.startedAt : 0)); };
   tick();
   window.clearInterval(timer);

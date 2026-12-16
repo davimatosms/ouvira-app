@@ -260,8 +260,8 @@ def erro(h):
 
 
 # ---------------------------------------------------------------- 08
-def pilula(arrastando=False):
-    """Pílula sobre a chamada; com arrastando=True, no meio do arraste (#211)."""
+def pilula(arrastando=False, pausado=False):
+    """Pílula sobre a chamada; arrastando=True no meio do arraste (#211); pausado=True parada (#212)."""
     ui.reiniciar_ids()
     p = [retangulo(0, 0, 800, 450, 0, "#2B2B2E", id="meet-fundo")]
     nomes = ["AL", "BR", "CM", "DF", "EG", "VC"]
@@ -282,7 +282,7 @@ def pilula(arrastando=False):
         p.append(circulo(300 + i * 52, 422, 18, "#3B3B40", id=f"meet-botao-{i + 1}"))
     p.append(retangulo(300 + 5 * 52 - 18, 404, 58, 36, 18, "#8E3A3A", id="meet-sair"))
     # pílula
-    px, py, pw, ph = 494, 60, 294, 44
+    px, py, pw, ph = 460, 60, 328, 44
     if arrastando:
         # lugar padrão (duplo clique volta para lá) e a pílula sendo levada para baixo à esquerda
         p.append(retangulo(px, py, pw, ph, 22, "none", "#8FA0B5", 1.5, dash="6 5", id="pilula-lugar-padrao"))
@@ -291,12 +291,21 @@ def pilula(arrastando=False):
     p.append(ui.sombra(px, py, pw, ph, 22, "g" if arrastando else "m", "pilula-sombra"))
     p.append(retangulo(px, py, pw, ph, 22, COR["escuro"], "#44403C", 1, id="pilula-fundo"))
     p.append(ui.icone_app(px + 10, py + 11, 22, "pilula-icone"))
-    p.append(circulo(px + 49, py + 22, 10, VERM, op=0.3, id="pilula-halo"))
-    p.append(circulo(px + 49, py + 22, 5, VERM, id="pilula-ponto"))
-    p.append(txt(px + 64, py + 27, "Ouvira gravando", 14, 600, "#FFFFFF", id="pilula-texto"))
+    cinza = "#8FA0B5"
+    if not pausado:
+        p.append(circulo(px + 49, py + 22, 10, VERM, op=0.3, id="pilula-halo"))
+    p.append(circulo(px + 49, py + 22, 5, cinza if pausado else VERM, id="pilula-ponto"))
+    p.append(txt(px + 64, py + 27, "Pausado" if pausado else "Ouvira gravando", 14, 600, "#FFFFFF", id="pilula-texto"))
     p.append(txt(px + 190, py + 27, "12:04", 14, 600, "#C9D3E0", id="pilula-tempo"))
-    p.append(circulo(px + 264, py + 22, 14, VERM, id="pilula-parar-fundo"))
-    p.append(retangulo(px + 259, py + 17, 10, 10, 2, "#FFFFFF", id="pilula-parar-icone"))
+    # pausar/retomar (#212): fundo neutro, para não competir com o parar
+    p.append(circulo(px + 264, py + 22, 14, "#2A3B55", id="pilula-pausar-fundo"))
+    if pausado:
+        p.append(caminho(f"M{px + 260} {py + 16} L{px + 270} {py + 22} L{px + 260} {py + 28} Z", fill="#FFFFFF", id="pilula-retomar-icone"))
+    else:
+        p.append(retangulo(px + 259, py + 16, 3, 12, 1, "#FFFFFF", id="pilula-pausar-barra-1"))
+        p.append(retangulo(px + 266, py + 16, 3, 12, 1, "#FFFFFF", id="pilula-pausar-barra-2"))
+    p.append(circulo(px + 298, py + 22, 14, VERM, id="pilula-parar-fundo"))
+    p.append(retangulo(px + 293, py + 17, 10, 10, 2, "#FFFFFF", id="pilula-parar-icone"))
     if arrastando:
         # cursor de mão fechada sobre o texto
         cx, cy = px + 120, py + 30
@@ -304,6 +313,9 @@ def pilula(arrastando=False):
                          f"v7 a7 7 0 0 1 -7 7 h-3 a7 7 0 0 1 -6 -4 Z", "#0E1A2B", 1.4, "#FFFFFF", id="pilula-cursor"))
         salvar("08c-pilula-arrastando.svg", svg(800, 450, grupo("tela-meet-arraste", *p),
                                                 "Pílula da Ouvira sendo arrastada pela videochamada"))
+        return
+    if pausado:
+        salvar("08d-pilula-pausada.svg", svg(800, 450, grupo("tela-meet-pausada", *p), "Pílula da Ouvira com a gravação pausada"))
         return
     salvar("08-pilula-no-meet.svg", svg(800, 450, grupo("tela-meet-generica", *p), "Pílula flutuante da Ouvira sobre uma videochamada"))
 
@@ -454,3 +466,4 @@ if __name__ == "__main__":
     popup("07b-erro-envio.svg", 530, "Ouvira · Envio não concluído", erro_envio)
     pilula()
     pilula(arrastando=True)
+    pilula(pausado=True)
