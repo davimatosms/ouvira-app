@@ -2,7 +2,8 @@ import "@fontsource-variable/inter";
 import "./popup.css";
 import * as api from "./api";
 import { config, isDemo } from "./config";
-import { elapsedMs, fmtTime, LOGIN_PENDENTE_MS, MEETING_TYPES, type Auth, type LoginPendente, type MeetingType, type Msg, type RecState, type Usage } from "./types";
+import { detectPlatform, fmtTime } from "./util";
+import { elapsedMs, LOGIN_PENDENTE_MS, MEETING_TYPES, type Auth, type LoginPendente, type MeetingType, type Msg, type RecState, type Usage } from "./types";
 
 const app = document.getElementById("app")!;
 const MSG_CONSENT = "Oi! Vou gravar o áudio desta reunião com a Ouvira para gerar o resumo. Tudo bem?";
@@ -30,15 +31,6 @@ const send = (m: Msg) => chrome.runtime.sendMessage(m) as Promise<any>;
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T | null;
 const on = (sel: string, fn: (e: Event) => void, ev = "click") => $(sel)?.addEventListener(ev, fn);
 
-function detectPlatform(url: string): { ok: boolean; name: string } {
-  try {
-    const u = new URL(url);
-    if (u.hostname === "meet.google.com") return { ok: true, name: "Google Meet" };
-    if (u.hostname === "teams.microsoft.com" || u.hostname === "teams.live.com") return { ok: true, name: "Microsoft Teams" };
-    if (u.hostname.endsWith("zoom.us")) return { ok: true, name: "Zoom" };
-    return { ok: /^https?:$/.test(u.protocol), name: u.hostname };
-  } catch { return { ok: false, name: "" }; }
-}
 async function activeTab() {
   const [t] = await chrome.tabs.query({ active: true, currentWindow: true });
   return t;
