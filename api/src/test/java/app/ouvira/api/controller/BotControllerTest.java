@@ -81,6 +81,14 @@ class BotControllerTest {
     }
 
     @Test
+    void linkLongoDemaisDa400EmPortugues() throws Exception {
+        mvc.perform(post("/api/bot/join").with(ana()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"meetingUrl\":\"" + "u".repeat(2001) + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("O link da reunião pode ter até 2000 caracteres."));
+    }
+
+    @Test
     void statusDaSessaoETirarORobo() throws Exception {
         when(bots.get(1L, 9L)).thenReturn(session("GRAVANDO"));
         mvc.perform(get("/api/bot/sessions/9").with(ana())).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("GRAVANDO"));
@@ -122,5 +130,14 @@ class BotControllerTest {
 
         mvc.perform(post("/api/internal/bot/sessions/9/opt-out").header("X-Bot-Token", "segredo-do-robo")).andExpect(status().isNoContent());
         verify(bots).optOut(9L);
+    }
+
+    @Test
+    void detalheLongoDemaisDa400EmPortugues() throws Exception {
+        mvc.perform(post("/api/internal/bot/sessions/9/status").header("X-Bot-Token", "segredo-do-robo")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"GRAVANDO\",\"detail\":\"" + "d".repeat(501) + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("O detalhe pode ter até 500 caracteres."));
     }
 }

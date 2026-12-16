@@ -107,6 +107,14 @@ class BillingControllerTest {
     }
 
     @Test
+    void checkoutPlanoLongoDemaisDa400EmPortugues() throws Exception {
+        mvc.perform(post("/api/billing/checkout").with(logado()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"plan\":\"" + "p".repeat(21) + "\",\"interval\":\"mensal\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("O plano pode ter até 20 caracteres."));
+    }
+
+    @Test
     void portalExigeLogin() throws Exception {
         mvc.perform(post("/api/billing/portal")).andExpect(status().isUnauthorized());
     }

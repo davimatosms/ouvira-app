@@ -227,6 +227,14 @@ class MeetingControllerTest {
     }
 
     @Test
+    void tituloLongoDemaisDa400EmPortugues() throws Exception {
+        mvc.perform(patch("/api/meetings/3").with(ana()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"" + "t".repeat(201) + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("O título pode ter até 200 caracteres."));
+    }
+
+    @Test
     void deleteRetorna204() throws Exception {
         mvc.perform(delete("/api/meetings/3").with(ana())).andExpect(status().isNoContent());
     }
