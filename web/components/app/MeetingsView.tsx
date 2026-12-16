@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar, cx } from "@/components/ui/primitives";
 import { ApiError, IS_DEMO, api } from "@/lib/api";
 import { EXTENSION_URL } from "@/lib/extension";
 import { duration, plural, sourceLabel, when } from "@/lib/format";
+import { lerFiltros, montarFiltros } from "@/lib/filtrosReunioes";
 import { juntarPaginas } from "@/lib/paginas";
 import { useLoad } from "@/lib/useLoad";
 import type { MeetingSummary, Scope, Status } from "@/lib/types";
@@ -69,27 +70,50 @@ function Highlight({ text, term }: { text: string; term: string }) {
 }
 
 export function MeetingsView() {
-  const urlQ = useSearchParams().get("q") ?? "";
-  // A busca do topo (⌘K) manda ?q= para cá; a chave recria a tela com o novo termo.
-  return <MeetingsList key={urlQ} urlQ={urlQ} />;
-}
-
-function MeetingsList({ urlQ }: { urlQ: string }) {
   const { openUpload, openRecord, tick, live } = useApp();
-  const [q, setQ] = useState(urlQ);
-  const [term, setTerm] = useState(urlQ.trim());
-  const [status, setStatus] = useState<Status | "">("");
-  const [scope, setScope] = useState<Scope>("minhas");
-  const [period, setPeriod] = useState(0);
-  const [sort, setSort] = useState<Sort>("data");
-  const filterKey = `${term}|${status}|${scope}|${period}|${sort}`;
-  const [pageAt, setPageAt] = useState({ key: filterKey, n: 0 });
-  const page = pageAt.key === filterKey ? pageAt.n : 0;
-  const setPage = (n: number) => setPageAt({ key: filterKey, n });
+  const router = useRouter();
+  // Os filtros moram no endereço (?q=&status=&escopo=&periodo=&ordem=): recarregar ou voltar de uma reunião mantém a lista.
+  const sp = useSearchParams();
+  const url = sp.toString();
+  const [init] = useState(() => lerFiltros(sp));
+  const [q, setQ] = useState(init.q);
+  const [term, setTerm] = useState(init.q.trim());
+  const [status, setStatus] = useState<Status | "">(init.status);
+  const [scopeSel, setScope] = useState<Scope>(init.scope);
+  const [period, setPeriod] = useState<number>(init.period);
+  const [sort, setSort] = useState<Sort>(init.sort);
   // O seletor de escopo (Minhas | uma equipe) só aparece para quem tem equipes; os convites pendentes aparecem no topo.
   const teams = useLoad(() => api.listTeams(), `equipes|${tick}`);
   const invites = useLoad(() => api.myTeamInvites(), `convites|${tick}`);
   const teamList = teams.data ?? [];
+  // Equipe do endereço que a pessoa não tem (link antigo ou de outra pessoa): volta para "Minhas".
+  const scope: Scope = scopeSel !== "minhas" && teams.data && !teamList.some((t) => `equipe:${t.id}` === scopeSel) ? "minhas" : scopeSel;
+  const ours = montarFiltros({ q: term, status, scope, period: period === 7 || period === 30 ? period : 0, sort });
+
+  // O endereço mudou por fora (busca do topo, voltar/avançar do navegador): a tela segue o endereço.
+  const [prevUrl, setPrevUrl] = useState(url);
+  if (url !== prevUrl) {
+    setPrevUrl(url);
+    if (url !== ours) {
+      const f = lerFiltros(sp);
+      setQ(f.q);
+      setTerm(f.q.trim());
+      setStatus(f.status);
+      setScope(f.scope);
+      setPeriod(f.period);
+      setSort(f.sort);
+    }
+  }
+  // E a tela muda o endereço sem empilhar histórico (a busca entra depois do atraso de 300 ms).
+  useEffect(() => {
+    if (ours === window.location.search.replace(/^\?/, "")) return;
+    // Caminho fixo com a barra no fim, como a busca do topo (o site exporta /app/index.html).
+    router.replace(ours ? `/app/?${ours}` : "/app/", { scroll: false });
+  }, [ours, router]);
+  const filterKey = `${term}|${status}|${scope}|${period}|${sort}`;
+  const [pageAt, setPageAt] = useState({ key: filterKey, n: 0 });
+  const page = pageAt.key === filterKey ? pageAt.n : 0;
+  const setPage = (n: number) => setPageAt({ key: filterKey, n });
 
   useEffect(() => {
     const t = setTimeout(() => setTerm(q.trim()), 300);
