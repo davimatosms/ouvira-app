@@ -1,6 +1,6 @@
 // Service worker: guarda o estado da gravação e coordena o documento offscreen (MediaRecorder).
 import { ABRIR_CONSENT_MS, decidirAtalho, detectPlatform, tituloReuniao, type Avisado } from "./atalho";
-import { startEmailLogin } from "./api";
+import { renovarSessao, startEmailLogin } from "./api";
 import { config } from "./config";
 import { elapsedMs, type LoginPendente, type Msg, type RecState } from "./types";
 
@@ -33,6 +33,7 @@ async function iniciar(rec: RecState | undefined, m: Inicio): Promise<{ ok: bool
     return { ok: false, error: "Já existe uma gravação em andamento." };
   }
   await ensureOffscreen();
+  await renovarSessao(); // a gravação pode durar horas: começa com o token mais novo (#230)
   const token = ((await chrome.storage.local.get("auth")).auth as { token: string } | undefined)?.token ?? null;
   // O estado nasce antes do offscreen abrir a reunião ao vivo, para o "live-on" ter onde gravar.
   await setRec({

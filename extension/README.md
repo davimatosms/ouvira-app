@@ -78,6 +78,9 @@ Sem `host_permissions` e sem `<all_urls>`: a extensão não lê páginas. A API 
 npm test             # empacota test/*.test.ts com o esbuild do Vite e roda node --test
 ```
 
+## Título da reunião (#213)
+Antes de gravar, o popup mostra o título num campo editável (até 120 caracteres). A sugestão vem do título da aba sem o nome da plataforma ("Planejamento Q1 - Google Meet" vira "Planejamento Q1"). Quando a aba não tem nome de reunião (código do Meet, "Microsoft Teams", "Zoom"), fica o padrão "Tipo · data". Campo vazio também volta ao padrão. A limpeza fica em `src/titulo.ts`.
+
 ## Pílula arrastável (#211)
 A pílula da página da reunião pode ser arrastada para não cobrir botões do Meet, Teams ou Zoom. A posição fica no `chrome.storage.local` (`pilulaPos`), uma por plataforma, e volta na próxima gravação. Duplo clique na pílula volta ao canto padrão. O botão de parar não inicia arraste. A lógica de posição fica em `src/pilula-posicao.ts`, que só o `content.ts` importa (o content script precisa sair como um arquivo único).
 

@@ -67,6 +67,14 @@ class AuthControllerTest {
     }
 
     @Test
+    void turnstileLongoDemaisDa400EmPortugues() throws Exception {
+        mvc.perform(post("/api/auth/email/start").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"ana@exemplo.com\",\"turnstileToken\":\"" + "t".repeat(4097) + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("A verificação anti-robô pode ter até 4096 caracteres."));
+    }
+
+    @Test
     void startReenvioRapidoDa429() throws Exception {
         doThrow(new TooManyRequestsException("Aguarde 1 minuto para pedir um novo código."))
                 .when(service).startEmail(any(), any(), any());
