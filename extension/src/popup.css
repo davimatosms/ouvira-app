@@ -29,7 +29,7 @@ p{margin:0}
 .row{display:flex;gap:8px}.row>*{flex:1}
 .ou{display:flex;align-items:center;gap:10px;color:var(--mudo);font-size:12px}.ou:before,.ou:after{content:"";flex:1;height:1px;background:var(--borda)}
 label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:13px;color:var(--sec)}
-input[type=email],select{height:44px;border:1.5px solid var(--borda);border-radius:12px;padding:0 12px;font:inherit;background:#fff;color:var(--texto)}
+input[type=email],input[type=text],select{height:44px;border:1.5px solid var(--borda);border-radius:12px;padding:0 12px;font:inherit;background:#fff;color:var(--texto)}
 .card{background:var(--sup);border:1px solid var(--borda);border-radius:16px;padding:12px;box-shadow:0 4px 12px rgba(14,26,43,.06)}
 .tab{display:flex;align-items:center;gap:12px}
 .glifo{width:36px;height:36px;border-radius:10px;background:var(--neutro);border:1px solid var(--borda);display:grid;place-items:center}
