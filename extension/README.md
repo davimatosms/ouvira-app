@@ -7,8 +7,20 @@ Quem tem plano pago grava "ao vivo": ao começar, a extensão abre a reunião co
 
 - Plano Grátis (402 no início), modo demo ou API fora no começo: grava como antes e envia tudo no fim.
 - A gravação inteira também fica no documento offscreen: se o envio ao vivo falhar de vez (ex.: limite de tamanho), ela vai inteira no fim, como no Grátis. Depois que ela sobe, a extensão apaga a reunião ao vivo parcial (`DELETE /api/meetings/{id}/live`) para não ficarem duas (#180). Se a inteira não subir, a parcial fica guardada junto da gravação pendente, o ping continua, e o "Tentar de novo" apaga a parcial quando a inteira subir; descartar a gravação para o ping, e o servidor fecha a parcial em 15 min (o áudio não se perde). Se não der para apagar (login expirado, sem rede), o servidor fecha a parcial depois de 15 min sem sinal e ela aparece como uma segunda reunião.
+- Login expirado com a gravação pendente (#202): o ping que recebe 401 para de insistir com o token velho. Ao entrar de novo e clicar em "Tentar de novo", a parcial passa a usar o token novo nos pings e no descarte (`LiveUploader.trocarToken`). Se isso acontecer depois de 15 min, o servidor já fechou a parcial e ela fica como uma segunda reunião.
 - Pausa: a cada 30 s a extensão confere se algo chegou ao servidor no último minuto; se não, manda `POST /api/meetings/{id}/live/ping`. Assim uma pausa longa não fecha a reunião como abandonada (#180).
 - Reunião parada pelo app web (ou fechada pelo servidor depois de 15 min sem sinal, ex.: aba fechada): a extensão encerra a gravação, porque o áudio já está na conta.
+
+## Gravação sem som (#195)
+Se a mistura gravada (aba e microfone) passar 60 s seguidos em silêncio, a pílula e o popup mostram "Não estamos ouvindo nada. Confira se o som da reunião está ligado.". O aviso some sozinho quando o som volta, e a gravação não para. O offscreen mede o nível com um `AnalyserNode` a cada 1 s e não guarda nada; ruído de fundo baixo (abaixo de `LIMIAR_SOM`) conta como silêncio, e o tempo pausado não conta. O estado vai em `rec.semSom`. Regras em `src/silencio.ts`.
+
+## Atalho de teclado (#194)
+**Alt+Shift+O** começa a gravar a aba atual ou para a gravação em andamento, sem abrir o popup. Dá para trocar a tecla em `chrome://extensions/shortcuts`; o popup mostra o atalho atual na tela de gravar.
+
+- O aviso aos participantes continua obrigatório: o atalho só grava direto se você já marcou "Já avisei" e gravou pelo popup nesta mesma aba e nesta mesma reunião (mesmo endereço). Nesse caso usa o tipo de reunião e a escolha do microfone de antes. Senão, abre o popup na tela "Avise os participantes".
+- Aba que não dá para gravar (ex.: `chrome://`): o ícone mostra "!" por 3 s e nada é gravado. Sem login, enviando ou com envio pendente: abre o popup.
+- O Chrome só deixa a extensão abrir o popup sozinha a partir da versão 127. Em versões antigas, o ícone mostra "!" e o próximo clique nele cai direto na tela de aviso.
+- `commands` é uma chave do manifest, não uma permissão: o atalho usa o mesmo acesso de um clique no ícone (`activeTab`). Regras em `src/atalho.ts`.
 
 ## Testes
 ```bash
@@ -51,7 +63,12 @@ Sem `host_permissions` e sem `<all_urls>`: a extensão não lê páginas. A API 
 ## Login expirado e API fora (#169)
 - **401 com login:** a extensão sai da conta, marca `sessaoExpirada` e o popup volta para a tela de entrar com "Sua sessão expirou. Entre de novo.". Sair pelo avatar não mostra esse aviso.
 - **API fora** (sem resposta ou 5xx): "Não conseguimos falar com o Ouvira agora. Tente de novo em instantes.". Na tela de gravar, o aviso aparece e dá para gravar mesmo assim.
-- **Gravação em andamento não se perde:** a tela de gravando aparece mesmo se a sessão expirar no meio. Se o envio no fim falhar, o áudio fica no documento offscreen e o popup mostra "Tentar de novo" e "Descartar gravação" (descartar pede um segundo toque).
+- **Gravação em andamento não se perde:** a tela de gravando aparece mesmo se a sessão expirar no meio. Se o envio no fim falhar, o áudio fica no documento offscreen e o popup mostra "Tentar de novo" e "Descartar gravação" (descartar pede um segundo toque). O botão "Baixar o arquivo" salva a gravação em `.webm`.
+
+## Limite de envios (#185)
+- A API responde 429 com `Retry-After` quando a pessoa envia muitos áudios em pouco tempo (PR #176). A extensão guarda a gravação, mostra "Envio adiado: tento de novo em X" e reenvia depois da espera, no máximo 3 vezes (`src/adiado.ts`).
+- Depois da terceira, para de tentar e mostra a tela de envio não concluído, com "Baixar o arquivo" e "Tentar de novo".
+- Sem `Retry-After` legível (ex.: API antiga sem o cabeçalho exposto no CORS), espera 1 minuto. Nunca espera mais de 1 hora.
 
 ## Testes
 ```bash

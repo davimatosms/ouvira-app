@@ -43,6 +43,10 @@ export class LiveUploader {
   private contato = 0;
   /** A reunião ao vivo já foi fechada ou descartada por nós: não há mais o que manter vivo. */
   private terminou = false;
+  /** Token das chamadas. Troca quando a pessoa entra de novo e clica em "Tentar de novo" (#202). */
+  private token: string | null;
+  /** O ping recebeu 401: o token não vale mais e repetir com ele não adianta, até trocar. */
+  private tokenRecusado = false;
 
   readonly meetingId: string;
   private readonly deps: LiveDeps;
@@ -50,6 +54,7 @@ export class LiveUploader {
   private constructor(meetingId: string, deps: LiveDeps) {
     this.meetingId = meetingId;
     this.deps = deps;
+    this.token = deps.token;
     this.f = deps.fetch ?? ((...a) => fetch(...a));
     this.sleep = deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
     this.now = deps.now ?? Date.now;
@@ -60,7 +65,7 @@ export class LiveUploader {
    * Abre a reunião ao vivo. Devolve null quando não dá (plano Grátis 402, cota, sem rede, demo):
    * nesse caso a extensão grava como antes e envia tudo no fim.
    */
-  static async start(deps: LiveDeps, title: string, timeoutMs = 5_000): Promise<LiveUploader | null> {
+  static async start(deps: LiveDeps, title: string, type?: string, timeoutMs = 5_000): Promise<LiveUploader | null> {
     if (!deps.apiUrl || !deps.token) return null;
     const f = deps.fetch ?? ((...a) => fetch(...a));
     const ctrl = new AbortController();
@@ -69,7 +74,7 @@ export class LiveUploader {
       const res = await f(deps.apiUrl + "/api/meetings/live", {
         method: "POST", signal: ctrl.signal,
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${deps.token}` },
-        body: JSON.stringify({ title }),
+        body: JSON.stringify({ title, type }), // tipo escolhido no popup: o resumo usa o prompt do tipo (#179)
       });
       if (res.status !== 201) return null;
       const body = (await res.json()) as { id: number | string; nextSeq?: number };
@@ -190,7 +195,17 @@ export class LiveUploader {
   }
 
   private auth(): Record<string, string> {
-    return this.deps.token ? { Authorization: `Bearer ${this.deps.token}` } : {};
+    return this.token ? { Authorization: `Bearer ${this.token}` } : {};
+  }
+
+  /**
+   * Passa a usar o token novo (login de novo depois de a sessão expirar), nos pings e no descarte (#202).
+   * Sem isso, os pings da gravação pendente seguem com o token velho, recebem 401 e o servidor fecha a parcial.
+   */
+  trocarToken(token: string | null) {
+    if (!token || token === this.token) return;
+    this.token = token;
+    this.tokenRecusado = false;
   }
 
   /**
@@ -199,7 +214,7 @@ export class LiveUploader {
    * e transcrita antes de ser descartada no fim. Reunião encerrada no app (409/404) vira onLost("encerrada").
    */
   async keepAlive() {
-    if (this.terminou || this.lost?.reason === "encerrada") return;
+    if (this.terminou || this.tokenRecusado || this.lost?.reason === "encerrada") return;
     if (this.now() - this.contato < PING_APOS_MS) return;
     let res: Response;
     try {
@@ -210,6 +225,7 @@ export class LiveUploader {
       return; // sem rede: tenta na próxima
     }
     if (res.ok) { this.contato = this.now(); return; }
+    if (res.status === 401) { this.tokenRecusado = true; return; } // espera o token novo (trocarToken)
     if (res.status === 409 || res.status === 404) {
       this.terminou = true;
       if (!this.lost) this.fail("encerrada", await mensagem(res, "A reunião ao vivo foi encerrada."));
@@ -221,7 +237,7 @@ export class LiveUploader {
    * Devolve falso quando não deu (login expirado, sem rede, já saiu de LIVE): aí o servidor fecha a parcial
    * sozinho depois de 15 min sem sinal, e ela aparece como uma segunda reunião.
    */
-  async discard(token: string | null = this.deps.token): Promise<boolean> {
+  async discard(token: string | null = this.token): Promise<boolean> {
     this.terminou = true;
     try {
       const res = await this.f(`${this.deps.apiUrl}/api/meetings/${encodeURIComponent(this.meetingId)}/live`, {
