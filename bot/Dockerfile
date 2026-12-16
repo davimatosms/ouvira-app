@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=mirror.gcr.io/docker/dockerfile:1
 # Imagem do Ouvira Notetaker (Java 21 + Playwright + Chromium + PulseAudio + ffmpeg + Xvfb).
 # Multi-arch: linux/arm64 (VM Oracle Ampere A1) e linux/amd64.
 #   docker buildx build --platform linux/arm64,linux/amd64 -t ouvira-bot bot/
@@ -7,7 +7,7 @@
 # A imagem final é a oficial do Playwright para Java, que já traz o Chromium da arquitetura de destino
 # (a versão da tag PRECISA ser igual à de playwright.version no pom.xml).
 
-FROM --platform=$BUILDPLATFORM eclipse-temurin:21-jdk AS build
+FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/eclipse-temurin:21-jdk AS build
 WORKDIR /app
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
