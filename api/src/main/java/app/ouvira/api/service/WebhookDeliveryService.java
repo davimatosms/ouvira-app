@@ -117,7 +117,7 @@ public class WebhookDeliveryService {
         headers.put("Content-Type", "application/json");
         headers.put("User-Agent", "Ouvira-Webhooks/1.0");
         headers.put("Ouvira-Event", d.getEvent());
-        headers.put("Ouvira-Delivery", String.valueOf(d.getId()));
+        headers.put("Ouvira-Delivery", String.valueOf(d.getPublicId()));
         headers.put("Ouvira-Signature", WebhookSigner.header(secret, ts, body));
 
         Integer code = null;

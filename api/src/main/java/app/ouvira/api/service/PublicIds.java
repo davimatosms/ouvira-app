@@ -2,10 +2,14 @@ package app.ouvira.api.service;
 
 import app.ouvira.api.exception.NotFoundException;
 import app.ouvira.api.repository.AppUserRepository;
+import app.ouvira.api.repository.BotSessionRepository;
+import app.ouvira.api.repository.McpTokenRepository;
 import app.ouvira.api.repository.MeetingRepository;
 import app.ouvira.api.repository.TaskRepository;
 import app.ouvira.api.repository.TeamInviteRepository;
 import app.ouvira.api.repository.TeamRepository;
+import app.ouvira.api.repository.WebhookDeliveryRepository;
+import app.ouvira.api.repository.WebhookEndpointRepository;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
@@ -26,9 +30,18 @@ public class PublicIds {
     private final TeamInviteRepository invites;
     private final AppUserRepository users;
     private final TaskRepository tasks;
+    private final BotSessionRepository botSessions;
+    private final WebhookEndpointRepository webhooks;
+    private final WebhookDeliveryRepository deliveries;
+    private final McpTokenRepository mcpTokens;
 
     public PublicIds(MeetingRepository meetings, TeamRepository teams, TeamInviteRepository invites,
-                     AppUserRepository users, TaskRepository tasks) {
+                     AppUserRepository users, TaskRepository tasks, BotSessionRepository botSessions,
+                     WebhookEndpointRepository webhooks, WebhookDeliveryRepository deliveries, McpTokenRepository mcpTokens) {
+        this.botSessions = botSessions;
+        this.webhooks = webhooks;
+        this.deliveries = deliveries;
+        this.mcpTokens = mcpTokens;
         this.tasks = tasks;
         this.meetings = meetings;
         this.teams = teams;
@@ -57,6 +70,29 @@ public class PublicIds {
 
     public long task(String raw) {
         return resolve(raw, tasks::findIdByPublicId, "Tarefa não encontrada.");
+    }
+
+    // Robô, webhooks e tokens do MCP (#235): só o UUID. Esses ids nunca saíram em links nem na extensão,
+    // então não há transição; número dá 404 como um id desconhecido.
+
+    public long botSession(String raw) {
+        return strict(raw, botSessions::findIdByPublicId, "Sessão não encontrada.");
+    }
+
+    public long webhook(String raw) {
+        return strict(raw, webhooks::findIdByPublicId, "Webhook não encontrado.");
+    }
+
+    public long webhookDelivery(String raw) {
+        return strict(raw, deliveries::findIdByPublicId, "Entrega não encontrada.");
+    }
+
+    public long mcpToken(String raw) {
+        return strict(raw, mcpTokens::findIdByPublicId, "Token não encontrado.");
+    }
+
+    private static long strict(String raw, Function<UUID, Optional<Long>> lookup, String notFound) {
+        return lookup.apply(parse(raw, notFound)).orElseThrow(() -> new NotFoundException(notFound));
     }
 
     private static long resolve(String raw, Function<UUID, Optional<Long>> lookup, String notFound) {

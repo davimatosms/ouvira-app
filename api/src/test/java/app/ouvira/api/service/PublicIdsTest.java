@@ -24,7 +24,11 @@ class PublicIdsTest {
     TeamInviteRepository invites = mock(TeamInviteRepository.class);
     AppUserRepository users = mock(AppUserRepository.class);
     app.ouvira.api.repository.TaskRepository tasks = mock(app.ouvira.api.repository.TaskRepository.class);
-    PublicIds ids = new PublicIds(meetings, teams, invites, users, tasks);
+    app.ouvira.api.repository.BotSessionRepository botSessions = mock(app.ouvira.api.repository.BotSessionRepository.class);
+    app.ouvira.api.repository.WebhookEndpointRepository webhooks = mock(app.ouvira.api.repository.WebhookEndpointRepository.class);
+    app.ouvira.api.repository.WebhookDeliveryRepository deliveries = mock(app.ouvira.api.repository.WebhookDeliveryRepository.class);
+    app.ouvira.api.repository.McpTokenRepository mcpTokens = mock(app.ouvira.api.repository.McpTokenRepository.class);
+    PublicIds ids = new PublicIds(meetings, teams, invites, users, tasks, botSessions, webhooks, deliveries, mcpTokens);
 
     @Test
     void uuidConhecidoViraIdInterno() {
@@ -69,5 +73,25 @@ class PublicIdsTest {
         assertThatThrownBy(() -> ids.invite("x")).hasMessage("Convite não encontrado.");
         assertThatThrownBy(() -> ids.user("x")).hasMessage("Essa pessoa não está na equipe.");
         assertThatThrownBy(() -> ids.task("x")).hasMessage("Tarefa não encontrada.");
+    }
+
+    @Test
+    void roboWebhookEntregaETokenAceitamSoUuid() {
+        UUID publico = UUID.randomUUID();
+        when(botSessions.findIdByPublicId(publico)).thenReturn(Optional.of(11L));
+        when(webhooks.findIdByPublicId(publico)).thenReturn(Optional.of(12L));
+        when(deliveries.findIdByPublicId(publico)).thenReturn(Optional.of(13L));
+        when(mcpTokens.findIdByPublicId(publico)).thenReturn(Optional.of(14L));
+        assertThat(ids.botSession(publico.toString())).isEqualTo(11L);
+        assertThat(ids.webhook(publico.toString())).isEqualTo(12L);
+        assertThat(ids.webhookDelivery(publico.toString())).isEqualTo(13L);
+        assertThat(ids.mcpToken(publico.toString())).isEqualTo(14L);
+
+        // número não vale mais (#235): 404 sem ir ao banco
+        assertThatThrownBy(() -> ids.botSession("9")).isInstanceOf(NotFoundException.class).hasMessage("Sessão não encontrada.");
+        assertThatThrownBy(() -> ids.webhook("9")).isInstanceOf(NotFoundException.class).hasMessage("Webhook não encontrado.");
+        assertThatThrownBy(() -> ids.webhookDelivery("9")).isInstanceOf(NotFoundException.class).hasMessage("Entrega não encontrada.");
+        assertThatThrownBy(() -> ids.mcpToken("9")).isInstanceOf(NotFoundException.class).hasMessage("Token não encontrado.");
+        verify(botSessions, org.mockito.Mockito.times(1)).findIdByPublicId(any(UUID.class));
     }
 }

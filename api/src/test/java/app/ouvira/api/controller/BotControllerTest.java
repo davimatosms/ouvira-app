@@ -36,19 +36,30 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 @WebMvcTest({BotController.class, BotInternalController.class})
-@Import({WebConfig.class, ApiExceptionHandler.class, MeetingExceptionHandler.class, IntegrationExceptionHandler.class, SecurityConfig.class})
+@Import({app.ouvira.api.service.PublicIds.class, WebConfig.class, ApiExceptionHandler.class, MeetingExceptionHandler.class, IntegrationExceptionHandler.class, SecurityConfig.class})
 @TestPropertySource(properties = "ouvira.bot.api-token=segredo-do-robo")
 class BotControllerTest {
 
     @Autowired MockMvc mvc;
     @MockitoBean BotService bots;
+    @MockitoBean app.ouvira.api.repository.MeetingRepository meetingRepository;
+    @MockitoBean app.ouvira.api.repository.TeamRepository teamRepository;
+    @MockitoBean app.ouvira.api.repository.TeamInviteRepository teamInviteRepository;
+    @MockitoBean app.ouvira.api.repository.AppUserRepository appUserRepository;
+    @MockitoBean app.ouvira.api.repository.TaskRepository taskRepository;
+    @MockitoBean app.ouvira.api.repository.BotSessionRepository botSessionRepository;
+    @MockitoBean app.ouvira.api.repository.WebhookEndpointRepository webhookEndpointRepository;
+    @MockitoBean app.ouvira.api.repository.WebhookDeliveryRepository webhookDeliveryRepository;
+    @MockitoBean app.ouvira.api.repository.McpTokenRepository mcpTokenRepository;
+
+    static final java.util.UUID SESSAO = java.util.UUID.fromString("00000000-0000-4000-8000-000000000009");
 
     private static RequestPostProcessor ana() {
         return authentication(new UsernamePasswordAuthenticationToken(new AuthUser(1L, "ana@x.com"), null, List.of()));
     }
 
     private static BotSessionResponse session(String status) {
-        return new BotSessionResponse(9L, "MEET", "Google Meet", "Daily", OffsetDateTime.parse("2026-12-08T10:00:00Z"), status, null,
+        return new BotSessionResponse(SESSAO, "MEET", "Google Meet", "Daily", OffsetDateTime.parse("2026-12-08T10:00:00Z"), status, null,
                 null, true, false, null, null, List.of());
     }
 
@@ -90,10 +101,23 @@ class BotControllerTest {
 
     @Test
     void statusDaSessaoETirarORobo() throws Exception {
+        when(botSessionRepository.findIdByPublicId(SESSAO)).thenReturn(java.util.Optional.of(9L));
         when(bots.get(1L, 9L)).thenReturn(session("GRAVANDO"));
-        mvc.perform(get("/api/bot/sessions/9").with(ana())).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("GRAVANDO"));
+        mvc.perform(get("/api/bot/sessions/" + SESSAO).with(ana())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("GRAVANDO")).andExpect(jsonPath("$.id").value(SESSAO.toString()));
         when(bots.cancel(1L, 9L)).thenReturn(session("CANCELADO"));
-        mvc.perform(delete("/api/bot/sessions/9").with(ana())).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELADO"));
+        mvc.perform(delete("/api/bot/sessions/" + SESSAO).with(ana())).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELADO"));
+    }
+
+    @Test
+    void sessaoPeloNumeroOuDeOutraPessoaDa404() throws Exception {
+        mvc.perform(get("/api/bot/sessions/9").with(ana())).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/bot/sessions/9").with(ana())).andExpect(status().isNotFound());
+        org.mockito.Mockito.verifyNoInteractions(bots);
+        // UUID que existe, mas é da sessão de outra pessoa: o serviço procura com o dono e não acha
+        when(botSessionRepository.findIdByPublicId(SESSAO)).thenReturn(java.util.Optional.of(9L));
+        when(bots.get(1L, 9L)).thenThrow(new app.ouvira.api.exception.NotFoundException("Sessão não encontrada."));
+        mvc.perform(get("/api/bot/sessions/" + SESSAO).with(ana())).andExpect(status().isNotFound());
     }
 
     // ---- rotas internas do serviço bot/ ----

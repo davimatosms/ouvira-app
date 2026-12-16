@@ -1,6 +1,6 @@
 # Contrato da API (v0.1 + v0.2)
 
-Alinhado ao código real da API (`api/.../controller` e `dto`), que é a fonte da verdade. Entre o app web (`web/`), a extensão (`extension/`) e a API (`api/`). Sem `NEXT_PUBLIC_API_URL` o front usa uma **camada simulada** (modo demo). **Reunião, equipe, convite e membro de equipe usam UUID. As outras rotas ainda usam id numérico (`Long`). O front converte para string.** Erros: `{ "status": "erro", "message": "texto em PT-BR", "code"? }`; `code` só aparece nos erros que têm código estável (link público compartilhado e convites do beta fechado) e o front escolhe a mensagem por ele. Base: `NEXT_PUBLIC_API_URL` (web) ou a configuração da extensão. Respostas em JSON e erros no formato `{ "message": "texto em PT-BR" }`.
+Alinhado ao código real da API (`api/.../controller` e `dto`), que é a fonte da verdade. Entre o app web (`web/`), a extensão (`extension/`) e a API (`api/`). Sem `NEXT_PUBLIC_API_URL` o front usa uma **camada simulada** (modo demo). **Reunião, equipe, convite, membro de equipe, tarefa, histórico do Perguntar, sessão do robô, webhook, entrega e token do MCP usam UUID. O evento da agenda ainda usa id numérico (`Long`). O front converte para string.** Erros: `{ "status": "erro", "message": "texto em PT-BR", "code"? }`; `code` só aparece nos erros que têm código estável (link público compartilhado e convites do beta fechado) e o front escolhe a mensagem por ele. Base: `NEXT_PUBLIC_API_URL` (web) ou a configuração da extensão. Respostas em JSON e erros no formato `{ "message": "texto em PT-BR" }`.
 
 ## Autenticação (sem senha)
 O header `Authorization: Bearer <jwt>` vale para todas as rotas, exceto as de login e as de `/api/public/**`.
@@ -49,7 +49,9 @@ O header `Authorization: Bearer <jwt>` vale para todas as rotas, exceto as de lo
 
 **Ids de tarefa e do histórico do Perguntar (#161):** `id` e `meetingId` das tarefas (em `/api/tasks`, `/api/meetings/{id}` e no MCP) e o `id` do histórico do Perguntar são UUID, e as citações do Perguntar trazem o UUID da reunião em `meetingId`. `PATCH /api/tasks/{id}` e `DELETE /api/ask/history/{id}` aceitam o UUID; id inválido ou desconhecido dá `404` ("Tarefa não encontrada." ou "Pergunta não encontrada."). Na transição, o número antigo ainda é aceito.
 
-Nas outras rotas com `{id}` (agenda, robô, webhooks, tokens do MCP), id que não é número dá `400` até a parte delas.
+**Ids do robô, dos webhooks e dos tokens do MCP (#235):** só UUID, sem transição (esses ids nunca saíram em links nem na extensão). `id` e `meetingId` de `/api/bot/sessions…`, `sessionId` e `meetingId` de `/api/calendar/events`, `id` de `/api/webhooks` e das entregas, e `id` dos tokens em `/api/mcp`. Valem no `{id}` de `/api/bot/sessions/{id}`, `/api/webhooks/{id}…`, no `{deliveryId}` do reenvio e em `DELETE /api/mcp/tokens/{id}`. Número, id inválido, desconhecido ou de outra pessoa: `404` ("Sessão não encontrada.", "Webhook não encontrado.", "Entrega não encontrada." ou "Token não encontrado."). Nos eventos de webhook, `meeting.id` e o `id` das tarefas também são UUID, o link é `/app/reuniao/?id=<UUID>` e o cabeçalho `Ouvira-Delivery` leva o UUID da entrega. As rotas internas do serviço `bot/` (`/api/internal/bot…`, com `X-Bot-Token`) seguem com o id numérico da sessão.
+
+Na agenda, o `{id}` de `PATCH /api/calendar/events/{id}` ainda é número; id que não é número dá `400` até a parte dela.
 
 ### Códigos de falha (`errorCode`)
 Gravado quando o processamento falha de vez (`status: FAILED`) e apagado quando a reunião volta para a fila (reprocessar). Lista estável: o front escolhe a mensagem pelo código e não deve depender do texto. Código desconhecido = tratar como `INTERNAL`.

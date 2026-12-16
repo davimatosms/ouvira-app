@@ -42,6 +42,7 @@ class WebhookDeliveryPostgresIT extends PostgresIT {
     @Autowired WebhookDeliveryService deliveryService;
     @Autowired WebhookService webhooks;
     @Autowired TokenCipher cipher;
+    @Autowired app.ouvira.api.service.PublicIds ids;
     @Autowired PlatformTransactionManager txManager;
     @MockitoBean WebhookSender sender;
 
@@ -171,16 +172,17 @@ class WebhookDeliveryPostgresIT extends PostgresIT {
         jdbc.update("UPDATE webhook_delivery SET status = 'FAILED', attempts = 5 WHERE id = ?", original);
 
         WebhookDeliveryResponse reenvio = webhooks.retry(dono, hook, original);
-        assertNotEquals(original, reenvio.id());
+        long novaId = jdbc.queryForObject("SELECT id FROM webhook_delivery WHERE public_id = ?", Long.class, reenvio.id());
+        assertNotEquals(original, novaId);
         assertEquals("PENDING", reenvio.status());
 
         when(sender.post(any(), anyMap(), any())).thenReturn(204);
         assertTrue(deliveryService.deliverNext());
 
-        assertEquals("SUCCESS", status(reenvio.id()));
+        assertEquals("SUCCESS", status(novaId));
         assertEquals("FAILED", status(original)); // a antiga fica como registro
         assertEquals(PAYLOAD, jdbc.queryForObject("SELECT payload_json FROM webhook_delivery WHERE id = ?",
-                String.class, reenvio.id()));
+                String.class, novaId));
         assertEquals(0, jdbc.queryForObject("SELECT failure_count FROM webhook_endpoint WHERE id = ?",
                 Integer.class, hook));
 
@@ -190,5 +192,27 @@ class WebhookDeliveryPostgresIT extends PostgresIT {
         assertEquals(String.valueOf(reenvio.id()), ultimo.get("Ouvira-Delivery"));
         assertEquals("meeting.ready", ultimo.get("Ouvira-Event"));
         assertNotNull(ultimo.get("Ouvira-Signature"));
+    }
+
+    @Test
+    void outraPessoaNaoAlcancaWebhookNemEntregaPeloUuid() {
+        long ana = novoUsuario("ana-uuid@x.com");
+        long bia = novoUsuario("bia-uuid@x.com");
+        long hookDaAna = endpoint(ana);
+        long entregaDaAna = entrega(hookDaAna, "FAILED", "0 minutes", null, "0 minutes");
+        String hookUuid = jdbc.queryForObject("SELECT public_id::text FROM webhook_endpoint WHERE id = ?", String.class, hookDaAna);
+        String entregaUuid = jdbc.queryForObject("SELECT public_id::text FROM webhook_delivery WHERE id = ?", String.class, entregaDaAna);
+
+        // o UUID existe e vira a chave interna, mas a Bia não é a dona: 404 como um id que não existe (#235)
+        long hook = ids.webhook(hookUuid);
+        long entrega = ids.webhookDelivery(entregaUuid);
+        assertThrows(app.ouvira.api.exception.NotFoundException.class, () -> webhooks.deliveries(bia, hook));
+        assertThrows(app.ouvira.api.exception.NotFoundException.class, () -> webhooks.test(bia, hook));
+        assertThrows(app.ouvira.api.exception.NotFoundException.class, () -> webhooks.retry(bia, hook, entrega));
+        assertThrows(app.ouvira.api.exception.NotFoundException.class, () -> webhooks.delete(bia, hook));
+        // e o número interno não serve de atalho
+        assertThrows(app.ouvira.api.exception.NotFoundException.class, () -> ids.webhook(String.valueOf(hookDaAna)));
+        // a dona continua vendo, com o id público na resposta
+        assertEquals(entregaUuid, webhooks.deliveries(ana, hook).get(0).id().toString());
     }
 }

@@ -421,8 +421,8 @@ public class BotService {
     BotSessionResponse view(BotSession s) {
         BotStatus status = s.getStatus();
         String detail = s.getDetail();
+        Optional<Meeting> m = s.getMeetingId() == null ? Optional.empty() : meetings.findById(s.getMeetingId());
         if (status == BotStatus.PROCESSANDO && s.getMeetingId() != null) {
-            Optional<Meeting> m = meetings.findById(s.getMeetingId());
             if (m.isPresent() && Meeting.DONE.equals(m.get().getStatus())) {
                 status = BotStatus.CONCLUIDO;
             } else if (m.isPresent() && Meeting.FAILED.equals(m.get().getStatus())) {
@@ -430,8 +430,8 @@ public class BotService {
                 detail = "A gravação chegou, mas não deu para processar o áudio. Abra a reunião para tentar de novo.";
             }
         }
-        return new BotSessionResponse(s.getId(), s.getPlatform().name(), s.getPlatform().label(), s.getTitle(), s.getStartsAt(),
-                status.name(), detail, s.getMeetingId(), s.isManual(), s.getHostSessionId() != null,
+        return new BotSessionResponse(s.getPublicId(), s.getPlatform().name(), s.getPlatform().label(), s.getTitle(), s.getStartsAt(),
+                status.name(), detail, m.map(Meeting::getPublicId).orElse(null), s.isManual(), s.getHostSessionId() != null,
                 s.getJoinedAt(), s.getLeftAt(), timeline(s.getStatusTimeline()));
     }
 

@@ -50,6 +50,10 @@ class ShareControllerTest {
     @MockitoBean app.ouvira.api.repository.TeamInviteRepository teamInviteRepository;
     @MockitoBean app.ouvira.api.repository.AppUserRepository appUserRepository;
     @MockitoBean app.ouvira.api.repository.TaskRepository taskRepository;
+    @MockitoBean app.ouvira.api.repository.BotSessionRepository botSessionRepository;
+    @MockitoBean app.ouvira.api.repository.WebhookEndpointRepository webhookEndpointRepository;
+    @MockitoBean app.ouvira.api.repository.WebhookDeliveryRepository webhookDeliveryRepository;
+    @MockitoBean app.ouvira.api.repository.McpTokenRepository mcpTokenRepository;
 
     static final String TOKEN = "Zx3".repeat(14) + "q";   // 43 caracteres
 

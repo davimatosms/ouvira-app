@@ -79,7 +79,7 @@ sequenceDiagram
     API-->>U: [{ id, name, detail }]
     U->>API: POST /api/meetings/{id}/export { tipo, targetId, conteudo }
     API->>API: reunião é da pessoa e está DONE? token decifrado?
-    API->>API: monta Payload (resumo, decisões, tarefas pendentes, link /app/reuniao?id=)
+    API->>API: monta Payload (resumo, decisões, tarefas pendentes, link /app/reuniao/?id=<UUID>)
     API->>S: cria páginas, cards ou mensagem
     API-->>U: { tipo, conteudo, created, url }
 ```
@@ -201,7 +201,7 @@ O Ouvira avisa um endereço da pessoa quando algo acontece. Serve para Zapier, M
 
 **Fila:** a mesma ideia da tabela `job`, em tabela própria (`webhook_delivery`): `SELECT ... FOR UPDATE SKIP LOCKED` numa transação curta marca `PROCESSING`, o POST roda fora da transação e o resultado volta em outra. Tabela própria porque o `JobWorker` roda o pipeline de áudio para qualquer linha de `job`, e uma entrega lenta não pode ficar atrás de uma transcrição (o agendador tem 2 threads: `spring.task.scheduling.pool.size`). Entrega presa em `PROCESSING` por mais de 10 min volta para a fila.
 
-**Assinatura:** cabeçalho `Ouvira-Signature: t=<unix>,v1=<hex>`, onde `hex` é HMAC-SHA256 de `"<t>.<corpo>"` com o segredo do endpoint. Também vão `Ouvira-Event` e `Ouvira-Delivery` (id). Quem recebe confere o hash em tempo constante e rejeita `t` com mais de poucos minutos (replay). O segredo fica cifrado no banco (`TokenCipher`, mesma `INTEGRATIONS_ENC_KEY`; sem a chave, criar webhook devolve 503).
+**Assinatura:** cabeçalho `Ouvira-Signature: t=<unix>,v1=<hex>`, onde `hex` é HMAC-SHA256 de `"<t>.<corpo>"` com o segredo do endpoint. Também vão `Ouvira-Event` e `Ouvira-Delivery` (UUID da entrega, #235). Quem recebe confere o hash em tempo constante e rejeita `t` com mais de poucos minutos (replay). O segredo fica cifrado no banco (`TokenCipher`, mesma `INTEGRATIONS_ENC_KEY`; sem a chave, criar webhook devolve 503).
 
 **Tentativas:** sucesso é qualquer 2xx. Falha (outro código, timeout, erro de conexão) reagenda com espera de 1 min, 5 min, 30 min e 2 h; na 5ª falha a entrega fica `FAILED`. Um 3xx conta como falha (não seguimos redirecionamento). Cada falha soma em `failure_count` do endpoint e um sucesso zera; a 15ª falha seguida (`ouvira.webhooks.disable-after-failures`) desativa o endpoint com o motivo, e a pessoa reativa na tela. Entregas pendentes de um endpoint desativado ou apagado viram `FAILED` sem envio.
 
