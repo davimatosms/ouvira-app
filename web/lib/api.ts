@@ -4,6 +4,7 @@ import { demoAudioBlob, demoExtras } from "./demoExtras";
 import { demoCheckout, demoPortal, demoSubscription } from "./demoPlan";
 import { conexao } from "./conexao";
 import { mensagem429 } from "./espera";
+import { lerTrecho } from "./trechoBusca";
 import { type Pagina, cursorDe, juntarPaginas } from "./paginas";
 import { precisaRenovar, travaAtiva } from "./sessao";
 import { PLAN_CATALOG } from "./plans";
@@ -395,9 +396,9 @@ export const api = {
     const p = new URLSearchParams({ q, status });
     if (scope !== "minhas") p.set("scope", scope);
     if (before) p.set("before", before);
-    const { data: r, headers } = await reqRes<{ id: string; title: string; type: MeetingType; durationSec: number | null; createdAt: string; status: Status; speakers: RawSpeaker[]; mine?: boolean; ownerName?: string | null; source?: MeetingSource }[]>(`/api/meetings?${p}`);
+    const { data: r, headers } = await reqRes<{ id: string; title: string; type: MeetingType; durationSec: number | null; createdAt: string; status: Status; speakers: RawSpeaker[]; mine?: boolean; ownerName?: string | null; source?: MeetingSource; snippet?: string | null }[]>(`/api/meetings?${p}`);
     return {
-      items: r.map((m) => ({ id: id(m.id), title: m.title, type: m.type, durationSec: m.durationSec ?? 0, createdAt: m.createdAt, status: m.status, speakers: m.speakers?.length ?? 0, mine: m.mine, ownerName: m.ownerName, source: m.source })),
+      items: r.map((m) => ({ id: id(m.id), title: m.title, type: m.type, durationSec: m.durationSec ?? 0, createdAt: m.createdAt, status: m.status, speakers: m.speakers?.length ?? 0, mine: m.mine, ownerName: m.ownerName, source: m.source, snippet: lerTrecho(m.snippet) })),
       next: cursorDe(headers.get("X-Next-Cursor")),
     };
   },
