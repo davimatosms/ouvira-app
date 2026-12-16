@@ -51,6 +51,21 @@ export function formatarTranscricao(
   return lista.map((s) => `[${relogio(s.startSec)}] ${nomeFalante(falantes, s.speaker)}: ${s.text}`).join("\n\n");
 }
 
+/** Decisões para copiar (#242): uma por linha, começando com "- ". Vazio quando não há nenhuma. */
+export function copiarDecisoes(decisoes: readonly string[] | null | undefined): string {
+  return (decisoes ?? []).map((d) => `- ${d}`).join("\n");
+}
+
+/** Tarefas para copiar (#242): "[x] texto (responsável · prazo)", com os parênteses só quando há um dos dois. */
+export function copiarTarefas(tarefas: readonly TarefaTxt[] | null | undefined, falantes: readonly FalanteTxt[] | null | undefined = []): string {
+  return (tarefas ?? [])
+    .map((t) => {
+      const extra = [nomeResponsavel(falantes, t.owner), t.due?.trim() ?? ""].filter(Boolean).join(" · ");
+      return `${t.done ? "[x]" : "[ ]"} ${t.text}${extra ? ` (${extra})` : ""}`;
+    })
+    .join("\n");
+}
+
 export function reuniaoTxt(m: ReuniaoTxt): string {
   const falantes = m.speakers ?? [];
   const tarefas = m.tasks ?? [];
