@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { avatarSair, mostrarConfirmacao, perguntaSair, saidaBloqueada, TITULO_SAIR_BLOQUEADO } from "../src/sair";
+import { avatarSair, botaoComFoco, mostrarConfirmacao, perguntaSair, saidaBloqueada, TITULO_SAIR_BLOQUEADO } from "../src/sair";
 import type { RecState } from "../src/types";
 
 const rec = (status: RecState["status"]) => ({ status } as RecState);
@@ -31,4 +31,11 @@ test("um clique só abre a confirmação; ela some se a gravação começar", ()
   assert.equal(mostrarConfirmacao(true), true);
   assert.equal(mostrarConfirmacao(true, rec("done")), true);
   assert.equal(mostrarConfirmacao(true, rec("recording")), false);
+});
+
+test("o foco começa em Cancelar e fica em Sair se a pessoa foi para lá antes de um render", () => {
+  assert.equal(botaoComFoco(null), "sair-cancelar");
+  assert.equal(botaoComFoco("sair-cancelar"), "sair-cancelar");
+  assert.equal(botaoComFoco("sair-confirmar"), "sair-confirmar");
+  assert.equal(botaoComFoco("avatar"), "sair-cancelar");
 });

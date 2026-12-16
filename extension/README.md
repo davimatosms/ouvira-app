@@ -91,6 +91,9 @@ Antes de gravar, o popup mostra o título num campo editável (até 120 caracter
 ## Pílula arrastável (#211)
 A pílula da página da reunião pode ser arrastada para não cobrir botões do Meet, Teams ou Zoom. A posição fica no `chrome.storage.local` (`pilulaPos`), uma por plataforma, e volta na próxima gravação. Duplo clique na pílula volta ao canto padrão. O botão de parar não inicia arraste. A lógica de posição fica em `src/pilula-posicao.ts`, que só o `content.ts` importa (o content script precisa sair como um arquivo único).
 
+## Pausar pela pílula (#212)
+A pílula tem um botão de pausar/retomar antes do de parar. Ele manda a mesma mensagem que o popup (`pause`/`resume`); o background atualiza o estado e popup e pílula se redesenham. Pausada, a pílula mostra ponto cinza, "Pausado" e o tempo parado. `title` e `aria-label` trocam entre "Pausar" e "Retomar".
+
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`).
 - Login por e-mail com o captcha ligado: falta testar de ponta a ponta com a site key real (o domínio do app precisa estar na lista de hostnames do Turnstile).

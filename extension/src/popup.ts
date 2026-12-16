@@ -6,7 +6,7 @@ import {
   aplicarChegadaDaLista, htmlBlocoRecentes, montarRecentes, podeEscreverPronto, type ItemRecente, type TelaRecentes,
 } from "./recentes";
 import { config, isDemo } from "./config";
-import { avatarSair, mostrarConfirmacao, perguntaSair, saidaBloqueada } from "./sair";
+import { avatarSair, botaoComFoco, mostrarConfirmacao, perguntaSair, saidaBloqueada } from "./sair";
 import { TITULO_MAX, normalizarTitulo, tituloSugerido } from "./titulo";
 import { detectPlatform, fmtTime } from "./util";
 import { elapsedMs, LOGIN_PENDENTE_MS, MEETING_TYPES, MSG_SEM_SOM, type Auth, type LoginPendente, type MeetingType, type Msg, type RecState, type Usage } from "./types";
@@ -34,6 +34,7 @@ let tickTimer: number | undefined;
 let captureError = "";
 let sessaoExpirada = false;
 let confirmandoSaida = false; // confirmação de sair aberta pelo avatar (#268)
+let focoSair: string | null = null; // botão da confirmação com o foco, para um render no meio não mudá-lo
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const send = (m: Msg) => chrome.runtime.sendMessage(m) as Promise<any>;
@@ -355,14 +356,18 @@ async function sair() {
   await api.logout(); auth = null; usage = null; recentes = []; render();
 }
 const fecharConfirmacao = () => { confirmandoSaida = false; render(); $("#avatar")?.focus(); };
-/** Ao abrir a confirmação, o foco vai para "Cancelar". */
+/** Ao abrir a confirmação, o foco vai para "Cancelar"; num render no meio, fica onde a pessoa deixou. */
 function focarConfirmacao() {
-  if (confirmandoSaida && document.activeElement?.id !== "sair-confirmar") $("#sair-cancelar")?.focus();
+  if (confirmandoSaida) $(`#${botaoComFoco(focoSair)}`)?.focus();
 }
+app.addEventListener("focusin", (e) => {
+  const id = (e.target as HTMLElement).id;
+  if (id === "sair-cancelar" || id === "sair-confirmar") focoSair = id;
+});
 // Um ouvinte só para todas as telas: as telas são recriadas a cada render.
 app.addEventListener("click", (e) => {
   const id = (e.target as HTMLElement).closest("button")?.id;
-  if (id === "avatar") { confirmandoSaida = !confirmandoSaida; render(); }
+  if (id === "avatar") { confirmandoSaida = !confirmandoSaida; focoSair = null; render(); }
   else if (id === "sair-cancelar") fecharConfirmacao();
   else if (id === "sair-confirmar") void sair();
 });

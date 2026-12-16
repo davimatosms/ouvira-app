@@ -15,5 +15,8 @@ export function avatarSair(email: string, rec?: RecState) {
 
 export const perguntaSair = (email: string) => `Sair da conta ${email}?`;
 
+/** Botão que recebe o foco depois de um render: "Cancelar" ao abrir, ou "Sair" se a pessoa já estava nele. */
+export const botaoComFoco = (anterior: string | null) => (anterior === "sair-confirmar" ? "sair-confirmar" : "sair-cancelar");
+
 /** A confirmação só aparece se foi aberta e se sair ainda é permitido (a gravação pode ter começado depois). */
 export const mostrarConfirmacao = (aberta: boolean, rec?: RecState) => aberta && !saidaBloqueada(rec);
