@@ -21,20 +21,24 @@ def salvar(nome, conteudo):
     print(nome, round(len(conteudo) / 1024), "KB")
 
 
-def popup(nome, h, titulo, montar, logado=True):
+def popup(nome, h, titulo, montar, logado=True, avatar="normal"):
     ui.reiniciar_ids()
     p = [ui.sombra(0, 0, W, h, 12, "p", "popup-sombra") if False else "",
          retangulo(0.5, 0.5, W - 1, h - 1, 12, COR["fundo"], COR["borda"], 1, id="popup-fundo"),
-         cabecalho(logado)]
+         cabecalho(logado, avatar)]
     p += montar(h)
     salvar(nome, svg(W, h, grupo("popup", *p), titulo))
 
 
-def cabecalho(logado):
+def cabecalho(logado, avatar="normal"):
+    """avatar: normal | aberto (confirmação de sair aberta) | bloqueado (gravando: não dá para sair, #268)."""
     p = [ui.icone_app(16, 12, 28, "cabecalho-icone"),
          txt(52, 32, "Ouvira", 17, 800, COR["texto"], ls=-0.3, id="cabecalho-nome")]
     if logado:
-        p.append(ui.avatar(316, 12, 28, "DM", 0, id="cabecalho-avatar"))
+        if avatar == "aberto":
+            p.append(circulo(330, 26, 17, "none", COR["primaria"], 2, op=0.45, id="cabecalho-avatar-foco"))
+        a = ui.avatar(316, 12, 28, "DM", 0, id="cabecalho-avatar")
+        p.append(f'<g id="cabecalho-avatar-bloqueado" opacity="0.55">{a}</g>' if avatar == "bloqueado" else a)
     p.append(ui.divisor(0, 52, W, id="cabecalho-divisor"))
     return grupo("cabecalho", *p)
 
@@ -126,6 +130,27 @@ def pronto(h):
     ]
     p += recentes(16, 486 + d)  # abaixo da linha do atalho (#194)
     return p
+
+
+# Sair da conta pelo avatar (#268): um clique abre a confirmação; o foco começa em "Cancelar".
+SAIR_D = 112  # altura da caixa de confirmação, que empurra a tela para baixo
+
+
+def pronto_sair(h):
+    caixa = grupo("sair",
+                  ui.card(16, 64, 328, 100, 14, "p", id="sair-caixa"),
+                  txt(32, 92, "Sair da conta davi@empresa.com?", 14, 500, COR["texto"], id="sair-pergunta"),
+                  ui.botao(32, 108, "Cancelar", "secundario", "md", None, "foco", w=142, id="sair-cancelar"),
+                  ui.botao(186, 108, "Sair", "primario", "md", None, w=142, id="sair-confirmar"))
+    return [caixa, grupo("sair-tela-pronto", *pronto(h - SAIR_D), transform=f"translate(0 {SAIR_D})")]
+
+
+def gravando_sair_bloqueado(h):
+    dica = "Dá para sair da conta depois de parar a gravação"
+    w = 306
+    return gravando(h) + [grupo("sair-dica",
+                                retangulo(W - 16 - w, 46, w, 30, 8, COR["texto"], id="sair-dica-fundo"),
+                                txt(W - 16 - w / 2, 65, dica, 12, 500, "#FFFFFF", "middle", id="sair-dica-texto"))]
 
 
 # Últimas reuniões (#196): título, data e status; clicar abre a reunião no app web.
@@ -554,11 +579,13 @@ if __name__ == "__main__":
     popup("01d-sessao-expirada.svg", 560, "Ouvira · Sessão expirada", entrar_expirada, logado=False)
     verificacao()
     popup("02-pronto.svg", 752, "Ouvira · Pronto para gravar", pronto)
+    popup("02f-sair-confirmar.svg", 752 + SAIR_D, "Ouvira · Sair da conta", pronto_sair, avatar="aberto")
     popup("02b-api-fora.svg", 460, "Ouvira · API fora do ar", pronto_api_fora)
     pronto_microfone()
     pronto_microfone(sumiu=True)
     popup("03-consentimento.svg", 520, "Ouvira · Consentimento", consentimento)
     popup("04-gravando.svg", 470, "Ouvira · Gravando", gravando)
+    popup("04d-gravando-sair-bloqueado.svg", 470, "Ouvira · Gravando: sair bloqueado", gravando_sair_bloqueado, avatar="bloqueado")
     popup("04c-gravando-sem-som.svg", 470, "Ouvira · Gravando sem som", gravando_sem_som)
     popup("04b-gravando-ao-vivo.svg", 550, "Ouvira · Gravando ao vivo", gravando_ao_vivo)
     popup("05-enviando.svg", 450, "Ouvira · Enviando", enviando)

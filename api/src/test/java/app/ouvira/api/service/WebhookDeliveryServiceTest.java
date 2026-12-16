@@ -80,7 +80,7 @@ class WebhookDeliveryServiceTest {
         assertEquals("t=" + ts + ",v1=" + WebhookSigner.hex(SECRET, ts, body.getValue()), sig);
         assertEquals("{\"event\":\"meeting.ready\"}", new String(body.getValue(), StandardCharsets.UTF_8));
         assertEquals("meeting.ready", headers.getValue().get("Ouvira-Event"));
-        assertEquals("9", headers.getValue().get("Ouvira-Delivery"));
+        assertEquals(delivery.getPublicId().toString(), headers.getValue().get("Ouvira-Delivery")); // id público, não a chave interna (#235)
         assertEquals(WebhookDelivery.SUCCESS, delivery.getStatus());
         assertEquals(1, delivery.getAttempts());
         assertNotNull(delivery.getDeliveredAt());

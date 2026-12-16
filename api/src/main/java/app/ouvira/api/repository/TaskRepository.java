@@ -11,6 +11,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 public interface TaskRepository extends JpaRepository<Task, Long> {
 
+    /** Chave interna pelo id público (#161). */
+    @org.springframework.data.jpa.repository.Query("select t.id from Task t where t.publicId = :publicId")
+    java.util.Optional<Long> findIdByPublicId(@org.springframework.data.repository.query.Param("publicId") java.util.UUID publicId);
+
     List<Task> findByMeetingIdOrderByIdAsc(Long meetingId);
 
     List<Task> findByMeetingIdInOrderByIdAsc(java.util.Collection<Long> meetingIds);

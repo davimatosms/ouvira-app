@@ -250,17 +250,17 @@ class BetaFechadoPostgresIT extends PostgresIT {
     void feedbackComReuniaoDoUsuarioEListagemDoAdmin() throws Exception {
         AppUser ana = users.save(new AppUser("ana@x.com"));
         long outra = novoUsuario("outra@x.com");
-        long minhaReuniao = jdbc.queryForObject("INSERT INTO meeting (owner_id, title) VALUES (?, 'Minha') RETURNING id", Long.class, ana.getId());
-        long reuniaoAlheia = jdbc.queryForObject("INSERT INTO meeting (owner_id, title) VALUES (?, 'Alheia') RETURNING id", Long.class, outra);
+        String minhaReuniao = jdbc.queryForObject("INSERT INTO meeting (owner_id, title) VALUES (?, 'Minha') RETURNING public_id::text", String.class, ana.getId());
+        String reuniaoAlheia = jdbc.queryForObject("INSERT INTO meeting (owner_id, title) VALUES (?, 'Alheia') RETURNING public_id::text", String.class, outra);
         String bearer = "Bearer " + jwt.issue(ana);
 
         mvc.perform(post("/api/feedback").header(HttpHeaders.AUTHORIZATION, bearer).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"text\":\"Resumo ótimo\",\"rating\":5,\"meetingId\":" + minhaReuniao + ",\"context\":\"meeting\"}"))
+                        .content("{\"text\":\"Resumo ótimo\",\"rating\":5,\"meetingId\":\"" + minhaReuniao + "\",\"context\":\"meeting\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.meetingId").value(minhaReuniao))
                 .andExpect(jsonPath("$.createdAt").exists());
         mvc.perform(post("/api/feedback").header(HttpHeaders.AUTHORIZATION, bearer).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"text\":\"x\",\"meetingId\":" + reuniaoAlheia + "}"))
+                        .content("{\"text\":\"x\",\"meetingId\":\"" + reuniaoAlheia + "\"}"))
                 .andExpect(status().isNotFound());
         mvc.perform(post("/api/feedback").header(HttpHeaders.AUTHORIZATION, bearer).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"text\":\"Sem reunião\"}"))
@@ -274,7 +274,7 @@ class BetaFechadoPostgresIT extends PostgresIT {
                 .andExpect(jsonPath("$[1].rating").value(5));
 
         // apagar a reunião mantém o feedback, sem o vínculo
-        jdbc.update("DELETE FROM meeting WHERE id = ?", minhaReuniao);
+        jdbc.update("DELETE FROM meeting WHERE public_id = ?::uuid", minhaReuniao);
         assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM feedback WHERE meeting_id IS NULL AND rating = 5", Integer.class));
         // apagar a conta (LGPD) apaga o feedback
         jdbc.update("DELETE FROM app_user WHERE id = ?", ana.getId());

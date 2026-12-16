@@ -144,7 +144,7 @@ public class McpTools {
         OffsetDateTime to = a.hasNonNull("ate") ? day(a.get("ate").asText(), "ate").plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC)
                 : OffsetDateTime.of(2200, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC);
         int limit = clamp(a.path("limite").asInt(20), 1, MAX_LIST);
-        List<Meeting> found = meetings.searchReadable(userId, q.trim(), status, from, to, PageRequest.of(0, limit));
+        List<Meeting> found = meetings.searchReadable(userId, MeetingRepository.contains(q), status, from, to, PageRequest.of(0, limit));
         List<Map<String, Object>> out = new ArrayList<>();
         for (Meeting m : found) {
             Map<String, Object> row = new LinkedHashMap<>();
@@ -248,7 +248,7 @@ public class McpTools {
         if (a.hasNonNull("reuniao_id")) {
             Meeting m = access.readable(userId, meetingArg(a, "reuniao_id"));
             List<Task> list = tasks.findByMeetingIdOrderByIdAsc(m.getId());
-            found = list.stream().map(t -> TaskService.toResponse(t, m.getTitle())).toList();
+            found = list.stream().map(t -> TaskService.toResponse(t, m)).toList();
         } else {
             found = taskService.list(userId, null);
         }
@@ -264,8 +264,8 @@ public class McpTools {
 
     private static Map<String, Object> taskMap(TaskResponse t) {
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("id", t.id());
-        m.put("reuniaoId", t.meetingId());
+        m.put("id", t.id() == null ? null : t.id().toString());
+        m.put("reuniaoId", t.meetingId() == null ? null : t.meetingId().toString());
         m.put("reuniao", t.meetingTitle());
         m.put("texto", t.text());
         m.put("responsavel", t.owner());
@@ -286,26 +286,18 @@ public class McpTools {
         return a.hasNonNull(field) ? a.get(field).asText() : def;
     }
 
-    /** Id da reunião: o UUID público que listar_reunioes devolve (#161); número ainda aceito na transição. */
+    /** Id da reunião: o UUID público que listar_reunioes devolve (#161). */
     private long meetingArg(JsonNode a, String field) {
         JsonNode n = a.get(field);
-        if (n != null && n.isTextual() && n.asText().matches("[0-9a-fA-F-]{36}")) {
-            try {
-                return meetings.findIdByPublicId(java.util.UUID.fromString(n.asText()))
-                        .orElseThrow(() -> new NotFoundException("Reunião não encontrada."));
-            } catch (IllegalArgumentException e) {
-                throw new InvalidParams("O argumento " + field + " precisa ser o id de uma reunião.");
-            }
+        if (n == null || !n.isTextual() || n.asText().isBlank()) {
+            throw new InvalidParams("O argumento " + field + " é obrigatório e precisa ser o id de uma reunião.");
         }
-        return requiredLong(a, field);
-    }
-
-    private static long requiredLong(JsonNode a, String field) {
-        JsonNode n = a.get(field);
-        if (n == null || !(n.isIntegralNumber() || (n.isTextual() && n.asText().matches("\\d{1,18}")))) {
-            throw new InvalidParams("O argumento " + field + " é obrigatório e precisa ser um número.");
+        String raw = n.asText();
+        if (!raw.matches("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")) {
+            throw new InvalidParams("O argumento " + field + " precisa ser o id de uma reunião (vem de listar_reunioes).");
         }
-        return n.asLong();
+        return meetings.findIdByPublicId(java.util.UUID.fromString(raw))
+                .orElseThrow(() -> new NotFoundException("Reunião não encontrada."));
     }
 
     private static LocalDate day(String s, String field) {

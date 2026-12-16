@@ -11,6 +11,9 @@ header .logo{height:24px;width:auto}
 header b{font-size:17px;font-weight:800;letter-spacing:-.3px;flex:1}
 .avatar{width:28px;height:28px;border-radius:50%;background:var(--pri-suave);color:var(--pri-esc);border:1px solid var(--pri-borda);
  font-size:11px;font-weight:700;display:grid;place-items:center;cursor:pointer;padding:0}
+.avatar:disabled{cursor:not-allowed;opacity:.55}
+.avatar:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.sair{margin:12px 16px 0;padding:12px 14px;background:var(--sup);border:1px solid var(--borda);border-radius:14px;display:flex;flex-direction:column;gap:10px;font-weight:500;box-shadow:0 4px 12px rgba(14,26,43,.08)}
 main{padding:16px;display:flex;flex-direction:column;gap:12px}
 .c{text-align:center}.mudo{color:var(--mudo);font-size:12px}.sec{color:var(--sec)}
 h1{font-size:20px;font-weight:800;letter-spacing:-.4px;margin:0}

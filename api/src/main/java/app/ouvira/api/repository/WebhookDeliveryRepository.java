@@ -12,6 +12,11 @@ import org.springframework.data.repository.query.Param;
 /** Fila de entregas no Postgres. As consultas com lock precisam rodar dentro de uma transação. */
 public interface WebhookDeliveryRepository extends JpaRepository<WebhookDelivery, Long> {
 
+    /** Chave interna pelo id público (#161). */
+    @org.springframework.data.jpa.repository.Query("select x.id from WebhookDelivery x where x.publicId = :publicId")
+    java.util.Optional<Long> findIdByPublicId(@org.springframework.data.repository.query.Param("publicId") java.util.UUID publicId);
+
+
     /** Próxima entrega vencida. Quem já está travada por outro worker é pulada. */
     @Query(value = """
             SELECT * FROM webhook_delivery

@@ -42,14 +42,15 @@ class FeedbackControllerTest {
     @Test
     void criaComTodosOsCampos() throws Exception {
         when(service.create(eq(1L), any())).thenReturn(
-                new FeedbackResponse(9, "Gostei", 4, 3L, "meeting", Instant.parse("2026-12-02T12:00:00Z")));
+                new FeedbackResponse(9, "Gostei", 4, java.util.UUID.fromString("00000000-0000-4000-8000-000000000003"), "meeting", Instant.parse("2026-12-02T12:00:00Z")));
         mvc.perform(post("/api/feedback").with(user(1)).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"text\":\"Gostei\",\"rating\":4,\"meetingId\":3,\"context\":\"meeting\"}"))
+                        .content("{\"text\":\"Gostei\",\"rating\":4,\"meetingId\":\"00000000-0000-4000-8000-000000000003\",\"context\":\"meeting\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(9))
                 .andExpect(jsonPath("$.rating").value(4))
-                .andExpect(jsonPath("$.context").value("meeting"));
-        verify(service).create(1L, new FeedbackRequest("Gostei", 4, "3", "meeting"));
+                .andExpect(jsonPath("$.context").value("meeting"))
+                .andExpect(jsonPath("$.meetingId").value("00000000-0000-4000-8000-000000000003"));
+        verify(service).create(1L, new FeedbackRequest("Gostei", 4, "00000000-0000-4000-8000-000000000003", "meeting"));
     }
 
     @Test

@@ -169,7 +169,7 @@ class MeetingPipelineTest {
         doThrow(new IllegalStateException("onnx quebrou")).when(indexer).index(10L);
         pipeline.run(job);
         verify(indexer).index(10L);
-        verify(notifier).meetingReady(anyLong(), eq(10L), any());
+        verify(notifier).meetingReady(anyLong(), eq(10L), any(), any());
     }
 
     @Test

@@ -15,6 +15,7 @@ on:
     branches: [main]
     paths:
       - "api/**"
+      - "bot/**"
       - "infra/docker-compose.prod.yml"
       - "infra/Caddyfile"
       - "infra/nginx/**"
@@ -41,6 +42,8 @@ concurrency:
 
 env:
   IMAGE_NAME: ouvira-api
+  # Robô (bot/): mesma tag da API; só roda na VPS com COMPOSE_PROFILES=bot no .env (#91)
+  BOT_IMAGE_NAME: ouvira-bot
 
 jobs:
   config:
@@ -49,6 +52,7 @@ jobs:
     outputs:
       pronto: ${{ steps.check.outputs.pronto }}
       imagem: ${{ steps.check.outputs.imagem }}
+      imagem_bot: ${{ steps.check.outputs.imagem_bot }}
       tag: ${{ steps.check.outputs.tag }}
     steps:
       - id: check
@@ -61,6 +65,7 @@ jobs:
         run: |
           owner="${GITHUB_REPOSITORY_OWNER,,}"
           echo "imagem=ghcr.io/${owner}/${IMAGE_NAME}" >> "$GITHUB_OUTPUT"
+          echo "imagem_bot=ghcr.io/${owner}/${BOT_IMAGE_NAME}" >> "$GITHUB_OUTPUT"
           case "$ACAO" in
             rollback) tag="rollback" ;;
             tag)
@@ -113,12 +118,35 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha,scope=api-amd64
           cache-to: type=gha,mode=max,scope=api-amd64
+      - name: Build e publicação da imagem do robô
+        uses: docker/build-push-action@v6
+        with:
+          context: bot
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          sbom: false
+          tags: |
+            ${{ needs.config.outputs.imagem_bot }}:${{ needs.config.outputs.tag }}
+            ${{ needs.config.outputs.imagem_bot }}:latest
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=bot-amd64
+          cache-to: type=gha,mode=max,scope=bot-amd64
       # Repositório privado tem 500 MB grátis no GHCR: guarda só as últimas versões.
       - name: Apagar versões antigas da imagem
         uses: actions/delete-package-versions@v5
         continue-on-error: true
         with:
           package-name: ${{ env.IMAGE_NAME }}
+          package-type: container
+          min-versions-to-keep: 5
+      - name: Apagar versões antigas da imagem do robô
+        uses: actions/delete-package-versions@v5
+        continue-on-error: true
+        with:
+          package-name: ${{ env.BOT_IMAGE_NAME }}
           package-type: container
           min-versions-to-keep: 5
 
@@ -139,6 +167,7 @@ jobs:
       HOST: ${{ secrets.DEPLOY_HOST }}
       USER_: ${{ vars.DEPLOY_USER || secrets.DEPLOY_USER }}
       API_IMAGE: ${{ needs.config.outputs.imagem }}
+      BOT_IMAGE: ${{ needs.config.outputs.imagem_bot }}
       TAG: ${{ needs.config.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
@@ -196,7 +225,7 @@ jobs:
           printf '%s' "$GHCR_TOKEN" | ssh vm "docker login ghcr.io -u '$GHCR_USER' --password-stdin" > /dev/null
           status=0
           # shellcheck disable=SC2029
-          ssh vm "cd '$DEPLOY_PATH' && API_IMAGE='$API_IMAGE' ./scripts/deploy.sh '$TAG'" || status=$?
+          ssh vm "cd '$DEPLOY_PATH' && API_IMAGE='$API_IMAGE' BOT_IMAGE='$BOT_IMAGE' ./scripts/deploy.sh '$TAG'" || status=$?
           ssh vm "docker logout ghcr.io" > /dev/null || true
           exit "$status"
 
@@ -207,6 +236,6 @@ jobs:
         run: |
           {
             echo "### Deploy: \`$TAG\`"
-            echo "Imagem: \`$API_IMAGE\`"
+            echo "Imagem: \`$API_IMAGE\` (robô: \`$BOT_IMAGE\`, só com COMPOSE_PROFILES=bot)"
             echo "Status: $JOB_STATUS"
           } >> "$GITHUB_STEP_SUMMARY"
