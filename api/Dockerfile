@@ -1,11 +1,11 @@
-# syntax=docker/dockerfile:1
+# syntax=mirror.gcr.io/docker/dockerfile:1
 # Imagem da API (Java 21). Multi-arch: linux/arm64 (VM Oracle Ampere A1) e linux/amd64.
 #   docker buildx build --platform linux/arm64,linux/amd64 -t ouvira-api api/
 #
 # O jar é independente de arquitetura, então o Maven roda na plataforma de quem builda
 # ($BUILDPLATFORM): no GitHub Actions (x86) só o estágio final passa pelo QEMU.
 
-FROM --platform=$BUILDPLATFORM eclipse-temurin:21-jdk AS build
+FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/eclipse-temurin:21-jdk AS build
 WORKDIR /app
 # Sem unzip o mvnw ignora o zip do distributionUrl e baixa o .tar.gz.
 RUN apt-get update && apt-get install -y --no-install-recommends unzip \
@@ -19,7 +19,7 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -q -B package -DskipTests \
 
 # Jars e modelos do sherpa-onnx (v2.0.3, ver spikes/diarizacao/RESULTADO.md). Só baixa arquivos,
 # então também roda em $BUILDPLATFORM; o jar nativo é escolhido pela arquitetura de destino.
-FROM --platform=$BUILDPLATFORM ubuntu:24.04 AS sherpa
+FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/ubuntu:24.04 AS sherpa
 ARG SHERPA_VERSION=2.0.3
 ARG TARGETARCH
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates bzip2 \
@@ -41,7 +41,7 @@ RUN case "$TARGETARCH" in \
 
 # Modelo de embeddings do Perguntar (RAG): paraphrase-multilingual-MiniLM-L12-v2 em ONNX, 384 dimensões.
 # Revisão fixa no Hugging Face e sha256 conferido. Só liga com OUVIRA_EMBEDDING_ENABLED=true.
-FROM --platform=$BUILDPLATFORM ubuntu:24.04 AS embeddings
+FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/ubuntu:24.04 AS embeddings
 ARG EMBEDDING_REPO=sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
 ARG EMBEDDING_REVISION=e8f8c211226b894fcb81acc59f3b34ba3efd5f42
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
@@ -57,7 +57,7 @@ RUN H=https://huggingface.co/${EMBEDDING_REPO}/resolve/${EMBEDDING_REVISION} \
 
 # eclipse-temurin:21-jre é Ubuntu (glibc); o sherpa-onnx não roda em Alpine (musl).
 # ffmpeg/ffprobe: etapa PREPARE. curl: healthcheck do docker-compose.
-FROM eclipse-temurin:21-jre
+FROM mirror.gcr.io/library/eclipse-temurin:21-jre
 WORKDIR /app
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ffmpeg curl \

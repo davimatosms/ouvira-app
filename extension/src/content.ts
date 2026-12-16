@@ -1,8 +1,9 @@
 // Pílula flutuante na página da reunião (Meet/Teams/Zoom web). Arquivo isolado: só importa
 // módulos que nenhum outro arquivo da extensão importa (o Vite os embute no content.js).
+import { avisoCota } from "./cota";
 import { Arraste, CHAVE_POSICOES, gravarPosicao, lerPosicao, limitar, plataformaDaPagina, type Ponto } from "./pilula-posicao";
 
-interface Rec { status: string; tabId: number; startedAt: number; accumulatedMs: number; semSom?: boolean }
+interface Rec { status: string; tabId: number; startedAt: number; accumulatedMs: number; semSom?: boolean; cotaMs?: number }
 // Igual a MSG_SEM_SOM em types.ts (types.ts é importado por outros arquivos, então fica copiado aqui).
 const MSG_SEM_SOM = "Não estamos ouvindo nada. Confira se o som da reunião está ligado.";
 
@@ -11,8 +12,10 @@ let rec: Rec | undefined;
 let host: HTMLElement | null = null;
 let timeEl: HTMLElement | null = null;
 let labelEl: HTMLElement | null = null;
+let cotaEl: HTMLElement | null = null;
 let timer: number | undefined;
 let pillEl: HTMLElement | null = null;
+let avisosEl: HTMLElement | null = null;
 let posicao: Ponto | null = null; // null = canto padrão (topo, à direita)
 const plataforma = plataformaDaPagina(location.hostname);
 
@@ -35,9 +38,9 @@ button{all:unset;cursor:pointer;width:28px;height:28px;border-radius:50%;backgro
 button:focus-visible{outline:2px solid #8FB1F7}
 button i{width:10px;height:10px;background:#fff;border-radius:2px}
 @keyframes p{50%{opacity:.5}}
-.aviso{position:fixed;top:112px;right:16px;z-index:2147483647;max-width:260px;padding:10px 12px;border-radius:12px;
- background:#FEF3C7;border:1px solid #F5D98B;color:#7C3F06;font:500 13px/1.4 Inter,system-ui,sans-serif;
- box-shadow:0 10px 24px rgba(0,0,0,.25)}
+.avisos{position:fixed;top:112px;right:16px;z-index:2147483647;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.aviso{max-width:260px;padding:10px 12px;border-radius:12px;background:#FEF3C7;border:1px solid #F5D98B;color:#7C3F06;
+ font:500 13px/1.4 Inter,system-ui,sans-serif;box-shadow:0 10px 24px rgba(0,0,0,.25)}
 .aviso[hidden]{display:none}`;
 
 function mount() {
@@ -48,18 +51,21 @@ function mount() {
    title="Arraste para mudar de lugar. Duplo clique volta ao canto."><span class="dot"></span>
    <span class="l">Ouvira gravando</span><span class="t">00:00</span>
    <button title="Parar" aria-label="Parar"><i></i></button></div>
-   <div class="aviso" role="alert" hidden>${MSG_SEM_SOM}</div>`;
+   <div class="avisos"><div class="aviso som" role="alert" hidden>${MSG_SEM_SOM}</div>
+   <div class="aviso cota" role="status" aria-live="polite" hidden></div></div>`;
   timeEl = root.querySelector(".t");
   labelEl = root.querySelector(".l");
+  cotaEl = root.querySelector(".cota");
   root.querySelector("button")!.addEventListener("click", () => chrome.runtime.sendMessage({ to: "background", type: "stop" }));
   pillEl = root.querySelector(".pill");
+  avisosEl = root.querySelector(".avisos");
   ligarArraste(pillEl!);
   document.documentElement.appendChild(host);
   host.dataset.ouvira = "pill";
   (host as unknown as { _root: ShadowRoot })._root = root;
   aplicarPosicao();
 }
-function unmount() { host?.remove(); host = null; pillEl = null; window.clearInterval(timer); timer = undefined; }
+function unmount() { host?.remove(); host = null; pillEl = null; avisosEl = null; window.clearInterval(timer); timer = undefined; }
 
 // --- Arraste (#211) ---
 const janela = () => ({ w: document.documentElement.clientWidth || window.innerWidth, h: window.innerHeight });
@@ -67,11 +73,32 @@ const tamanho = (el: HTMLElement) => { const r = el.getBoundingClientRect(); ret
 
 function aplicarPosicao() {
   if (!pillEl) return;
-  if (!posicao) { pillEl.style.left = pillEl.style.top = pillEl.style.right = ""; return; }
-  const p = limitar(posicao, tamanho(pillEl), janela());
+  if (!posicao) {
+    pillEl.style.left = pillEl.style.top = pillEl.style.right = "";
+    if (avisosEl) avisosEl.style.top = avisosEl.style.right = avisosEl.style.bottom = "";
+    return;
+  }
+  const t = tamanho(pillEl), j = janela();
+  const p = limitar(posicao, t, j);
   pillEl.style.left = `${p.x}px`;
   pillEl.style.top = `${p.y}px`;
   pillEl.style.right = "auto";
+  posicionarAvisos(p, t, j);
+}
+
+// Os avisos (sem som e cota) andam com a pílula: logo abaixo dela, alinhados pela direita,
+// ou logo acima quando a pílula está perto do pé da janela.
+const ESPACO_AVISOS = 120;
+function posicionarAvisos(p: Ponto, t: { w: number; h: number }, j: { w: number; h: number }) {
+  if (!avisosEl) return;
+  avisosEl.style.right = `${Math.max(8, j.w - (p.x + t.w))}px`;
+  if (p.y + t.h + 8 + ESPACO_AVISOS <= j.h) {
+    avisosEl.style.top = `${p.y + t.h + 8}px`;
+    avisosEl.style.bottom = "auto";
+  } else {
+    avisosEl.style.top = "auto";
+    avisosEl.style.bottom = `${j.h - p.y + 8}px`;
+  }
 }
 
 async function salvarPosicao(p: Ponto | null) {
@@ -122,8 +149,15 @@ function render() {
   const root = (host as unknown as { _root: ShadowRoot })._root;
   root.querySelector(".pill")!.classList.toggle("paused", rec.status === "paused");
   if (labelEl) labelEl.textContent = rec.status === "paused" ? "Ouvira pausada" : "Ouvira gravando";
-  (root.querySelector(".aviso") as HTMLElement).hidden = !(rec.semSom && rec.status === "recording");
-  const tick = () => { if (timeEl && rec) timeEl.textContent = fmt(rec.accumulatedMs + (rec.status === "recording" ? Date.now() - rec.startedAt : 0)); };
+  (root.querySelector(".som") as HTMLElement).hidden = !(rec.semSom && rec.status === "recording");
+  const tick = () => {
+    if (!rec) return;
+    const gravado = rec.accumulatedMs + (rec.status === "recording" ? Date.now() - rec.startedAt : 0);
+    if (timeEl) timeEl.textContent = fmt(gravado);
+    // #215: só troca o texto quando ele muda, para o leitor de tela não repetir a cada segundo.
+    const aviso = avisoCota(rec.cotaMs, gravado);
+    if (cotaEl && cotaEl.textContent !== (aviso ?? "")) { cotaEl.textContent = aviso ?? ""; cotaEl.hidden = !aviso; }
+  };
   tick();
   window.clearInterval(timer);
   timer = window.setInterval(tick, 1000);
