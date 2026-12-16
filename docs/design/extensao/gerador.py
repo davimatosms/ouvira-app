@@ -124,6 +124,27 @@ def pronto(h):
         txt(103, 462 + d, "Alt+Shift+O", 12, 600, COR["texto"], "middle", id="atalho-tecla"),
         txt(152, 462 + d, "começa e para a gravação.", 12, 400, COR["texto_sec"], id="atalho-nota"),
     ]
+    p += recentes(16, 486 + d)  # abaixo da linha do atalho (#194)
+    return p
+
+
+# Últimas reuniões (#196): título, data e status; clicar abre a reunião no app web.
+RECENTES = [("Daily do time", "Hoje, 09:30", "Processando", "andamento"),
+            ("1:1 com a Ana", "Ontem, 16:00", "Pronta", "ok"),
+            ("Cliente · proposta", "12/12, 10:00", "Erro", "erro")]
+
+
+def recentes(x, y):
+    tons = {"ok": ("#DCFCE7", COR["sucesso"]), "erro": ("#FEE2E2", COR["erro"]), "andamento": (COR["neutro_bg"], COR["texto_sec"])}
+    p = [txt(x, y + 14, "Últimas reuniões", 13, 600, COR["texto_sec"], id="recentes-titulo")]
+    for i, (t, q, st, tom) in enumerate(RECENTES):
+        yy = y + 26 + i * 48
+        fundo, cor = tons[tom]
+        lw = round(len(st) * 6.6 + 16)
+        p += [txt(x + 10, yy + 20, t, 13, 600, COR["texto"], id=f"recente-{i + 1}-titulo"),
+              txt(x + 10, yy + 37, q, 12, 400, COR["texto_mudo"], id=f"recente-{i + 1}-quando"),
+              retangulo(x + 318 - lw, yy + 14, lw, 22, 11, fundo, id=f"recente-{i + 1}-status-fundo"),
+              txt(x + 318 - lw / 2, yy + 29, st, 12, 600, cor, "middle", id=f"recente-{i + 1}-status")]
     return p
 
 
@@ -180,6 +201,29 @@ def gravando(h):
         ui.icone("cadeado", 20, 377, 15, COR["texto_sec"], 2, "nota-icone"),
         txt(41, 389, "Áudio guardado por 1 ano ·\nvocê pode apagar quando quiser", 12.5, 400, COR["texto_sec"], lh=1.45, id="nota-apagar"),
         txt(W / 2, 440, "Pode trocar de aba: a gravação continua.", 12, 400, COR["texto_mudo"], "middle", id="nota-aba"),
+    ]
+
+
+MSG_SEM_SOM = "Não estamos ouvindo nada. Confira se o som da reunião está ligado."
+
+
+def gravando_sem_som(h):
+    """#195: 60 s seguidos sem som na aba e no microfone. O aviso some sozinho quando o som volta."""
+    faixa, fh = aviso(16, 158, 328, MSG_SEM_SOM, "aviso", "sem-som")
+    y = 158 + fh + 12
+    return [
+        circulo(W / 2 - 74, 104, 14, VERM, op=0.16, id="mudo-rec-halo-externo"),
+        circulo(W / 2 - 74, 104, 9, VERM, op=0.28, id="mudo-rec-halo"),
+        circulo(W / 2 - 74, 104, 5, VERM, id="mudo-rec-ponto"),
+        txt(W / 2 - 58, 110, "Gravando", 17, 700, COR["texto"], id="mudo-rec-rotulo"),
+        txt(W / 2 + 28, 110, "· 00:23:41", 17, 700, COR["texto_sec"], id="mudo-rec-tempo"),
+        txt(W / 2, 140, "Google Meet · aba atual · Reunião geral", 13, 500, COR["texto_sec"], "middle", id="mudo-rec-origem"),
+        faixa,
+        ui.card(16, y, 328, 112, 20, "p", id="mudo-onda-card"),
+        retangulo(36, y + 54, 288, 4, 2, COR["borda"], id="mudo-onda-linha"),
+        ui.botao(16, y + 136, "Pausar", "secundario", "lg", None, w=140, id="mudo-pausar"),
+        ui.botao(164, y + 136, "Parar", "primario", "lg", None, w=180, id="mudo-parar-enviar"),
+        txt(W / 2, y + 220, "Pode trocar de aba: a gravação continua.", 12, 400, COR["texto_mudo"], "middle", id="mudo-nota-aba"),
     ]
 
 
@@ -267,7 +311,7 @@ def erro(h):
 
 
 # ---------------------------------------------------------------- 08
-def pilula():
+def pilula(sem_som=False):
     ui.reiniciar_ids()
     p = [retangulo(0, 0, 800, 450, 0, "#2B2B2E", id="meet-fundo")]
     nomes = ["AL", "BR", "CM", "DF", "EG", "VC"]
@@ -298,6 +342,15 @@ def pilula():
     p.append(txt(px + 190, py + 27, "12:04", 14, 600, "#C9D3E0", id="pilula-tempo"))
     p.append(circulo(px + 264, py + 22, 14, VERM, id="pilula-parar-fundo"))
     p.append(retangulo(px + 259, py + 17, 10, 10, 2, "#FFFFFF", id="pilula-parar-icone"))
+    if sem_som:
+        # #195: aviso logo abaixo da pílula, some quando o som volta.
+        linhas = ui.quebrar(MSG_SEM_SOM, 13, 236)
+        ah = 20 + 18 * len(linhas)
+        p.append(ui.sombra(524, 112, 260, ah, 12, "m", "pilula-aviso-sombra"))
+        p.append(retangulo(524, 112, 260, ah, 12, COR["aviso_bg"], "#F5D98B", 1, id="pilula-aviso-fundo"))
+        p.append(txt(536, 134, "\n".join(linhas), 13, 500, "#7C3F06", lh=1.4, id="pilula-aviso-texto"))
+        salvar("08b-pilula-sem-som.svg", svg(800, 450, grupo("tela-meet-sem-som", *p), "Pílula com o aviso de gravação sem som"))
+        return
     salvar("08-pilula-no-meet.svg", svg(800, 450, grupo("tela-meet-generica", *p), "Pílula flutuante da Ouvira sobre uma videochamada"))
 
 
@@ -435,10 +488,11 @@ if __name__ == "__main__":
     popup("01b-codigo.svg", 460, "Ouvira · Digite o código", codigo, logado=False)
     popup("01d-sessao-expirada.svg", 560, "Ouvira · Sessão expirada", entrar_expirada, logado=False)
     verificacao()
-    popup("02-pronto.svg", 572, "Ouvira · Pronto para gravar", pronto)
+    popup("02-pronto.svg", 752, "Ouvira · Pronto para gravar", pronto)
     popup("02b-api-fora.svg", 460, "Ouvira · API fora do ar", pronto_api_fora)
     popup("03-consentimento.svg", 520, "Ouvira · Consentimento", consentimento)
     popup("04-gravando.svg", 470, "Ouvira · Gravando", gravando)
+    popup("04c-gravando-sem-som.svg", 470, "Ouvira · Gravando sem som", gravando_sem_som)
     popup("04b-gravando-ao-vivo.svg", 550, "Ouvira · Gravando ao vivo", gravando_ao_vivo)
     popup("05-enviando.svg", 450, "Ouvira · Enviando", enviando)
     popup("05b-envio-adiado.svg", 380, "Ouvira · Envio adiado", envio_adiado)
@@ -446,3 +500,4 @@ if __name__ == "__main__":
     popup("07-erro.svg", 560, "Ouvira · Erro de permissão", erro)
     popup("07b-erro-envio.svg", 530, "Ouvira · Envio não concluído", erro_envio)
     pilula()
+    pilula(sem_som=True)

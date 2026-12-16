@@ -2,10 +2,13 @@ import "@fontsource-variable/inter";
 import "./popup.css";
 import { chaveReuniao, PLATAFORMAS_DE_REUNIAO, tituloReuniao, type Avisado } from "./atalho";
 import * as api from "./api";
+import {
+  aplicarChegadaDaLista, htmlBlocoRecentes, montarRecentes, podeEscreverPronto, type ItemRecente, type TelaRecentes,
+} from "./recentes";
 import { config, isDemo } from "./config";
 import { TITULO_MAX, normalizarTitulo, tituloSugerido } from "./titulo";
 import { detectPlatform, fmtTime } from "./util";
-import { elapsedMs, LOGIN_PENDENTE_MS, MEETING_TYPES, type Auth, type LoginPendente, type MeetingType, type Msg, type RecState, type Usage } from "./types";
+import { elapsedMs, LOGIN_PENDENTE_MS, MEETING_TYPES, MSG_SEM_SOM, type Auth, type LoginPendente, type MeetingType, type Msg, type RecState, type Usage } from "./types";
 
 const app = document.getElementById("app")!;
 const MSG_CONSENT = "Oi! Vou gravar o áudio desta reunião com a Ouvira para gerar o resumo. Tudo bem?";
@@ -18,6 +21,7 @@ let view: View = "auto";
 let auth: Auth | null = null;
 let rec: RecState | undefined;
 let usage: Usage | null = null;
+let recentes: ItemRecente[] = []; // vazio enquanto carrega ou se falhar: a lista só não aparece
 let email = "";
 let meetingType: MeetingType = "geral";
 let mic = false;
@@ -80,7 +84,7 @@ async function pedirCodigo() {
 
 async function doLogin(fn: () => Promise<Auth>) {
   formError = ""; busy = true;
-  try { auth = await fn(); await api.saveAuth(auth); await chrome.storage.local.remove("loginPendente"); view = "auto"; loadUsage(); }
+  try { auth = await fn(); await api.saveAuth(auth); await chrome.storage.local.remove("loginPendente"); view = "auto"; loadUsage(); loadRecentes(); }
   catch (err) { formError = (err as Error).message; }
   busy = false; render();
 }
@@ -132,11 +136,20 @@ function telaCodigo() {
   upd();
 }
 
+function telaRecentes(): TelaRecentes {
+  if (!auth || rec) return "outra";
+  if (view === "consent") return "consent";
+  if (view === "auto") return "pronto";
+  return "outra";
+}
+
 async function telaPronto() {
   const tab = await activeTab();
+  if (!podeEscreverPronto(telaRecentes(), !!auth)) return;
   const pf = detectPlatform(tab?.url ?? "");
   const isMeeting = pf.ok && PLATAFORMAS_DE_REUNIAO.includes(pf.name);
   const [cmd] = await chrome.commands.getAll();
+  if (!podeEscreverPronto(telaRecentes(), !!auth)) return;
   const used = usage ? usage.minutesUsed : 0, lim = usage?.minutesLimit ?? 600;
   const hm = (m: number) => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}min`;
   app.innerHTML = shell(`
@@ -153,8 +166,9 @@ async function telaPronto() {
     <div><div class="sec" style="font-weight:600;font-size:13px;margin-bottom:6px">Uso do mês · ${hm(used)} de ${hm(lim)}</div>
       <div class="bar"><i style="width:${Math.min(100, (used / lim) * 100)}%"></i></div></div>
     <p class="nota">${LOCK}<span>${mic ? "A aba e o seu microfone são gravados." : "Só a aba é gravada. Seu microfone fica de fora."}</span></p>
-    ${cmd?.shortcut ? `<p class="nota atalho">Atalho: <kbd>${esc(cmd.shortcut)}</kbd> começa e para a gravação.</p>` : ""}`);
-  on("#avatar", async () => { await api.logout(); auth = null; usage = null; render(); });
+    ${cmd?.shortcut ? `<p class="nota atalho">Atalho: <kbd>${esc(cmd.shortcut)}</kbd> começa e para a gravação.</p>` : ""}
+    <div id="ultimas-reunioes">${htmlBlocoRecentes(recentes)}</div>`);
+  on("#avatar", async () => { await api.logout(); auth = null; usage = null; recentes = []; render(); });
   on("#titulo", (e) => (titulo = (e.target as HTMLInputElement).value), "input");
   // Trocar o tipo refaz a tela: se o título ainda é o padrão, ele acompanha o tipo novo.
   on("#tipo", (e) => { meetingType = (e.target as HTMLSelectElement).value as MeetingType; render(); }, "change");
@@ -168,6 +182,22 @@ async function telaPronto() {
     render();
   }, "change");
   on("#comecar", () => { view = "consent"; formError = ""; render(); });
+}
+
+async function loadRecentes() {
+  const marcaAntes = await api.getToken();
+  let itens: ItemRecente[] = [];
+  let sessaoExpiradaResposta = false;
+  try { itens = montarRecentes(await api.ultimasReunioes(), config.appUrl); }
+  catch (e) { sessaoExpiradaResposta = (e as Error).message === api.MSG_SESSAO_EXPIRADA; }
+  const efeito = aplicarChegadaDaLista(
+    { tela: telaRecentes(), avisei: false, bloco: "" },
+    { marcaAntes, marcaAgora: await api.getToken(), sessaoExpirada: sessaoExpiradaResposta, html: htmlBlocoRecentes(itens) },
+  );
+  if (!efeito.atualizarBloco || !podeEscreverPronto(telaRecentes(), !!auth)) return;
+  recentes = itens;
+  const bloco = document.getElementById("ultimas-reunioes");
+  if (bloco) bloco.innerHTML = efeito.estado.bloco;
 }
 
 function telaConsent() {
@@ -214,6 +244,7 @@ function telaGravando(r: RecState) {
     <div class="${pausado ? "pausado" : ""}" style="display:flex;flex-direction:column;gap:12px;margin-top:8px">
     <div class="rec"><span class="d"></span><span>${pausado ? "Pausada" : "Gravando"}</span><span class="sec" id="tempo">· ${fmtTime(elapsedMs(r))}</span></div>
     <p class="c sec" style="font-size:13px;font-weight:500">${esc(r.platform)} · ${esc(MEETING_TYPES.find((t) => t.value === r.type)?.label ?? "")}</p>
+    ${r.semSom && !pausado ? `<p class="msg aviso" role="status">${esc(MSG_SEM_SOM)}</p>` : ""}
     ${r.live && r.meetingId ? `<p class="c"><span class="selo-vivo"><span class="d"></span>Ao vivo</span></p>` : ""}
     <div class="card"><div class="onda">${Array.from({ length: 34 }, (_, i) => `<i style="animation-delay:${(i * 0.07).toFixed(2)}s;height:${20 + Math.abs(Math.sin(i * 0.55)) * 60}%"></i>`).join("")}</div></div>
     <div class="row"><button class="btn sec" id="pausar" style="flex:.8">${pausado ? "Retomar" : "Pausar"}</button><button class="btn pri" id="parar">Parar</button></div>
@@ -330,7 +361,7 @@ function render() {
   }
   if (view === "erro-captura") return telaErro(captureError, () => { view = "consent"; render(); });
   if (view === "consent") return telaConsent();
-  void telaPronto().then(() => $("#avatar") && on("#avatar", async () => { await api.logout(); auth = null; usage = null; render(); }));
+  void telaPronto().then(() => $("#avatar") && on("#avatar", async () => { await api.logout(); auth = null; usage = null; recentes = []; render(); }));
 }
 
 (async function main() {
@@ -349,13 +380,13 @@ function render() {
     await chrome.storage.local.remove("abrirConsent");
     if (auth && (abrirConsent as number) > Date.now()) view = "consent";
   }
-  if (auth) loadUsage();
+  if (auth) { loadUsage(); loadRecentes(); }
   render();
   chrome.storage.onChanged.addListener((c, area) => {
     if (area !== "local") return;
     if (c.rec) { rec = c.rec.newValue; render(); }
     if (c.sessaoExpirada) sessaoExpirada = !!c.sessaoExpirada.newValue;
-    if (c.auth || c.sessaoExpirada) { auth = (c.auth ? c.auth.newValue : auth) ?? null; render(); }
+    if (c.auth || c.sessaoExpirada) { auth = (c.auth ? c.auth.newValue : auth) ?? null; if (!auth) recentes = []; render(); }
   });
   window.setInterval(() => { if (view === "codigo" && $("#reenviar")) { const s = Math.ceil((resendAt - Date.now()) / 1000); if (s >= -1 && s <= 60) { const el = $("#reenviar")!; if (s > 0) el.textContent = `Reenviar em 0:${String(s).padStart(2, "0")}`; else if (!$("#reenvia")) render(); } } }, 1000);
 })();

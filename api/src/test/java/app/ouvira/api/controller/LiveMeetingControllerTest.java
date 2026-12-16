@@ -64,7 +64,7 @@ class LiveMeetingControllerTest {
 
     @Test
     void startCriado201() throws Exception {
-        when(live.start(1L, "Daily")).thenReturn(new LiveMeetingResponse(new java.util.UUID(0, 9L), "LIVE", 0));
+        when(live.start(1L, "Daily", null)).thenReturn(new LiveMeetingResponse(new java.util.UUID(0, 9L), "LIVE", 0));
         mvc.perform(post("/api/meetings/live").with(usuario(1)).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"Daily\"}"))
                 .andExpect(status().isCreated())
@@ -74,8 +74,25 @@ class LiveMeetingControllerTest {
     }
 
     @Test
+    void startComTipoPassaOTipo() throws Exception {
+        when(live.start(1L, "Venda", "cliente")).thenReturn(new LiveMeetingResponse(new java.util.UUID(0, 9L), "LIVE", 0));
+        mvc.perform(post("/api/meetings/live").with(usuario(1)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Venda\",\"type\":\"cliente\"}"))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void startComTipoInvalidoDa400EmPortugues() throws Exception {
+        when(live.start(1L, null, "festa")).thenThrow(new app.ouvira.api.exception.InvalidUploadException("Tipo de reunião inválido."));
+        mvc.perform(post("/api/meetings/live").with(usuario(1)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"festa\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Tipo de reunião inválido."));
+    }
+
+    @Test
     void startSemPlanoDa402ComCodigo() throws Exception {
-        when(live.start(eq(1L), any())).thenThrow(new PaymentRequiredException("Notas ao vivo são dos planos pagos."));
+        when(live.start(eq(1L), any(), any())).thenThrow(new PaymentRequiredException("Notas ao vivo são dos planos pagos."));
         mvc.perform(post("/api/meetings/live").with(usuario(1)))
                 .andExpect(status().isPaymentRequired())
                 .andExpect(jsonPath("$.code").value("PLAN_REQUIRED"))

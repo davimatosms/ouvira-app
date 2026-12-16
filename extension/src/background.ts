@@ -39,7 +39,10 @@ async function iniciar(rec: RecState | undefined, m: Inicio): Promise<{ ok: bool
     status: "recording", tabId: m.tabId, platform: m.platform, title: m.title, type: m.meetingType,
     startedAt: Date.now(), accumulatedMs: 0, progress: 0, uploadedBytes: 0, totalBytes: 0,
   });
-  const r = await toOffscreen({ to: "offscreen", type: "start", streamId: m.streamId, mic: m.mic, token, apiUrl: config.apiUrl, title: m.title });
+  const r = await toOffscreen({
+    to: "offscreen", type: "start", streamId: m.streamId, mic: m.mic, token, apiUrl: config.apiUrl,
+    title: m.title, meetingType: m.meetingType,
+  });
   if (!r?.ok) { await setRec(undefined); await closeOffscreen(); return { ok: false, error: r?.error ?? "Não foi possível capturar o áudio." }; }
   // O tempo conta a partir de quando o MediaRecorder começou (abrir a reunião ao vivo leva um instante).
   const atual = await getRec();
@@ -82,7 +85,7 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
     case "stop": {
       if (!rec || (rec.status !== "recording" && rec.status !== "paused")) return;
       const token = ((await chrome.storage.local.get("auth")).auth as { token: string } | undefined)?.token ?? null;
-      await setRec({ ...rec, status: "uploading", accumulatedMs: elapsedMs(rec), progress: 0 });
+      await setRec({ ...rec, status: "uploading", accumulatedMs: elapsedMs(rec), progress: 0, semSom: false });
       await toOffscreen({ to: "offscreen", type: "stop", token, title: rec.title, meetingType: rec.type, apiUrl: config.apiUrl });
       return;
     }
@@ -106,6 +109,9 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
       return;
     case "live-on":
       if (rec && (rec.status === "recording" || rec.status === "paused")) await setRec({ ...rec, live: true, meetingId: m.meetingId });
+      return;
+    case "sem-som":
+      if (rec && (rec.status === "recording" || rec.status === "paused")) await setRec({ ...rec, semSom: m.semSom });
       return;
     case "live-off":
       if (rec) await setRec({ ...rec, live: false, liveError: m.error });

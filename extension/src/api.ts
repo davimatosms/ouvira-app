@@ -1,5 +1,6 @@
 // Cliente da API da Ouvira (docs/api-contrato.md). Sem apiUrl, roda em modo demo.
 import { config, isDemo } from "./config";
+import { QUANTAS_RECENTES, recentesDemo, type ReuniaoResumo } from "./recentes";
 import type { Auth, MeetingType, Usage, User } from "./types";
 
 export const DEMO_CODE = "123456";
@@ -134,6 +135,12 @@ export async function loginWithGoogle(): Promise<Auth> {
 export async function getUsage(): Promise<Usage> {
   if (isDemo()) return { minutesUsed: 192, minutesLimit: 600 };
   return (await call<{ usage: Usage }>("GET", "/api/me")).usage;
+}
+
+/** Últimas reuniões da conta (#196). O `limit` vem da paginação (#186); sem ela, a API manda todas e corta aqui. */
+export async function ultimasReunioes(): Promise<ReuniaoResumo[]> {
+  if (isDemo()) return recentesDemo();
+  return (await call<ReuniaoResumo[]>("GET", `/api/meetings?limit=${QUANTAS_RECENTES}`)).slice(0, QUANTAS_RECENTES);
 }
 
 export async function logout(): Promise<void> {

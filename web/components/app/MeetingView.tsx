@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Avatar, cx } from "@/components/ui/primitives";
 import { ApiError, IS_DEMO, api } from "@/lib/api";
+import { nomeArquivo, reuniaoTxt } from "@/lib/exportarReuniao";
 import { FAILURES, FAILURE_STEPS, failureOf } from "@/lib/failures";
 import { FEATURES } from "@/lib/features";
 import { clock, duration, fullDate, initials, plural } from "@/lib/format";
@@ -115,10 +116,10 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
     if (a) a.playbackRate = r;
   }
   function download() {
-    const url = URL.createObjectURL(new Blob([`${m.title}\n\n${transcriptText(m)}\n`], { type: "text/plain;charset=utf-8" }));
+    const url = URL.createObjectURL(new Blob([reuniaoTxt(m)], { type: "text/plain;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${m.title.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}.txt`;
+    a.download = nomeArquivo(m.title, "txt");
     a.click();
     URL.revokeObjectURL(url);
   }

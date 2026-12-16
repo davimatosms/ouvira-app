@@ -25,6 +25,10 @@ import app.ouvira.api.repository.SpeakerRepository;
 import app.ouvira.api.repository.SummaryRepository;
 import app.ouvira.api.repository.TaskRepository;
 import java.time.OffsetDateTime;
+import java.util.UUID;
+import org.springframework.data.domain.PageRequest;
+import app.ouvira.api.dto.MeetingPage;
+import app.ouvira.api.exception.BadRequestException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -65,9 +69,58 @@ public class MeetingService {
 
     @Transactional(readOnly = true)
     public List<MeetingSummaryResponse> list(long userId, String q, String status) {
-        String query = q == null ? "" : q.trim();
-        String st = status == null ? "" : status.trim().toUpperCase(Locale.ROOT);
-        List<Meeting> found = meetings.search(userId, query, st);
+        return summaries(meetings.search(userId, normQ(q), normStatus(status)));
+    }
+
+    static final int DEFAULT_PAGE = 50;
+    static final int MAX_PAGE = 100;
+    private static final OffsetDateTime NO_CURSOR = OffsetDateTime.parse("9999-12-31T00:00:00Z");
+
+    /**
+     * Uma página da lista (#186): até {@code limit} reuniões (padrão 50, máximo 100), mais novas primeiro,
+     * depois da reunião {@code before} (id público da última da página anterior).
+     */
+    @Transactional(readOnly = true)
+    public MeetingPage page(long userId, String q, String status, Integer limit, String before) {
+        int size = limit == null ? DEFAULT_PAGE : limit;
+        if (size < 1 || size > MAX_PAGE) {
+            throw new BadRequestException("O limite precisa estar entre 1 e " + MAX_PAGE + ".");
+        }
+        OffsetDateTime beforeAt = NO_CURSOR;
+        long beforeId = Long.MAX_VALUE;
+        if (before != null && !before.isBlank()) {
+            Meeting cursor = cursorOf(userId, before.trim());
+            beforeAt = cursor.getCreatedAt();
+            beforeId = cursor.getId();
+        }
+        List<Meeting> found = meetings.searchPage(userId, normQ(q), normStatus(status), beforeAt, beforeId,
+                PageRequest.of(0, size + 1));
+        boolean more = found.size() > size;
+        List<Meeting> pageItems = more ? found.subList(0, size) : found;
+        return new MeetingPage(summaries(pageItems), more ? pageItems.get(size - 1).getPublicId() : null);
+    }
+
+    private Meeting cursorOf(long userId, String before) {
+        try {
+            if (before.length() == 36) {
+                var m = meetings.findByPublicIdAndOwnerId(UUID.fromString(before), userId);
+                if (m.isPresent()) return m.get();
+            }
+        } catch (IllegalArgumentException ignored) {
+            // cai no erro abaixo
+        }
+        throw new BadRequestException("Cursor de paginação inválido. Comece a lista de novo.");
+    }
+
+    private static String normQ(String q) {
+        return q == null ? "" : q.trim();
+    }
+
+    private static String normStatus(String status) {
+        return status == null ? "" : status.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private List<MeetingSummaryResponse> summaries(List<Meeting> found) {
         if (found.isEmpty()) return List.of();
         Map<Long, List<Speaker>> byMeeting = new LinkedHashMap<>();
         for (Speaker s : speakers.findByMeetingIdInOrderByIdAsc(found.stream().map(Meeting::getId).toList())) {
