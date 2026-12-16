@@ -1,6 +1,6 @@
 import "@fontsource-variable/inter";
 import "./popup.css";
-import { chaveReuniao, detectPlatform, PLATAFORMAS_DE_REUNIAO, tituloReuniao, type Avisado } from "./atalho";
+import { chaveReuniao, PLATAFORMAS_DE_REUNIAO, tituloReuniao, type Avisado } from "./atalho";
 import * as api from "./api";
 import { config, isDemo } from "./config";
 import { detectPlatform, fmtTime } from "./util";
