@@ -33,6 +33,8 @@ export interface RecState {
   liveError?: string;
   /** O envio falhou depois de gravar: o áudio continua no offscreen e dá para tentar de novo (#169). */
   retryable?: boolean;
+  /** 60 s seguidos sem som na aba e no microfone: pílula e popup avisam (#195). */
+  semSom?: boolean;
   /** #185: envio adiado pelo limite da API; tenta de novo neste horário (ms). */
   adiadoAte?: number;
   /** #185: endereço (blob:) da gravação guardada no documento offscreen, para baixar o arquivo. */
@@ -47,6 +49,8 @@ export const elapsedMs = (s: RecState, now = Date.now()) =>
  * service worker (a verificação anti-robô abre uma janela e fecha o popup); sentAt 0 = ainda pedindo.
  */
 export interface LoginPendente { email: string; sentAt: number }
+export const MSG_SEM_SOM = "Não estamos ouvindo nada. Confira se o som da reunião está ligado.";
+
 export const LOGIN_PENDENTE_MS = 10 * 60_000;
 
 // Mensagens
@@ -64,7 +68,8 @@ export type Msg =
   | { to: "background"; type: "upload-error"; error: string; retryable?: boolean; downloadUrl?: string }
   | { to: "background"; type: "upload-delayed"; until: number; attempt: number }
   | { to: "background"; type: "live-on"; meetingId: string }
-  | { to: "background"; type: "live-off"; error: string };
+  | { to: "background"; type: "live-off"; error: string }
+  | { to: "background"; type: "sem-som"; semSom: boolean };
 
 // Movida para util.ts (#214); continua exportada daqui para quem já importa de types.
 export { fmtTime } from "./util";

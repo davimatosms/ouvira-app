@@ -11,6 +11,9 @@ Quem tem plano pago grava "ao vivo": ao começar, a extensão abre a reunião co
 - Pausa: a cada 30 s a extensão confere se algo chegou ao servidor no último minuto; se não, manda `POST /api/meetings/{id}/live/ping`. Assim uma pausa longa não fecha a reunião como abandonada (#180).
 - Reunião parada pelo app web (ou fechada pelo servidor depois de 15 min sem sinal, ex.: aba fechada): a extensão encerra a gravação, porque o áudio já está na conta.
 
+## Gravação sem som (#195)
+Se a mistura gravada (aba e microfone) passar 60 s seguidos em silêncio, a pílula e o popup mostram "Não estamos ouvindo nada. Confira se o som da reunião está ligado.". O aviso some sozinho quando o som volta, e a gravação não para. O offscreen mede o nível com um `AnalyserNode` a cada 1 s e não guarda nada; ruído de fundo baixo (abaixo de `LIMIAR_SOM`) conta como silêncio, e o tempo pausado não conta. O estado vai em `rec.semSom`. Regras em `src/silencio.ts`.
+
 ## Atalho de teclado (#194)
 **Alt+Shift+O** começa a gravar a aba atual ou para a gravação em andamento, sem abrir o popup. Dá para trocar a tecla em `chrome://extensions/shortcuts`; o popup mostra o atalho atual na tela de gravar.
 

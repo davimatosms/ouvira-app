@@ -4,7 +4,7 @@ import { chaveReuniao, PLATAFORMAS_DE_REUNIAO, tituloReuniao, type Avisado } fro
 import * as api from "./api";
 import { config, isDemo } from "./config";
 import { detectPlatform, fmtTime } from "./util";
-import { elapsedMs, LOGIN_PENDENTE_MS, MEETING_TYPES, type Auth, type LoginPendente, type MeetingType, type Msg, type RecState, type Usage } from "./types";
+import { elapsedMs, LOGIN_PENDENTE_MS, MEETING_TYPES, MSG_SEM_SOM, type Auth, type LoginPendente, type MeetingType, type Msg, type RecState, type Usage } from "./types";
 
 const app = document.getElementById("app")!;
 const MSG_CONSENT = "Oi! Vou gravar o áudio desta reunião com a Ouvira para gerar o resumo. Tudo bem?";
@@ -207,6 +207,7 @@ function telaGravando(r: RecState) {
     <div class="${pausado ? "pausado" : ""}" style="display:flex;flex-direction:column;gap:12px;margin-top:8px">
     <div class="rec"><span class="d"></span><span>${pausado ? "Pausada" : "Gravando"}</span><span class="sec" id="tempo">· ${fmtTime(elapsedMs(r))}</span></div>
     <p class="c sec" style="font-size:13px;font-weight:500">${esc(r.platform)} · ${esc(MEETING_TYPES.find((t) => t.value === r.type)?.label ?? "")}</p>
+    ${r.semSom && !pausado ? `<p class="msg aviso" role="status">${esc(MSG_SEM_SOM)}</p>` : ""}
     ${r.live && r.meetingId ? `<p class="c"><span class="selo-vivo"><span class="d"></span>Ao vivo</span></p>` : ""}
     <div class="card"><div class="onda">${Array.from({ length: 34 }, (_, i) => `<i style="animation-delay:${(i * 0.07).toFixed(2)}s;height:${20 + Math.abs(Math.sin(i * 0.55)) * 60}%"></i>`).join("")}</div></div>
     <div class="row"><button class="btn sec" id="pausar" style="flex:.8">${pausado ? "Retomar" : "Pausar"}</button><button class="btn pri" id="parar">Parar</button></div>
