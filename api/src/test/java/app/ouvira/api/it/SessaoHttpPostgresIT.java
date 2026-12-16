@@ -3,6 +3,7 @@ package app.ouvira.api.it;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import app.ouvira.api.model.AppUser;
@@ -58,5 +59,28 @@ class SessaoHttpPostgresIT extends PostgresIT {
         mvc.perform(delete("/api/me").header(HttpHeaders.AUTHORIZATION, ana)).andExpect(status().isNoContent());
 
         mvc.perform(get("/api/me").header(HttpHeaders.AUTHORIZATION, ana)).andExpect(status().isUnauthorized());
+    }
+
+    /** #221: a renovação devolve um token que funciona, e "sair de todos" derruba também o renovado. */
+    @Test
+    void renovarDaTokenQueValeESairDeTodosDerrubaORenovado() throws Exception {
+        String velho = "Bearer " + jwt.issue(users.save(new AppUser("sessao-ana4@exemplo.com")));
+
+        String corpo = mvc.perform(post("/api/auth/refresh").header(HttpHeaders.AUTHORIZATION, velho))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.email").value("sessao-ana4@exemplo.com"))
+                .andReturn().getResponse().getContentAsString();
+        String renovado = "Bearer " + com.jayway.jsonpath.JsonPath.read(corpo, "$.token");
+        mvc.perform(get("/api/me").header(HttpHeaders.AUTHORIZATION, renovado)).andExpect(status().isOk());
+
+        mvc.perform(post("/api/me/logout-all").header(HttpHeaders.AUTHORIZATION, renovado)).andExpect(status().isNoContent());
+
+        mvc.perform(get("/api/me").header(HttpHeaders.AUTHORIZATION, renovado)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/refresh").header(HttpHeaders.AUTHORIZATION, velho)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void renovarSemTokenDa401() throws Exception {
+        mvc.perform(post("/api/auth/refresh")).andExpect(status().isUnauthorized());
     }
 }
