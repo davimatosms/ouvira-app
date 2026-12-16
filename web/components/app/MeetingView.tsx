@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Avatar, cx } from "@/components/ui/primitives";
 import { ApiError, IS_DEMO, api } from "@/lib/api";
-import { nomeArquivo, reuniaoTxt } from "@/lib/exportarReuniao";
+import { nomeArquivo, reuniaoTxt, transcricaoSrt, transcricaoVtt } from "@/lib/exportarReuniao";
 import { FAILURES, FAILURE_STEPS, failureOf } from "@/lib/failures";
 import { FEATURES } from "@/lib/features";
 import { clock, duration, fullDate, initials, plural } from "@/lib/format";
@@ -115,14 +115,15 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
     const a = audio.current;
     if (a) a.playbackRate = r;
   }
-  function download() {
-    const url = URL.createObjectURL(new Blob([reuniaoTxt(m)], { type: "text/plain;charset=utf-8" }));
+  function baixar(conteudo: string, extensao: string, tipo: string) {
+    const url = URL.createObjectURL(new Blob([conteudo], { type: `${tipo};charset=utf-8` }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = nomeArquivo(m.title, "txt");
+    a.download = nomeArquivo(m.title, extensao);
     a.click();
     URL.revokeObjectURL(url);
   }
+  const download = () => baixar(reuniaoTxt(m), "txt", "text/plain");
   const done = m.status === "DONE";
   // Só a dona edita, ouve o áudio, envia para integrações, usa o coach e reprocessa (a API responde 404 aos demais).
   const owner = m.mine;
@@ -163,6 +164,11 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
           <div className="flex flex-wrap items-center gap-2">
             {owner && <Button variant="secondary" onClick={() => setExportOpen(true)}><SendIcon className="size-4" /> Enviar para…</Button>}
             <Button variant="secondary" onClick={download}><DownloadIcon className="size-4" /> Baixar texto</Button>
+            {m.segments.length > 0 && (
+              <SubtitlesMenu
+                onPick={(f) => (f === "srt" ? baixar(transcricaoSrt(m), "srt", "application/x-subrip") : baixar(transcricaoVtt(m), "vtt", "text/vtt"))}
+              />
+            )}
             {!owner ? null : FEATURES.share ? (
               <Button variant="secondary" onClick={() => setShareOpen(true)}><ShareIcon className="size-4" /> Compartilhar</Button>
             ) : (
@@ -855,5 +861,81 @@ function CoachTab({ meetingId }: { meetingId: string }) {
         );
       })}
     </section>
+  );
+}
+
+const LEGENDAS = [
+  { id: "srt", label: "Legendas .srt" },
+  { id: "vtt", label: "Legendas .vtt" },
+] as const;
+
+/** Menu "Baixar legendas": abre com clique, Enter, Espaço ou seta; setas, Home e End andam; Esc fecha e volta ao botão. */
+function SubtitlesMenu({ onPick }: { onPick: (formato: "srt" | "vtt") => void }) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const items = useRef<(HTMLButtonElement | null)[]>([]);
+  const focusItem = (i: number) => items.current[(i + LEGENDAS.length) % LEGENDAS.length]?.focus();
+
+  useEffect(() => {
+    if (!open) return;
+    const fora = (e: PointerEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", fora);
+    return () => document.removeEventListener("pointerdown", fora);
+  }, [open]);
+
+  function abrir(i = 0) {
+    setOpen(true);
+    requestAnimationFrame(() => focusItem(i));
+  }
+  function fechar() {
+    setOpen(false);
+    btn.current?.focus();
+  }
+  function onMenuKey(e: React.KeyboardEvent) {
+    const atual = items.current.findIndex((el) => el === document.activeElement);
+    if (e.key === "ArrowDown") { e.preventDefault(); focusItem(atual + 1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); focusItem(atual - 1); }
+    else if (e.key === "Home") { e.preventDefault(); focusItem(0); }
+    else if (e.key === "End") { e.preventDefault(); focusItem(LEGENDAS.length - 1); }
+    else if (e.key === "Escape") { e.preventDefault(); fechar(); }
+    else if (e.key === "Tab") setOpen(false);
+  }
+
+  return (
+    <div ref={wrap} className="relative">
+      <button
+        ref={btn}
+        type="button"
+        className={buttonClass("secondary")}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls="menu-legendas"
+        onClick={() => (open ? setOpen(false) : abrir())}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown") { e.preventDefault(); abrir(0); }
+          else if (e.key === "ArrowUp") { e.preventDefault(); abrir(LEGENDAS.length - 1); }
+        }}
+      >
+        <DownloadIcon className="size-4" /> Baixar legendas <ChevronIcon className={cx("size-3.5 transition-transform", open ? "-rotate-90" : "rotate-90")} />
+      </button>
+      {open && (
+        <div id="menu-legendas" role="menu" aria-label="Baixar legendas" onKeyDown={onMenuKey} className="absolute right-0 z-20 mt-1.5 min-w-[11rem] rounded-xl border border-line bg-white p-1 shadow-lg">
+          {LEGENDAS.map((f, i) => (
+            <button
+              key={f.id}
+              ref={(el) => { items.current[i] = el; }}
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              onClick={() => { onPick(f.id); fechar(); }}
+              className="flex w-full items-center rounded-lg px-3 py-2 text-left text-[14px] text-ink hover:bg-sand focus-visible:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-azul"
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
