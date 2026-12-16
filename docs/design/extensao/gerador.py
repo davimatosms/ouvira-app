@@ -331,7 +331,7 @@ def pilula(arrastando=False, pausado=False, sem_som=False):
         p.append(circulo(300 + i * 52, 422, 18, "#3B3B40", id=f"meet-botao-{i + 1}"))
     p.append(retangulo(300 + 5 * 52 - 18, 404, 58, 36, 18, "#8E3A3A", id="meet-sair"))
     # pílula
-    px, py, pw, ph = 460, 60, 328, 44
+    px, py, pw, ph = 434, 60, 354, 44
     if arrastando:
         # lugar padrão (duplo clique volta para lá) e a pílula sendo levada para baixo à esquerda
         p.append(retangulo(px, py, pw, ph, 22, "none", "#8FA0B5", 1.5, dash="6 5", id="pilula-lugar-padrao"))
@@ -345,16 +345,21 @@ def pilula(arrastando=False, pausado=False, sem_som=False):
         p.append(circulo(px + 49, py + 22, 10, VERM, op=0.3, id="pilula-halo"))
     p.append(circulo(px + 49, py + 22, 5, cinza if pausado else VERM, id="pilula-ponto"))
     p.append(txt(px + 64, py + 27, "Pausado" if pausado else "Ouvira gravando", 14, 600, "#FFFFFF", id="pilula-texto"))
-    p.append(txt(px + 190, py + 27, "12:04", 14, 600, "#C9D3E0", id="pilula-tempo"))
+    # medidor de volume (#253): 4 barrinhas; acesas em céu, apagadas em navy claro, paradas quando pausada
+    for b, hb in enumerate((5, 8, 11, 14)):
+        acesa = not pausado and not sem_som and b < 3  # sem som: tudo apagado
+        p.append(retangulo(px + 190 + b * 5, py + 29 - hb, 3, hb, 1, "#CFE0F2" if acesa else "#2A3B55",
+                           id=f"pilula-medidor-{b + 1}"))
+    p.append(txt(px + 216, py + 27, "12:04", 14, 600, "#C9D3E0", id="pilula-tempo"))
     # pausar/retomar (#212): fundo neutro, para não competir com o parar
-    p.append(circulo(px + 264, py + 22, 14, "#2A3B55", id="pilula-pausar-fundo"))
+    p.append(circulo(px + 290, py + 22, 14, "#2A3B55", id="pilula-pausar-fundo"))
     if pausado:
-        p.append(caminho(f"M{px + 260} {py + 16} L{px + 270} {py + 22} L{px + 260} {py + 28} Z", fill="#FFFFFF", id="pilula-retomar-icone"))
+        p.append(caminho(f"M{px + 286} {py + 16} L{px + 296} {py + 22} L{px + 286} {py + 28} Z", fill="#FFFFFF", id="pilula-retomar-icone"))
     else:
-        p.append(retangulo(px + 259, py + 16, 3, 12, 1, "#FFFFFF", id="pilula-pausar-barra-1"))
-        p.append(retangulo(px + 266, py + 16, 3, 12, 1, "#FFFFFF", id="pilula-pausar-barra-2"))
-    p.append(circulo(px + 298, py + 22, 14, VERM, id="pilula-parar-fundo"))
-    p.append(retangulo(px + 293, py + 17, 10, 10, 2, "#FFFFFF", id="pilula-parar-icone"))
+        p.append(retangulo(px + 285, py + 16, 3, 12, 1, "#FFFFFF", id="pilula-pausar-barra-1"))
+        p.append(retangulo(px + 292, py + 16, 3, 12, 1, "#FFFFFF", id="pilula-pausar-barra-2"))
+    p.append(circulo(px + 324, py + 22, 14, VERM, id="pilula-parar-fundo"))
+    p.append(retangulo(px + 319, py + 17, 10, 10, 2, "#FFFFFF", id="pilula-parar-icone"))
     if arrastando:
         # cursor de mão fechada sobre o texto
         cx, cy = px + 120, py + 30
