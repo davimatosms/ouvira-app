@@ -38,6 +38,9 @@ public class BotRunner {
     private static final Duration HEARTBEAT = Duration.ofSeconds(20);
     /** Sozinho na chamada por este tempo: o robô sai (alguém pode ter caído e voltado). */
     static final Duration ALONE_GRACE = Duration.ofSeconds(120);
+    /** Esperas antes da 2ª e da 3ª tentativa de enviar o áudio (a API pode estar reiniciando num deploy). */
+    static final List<Duration> UPLOAD_RETRY_WAITS = List.of(Duration.ofSeconds(10), Duration.ofSeconds(30));
+    static final String UPLOAD_FAILED_DETAIL = "O robô gravou, mas não conseguiu entregar o áudio.";
     private static final List<String> CHROMIUM_ARGS = List.of(
             "--no-sandbox", "--disable-dev-shm-usage", "--autoplay-policy=no-user-gesture-required",
             "--disable-blink-features=AutomationControlled", "--use-fake-ui-for-media-stream",
@@ -235,20 +238,33 @@ public class BotRunner {
             if (!recorderFailed) safeReport(id, "ERRO", "O robô entrou, mas não gravou nenhum áudio.");
             return;
         }
-        try {
-            long meetingId = api.uploadAudio(id, audio);
-            if (api.keepsAudio()) return;   // ensaio: o áudio fica na pasta de trabalho para a pessoa ouvir
-            log.info("Sessão {}: áudio enviado (reunião {})", id, meetingId);
-            recorder.discard();
-        } catch (Exception e) {
-            log.error("Sessão {}: falha ao enviar o áudio; guardado em {}", id, config.debugDir(), e);
+        int attempts = UPLOAD_RETRY_WAITS.size() + 1;
+        Exception last = null;
+        for (int attempt = 1; attempt <= attempts; attempt++) {
             try {
-                Files.createDirectories(config.debugDir());
-                Files.move(audio, config.debugDir().resolve("pendente-" + audio.getFileName()));
-            } catch (Exception moveError) {
-                log.error("Sessão {}: nem consegui guardar o áudio pendente", id, moveError);
+                long meetingId = api.uploadAudio(id, audio);
+                if (api.keepsAudio()) return;   // ensaio: o áudio fica na pasta de trabalho para a pessoa ouvir
+                log.info("Sessão {}: áudio enviado na tentativa {} de {} (reunião {})", id, attempt, attempts, meetingId);
+                recorder.discard();
+                return;
+            } catch (Exception e) {
+                last = e;
+                if (attempt < attempts) {
+                    Duration wait = UPLOAD_RETRY_WAITS.get(attempt - 1);
+                    log.warn("Sessão {}: envio do áudio falhou na tentativa {} de {} ({}); tento de novo em {} s",
+                            id, attempt, attempts, e.getMessage(), wait.toSeconds());
+                    sleeper.accept(wait);
+                }
             }
         }
+        log.error("Sessão {}: envio do áudio falhou nas {} tentativas; guardado em {}", id, attempts, config.debugDir(), last);
+        try {
+            Files.createDirectories(config.debugDir());
+            Files.move(audio, config.debugDir().resolve("pendente-" + audio.getFileName()));
+        } catch (Exception moveError) {
+            log.error("Sessão {}: nem consegui guardar o áudio pendente", id, moveError);
+        }
+        safeReport(id, "ERRO", UPLOAD_FAILED_DETAIL);
     }
 
     private boolean heartbeat(long id, Phase phase) {
