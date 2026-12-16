@@ -10,6 +10,7 @@ import { FAILURES, FAILURE_STEPS, failureOf } from "@/lib/failures";
 import { FEATURES } from "@/lib/features";
 import { clock, duration, fullDate, initials, plural } from "@/lib/format";
 import { SPEAKERS } from "@/lib/tokens";
+import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { useLoad } from "@/lib/useLoad";
 import type { CoachReport, Meeting, Segment, Speaker, Task } from "@/lib/types";
 import { useApp } from "./AppProvider";
@@ -52,6 +53,8 @@ function MeetingLoader({ id, tab: initialTab, at }: { id: string; tab: Tab; at: 
     : loaded && processing && l?.status === "FAILED"
       ? { ...loaded, status: l.status, errorCode: l.errorCode ?? loaded.errorCode }
       : loaded;
+  // Aba: "Reunião · Ouvira" enquanto carrega; depois o título da reunião (#272).
+  useDocumentTitle(data?.title, "Reunião");
 
   if (loading && data === undefined) {
     return (
