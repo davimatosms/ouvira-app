@@ -286,26 +286,18 @@ public class McpTools {
         return a.hasNonNull(field) ? a.get(field).asText() : def;
     }
 
-    /** Id da reunião: o UUID público que listar_reunioes devolve (#161); número ainda aceito na transição. */
+    /** Id da reunião: o UUID público que listar_reunioes devolve (#161). */
     private long meetingArg(JsonNode a, String field) {
         JsonNode n = a.get(field);
-        if (n != null && n.isTextual() && n.asText().matches("[0-9a-fA-F-]{36}")) {
-            try {
-                return meetings.findIdByPublicId(java.util.UUID.fromString(n.asText()))
-                        .orElseThrow(() -> new NotFoundException("Reunião não encontrada."));
-            } catch (IllegalArgumentException e) {
-                throw new InvalidParams("O argumento " + field + " precisa ser o id de uma reunião.");
-            }
+        if (n == null || !n.isTextual() || n.asText().isBlank()) {
+            throw new InvalidParams("O argumento " + field + " é obrigatório e precisa ser o id de uma reunião.");
         }
-        return requiredLong(a, field);
-    }
-
-    private static long requiredLong(JsonNode a, String field) {
-        JsonNode n = a.get(field);
-        if (n == null || !(n.isIntegralNumber() || (n.isTextual() && n.asText().matches("\\d{1,18}")))) {
-            throw new InvalidParams("O argumento " + field + " é obrigatório e precisa ser um número.");
+        String raw = n.asText();
+        if (!raw.matches("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")) {
+            throw new InvalidParams("O argumento " + field + " precisa ser o id de uma reunião (vem de listar_reunioes).");
         }
-        return n.asLong();
+        return meetings.findIdByPublicId(java.util.UUID.fromString(raw))
+                .orElseThrow(() -> new NotFoundException("Reunião não encontrada."));
     }
 
     private static LocalDate day(String s, String field) {

@@ -1,5 +1,6 @@
 package app.ouvira.api.controller;
 
+import static app.ouvira.api.support.IdsDeTeste.u;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -39,6 +40,14 @@ class TaskControllerTest {
     @MockitoBean app.ouvira.api.repository.WebhookEndpointRepository webhookEndpointRepository;
     @MockitoBean app.ouvira.api.repository.WebhookDeliveryRepository webhookDeliveryRepository;
     @MockitoBean app.ouvira.api.repository.McpTokenRepository mcpTokenRepository;
+    @MockitoBean app.ouvira.api.repository.CalendarEventRepository calendarEventRepository;
+
+    @org.junit.jupiter.api.BeforeEach
+    void idsPublicos() {
+        app.ouvira.api.support.IdsDeTeste.traduz(meetingRepository, r -> r::findIdByPublicId);
+        app.ouvira.api.support.IdsDeTeste.traduz(taskRepository, r -> r::findIdByPublicId);
+        app.ouvira.api.support.IdsDeTeste.traduz(teamRepository, r -> r::findIdByPublicId);
+    }
 
     private static RequestPostProcessor ana() {
         return authentication(new UsernamePasswordAuthenticationToken(new AuthUser(1L, "ana@x.com"), null, List.of()));
@@ -63,7 +72,7 @@ class TaskControllerTest {
     @Test
     void marcaComoFeita() throws Exception {
         when(tasks.setDone(1L, 1L, true)).thenReturn(new TaskResponse(new java.util.UUID(0, 1L), new java.util.UUID(0, 3L), "Daily", "Fazer X", "Ana", null, true, null));
-        mvc.perform(patch("/api/tasks/1").with(ana()).contentType(MediaType.APPLICATION_JSON).content("{\"done\":true}"))
+        mvc.perform(patch("/api/tasks/" + u(1)).with(ana()).contentType(MediaType.APPLICATION_JSON).content("{\"done\":true}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.done").value(true));
     }
@@ -89,13 +98,13 @@ class TaskControllerTest {
     @Test
     void tarefaDeOutraPessoaRetorna404() throws Exception {
         when(tasks.setDone(1L, 9L, true)).thenThrow(new NotFoundException("Tarefa não encontrada."));
-        mvc.perform(patch("/api/tasks/9").with(ana()).contentType(MediaType.APPLICATION_JSON).content("{\"done\":true}"))
+        mvc.perform(patch("/api/tasks/" + u(9)).with(ana()).contentType(MediaType.APPLICATION_JSON).content("{\"done\":true}"))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void semDoneRetorna400() throws Exception {
-        mvc.perform(patch("/api/tasks/1").with(ana()).contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mvc.perform(patch("/api/tasks/" + u(1)).with(ana()).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest());
     }
 }

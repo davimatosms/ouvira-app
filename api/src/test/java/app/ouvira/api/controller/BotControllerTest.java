@@ -51,6 +51,7 @@ class BotControllerTest {
     @MockitoBean app.ouvira.api.repository.WebhookEndpointRepository webhookEndpointRepository;
     @MockitoBean app.ouvira.api.repository.WebhookDeliveryRepository webhookDeliveryRepository;
     @MockitoBean app.ouvira.api.repository.McpTokenRepository mcpTokenRepository;
+    @MockitoBean app.ouvira.api.repository.CalendarEventRepository calendarEventRepository;
 
     static final java.util.UUID SESSAO = java.util.UUID.fromString("00000000-0000-4000-8000-000000000009");
 

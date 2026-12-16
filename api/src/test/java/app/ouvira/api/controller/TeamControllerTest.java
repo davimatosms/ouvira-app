@@ -1,5 +1,6 @@
 package app.ouvira.api.controller;
 
+import static app.ouvira.api.support.IdsDeTeste.u;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
@@ -43,6 +44,14 @@ class TeamControllerTest {
     @MockitoBean app.ouvira.api.repository.WebhookEndpointRepository webhookEndpointRepository;
     @MockitoBean app.ouvira.api.repository.WebhookDeliveryRepository webhookDeliveryRepository;
     @MockitoBean app.ouvira.api.repository.McpTokenRepository mcpTokenRepository;
+    @MockitoBean app.ouvira.api.repository.CalendarEventRepository calendarEventRepository;
+
+    @org.junit.jupiter.api.BeforeEach
+    void idsPublicos() {
+        app.ouvira.api.support.IdsDeTeste.traduz(meetingRepository, r -> r::findIdByPublicId);
+        app.ouvira.api.support.IdsDeTeste.traduz(taskRepository, r -> r::findIdByPublicId);
+        app.ouvira.api.support.IdsDeTeste.traduz(teamRepository, r -> r::findIdByPublicId);
+    }
 
     static final java.util.UUID EQUIPE = java.util.UUID.fromString("7d1f6c1e-2b6a-4c55-9a51-0c0b3f1c2a10");
     static final java.util.UUID CONVITE = java.util.UUID.fromString("0f3e3a8e-7c41-4d6c-8f2d-3f8a7a9b1c22");
@@ -84,7 +93,7 @@ class TeamControllerTest {
     @Test
     void quemNaoEMembroRecebe404() throws Exception {
         when(teams.get(1L, 9L)).thenThrow(new NotFoundException("Equipe não encontrada."));
-        mvc.perform(get("/api/teams/9").with(ana()))
+        mvc.perform(get("/api/teams/" + u(9)).with(ana()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Equipe não encontrada."));
     }
@@ -92,7 +101,7 @@ class TeamControllerTest {
     @Test
     void membroNaoApagaRetorna403() throws Exception {
         doThrow(new ForbiddenException("Só o dono da equipe pode fazer isso.")).when(teams).delete(1L, 5L);
-        mvc.perform(delete("/api/teams/5").with(ana()))
+        mvc.perform(delete("/api/teams/" + u(5)).with(ana()))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("Só o dono da equipe pode fazer isso."));
     }
@@ -105,7 +114,7 @@ class TeamControllerTest {
     @Test
     void escopoDeEquipeNaListagemDeReunioes() throws Exception {
         when(teams.meetings(1L, 5L, null, null)).thenReturn(List.of());
-        mvc.perform(get("/api/meetings").param("scope", "equipe:5").with(ana()))
+        mvc.perform(get("/api/meetings").param("scope", "equipe:" + u(5)).with(ana()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
         when(meetings.list(1L, null, null)).thenReturn(List.of());
         mvc.perform(get("/api/meetings").param("scope", "minhas").with(ana())).andExpect(status().isOk());
@@ -114,7 +123,7 @@ class TeamControllerTest {
     @Test
     void escopoDeEquipeDeOutroRetorna404ETarefasTambem() throws Exception {
         when(teams.tasks(1L, 8L, null)).thenThrow(new NotFoundException("Equipe não encontrada."));
-        mvc.perform(get("/api/tasks").param("scope", "equipe:8").with(ana())).andExpect(status().isNotFound());
+        mvc.perform(get("/api/tasks").param("scope", "equipe:" + u(8)).with(ana())).andExpect(status().isNotFound());
         when(tasks.list(1L, true)).thenReturn(List.of());
         mvc.perform(get("/api/tasks").param("scope", "minhas").param("done", "true").with(ana()))
                 .andExpect(status().isOk());
@@ -126,6 +135,8 @@ class TeamControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Escopo inválido. Use minhas ou equipe:{id}."));
         mvc.perform(get("/api/tasks").param("scope", "equipe:abc").with(ana())).andExpect(status().isBadRequest());
+        // o número antigo saiu com a transição do #161
+        mvc.perform(get("/api/meetings").param("scope", "equipe:5").with(ana())).andExpect(status().isBadRequest());
     }
 
     @Test

@@ -1,5 +1,6 @@
 package app.ouvira.api.controller;
 
+import static app.ouvira.api.support.IdsDeTeste.u;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -54,6 +55,14 @@ class ShareControllerTest {
     @MockitoBean app.ouvira.api.repository.WebhookEndpointRepository webhookEndpointRepository;
     @MockitoBean app.ouvira.api.repository.WebhookDeliveryRepository webhookDeliveryRepository;
     @MockitoBean app.ouvira.api.repository.McpTokenRepository mcpTokenRepository;
+    @MockitoBean app.ouvira.api.repository.CalendarEventRepository calendarEventRepository;
+
+    @org.junit.jupiter.api.BeforeEach
+    void idsPublicos() {
+        app.ouvira.api.support.IdsDeTeste.traduz(meetingRepository, r -> r::findIdByPublicId);
+        app.ouvira.api.support.IdsDeTeste.traduz(taskRepository, r -> r::findIdByPublicId);
+        app.ouvira.api.support.IdsDeTeste.traduz(teamRepository, r -> r::findIdByPublicId);
+    }
 
     static final String TOKEN = "Zx3".repeat(14) + "q";   // 43 caracteres
 
@@ -83,7 +92,7 @@ class ShareControllerTest {
         OffsetDateTime exp = OffsetDateTime.parse("2026-12-09T12:00:00Z");
         when(shares.create(eq(1L), eq(10L), eq(new ShareRequest(true, 7))))
                 .thenReturn(new ShareLinkResponse("https://ouvira.app/c/#" + TOKEN, true, exp));
-        mvc.perform(post("/api/meetings/10/share").with(ana()).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/meetings/" + u(10) + "/share").with(ana()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"includeTranscript\":true,\"expiresInDays\":7}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.url").value("https://ouvira.app/c/#" + TOKEN))
@@ -95,7 +104,7 @@ class ShareControllerTest {
     void semValidadeVaiNulo() throws Exception {
         when(shares.create(eq(1L), eq(10L), eq(new ShareRequest(false, null))))
                 .thenReturn(new ShareLinkResponse("u", false, null));
-        mvc.perform(post("/api/meetings/10/share").with(ana()).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/meetings/" + u(10) + "/share").with(ana()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"includeTranscript\":false,\"expiresInDays\":null}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.expiresAt").doesNotExist());
@@ -103,7 +112,7 @@ class ShareControllerTest {
 
     @Test
     void validadeInvalida400() throws Exception {
-        mvc.perform(post("/api/meetings/10/share").with(ana()).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/meetings/" + u(10) + "/share").with(ana()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"expiresInDays\":90}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("A validade vai de 1 a 30 dias."));
@@ -113,24 +122,24 @@ class ShareControllerTest {
     @Test
     void reuniaoNaoPronta409() throws Exception {
         when(shares.create(eq(1L), eq(10L), any())).thenThrow(new ConflictException("Só dá para compartilhar reuniões prontas."));
-        mvc.perform(post("/api/meetings/10/share").with(ana()).contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mvc.perform(post("/api/meetings/" + u(10) + "/share").with(ana()).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isConflict());
     }
 
     @Test
     void getSemLink404EDeleteRevoga204() throws Exception {
         when(shares.get(1L, 10L)).thenThrow(new NotFoundException("Esta reunião não tem link ativo."));
-        mvc.perform(get("/api/meetings/10/share").with(ana())).andExpect(status().isNotFound());
-        mvc.perform(delete("/api/meetings/10/share").with(ana())).andExpect(status().isNoContent());
+        mvc.perform(get("/api/meetings/" + u(10) + "/share").with(ana())).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/meetings/" + u(10) + "/share").with(ana())).andExpect(status().isNoContent());
         verify(shares).revoke(1L, 10L);
     }
 
     @Test
     void rotasDoDonoExigemLogin() throws Exception {
-        mvc.perform(get("/api/meetings/10/share")).andExpect(status().isUnauthorized());
-        mvc.perform(post("/api/meetings/10/share").contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mvc.perform(get("/api/meetings/" + u(10) + "/share")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/meetings/" + u(10) + "/share").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(delete("/api/meetings/10/share")).andExpect(status().isUnauthorized());
+        mvc.perform(delete("/api/meetings/" + u(10) + "/share")).andExpect(status().isUnauthorized());
     }
 
     @Test

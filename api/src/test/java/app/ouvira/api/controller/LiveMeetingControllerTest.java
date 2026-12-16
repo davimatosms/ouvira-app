@@ -1,5 +1,6 @@
 package app.ouvira.api.controller;
 
+import static app.ouvira.api.support.IdsDeTeste.u;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -53,6 +54,14 @@ class LiveMeetingControllerTest {
     @MockitoBean app.ouvira.api.repository.WebhookEndpointRepository webhookEndpointRepository;
     @MockitoBean app.ouvira.api.repository.WebhookDeliveryRepository webhookDeliveryRepository;
     @MockitoBean app.ouvira.api.repository.McpTokenRepository mcpTokenRepository;
+    @MockitoBean app.ouvira.api.repository.CalendarEventRepository calendarEventRepository;
+
+    @org.junit.jupiter.api.BeforeEach
+    void idsPublicos() {
+        app.ouvira.api.support.IdsDeTeste.traduz(meetingRepository, r -> r::findIdByPublicId);
+        app.ouvira.api.support.IdsDeTeste.traduz(taskRepository, r -> r::findIdByPublicId);
+        app.ouvira.api.support.IdsDeTeste.traduz(teamRepository, r -> r::findIdByPublicId);
+    }
 
     @Autowired MockMvc mvc;
     @MockitoBean LiveMeetingService live;
@@ -118,7 +127,7 @@ class LiveMeetingControllerTest {
     @Test
     void trechoAceito202() throws Exception {
         when(live.chunk(eq(2L), eq(9L), any(), eq(0), eq(0L))).thenReturn(new LiveMeetingResponse(new java.util.UUID(0, 9L), "LIVE", 1));
-        mvc.perform(multipart("/api/meetings/9/live/chunks").file(trecho()).param("seq", "0").param("startMs", "0").with(usuario(2)))
+        mvc.perform(multipart("/api/meetings/" + u(9) + "/live/chunks").file(trecho()).param("seq", "0").param("startMs", "0").with(usuario(2)))
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.nextSeq").value(1));
     }
@@ -127,10 +136,10 @@ class LiveMeetingControllerTest {
     void trechoForaDeOrdemDa409ENaoEncontradaDa404() throws Exception {
         when(live.chunk(eq(3L), eq(9L), any(), eq(5), eq(0L))).thenThrow(new ConflictException("Trecho fora de ordem: a API espera o trecho 1."));
         when(live.chunk(eq(3L), eq(8L), any(), eq(0), eq(0L))).thenThrow(new NotFoundException("Reunião não encontrada."));
-        mvc.perform(multipart("/api/meetings/9/live/chunks").file(trecho()).param("seq", "5").with(usuario(3)))
+        mvc.perform(multipart("/api/meetings/" + u(9) + "/live/chunks").file(trecho()).param("seq", "5").with(usuario(3)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Trecho fora de ordem: a API espera o trecho 1."));
-        mvc.perform(multipart("/api/meetings/8/live/chunks").file(trecho()).param("seq", "0").with(usuario(3)))
+        mvc.perform(multipart("/api/meetings/" + u(8) + "/live/chunks").file(trecho()).param("seq", "0").with(usuario(3)))
                 .andExpect(status().isNotFound());
     }
 
@@ -139,19 +148,19 @@ class LiveMeetingControllerTest {
         when(live.chunk(any(Long.class), any(Long.class), any(), any(Integer.class), any(Long.class)))
                 .thenReturn(new LiveMeetingResponse(new java.util.UUID(0, 9L), "LIVE", 1));
         for (int i = 0; i < 3; i++) {
-            mvc.perform(multipart("/api/meetings/9/live/chunks").file(trecho()).param("seq", "0").with(usuario(4)))
+            mvc.perform(multipart("/api/meetings/" + u(9) + "/live/chunks").file(trecho()).param("seq", "0").with(usuario(4)))
                     .andExpect(status().isAccepted());
         }
-        mvc.perform(multipart("/api/meetings/9/live/chunks").file(trecho()).param("seq", "0").with(usuario(4)))
+        mvc.perform(multipart("/api/meetings/" + u(9) + "/live/chunks").file(trecho()).param("seq", "0").with(usuario(4)))
                 .andExpect(status().isTooManyRequests());
-        mvc.perform(multipart("/api/meetings/9/live/chunks").file(trecho()).param("seq", "0").with(usuario(5)))
+        mvc.perform(multipart("/api/meetings/" + u(9) + "/live/chunks").file(trecho()).param("seq", "0").with(usuario(5)))
                 .andExpect(status().isAccepted());
     }
 
     @Test
     void stopEnfileira201() throws Exception {
         when(live.stop(1L, 9L)).thenReturn(new QueueResponse(new java.util.UUID(0, 9L), "QUEUED", 1, "em alguns minutos"));
-        mvc.perform(post("/api/meetings/9/live/stop").with(usuario(1)))
+        mvc.perform(post("/api/meetings/" + u(9) + "/live/stop").with(usuario(1)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("QUEUED"));
     }
@@ -162,30 +171,30 @@ class LiveMeetingControllerTest {
                 List.of(new LiveSegmentEvent(4, 0, 12_000, "um"))));
         when(live.view(1L, 8L)).thenThrow(new NotFoundException("Reunião não encontrada."));
         when(live.view(1L, 7L)).thenThrow(new ConflictException("Esta reunião não está ao vivo."));
-        mvc.perform(get("/api/meetings/9/live").with(usuario(1)))
+        mvc.perform(get("/api/meetings/" + u(9) + "/live").with(usuario(1)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nextSeq").value(3))
                 .andExpect(jsonPath("$.notesMd").value("- tópico"))
                 .andExpect(jsonPath("$.segments[0].text").value("um"));
-        mvc.perform(get("/api/meetings/8/live").with(usuario(1))).andExpect(status().isNotFound());
-        mvc.perform(get("/api/meetings/7/live").with(usuario(1))).andExpect(status().isConflict());
+        mvc.perform(get("/api/meetings/" + u(8) + "/live").with(usuario(1))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/meetings/" + u(7) + "/live").with(usuario(1))).andExpect(status().isConflict());
     }
 
     @Test
     void pingNaPausaDa200EReuniaoEncerradaDa409() throws Exception {
         when(live.ping(1L, 9L)).thenReturn(new LiveMeetingResponse(new java.util.UUID(0, 9L), "LIVE", 4));
         when(live.ping(1L, 7L)).thenThrow(new ConflictException("Esta reunião não está ao vivo."));
-        mvc.perform(post("/api/meetings/9/live/ping").with(usuario(1)))
+        mvc.perform(post("/api/meetings/" + u(9) + "/live/ping").with(usuario(1)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nextSeq").value(4));
-        mvc.perform(post("/api/meetings/7/live/ping").with(usuario(1))).andExpect(status().isConflict());
+        mvc.perform(post("/api/meetings/" + u(7) + "/live/ping").with(usuario(1))).andExpect(status().isConflict());
     }
 
     @Test
     void descartarDa204E409QuandoNaoEstaAoVivo() throws Exception {
         doThrow(new ConflictException("Esta reunião não está ao vivo.")).when(live).discard(1L, 7L);
-        mvc.perform(delete("/api/meetings/9/live").with(usuario(1))).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/meetings/" + u(9) + "/live").with(usuario(1))).andExpect(status().isNoContent());
         verify(live).discard(1L, 9L);
-        mvc.perform(delete("/api/meetings/7/live").with(usuario(1))).andExpect(status().isConflict());
+        mvc.perform(delete("/api/meetings/" + u(7) + "/live").with(usuario(1))).andExpect(status().isConflict());
     }
 }

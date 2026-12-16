@@ -30,7 +30,7 @@ class SharePostgresIT extends PostgresIT {
     @Autowired AppUserRepository users;
     @Autowired JwtService jwt;
 
-    private record Fixture(long userId, long meetingId, String bearer) {}
+    private record Fixture(long userId, long meetingId, String publicId, String bearer) {}
 
     private Fixture reuniaoPronta(String email) {
         AppUser user = users.save(new AppUser(email));
@@ -42,11 +42,12 @@ class SharePostgresIT extends PostgresIT {
         jdbc.update("INSERT INTO segment (meeting_id, speaker_id, start_ms, end_ms, text) VALUES (?, ?, 0, 5000, 'Bom dia.')", meetingId, spk);
         jdbc.update("INSERT INTO summary (meeting_id, summary_md, decisions_json, model) VALUES (?, 'Resumo.', '[\"Entrega 26/12\"]', 'm')", meetingId);
         jdbc.update("INSERT INTO task (meeting_id, assignee_text, description) VALUES (?, 'Bruno', 'Confirmar com o cliente')", meetingId);
-        return new Fixture(user.getId(), meetingId, "Bearer " + jwt.issue(user));
+        String publicId = jdbc.queryForObject("SELECT public_id::text FROM meeting WHERE id = ?", String.class, meetingId);
+        return new Fixture(user.getId(), meetingId, publicId, "Bearer " + jwt.issue(user));
     }
 
     private String criar(Fixture f, String body) throws Exception {
-        String res = mvc.perform(post("/api/meetings/" + f.meetingId() + "/share").header(HttpHeaders.AUTHORIZATION, f.bearer())
+        String res = mvc.perform(post("/api/meetings/" + f.publicId() + "/share").header(HttpHeaders.AUTHORIZATION, f.bearer())
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         String url = json.readTree(res).get("url").asText();
@@ -79,18 +80,18 @@ class SharePostgresIT extends PostgresIT {
         mvc.perform(get("/api/public/share/" + t2)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.segments[0].text").value("Bom dia."))
                 .andExpect(jsonPath("$.expiresAt").doesNotExist());
-        mvc.perform(get("/api/meetings/" + f.meetingId() + "/share").header(HttpHeaders.AUTHORIZATION, f.bearer()))
+        mvc.perform(get("/api/meetings/" + f.publicId() + "/share").header(HttpHeaders.AUTHORIZATION, f.bearer()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.includeTranscript").value(true));
 
         // Expirado: 410 no público, 404 para o dono
         jdbc.update("UPDATE share_link SET expires_at = now() - interval '1 minute' WHERE meeting_id = ?", f.meetingId());
         mvc.perform(get("/api/public/share/" + t2)).andExpect(status().isGone())
                 .andExpect(jsonPath("$.code").value("SHARE_EXPIRED"));
-        mvc.perform(get("/api/meetings/" + f.meetingId() + "/share").header(HttpHeaders.AUTHORIZATION, f.bearer()))
+        mvc.perform(get("/api/meetings/" + f.publicId() + "/share").header(HttpHeaders.AUTHORIZATION, f.bearer()))
                 .andExpect(status().isNotFound());
 
         // Revogar
-        mvc.perform(delete("/api/meetings/" + f.meetingId() + "/share").header(HttpHeaders.AUTHORIZATION, f.bearer()))
+        mvc.perform(delete("/api/meetings/" + f.publicId() + "/share").header(HttpHeaders.AUTHORIZATION, f.bearer()))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/public/share/" + t2)).andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("SHARE_NOT_FOUND"));
@@ -100,7 +101,7 @@ class SharePostgresIT extends PostgresIT {
     void outraPessoaNaoMexeNoLink() throws Exception {
         Fixture dono = reuniaoPronta("dono2@teste.dev");
         Fixture outro = reuniaoPronta("outro@teste.dev");
-        mvc.perform(post("/api/meetings/" + dono.meetingId() + "/share").header(HttpHeaders.AUTHORIZATION, outro.bearer())
+        mvc.perform(post("/api/meetings/" + dono.publicId() + "/share").header(HttpHeaders.AUTHORIZATION, outro.bearer())
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isNotFound());
     }
@@ -109,7 +110,7 @@ class SharePostgresIT extends PostgresIT {
     void apagarReuniaoMataOLink() throws Exception {
         Fixture f = reuniaoPronta("apaga@teste.dev");
         String t = criar(f, "{}");
-        mvc.perform(delete("/api/meetings/" + f.meetingId()).header(HttpHeaders.AUTHORIZATION, f.bearer()))
+        mvc.perform(delete("/api/meetings/" + f.publicId()).header(HttpHeaders.AUTHORIZATION, f.bearer()))
                 .andExpect(status().isNoContent());
         assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM share_link", Integer.class));
         mvc.perform(get("/api/public/share/" + t)).andExpect(status().isNotFound())
