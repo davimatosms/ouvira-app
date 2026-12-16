@@ -44,6 +44,10 @@ class IntegrationControllerTest {
     @MockitoBean app.ouvira.api.repository.TeamInviteRepository teamInviteRepository;
     @MockitoBean app.ouvira.api.repository.AppUserRepository appUserRepository;
     @MockitoBean app.ouvira.api.repository.TaskRepository taskRepository;
+    @MockitoBean app.ouvira.api.repository.BotSessionRepository botSessionRepository;
+    @MockitoBean app.ouvira.api.repository.WebhookEndpointRepository webhookEndpointRepository;
+    @MockitoBean app.ouvira.api.repository.WebhookDeliveryRepository webhookDeliveryRepository;
+    @MockitoBean app.ouvira.api.repository.McpTokenRepository mcpTokenRepository;
 
     @Autowired MockMvc mvc;
     @MockitoBean IntegrationService integrations;

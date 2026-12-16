@@ -1,6 +1,7 @@
 package app.ouvira.api.dto;
 
 import java.time.OffsetDateTime;
+import java.util.UUID;
 
 /**
  * Reunião da agenda com o estado do robô. {@code autoJoin} é a escolha feita neste evento (null = vale a regra);
@@ -9,4 +10,4 @@ import java.time.OffsetDateTime;
 public record CalendarEventResponse(Long id, String provider, String title, OffsetDateTime startsAt, OffsetDateTime endsAt,
                                     String platform, String platformLabel, String meetingUrl, boolean organizerSelf,
                                     boolean externalGuests, int attendeeCount, Boolean autoJoin, boolean willJoin,
-                                    boolean supported, Long sessionId, String botStatus, String botDetail, Long meetingId) {}
+                                    boolean supported, UUID sessionId, String botStatus, String botDetail, UUID meetingId) {}

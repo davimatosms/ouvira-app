@@ -43,7 +43,7 @@ class CalendarControllerTest {
     private static CalendarEventResponse event(boolean willJoin, String status) {
         return new CalendarEventResponse(5L, "google", "Daily", OffsetDateTime.parse("2026-12-08T10:00:00Z"),
                 OffsetDateTime.parse("2026-12-08T10:30:00Z"), "MEET", "Google Meet", "https://meet.google.com/abc-defg-hij",
-                true, false, 3, null, willJoin, true, 9L, status, null, null);
+                true, false, 3, null, willJoin, true, java.util.UUID.fromString("00000000-0000-4000-8000-000000000009"), status, null, null);
     }
 
     @Test
