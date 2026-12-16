@@ -8,13 +8,14 @@ import { ApiError, IS_DEMO, api } from "@/lib/api";
 import { copiarDecisoes, copiarTarefas, nomeArquivo, reuniaoTxt, transcricaoSrt, transcricaoVtt } from "@/lib/exportarReuniao";
 import { FAILURES, FAILURE_STEPS, failureOf } from "@/lib/failures";
 import { FEATURES } from "@/lib/features";
+import { linkTrecho } from "@/lib/linkTrecho";
 import { clock, duration, fullDate, initials, plural } from "@/lib/format";
 import { SPEAKERS } from "@/lib/tokens";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { useLoad } from "@/lib/useLoad";
 import type { CoachReport, Meeting, Segment, Speaker, Task } from "@/lib/types";
 import { useApp } from "./AppProvider";
-import { AlertIcon, CheckIcon, ChevronIcon, ClockIcon, CloseIcon, CopyIcon, DownloadIcon, EditIcon, PauseIcon, PlayIcon, SearchIcon, LockIcon, SendIcon, ShareIcon, TrashIcon, UploadIcon } from "./icons";
+import { AlertIcon, CheckIcon, ChevronIcon, ClockIcon, CloseIcon, CopyIcon, DownloadIcon, EditIcon, LinkIcon, PauseIcon, PlayIcon, SearchIcon, LockIcon, SendIcon, ShareIcon, TrashIcon, UploadIcon } from "./icons";
 import { ExportModal } from "./ExportModal";
 import { EngagementChip, EngagementDetail, MeetingMoodBar, MoodChip, levelOf, useInsights } from "./Insights";
 import { LiveMeeting } from "./LiveMeeting";
@@ -542,17 +543,50 @@ function Turn({ seg, m, term = "", active, onSeek }: { seg: Segment; m: Meeting;
     if (i >= 0) body = (<>{seg.text.slice(0, i)}<mark className="rounded-sm bg-azul-line px-0.5">{seg.text.slice(i, i + term.length)}</mark>{seg.text.slice(i + term.length)}</>);
   }
   return (
-    <div ref={ref} className={cx("relative flex gap-3 rounded-md px-3 py-2.5 transition-colors duration-500", active && "bg-azul-soft")}>
+    <div ref={ref} className={cx("group relative flex gap-3 rounded-md px-3 py-2.5 transition-colors duration-500", active && "bg-azul-soft")}>
       {active && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] rounded-full bg-azul" />}
       <Avatar letter={initials(name)} speaker={(sp?.color ?? 0) % 6} size={22} className="mt-px" />
       <div className="min-w-0">
         <p className="text-[13px] font-semibold" style={{ color: SPEAKERS[(sp?.color ?? 0) % 6] }}>
           {name}
           <button type="button" onClick={() => onSeek(seg.startSec)} aria-label={`Ir para ${clock(seg.startSec)}`} className="ml-2.5 text-[12px] font-normal tabular-nums text-mute hover:text-azul hover:underline">{clock(seg.startSec)}</button>
+          <CopyTurnLink meetingId={m.id} startSec={seg.startSec} />
         </p>
         <p className="mt-0.5 text-[14px] leading-[21px]">{body}</p>
       </div>
     </div>
+  );
+}
+
+/** Copia o link da fala (#273). Aparece no hover da fala e no foco do teclado; confirma no próprio botão. */
+function CopyTurnLink({ meetingId, startSec }: { meetingId: string; startSec: number }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(t);
+  }, [copied]);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(linkTrecho(window.location.origin, meetingId, startSec));
+      setCopied(true);
+    } catch {
+      /* sem permissão de área de transferência: o botão só não confirma */
+    }
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => void copy()}
+      aria-label={copied ? "Link copiado" : `Copiar link deste trecho (${clock(startSec)})`}
+      className={cx(
+        "ml-2 inline-flex items-center gap-1 rounded px-1 align-middle text-[12px] font-normal text-mute transition-opacity hover:text-azul focus-visible:opacity-100",
+        copied ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
+      )}
+    >
+      {copied ? <CheckIcon className="size-3.5 text-ok" /> : <LinkIcon className="size-3.5" />}
+      <span aria-live="polite">{copied ? "Link copiado" : <span className="sr-only md:not-sr-only">Copiar link</span>}</span>
+    </button>
   );
 }
 
