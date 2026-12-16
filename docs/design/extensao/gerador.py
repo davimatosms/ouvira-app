@@ -122,6 +122,27 @@ def pronto(h):
         txt(103, 462, "Alt+Shift+O", 12, 600, COR["texto"], "middle", id="atalho-tecla"),
         txt(152, 462, "começa e para a gravação.", 12, 400, COR["texto_sec"], id="atalho-nota"),
     ]
+    p += recentes(16, 486)  # abaixo da linha do atalho (#194)
+    return p
+
+
+# Últimas reuniões (#196): título, data e status; clicar abre a reunião no app web.
+RECENTES = [("Daily do time", "Hoje, 09:30", "Processando", "andamento"),
+            ("1:1 com a Ana", "Ontem, 16:00", "Pronta", "ok"),
+            ("Cliente · proposta", "12/12, 10:00", "Erro", "erro")]
+
+
+def recentes(x, y):
+    tons = {"ok": ("#DCFCE7", COR["sucesso"]), "erro": ("#FEE2E2", COR["erro"]), "andamento": (COR["neutro_bg"], COR["texto_sec"])}
+    p = [txt(x, y + 14, "Últimas reuniões", 13, 600, COR["texto_sec"], id="recentes-titulo")]
+    for i, (t, q, st, tom) in enumerate(RECENTES):
+        yy = y + 26 + i * 48
+        fundo, cor = tons[tom]
+        lw = round(len(st) * 6.6 + 16)
+        p += [txt(x + 10, yy + 20, t, 13, 600, COR["texto"], id=f"recente-{i + 1}-titulo"),
+              txt(x + 10, yy + 37, q, 12, 400, COR["texto_mudo"], id=f"recente-{i + 1}-quando"),
+              retangulo(x + 318 - lw, yy + 14, lw, 22, 11, fundo, id=f"recente-{i + 1}-status-fundo"),
+              txt(x + 318 - lw / 2, yy + 29, st, 12, 600, cor, "middle", id=f"recente-{i + 1}-status")]
     return p
 
 
@@ -465,7 +486,7 @@ if __name__ == "__main__":
     popup("01b-codigo.svg", 460, "Ouvira · Digite o código", codigo, logado=False)
     popup("01d-sessao-expirada.svg", 560, "Ouvira · Sessão expirada", entrar_expirada, logado=False)
     verificacao()
-    popup("02-pronto.svg", 490, "Ouvira · Pronto para gravar", pronto)
+    popup("02-pronto.svg", 670, "Ouvira · Pronto para gravar", pronto)
     popup("02b-api-fora.svg", 460, "Ouvira · API fora do ar", pronto_api_fora)
     popup("03-consentimento.svg", 520, "Ouvira · Consentimento", consentimento)
     popup("04-gravando.svg", 470, "Ouvira · Gravando", gravando)
