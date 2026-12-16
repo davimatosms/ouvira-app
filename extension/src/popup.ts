@@ -1,5 +1,6 @@
 import "@fontsource-variable/inter";
 import "./popup.css";
+import { chaveReuniao, detectPlatform, PLATAFORMAS_DE_REUNIAO, tituloReuniao, type Avisado } from "./atalho";
 import * as api from "./api";
 import { config, isDemo } from "./config";
 import { detectPlatform, fmtTime } from "./util";
@@ -131,7 +132,8 @@ function telaCodigo() {
 async function telaPronto() {
   const tab = await activeTab();
   const pf = detectPlatform(tab?.url ?? "");
-  const isMeeting = pf.ok && ["Google Meet", "Microsoft Teams", "Zoom"].includes(pf.name);
+  const isMeeting = pf.ok && PLATAFORMAS_DE_REUNIAO.includes(pf.name);
+  const [cmd] = await chrome.commands.getAll();
   const used = usage ? usage.minutesUsed : 0, lim = usage?.minutesLimit ?? 600;
   const hm = (m: number) => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}min`;
   app.innerHTML = shell(`
@@ -146,7 +148,8 @@ async function telaPronto() {
     <div style="border-top:1px solid var(--borda)"></div>
     <div><div class="sec" style="font-weight:600;font-size:13px;margin-bottom:6px">Uso do mês · ${hm(used)} de ${hm(lim)}</div>
       <div class="bar"><i style="width:${Math.min(100, (used / lim) * 100)}%"></i></div></div>
-    <p class="nota">${LOCK}<span>${mic ? "A aba e o seu microfone são gravados." : "Só a aba é gravada. Seu microfone fica de fora."}</span></p>`);
+    <p class="nota">${LOCK}<span>${mic ? "A aba e o seu microfone são gravados." : "Só a aba é gravada. Seu microfone fica de fora."}</span></p>
+    ${cmd?.shortcut ? `<p class="nota atalho">Atalho: <kbd>${esc(cmd.shortcut)}</kbd> começa e para a gravação.</p>` : ""}`);
   on("#avatar", async () => { await api.logout(); auth = null; usage = null; render(); });
   on("#tipo", (e) => (meetingType = (e.target as HTMLSelectElement).value as MeetingType), "change");
   on("#mic", async (e) => {
@@ -187,9 +190,12 @@ async function iniciar() {
     if (!tab?.id) throw new Error("Nenhuma aba ativa.");
     const pf = detectPlatform(tab.url ?? "");
     const streamId = await new Promise<string>((ok, no) => chrome.tabCapture.getMediaStreamId({ targetTabId: tab.id }, (id) => (chrome.runtime.lastError || !id ? no(new Error(chrome.runtime.lastError?.message ?? "Sem acesso ao áudio da aba.")) : ok(id))));
-    const title = `${MEETING_TYPES.find((t) => t.value === meetingType)!.label} · ${new Date().toLocaleDateString("pt-BR")}`;
+    const title = tituloReuniao(meetingType);
     const r = await send({ to: "background", type: "start", streamId, tabId: tab.id, platform: pf.name, title, meetingType, mic }) as { ok: boolean; error?: string };
     if (!r.ok) throw new Error(r.error);
+    // Marcou "Já avisei" nesta reunião: o atalho de teclado pode gravar de novo aqui sem perguntar (#194).
+    const avisado: Avisado = { tabId: tab.id, reuniao: chaveReuniao(tab.url ?? ""), meetingType, mic };
+    await chrome.storage.local.set({ avisado });
     view = "auto";
   } catch (e) { captureError = (e as Error).message; view = "erro-captura"; }
   render();
@@ -329,6 +335,12 @@ function render() {
   if (!auth && lp) {
     email = lp.email;
     if (lp.sentAt && Date.now() - lp.sentAt < LOGIN_PENDENTE_MS) { view = "codigo"; resendAt = lp.sentAt + 60_000; }
+  }
+  // O atalho de teclado pediu o consentimento (#194): abre direto em "Avise os participantes".
+  const { abrirConsent } = await chrome.storage.local.get("abrirConsent");
+  if (abrirConsent) {
+    await chrome.storage.local.remove("abrirConsent");
+    if (auth && (abrirConsent as number) > Date.now()) view = "consent";
   }
   if (auth) loadUsage();
   render();
