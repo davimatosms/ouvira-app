@@ -309,7 +309,8 @@ def erro(h):
 
 
 # ---------------------------------------------------------------- 08
-def pilula(sem_som=False):
+def pilula(arrastando=False, sem_som=False):
+    """Pílula sobre a chamada; arrastando=True no meio do arraste (#211); sem_som=True com o aviso (#195)."""
     ui.reiniciar_ids()
     p = [retangulo(0, 0, 800, 450, 0, "#2B2B2E", id="meet-fundo")]
     nomes = ["AL", "BR", "CM", "DF", "EG", "VC"]
@@ -331,7 +332,12 @@ def pilula(sem_som=False):
     p.append(retangulo(300 + 5 * 52 - 18, 404, 58, 36, 18, "#8E3A3A", id="meet-sair"))
     # pílula
     px, py, pw, ph = 494, 60, 294, 44
-    p.append(ui.sombra(px, py, pw, ph, 22, "m", "pilula-sombra"))
+    if arrastando:
+        # lugar padrão (duplo clique volta para lá) e a pílula sendo levada para baixo à esquerda
+        p.append(retangulo(px, py, pw, ph, 22, "none", "#8FA0B5", 1.5, dash="6 5", id="pilula-lugar-padrao"))
+        p.append(txt(px + pw / 2, py + ph + 20, "Duplo clique volta para cá", 12, 500, "#C9D3E0", "middle", id="pilula-lugar-nota"))
+        px, py = 40, 326
+    p.append(ui.sombra(px, py, pw, ph, 22, "g" if arrastando else "m", "pilula-sombra"))
     p.append(retangulo(px, py, pw, ph, 22, COR["escuro"], "#44403C", 1, id="pilula-fundo"))
     p.append(ui.icone_app(px + 10, py + 11, 22, "pilula-icone"))
     p.append(circulo(px + 49, py + 22, 10, VERM, op=0.3, id="pilula-halo"))
@@ -340,6 +346,14 @@ def pilula(sem_som=False):
     p.append(txt(px + 190, py + 27, "12:04", 14, 600, "#C9D3E0", id="pilula-tempo"))
     p.append(circulo(px + 264, py + 22, 14, VERM, id="pilula-parar-fundo"))
     p.append(retangulo(px + 259, py + 17, 10, 10, 2, "#FFFFFF", id="pilula-parar-icone"))
+    if arrastando:
+        # cursor de mão fechada sobre o texto
+        cx, cy = px + 120, py + 30
+        p.append(caminho(f"M{cx} {cy + 4} v-7 a2 2 0 0 1 4 0 v3 v-4 a2 2 0 0 1 4 0 v4 v-3 a2 2 0 0 1 4 0 v3 v-1 a2 2 0 0 1 4 0 "
+                         f"v7 a7 7 0 0 1 -7 7 h-3 a7 7 0 0 1 -6 -4 Z", "#0E1A2B", 1.4, "#FFFFFF", id="pilula-cursor"))
+        salvar("08c-pilula-arrastando.svg", svg(800, 450, grupo("tela-meet-arraste", *p),
+                                                "Pílula da Ouvira sendo arrastada pela videochamada"))
+        return
     if sem_som:
         # #195: aviso logo abaixo da pílula, some quando o som volta.
         linhas = ui.quebrar(MSG_SEM_SOM, 13, 236)
@@ -498,4 +512,5 @@ if __name__ == "__main__":
     popup("07-erro.svg", 560, "Ouvira · Erro de permissão", erro)
     popup("07b-erro-envio.svg", 530, "Ouvira · Envio não concluído", erro_envio)
     pilula()
+    pilula(arrastando=True)
     pilula(sem_som=True)
