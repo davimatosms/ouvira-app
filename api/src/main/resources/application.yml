@@ -44,6 +44,8 @@ ouvira:
     dir: ${AUDIO_DIR:./data/audio}
   limits:
     daily-minutes-per-user: ${DAILY_MINUTES_PER_USER:120}   # teto diário por usuário (a cota da Groq é de todos)
+    # Corpos que não são upload (JSON, MCP, webhooks); uploads seguem o limite do multipart (#255).
+    body-max-bytes: ${BODY_MAX_BYTES:1048576}
   app-url: ${APP_URL:http://localhost:3000}   # base do link do e-mail "reunião pronta" e dos links compartilhados (/c/#token)
   timezone: ${OUVIRA_TIMEZONE:America/Sao_Paulo}
   queue:

@@ -1,0 +1,48 @@
+package app.ouvira.bot.platform;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import app.ouvira.bot.platform.GoogleMeetBot.Sel;
+import app.ouvira.bot.platform.MeetingBot.PageState;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+/** Como o robô lê a tela do Google Meet, com uma página falsa (sem navegador e sem reunião real). */
+class GoogleMeetBotTest extends LeituraDaTelaTest {
+
+    GoogleMeetBotTest() {
+        super(new GoogleMeetBot(), Sel.LEAVE, Sel.PEOPLE, Sel.CHAT_INPUT, Sel.CHAT_BUTTON, Sel.CHAT_MESSAGES);
+    }
+
+    @Override
+    String textoDaSalaDeEspera() {
+        return "Asking to be let in…";
+    }
+
+    @ParameterizedTest(name = "\"{0}\" -> {1}")
+    @CsvSource(delimiter = '|', textBlock = """
+            Asking to be let in…                                    | LOBBY
+            Someone will let you in soon                            | LOBBY
+            Waiting for the host to join                            | LOBBY
+            Someone in the call denied your request to join         | DENIED
+            You can't join this video call                          | DENIED
+            You've been removed from the meeting                    | REMOVED
+            You were removed from the call                          | REMOVED
+            The meeting has ended                                   | ENDED
+            You left the meeting                                    | ENDED
+            Return to home screen                                   | ENDED
+            Getting ready...                                        | UNKNOWN
+            """)
+    void leOEstadoPeloTextoDaTela(String texto, PageState esperado) {
+        fake.texts.add(texto);
+        assertEquals(esperado, new GoogleMeetBot().state(fake.page));
+    }
+
+    @Test
+    void removidoValeMaisQueONaoPodeEntrarQueApareceJunto() {
+        fake.texts.addAll(List.of("You've been removed from the meeting", "You can't join this call"));
+        assertEquals(PageState.REMOVED, new GoogleMeetBot().state(fake.page));
+    }
+}

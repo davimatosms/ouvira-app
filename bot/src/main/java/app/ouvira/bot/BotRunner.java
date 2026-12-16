@@ -20,6 +20,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -43,10 +45,19 @@ public class BotRunner {
 
     private final BotConfig config;
     private final SessionBackend api;
+    private final Supplier<Instant> clock;
+    private final Consumer<Duration> sleeper;
 
     public BotRunner(BotConfig config, SessionBackend api) {
+        this(config, api, Instant::now, BotRunner::sleep);
+    }
+
+    /** Para os testes: relógio e espera trocáveis, para simular minutos de reunião sem esperar. */
+    BotRunner(BotConfig config, SessionBackend api, Supplier<Instant> clock, Consumer<Duration> sleeper) {
         this.config = config;
         this.api = api;
+        this.clock = clock;
+        this.sleeper = sleeper;
     }
 
     static MeetingBot platform(String name) {
@@ -66,7 +77,7 @@ public class BotRunner {
     public void run(ApiClient.Claim claim, Duration maxRecording, Duration admitTimeout) {
         long id = claim.sessionId();
         log.info("Sessão {}: entrando em {} ({})", id, claim.platform(), claim.title());
-        SessionMachine machine = new SessionMachine(Instant.now(), maxRecording, admitTimeout, ALONE_GRACE);
+        SessionMachine machine = new SessionMachine(clock.get(), maxRecording, admitTimeout, ALONE_GRACE);
         MeetingBot bot = platform(claim.platform());
         try (AudioRecorder recorder = new AudioRecorder(id, config.workDir()); Playwright pw = Playwright.create()) {
             String sink = recorder.createSink();
@@ -76,13 +87,20 @@ public class BotRunner {
                 BrowserContext context = browser.newContext(new Browser.NewContextOptions().setLocale("en-US")
                         .setViewportSize(1280, 720));
                 Page page = context.newPage();
-                Outcome outcome = drive(claim, machine, bot, page, recorder);
-                finish(claim, outcome, bot, page, recorder);
+                session(claim, machine, bot, page, recorder);
             }
         } catch (Exception e) {
             log.error("Sessão {} falhou fora da reunião", id, e);
             safeReport(id, "ERRO", "O robô não conseguiu iniciar o navegador ou o gravador de áudio.");
         }
+    }
+
+    /** Entra, grava e encerra numa página já aberta. Separado de {@link #run} para testar sem navegador. */
+    Outcome session(ApiClient.Claim claim, SessionMachine machine, MeetingBot bot, Page page, AudioRecorder recorder)
+            throws InterruptedException {
+        Outcome outcome = drive(claim, machine, bot, page, recorder);
+        finish(claim, outcome, bot, page, recorder);
+        return outcome;
     }
 
     /** Laço principal: devolve como a sessão terminou. */
@@ -94,13 +112,13 @@ public class BotRunner {
         } catch (RuntimeException e) {
             log.warn("Sessão {}: não consegui entrar: {}", id, e.getMessage());
             screenshot(page, id, "entrada");
-            Step step = machine.on(Signal.ERROR, Instant.now());
+            Step step = machine.on(Signal.ERROR, clock.get());
             apply(id, step, bot, page, recorder);
             return step.outcome();
         }
-        Instant lastBeat = Instant.now();
+        Instant lastBeat = clock.get();
         while (true) {
-            Instant now = Instant.now();
+            Instant now = clock.get();
             Step step = Step.NONE;
             try {
                 step = poll(machine, bot, page, now);
@@ -123,7 +141,7 @@ public class BotRunner {
                 if (step.finished()) return step.outcome();
                 lastBeat = now;
             }
-            sleep(LOOP);
+            sleeper.accept(LOOP);
         }
     }
 
@@ -235,7 +253,7 @@ public class BotRunner {
     private void screenshot(Page page, long id, String why) {
         try {
             Files.createDirectories(config.debugDir());
-            Path file = config.debugDir().resolve("sessao-" + id + "-" + why + "-" + Instant.now().getEpochSecond() + ".png");
+            Path file = config.debugDir().resolve("sessao-" + id + "-" + why + "-" + clock.get().getEpochSecond() + ".png");
             page.screenshot(new Page.ScreenshotOptions().setPath(file).setFullPage(true));
             log.info("Sessão {}: screenshot em {}", id, file);
         } catch (Exception e) {
