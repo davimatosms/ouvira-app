@@ -219,11 +219,11 @@ class BillingServiceTest {
         assertThrows(BadRequestException.class, () -> service.checkout(1L, new CheckoutRequest("EQUIPE", "mensal", 3, null)));
 
         when(plans.ownedTeam(1L, 50L)).thenReturn(Optional.empty());
-        assertThrows(NotFoundException.class, () -> service.checkout(1L, new CheckoutRequest("EQUIPE", "mensal", 3, 50L)));
+        assertThrows(NotFoundException.class, () -> service.checkout(1L, new CheckoutRequest("EQUIPE", "mensal", 3, "x"), 50L));
 
         when(plans.ownedTeam(1L, 50L)).thenReturn(Optional.of(new Team("Produto", 1L)));
-        assertThrows(BadRequestException.class, () -> service.checkout(1L, new CheckoutRequest("EQUIPE", "mensal", 2, 50L)));
-        assertThrows(BadRequestException.class, () -> service.checkout(1L, new CheckoutRequest("EMPRESA", "mensal", 9, 50L)));
+        assertThrows(BadRequestException.class, () -> service.checkout(1L, new CheckoutRequest("EQUIPE", "mensal", 2, "x"), 50L));
+        assertThrows(BadRequestException.class, () -> service.checkout(1L, new CheckoutRequest("EMPRESA", "mensal", 9, "x"), 50L));
     }
 
     @Test
@@ -231,7 +231,7 @@ class BillingServiceTest {
         when(plans.ownedTeam(1L, 50L)).thenReturn(Optional.of(new Team("Produto", 1L)));
         when(provider.createCheckout(any())).thenReturn(BillingProvider.CheckoutResult.redirect("https://pay/2"));
 
-        service.checkout(1L, new CheckoutRequest("EMPRESA", "anual", null, 50L));
+        service.checkout(1L, new CheckoutRequest("EMPRESA", "anual", null, "x"), 50L);
 
         ArgumentCaptor<BillingProvider.CheckoutCommand> cmd = ArgumentCaptor.forClass(BillingProvider.CheckoutCommand.class);
         verify(provider).createCheckout(cmd.capture());

@@ -44,7 +44,7 @@ public class AskController {
 
     @DeleteMapping("/api/ask/history/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
-        history.delete(user.id(), id);
+    public void delete(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
+        history.delete(user.id(), rawId);
     }
 }

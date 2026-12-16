@@ -7,6 +7,10 @@ import {
 } from "./recentes";
 import { config, isDemo } from "./config";
 import { Acompanhamento, CHAVE_ULTIMA_REUNIAO, linkDaReuniao, type EstadoReuniao } from "./pronta";
+import {
+  CHAVE_MICROFONE, conferirEscolha, listaConfiavel, MSG_MICROFONE_SUMIU, opcoesMicrofone, type OpcaoMicrofone,
+} from "./microfone";
+import { avatarSair, botaoComFoco, mostrarConfirmacao, perguntaSair, saidaBloqueada } from "./sair";
 import { TITULO_MAX, normalizarTitulo, tituloSugerido } from "./titulo";
 import { detectPlatform, fmtTime } from "./util";
 import { elapsedMs, LOGIN_PENDENTE_MS, MEETING_TYPES, MSG_SEM_SOM, type Auth, type LoginPendente, type MeetingType, type Msg, type RecState, type Usage } from "./types";
@@ -26,6 +30,9 @@ let recentes: ItemRecente[] = []; // vazio enquanto carrega ou se falhar: a list
 let email = "";
 let meetingType: MeetingType = "geral";
 let mic = false;
+let microfones: OpcaoMicrofone[] = [{ id: "", nome: "Padrão do sistema" }];
+let micId = ""; // "" = padrão do sistema (#251)
+let micAviso = "";
 let titulo: string | null = null; // null = a pessoa ainda não mexeu no campo
 let formError = "";
 let busy = false;
@@ -33,6 +40,8 @@ let resendAt = 0;
 let tickTimer: number | undefined;
 let captureError = "";
 let sessaoExpirada = false;
+let confirmandoSaida = false; // confirmação de sair aberta pelo avatar (#268)
+let focoSair: string | null = null; // botão da confirmação com o foco, para um render no meio não mudá-lo
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const send = (m: Msg) => chrome.runtime.sendMessage(m) as Promise<any>;
@@ -46,9 +55,19 @@ async function activeTab() {
 const sugestaoDeTitulo = (tab?: chrome.tabs.Tab) => tituloSugerido(tab?.title, tituloReuniao(meetingType));
 const initials = (a: Auth) => (a.user.name ?? a.user.email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((x) => x[0]!.toUpperCase()).join("");
 
+function botaoAvatar(a: Auth) {
+  const b = avatarSair(a.user.email, rec);
+  return `<button class="avatar" id="avatar" title="${esc(b.title)}" aria-label="${esc(b.label)}" aria-haspopup="dialog" aria-expanded="${confirmandoSaida && !b.disabled}" ${b.disabled ? "disabled" : ""}>${esc(initials(a))}</button>`;
+}
+const caixaSair = (a: Auth) => `
+<div class="sair" role="alertdialog" aria-labelledby="sair-pergunta">
+  <p id="sair-pergunta">${esc(perguntaSair(a.user.email))}</p>
+  <div class="row"><button class="btn sec md" id="sair-cancelar">Cancelar</button><button class="btn pri md" id="sair-confirmar">Sair</button></div>
+</div>`;
+
 const shell = (body: string, footer = "", logged = !!auth) => `
-<header><span class="marca"><svg class="logo" viewBox="0 0 415.37 90" role="img" aria-label="Ouvira" fill="currentColor"><g><path d="M39.6 0.33A45 45 0 0 0 39.6 89.67Z" fill="var(--texto)"/><path d="M46.8 0.04A45 45 0 0 1 46.8 89.96L46.8 69.23A24.3 24.3 0 0 0 46.8 20.77Z" fill="var(--pri)"/><path d="M151.45 82.33Q141.88 82.33 134.33 77.88Q126.79 73.44 122.39 65.09Q118 56.74 118 45.02Q118 33.25 122.39 24.88Q126.79 16.51 134.33 12.06Q141.88 7.62 151.45 7.62Q160.97 7.62 168.51 12.06Q176.06 16.51 180.43 24.88Q184.8 33.25 184.8 45.02Q184.8 56.79 180.43 65.11Q176.06 73.44 168.51 77.88Q160.97 82.33 151.45 82.33ZM151.45 70.66Q160.33 70.66 166 64.06Q171.66 57.47 171.66 45.02Q171.66 32.52 166 25.91Q160.33 19.29 151.45 19.29Q142.51 19.29 136.8 25.91Q131.09 32.52 131.09 45.02Q131.09 57.42 136.8 64.04Q142.51 70.66 151.45 70.66ZM213.27 82.03Q204.82 82.03 199.69 76.66Q194.56 71.29 194.56 61.48L194.56 26.76L207.26 26.76L207.26 59.52Q207.26 64.99 210.12 68.12Q212.97 71.24 217.95 71.24Q223.03 71.24 226.3 67.97Q229.57 64.7 229.57 58.74L229.57 26.76L242.32 26.76L242.32 81.35L230.26 81.35L230.16 70.41Q225.28 82.03 213.27 82.03ZM269.27 81.35L248.96 26.76L262.53 26.76L272.5 56.45Q273.72 60.06 274.67 63.72Q275.62 67.39 276.55 71.1Q277.43 67.39 278.36 63.72Q279.28 60.06 280.5 56.45L290.42 26.76L303.89 26.76L283.48 81.35ZM310.49 81.35L310.49 26.76L323.18 26.76L323.18 81.35ZM316.83 19.05Q313.81 19.05 311.63 17.02Q309.46 14.99 309.46 12.06Q309.46 9.18 311.63 7.16Q313.81 5.13 316.83 5.13Q319.91 5.13 322.08 7.16Q324.26 9.18 324.26 12.06Q324.26 14.99 322.08 17.02Q319.91 19.05 316.83 19.05ZM334.66 81.35L334.66 26.76L346.96 26.76L346.96 35.89L347.55 35.89Q349.01 31.16 352.68 28.59Q356.34 26.03 361.03 26.03Q363.47 26.03 365.66 26.37L365.66 38.04Q364.88 37.84 363.12 37.62Q361.37 37.41 359.66 37.41Q354.34 37.41 350.85 40.7Q347.35 44 347.35 49.22L347.35 81.35ZM386.66 82.47Q381.49 82.47 377.34 80.59Q373.19 78.71 370.79 75.05Q368.4 71.39 368.4 66.02Q368.4 59.87 371.4 56.47Q374.41 53.08 379.17 51.54Q383.93 50 389.2 49.47Q396.33 48.68 399.5 48.02Q402.68 47.37 402.68 44.53L402.68 44.29Q402.68 40.29 400.24 38.06Q397.8 35.84 393.16 35.84Q388.37 35.84 385.54 37.94Q382.71 40.04 381.73 42.73L369.96 40.33Q372.36 33.11 378.63 29.59Q384.91 26.08 393.11 26.08Q396.97 26.08 400.9 26.98Q404.83 27.88 408.1 30.01Q411.37 32.13 413.37 35.77Q415.37 39.41 415.37 44.88L415.37 81.35L403.22 81.35L403.22 73.83L402.73 73.83Q400.92 77.35 396.97 79.91Q393.01 82.47 386.66 82.47ZM389.93 73.05Q395.79 73.05 399.28 69.68Q402.78 66.31 402.78 61.77L402.78 55.33Q401.9 56.01 399.65 56.52Q397.41 57.03 394.89 57.4Q392.38 57.77 390.72 58.01Q386.42 58.6 383.56 60.35Q380.7 62.11 380.7 65.87Q380.7 69.39 383.29 71.22Q385.88 73.05 389.93 73.05Z" fill="currentColor"/></g></svg></span>${logged && auth ? `<button class="avatar" id="avatar" title="${esc(auth.user.email)} · clique para sair" aria-label="Sair da conta">${esc(initials(auth))}</button>` : ""}</header>
-<main>${body}</main>${footer ? `<footer>${footer}</footer>` : ""}`;
+<header><span class="marca"><svg class="logo" viewBox="0 0 415.37 90" role="img" aria-label="Ouvira" fill="currentColor"><g><path d="M39.6 0.33A45 45 0 0 0 39.6 89.67Z" fill="var(--texto)"/><path d="M46.8 0.04A45 45 0 0 1 46.8 89.96L46.8 69.23A24.3 24.3 0 0 0 46.8 20.77Z" fill="var(--pri)"/><path d="M151.45 82.33Q141.88 82.33 134.33 77.88Q126.79 73.44 122.39 65.09Q118 56.74 118 45.02Q118 33.25 122.39 24.88Q126.79 16.51 134.33 12.06Q141.88 7.62 151.45 7.62Q160.97 7.62 168.51 12.06Q176.06 16.51 180.43 24.88Q184.8 33.25 184.8 45.02Q184.8 56.79 180.43 65.11Q176.06 73.44 168.51 77.88Q160.97 82.33 151.45 82.33ZM151.45 70.66Q160.33 70.66 166 64.06Q171.66 57.47 171.66 45.02Q171.66 32.52 166 25.91Q160.33 19.29 151.45 19.29Q142.51 19.29 136.8 25.91Q131.09 32.52 131.09 45.02Q131.09 57.42 136.8 64.04Q142.51 70.66 151.45 70.66ZM213.27 82.03Q204.82 82.03 199.69 76.66Q194.56 71.29 194.56 61.48L194.56 26.76L207.26 26.76L207.26 59.52Q207.26 64.99 210.12 68.12Q212.97 71.24 217.95 71.24Q223.03 71.24 226.3 67.97Q229.57 64.7 229.57 58.74L229.57 26.76L242.32 26.76L242.32 81.35L230.26 81.35L230.16 70.41Q225.28 82.03 213.27 82.03ZM269.27 81.35L248.96 26.76L262.53 26.76L272.5 56.45Q273.72 60.06 274.67 63.72Q275.62 67.39 276.55 71.1Q277.43 67.39 278.36 63.72Q279.28 60.06 280.5 56.45L290.42 26.76L303.89 26.76L283.48 81.35ZM310.49 81.35L310.49 26.76L323.18 26.76L323.18 81.35ZM316.83 19.05Q313.81 19.05 311.63 17.02Q309.46 14.99 309.46 12.06Q309.46 9.18 311.63 7.16Q313.81 5.13 316.83 5.13Q319.91 5.13 322.08 7.16Q324.26 9.18 324.26 12.06Q324.26 14.99 322.08 17.02Q319.91 19.05 316.83 19.05ZM334.66 81.35L334.66 26.76L346.96 26.76L346.96 35.89L347.55 35.89Q349.01 31.16 352.68 28.59Q356.34 26.03 361.03 26.03Q363.47 26.03 365.66 26.37L365.66 38.04Q364.88 37.84 363.12 37.62Q361.37 37.41 359.66 37.41Q354.34 37.41 350.85 40.7Q347.35 44 347.35 49.22L347.35 81.35ZM386.66 82.47Q381.49 82.47 377.34 80.59Q373.19 78.71 370.79 75.05Q368.4 71.39 368.4 66.02Q368.4 59.87 371.4 56.47Q374.41 53.08 379.17 51.54Q383.93 50 389.2 49.47Q396.33 48.68 399.5 48.02Q402.68 47.37 402.68 44.53L402.68 44.29Q402.68 40.29 400.24 38.06Q397.8 35.84 393.16 35.84Q388.37 35.84 385.54 37.94Q382.71 40.04 381.73 42.73L369.96 40.33Q372.36 33.11 378.63 29.59Q384.91 26.08 393.11 26.08Q396.97 26.08 400.9 26.98Q404.83 27.88 408.1 30.01Q411.37 32.13 413.37 35.77Q415.37 39.41 415.37 44.88L415.37 81.35L403.22 81.35L403.22 73.83L402.73 73.83Q400.92 77.35 396.97 79.91Q393.01 82.47 386.66 82.47ZM389.93 73.05Q395.79 73.05 399.28 69.68Q402.78 66.31 402.78 61.77L402.78 55.33Q401.9 56.01 399.65 56.52Q397.41 57.03 394.89 57.4Q392.38 57.77 390.72 58.01Q386.42 58.6 383.56 60.35Q380.7 62.11 380.7 65.87Q380.7 69.39 383.29 71.22Q385.88 73.05 389.93 73.05Z" fill="currentColor"/></g></svg></span>${logged && auth ? botaoAvatar(auth) : ""}</header>
+${logged && auth && mostrarConfirmacao(confirmandoSaida, rec) ? caixaSair(auth) : ""}<main>${body}</main>${footer ? `<footer>${footer}</footer>` : ""}`;
 
 // ---------------------------------------------------------------- telas
 function telaEntrar() {
@@ -160,6 +179,8 @@ async function telaPronto() {
     <label class="f">Título da reunião<input id="titulo" type="text" maxlength="${TITULO_MAX}" value="${esc(titulo ?? sugestaoDeTitulo(tab))}" autocomplete="off" spellcheck="true"></label>
     <label class="f">Tipo de reunião<select id="tipo">${MEETING_TYPES.map((t) => `<option value="${t.value}" ${t.value === meetingType ? "selected" : ""}>${t.label}</option>`).join("")}</select></label>
     <label class="chk"><input type="checkbox" id="mic" ${mic ? "checked" : ""}> Incluir meu microfone</label>
+    ${mic ? `<label class="f">Microfone<select id="microfone">${microfones.map((o) => `<option value="${esc(o.id)}" ${o.id === micId ? "selected" : ""}>${esc(o.nome)}</option>`).join("")}</select></label>` : ""}
+    ${micAviso ? `<p class="msg aviso" role="status">${esc(micAviso)}</p>` : ""}
     ${apiForaMsg ? `<p class="msg aviso" role="status">${esc(apiForaMsg)} Dá para gravar: o áudio fica guardado e vai quando a conexão voltar.</p>` : ""}
     ${formError ? `<p class="erro-msg" role="alert">${esc(formError)}</p>` : ""}
     <button class="btn pri" id="comecar" ${pf.ok ? "" : "disabled"}>Começar a gravar</button>
@@ -169,7 +190,6 @@ async function telaPronto() {
     <p class="nota">${LOCK}<span>${mic ? "A aba e o seu microfone são gravados." : "Só a aba é gravada. Seu microfone fica de fora."}</span></p>
     ${cmd?.shortcut ? `<p class="nota atalho">Atalho: <kbd>${esc(cmd.shortcut)}</kbd> começa e para a gravação.</p>` : ""}
     <div id="ultimas-reunioes">${htmlBlocoRecentes(recentes)}</div>`);
-  on("#avatar", async () => { await api.logout(); auth = null; usage = null; recentes = []; render(); });
   on("#titulo", (e) => (titulo = (e.target as HTMLInputElement).value), "input");
   // Trocar o tipo refaz a tela: se o título ainda é o padrão, ele acompanha o tipo novo.
   on("#tipo", (e) => { meetingType = (e.target as HTMLSelectElement).value as MeetingType; render(); }, "change");
@@ -179,10 +199,30 @@ async function telaPronto() {
     if (mic) {
       try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop()); }
       catch { mic = false; formError = "Permissão do microfone negada. Libere em chrome://settings/content/microphone."; }
+      if (mic) await carregarMicrofones(); // com a permissão, a lista vem com os nomes
     }
     render();
   }, "change");
+  on("#microfone", async (e) => {
+    micId = (e.target as HTMLSelectElement).value;
+    micAviso = "";
+    await chrome.storage.local.set({ [CHAVE_MICROFONE]: micId });
+  }, "change");
   on("#comecar", () => { view = "consent"; formError = ""; render(); });
+}
+
+/** Lista os microfones e confere a escolha guardada (#251). Se ela sumiu, volta pro padrão e avisa. */
+async function carregarMicrofones() {
+  const st = await chrome.storage.local.get([CHAVE_MICROFONE, "microfoneSumiu"]);
+  let dispositivos: MediaDeviceInfo[] = [];
+  try { dispositivos = await navigator.mediaDevices.enumerateDevices(); } catch { /* sem lista: fica só o padrão */ }
+  microfones = opcoesMicrofone(dispositivos);
+  const escolha = conferirEscolha(st[CHAVE_MICROFONE], microfones, listaConfiavel(dispositivos));
+  micId = escolha.id;
+  if (escolha.sumiu) await chrome.storage.local.set({ [CHAVE_MICROFONE]: "" });
+  // A gravação também avisa quando teve de cair no padrão (o offscreen não acha o aparelho).
+  if (escolha.sumiu || st.microfoneSumiu) micAviso = MSG_MICROFONE_SUMIU;
+  if (st.microfoneSumiu) await chrome.storage.local.remove("microfoneSumiu");
 }
 
 async function loadRecentes() {
@@ -330,7 +370,6 @@ async function telaEnviado(r: RecState) {
     <div id="reuniao-enviada"></div>
     <button class="btn gho md" id="outra">Gravar outra reunião</button>`, "O áudio fica guardado na sua conta por 7 dias no Grátis e 1 ano nos planos pagos; você pode apagar quando quiser");
   atualizarEnviada();
-  on("#avatar", async () => { await api.logout(); auth = null; render(); });
   on("#outra", async () => { await send({ to: "background", type: "dismiss" }); });
 }
 
@@ -344,7 +383,6 @@ function telaErro(msg: string, onRetry: () => void) {
       <li><span class="num">2</span>Clique no ícone da Ouvira de novo e permita o acesso ao áudio da aba, se o Chrome pedir.</li>
       <li><span class="num">3</span>Se não resolver, recarregue a aba da reunião e tente de novo.</li></ol></div>
     <button class="btn pri" id="retry">Tentar de novo</button>`);
-  on("#avatar", async () => { await api.logout(); auth = null; render(); });
   on("#retry", onRetry);
 }
 
@@ -358,7 +396,6 @@ function telaErroEnvio(r: RecState) {
     <button class="btn pri" id="reenviar-gravacao">Tentar de novo</button>
     ${r.downloadUrl ? `<a class="btn gho md" id="baixar" href="${esc(r.downloadUrl)}" download="${esc(nomeArquivo(r.title))}">Baixar o arquivo</a>` : ""}
     <button class="btn gho md" id="descartar">Descartar gravação</button>`);
-  on("#avatar", async () => { await api.logout(); auth = null; render(); });
   on("#reenviar-gravacao", () => send({ to: "background", type: "retry-upload" }));
   on("#descartar", () => { if (confirmarDescarte()) void send({ to: "background", type: "dismiss" }); });
 }
@@ -372,6 +409,29 @@ const confirmarDescarte = () => {
   return false;
 };
 
+// ---------------------------------------------------------------- sair da conta (#268)
+async function sair() {
+  confirmandoSaida = false;
+  await api.logout(); auth = null; usage = null; recentes = []; render();
+}
+const fecharConfirmacao = () => { confirmandoSaida = false; render(); $("#avatar")?.focus(); };
+/** Ao abrir a confirmação, o foco vai para "Cancelar"; num render no meio, fica onde a pessoa deixou. */
+function focarConfirmacao() {
+  if (confirmandoSaida) $(`#${botaoComFoco(focoSair)}`)?.focus();
+}
+app.addEventListener("focusin", (e) => {
+  const id = (e.target as HTMLElement).id;
+  if (id === "sair-cancelar" || id === "sair-confirmar") focoSair = id;
+});
+// Um ouvinte só para todas as telas: as telas são recriadas a cada render.
+app.addEventListener("click", (e) => {
+  const id = (e.target as HTMLElement).closest("button")?.id;
+  if (id === "avatar") { confirmandoSaida = !confirmandoSaida; focoSair = null; render(); }
+  else if (id === "sair-cancelar") fecharConfirmacao();
+  else if (id === "sair-confirmar") void sair();
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && confirmandoSaida) { e.preventDefault(); fecharConfirmacao(); } });
+
 // ---------------------------------------------------------------- roteamento
 let apiForaMsg = "";
 async function loadUsage() {
@@ -382,6 +442,8 @@ async function loadUsage() {
 function render() {
   window.clearInterval(tickTimer);
   if (rec?.status !== "done") { acompanhamento.parar(); idAcompanhado = ""; } // saiu da tela da reunião enviada
+  if (!auth || saidaBloqueada(rec)) confirmandoSaida = false;
+  window.setTimeout(focarConfirmacao);
   // Gravação em andamento aparece mesmo se a sessão expirar no meio: ela continua no offscreen.
   if (rec && (rec.status === "recording" || rec.status === "paused")) return telaGravando(rec);
   if (rec?.status === "uploading") return telaEnviando(rec);
@@ -393,7 +455,7 @@ function render() {
   }
   if (view === "erro-captura") return telaErro(captureError, () => { view = "consent"; render(); });
   if (view === "consent") return telaConsent();
-  void telaPronto().then(() => $("#avatar") && on("#avatar", async () => { await api.logout(); auth = null; usage = null; recentes = []; render(); }));
+  void telaPronto().then(focarConfirmacao);
 }
 
 (async function main() {
@@ -414,6 +476,7 @@ function render() {
     if (auth && (abrirConsent as number) > Date.now()) view = "consent";
   }
   if (auth) { loadUsage(); loadRecentes(); }
+  await carregarMicrofones();
   render();
   chrome.storage.onChanged.addListener((c, area) => {
     if (area !== "local") return;

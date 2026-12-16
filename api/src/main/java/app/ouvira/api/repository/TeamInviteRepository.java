@@ -19,6 +19,10 @@ public interface TeamInviteRepository extends JpaRepository<TeamInvite, Long> {
 
     boolean existsByTeamIdAndEmailAndStatus(Long teamId, String email, String status);
 
+    /** Chave interna pelo id público (#161). */
+    @Query("select i.id from TeamInvite i where i.publicId = :publicId")
+    Optional<Long> findIdByPublicId(@Param("publicId") java.util.UUID publicId);
+
     /** Apaga os convites recusados respondidos antes de {@code before}. Pendentes e aceitos ficam. */
     @Modifying
     @Query(value = "DELETE FROM team_invite WHERE status = 'recusado' AND responded_at < :before", nativeQuery = true)

@@ -28,7 +28,7 @@ public class TeamsBot implements MeetingBot {
         static final String CHAT_MESSAGES = "[data-tid='chat-pane-message'], [data-tid='message-body']";
         static final Pattern LOBBY = Pattern.compile("let you in soon|Someone in the meeting should let you in|waiting for (someone|the host)", Pattern.CASE_INSENSITIVE);
         static final Pattern DENIED = Pattern.compile("denied your request|declined|can't join this meeting|not allowed to join", Pattern.CASE_INSENSITIVE);
-        static final Pattern REMOVED = Pattern.compile("removed from the meeting|You've been removed", Pattern.CASE_INSENSITIVE);
+        static final Pattern REMOVED = Pattern.compile("removed from the meeting|removed you from the (meeting|call)|You've been removed", Pattern.CASE_INSENSITIVE);
         static final Pattern ENDED = Pattern.compile("meeting has ended|meeting ended|You left the meeting", Pattern.CASE_INSENSITIVE);
 
         private Sel() {}

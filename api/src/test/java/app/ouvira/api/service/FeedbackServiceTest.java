@@ -27,7 +27,7 @@ class FeedbackServiceTest {
 
     FeedbackRepository repo = mock(FeedbackRepository.class);
     MeetingRepository meetings = mock(MeetingRepository.class);
-    FeedbackService service = new FeedbackService(repo, meetings, new PublicIds(meetings), Clock.fixed(NOW, ZoneOffset.UTC));
+    FeedbackService service = new FeedbackService(repo, meetings, new PublicIds(meetings, null, null, null, null, null, null, null, null, null), Clock.fixed(NOW, ZoneOffset.UTC));
 
     FeedbackServiceTest() {
         when(repo.save(any(Feedback.class))).thenAnswer(i -> InviteServiceTest.withId(i.getArgument(0), 1L));
@@ -35,13 +35,15 @@ class FeedbackServiceTest {
 
     @Test
     void guardaTextoAparadoNotaEContexto() {
-        when(meetings.findByIdAndOwnerId(3L, 1L)).thenReturn(Optional.of(new Meeting(1L, "Daily", "daily", "upload")));
+        app.ouvira.api.support.IdsDeTeste.traduz(meetings, m -> m::findIdByPublicId);
+        Meeting daily = new Meeting(1L, "Daily", "daily", "upload");
+        when(meetings.findByIdAndOwnerId(3L, 1L)).thenReturn(Optional.of(daily));
 
-        FeedbackResponse r = service.create(1L, new FeedbackRequest("  Gostei muito  ", 5, "3", " meeting "));
+        FeedbackResponse r = service.create(1L, new FeedbackRequest("  Gostei muito  ", 5, app.ouvira.api.support.IdsDeTeste.u(3), " meeting "));
 
         assertThat(r.text()).isEqualTo("Gostei muito");
         assertThat(r.rating()).isEqualTo(5);
-        assertThat(r.meetingId()).isEqualTo(3L);
+        assertThat(r.meetingId()).isEqualTo(daily.getPublicId());
         assertThat(r.context()).isEqualTo("meeting");
         assertThat(r.createdAt()).isEqualTo(NOW);
     }
@@ -49,7 +51,8 @@ class FeedbackServiceTest {
     @Test
     void reuniaoDeOutroUsuarioDa404() {
         when(meetings.findByIdAndOwnerId(3L, 1L)).thenReturn(Optional.empty());
-        assertThatThrownBy(() -> service.create(1L, new FeedbackRequest("oi", null, "3", null)))
+        app.ouvira.api.support.IdsDeTeste.traduz(meetings, m -> m::findIdByPublicId);
+        assertThatThrownBy(() -> service.create(1L, new FeedbackRequest("oi", null, app.ouvira.api.support.IdsDeTeste.u(3), null)))
                 .isInstanceOf(NotFoundException.class);
         verify(repo, never()).save(any());
     }

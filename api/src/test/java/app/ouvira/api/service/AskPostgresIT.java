@@ -51,12 +51,15 @@ class AskPostgresIT extends PostgresIT {
         assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM chunk WHERE meeting_id = ? AND owner_id = ?", Integer.class, daAna, ana.getId()));
 
         String paraAna = perguntar(ana, "Qual o prazo de entrega?");
-        assertTrue(paraAna.contains("\"meetingId\":\"" + daAna + "\""), paraAna);
+        String publicaAna = jdbc.queryForObject("SELECT public_id::text FROM meeting WHERE id = ?", String.class, daAna);
+        String publicaBia = jdbc.queryForObject("SELECT public_id::text FROM meeting WHERE id = ?", String.class, daBia);
+        assertTrue(paraAna.contains("\"meetingId\":\"" + publicaAna + "\""), paraAna);   // id público (#161)
+        assertFalse(paraAna.contains(publicaBia), paraAna);
         assertFalse(paraAna.contains("\"meetingId\":\"" + daBia + "\""), paraAna);
         assertFalse(paraAna.contains("secreto"));
 
         String paraBia = perguntar(bia, "Qual o prazo de entrega?");
-        assertFalse(paraBia.contains("\"meetingId\":\"" + daAna + "\""), paraBia);
+        assertFalse(paraBia.contains(publicaAna), paraBia);
         assertFalse(paraBia.contains("26 de dezembro"));
     }
 

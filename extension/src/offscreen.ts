@@ -7,6 +7,9 @@
 import { uploadMeeting } from "./api";
 import { enviarComEspera } from "./adiado";
 import { LiveUploader, enviarInteira, type LiveLost } from "./live";
+import { SELO_A_CADA_MS } from "./selo";
+import { ENVIAR_NIVEL_A_CADA_MS, LimitadorNivel } from "./medidor";
+import { abrirMicrofone } from "./microfone";
 import { DetectorSilencio, MEDIR_A_CADA_MS, nivelRms } from "./silencio";
 import type { MeetingType, Msg } from "./types";
 
@@ -45,10 +48,30 @@ function medirSom(analisador: AnalyserNode) {
     avisarSemSom(detector.medir(nivelRms(amostras), Date.now()));
   }, MEDIR_A_CADA_MS);
 }
+// Medidor de volume na pílula (#253): o mesmo analisador, num relógio à parte, sem mexer no aviso de sem som.
+const limitador = new LimitadorNivel();
+let medidorVolume: ReturnType<typeof setInterval> | null = null;
+function medirVolume(analisador: AnalyserNode) {
+  const amostras = new Float32Array(analisador.fftSize);
+  limitador.reiniciar();
+  medidorVolume = setInterval(() => {
+    if (recorder?.state !== "recording" || !limitador.pode(Date.now())) return; // pausada: o medidor fica parado
+    analisador.getFloatTimeDomainData(amostras);
+    send({ to: "background", type: "nivel", nivel: nivelRms(amostras) });
+  }, ENVIAR_NIVEL_A_CADA_MS);
+}
 function pararMedidor() {
   if (medidor) clearInterval(medidor);
   medidor = null;
+  if (medidorVolume) clearInterval(medidorVolume);
+  medidorVolume = null;
   semSom = false;
+}
+// Selo do ícone com o tempo gravado (#269): o service worker pode dormir, então o offscreen o acorda.
+let selo: ReturnType<typeof setInterval> | null = null;
+function pararSelo() {
+  if (selo) clearInterval(selo);
+  selo = null;
 }
 function pararBatida() {
   if (batida) clearInterval(batida);
@@ -72,7 +95,9 @@ async function start(p: Extract<Msg, { to: "offscreen"; type: "start" }>) {
   tabSrc.connect(analisador);
   if (p.mic) {
     try {
-      const m = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      // Microfone escolhido no popup (#251); se ele sumiu, grava com o padrão e o popup avisa.
+      const { stream: m, caiuNoPadrao } = await abrirMicrofone(p.micId, (c) => navigator.mediaDevices.getUserMedia(c));
+      if (caiuNoPadrao) send({ to: "background", type: "microfone-padrao" });
       streams.push(m);
       const micSrc = ctx.createMediaStreamSource(m);
       micSrc.connect(dest); // microfone só vai pra gravação, não pro alto-falante
@@ -114,6 +139,9 @@ async function start(p: Extract<Msg, { to: "offscreen"; type: "start" }>) {
   recorder.start(live ? TRECHO_AO_VIVO_MS : 1000);
   desde = Date.now();
   medirSom(analisador);
+  pararSelo();
+  selo = setInterval(() => send({ to: "background", type: "selo" }), SELO_A_CADA_MS);
+  medirVolume(analisador);
 }
 
 function pause() {
@@ -127,6 +155,7 @@ function resume() {
 
 function cleanup() {
   pararMedidor();
+  pararSelo();
   streams.forEach((s) => s.getTracks().forEach((t) => t.stop()));
   streams = [];
   ctx?.close().catch(() => {});

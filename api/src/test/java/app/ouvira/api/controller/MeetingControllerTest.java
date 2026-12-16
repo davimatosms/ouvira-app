@@ -1,5 +1,6 @@
 package app.ouvira.api.controller;
 
+import static app.ouvira.api.support.IdsDeTeste.u;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -46,6 +47,22 @@ class MeetingControllerTest {
 
     /** Converte o id público (#161) no id interno. */
     @MockitoBean app.ouvira.api.repository.MeetingRepository meetingRepository;
+    @MockitoBean app.ouvira.api.repository.TeamRepository teamRepository;
+    @MockitoBean app.ouvira.api.repository.TeamInviteRepository teamInviteRepository;
+    @MockitoBean app.ouvira.api.repository.AppUserRepository appUserRepository;
+    @MockitoBean app.ouvira.api.repository.TaskRepository taskRepository;
+    @MockitoBean app.ouvira.api.repository.BotSessionRepository botSessionRepository;
+    @MockitoBean app.ouvira.api.repository.WebhookEndpointRepository webhookEndpointRepository;
+    @MockitoBean app.ouvira.api.repository.WebhookDeliveryRepository webhookDeliveryRepository;
+    @MockitoBean app.ouvira.api.repository.McpTokenRepository mcpTokenRepository;
+    @MockitoBean app.ouvira.api.repository.CalendarEventRepository calendarEventRepository;
+
+    @org.junit.jupiter.api.BeforeEach
+    void idsPublicos() {
+        app.ouvira.api.support.IdsDeTeste.traduz(meetingRepository, r -> r::findIdByPublicId);
+        app.ouvira.api.support.IdsDeTeste.traduz(taskRepository, r -> r::findIdByPublicId);
+        app.ouvira.api.support.IdsDeTeste.traduz(teamRepository, r -> r::findIdByPublicId);
+    }
 
     @Autowired MockMvc mvc;
     @MockitoBean UploadService uploads;
@@ -108,7 +125,7 @@ class MeetingControllerTest {
     void listaComFiltros() throws Exception {
         when(meetings.page(1L, "daily", "DONE", null, null)).thenReturn(new app.ouvira.api.dto.MeetingPage(List.of(new MeetingSummaryResponse(
                 new java.util.UUID(0, 3L), "Daily", "daily", 90, OffsetDateTime.parse("2026-01-01T10:00:00Z"), "DONE",
-                List.of(new SpeakerResponse("SPEAKER_00", "Falante 1", "#0F766E")), "bot_meet")), null));
+                List.of(new SpeakerResponse("SPEAKER_00", "Falante 1", "#0F766E")), "bot_meet", null)), null));
         mvc.perform(get("/api/meetings").param("q", "daily").param("status", "DONE").with(ana()))
                 .andExpect(status().isOk())
                 .andExpect(header().doesNotExist("X-Next-Cursor"))
@@ -139,8 +156,8 @@ class MeetingControllerTest {
     void detalheSegueOContrato() throws Exception {
         when(meetings.get(1L, 3L)).thenReturn(new MeetingDetailResponse(new java.util.UUID(0, 3L), "Daily", "daily", "DONE", 90,
                 OffsetDateTime.parse("2026-01-01T10:00:00Z"), List.of(), List.of(), "Resumo", List.of("Decisão"),
-                List.of(new TaskResponse(1L, 3L, "Daily", "Fazer X", "Ana", null, false, 12))));
-        mvc.perform(get("/api/meetings/3").with(ana()))
+                List.of(new TaskResponse(new java.util.UUID(0, 1L), new java.util.UUID(0, 3L), "Daily", "Fazer X", "Ana", null, false, 12))));
+        mvc.perform(get("/api/meetings/" + u(3)).with(ana()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary").value("Resumo"))
                 .andExpect(jsonPath("$.decisions[0]").value("Decisão"))
@@ -153,7 +170,7 @@ class MeetingControllerTest {
         when(meetings.get(1L, 4L)).thenReturn(new MeetingDetailResponse(new java.util.UUID(0, 4L), "Daily", "daily", "FAILED", null,
                 OffsetDateTime.parse("2026-01-01T10:00:00Z"), List.of(), List.of(), null, List.of(), List.of(),
                 null, null, MeetingErrorCode.TRANSCRIPTION_FAILED));
-        mvc.perform(get("/api/meetings/4").with(ana()))
+        mvc.perform(get("/api/meetings/" + u(4)).with(ana()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("FAILED"))
                 .andExpect(jsonPath("$.errorCode").value("TRANSCRIPTION_FAILED"));
@@ -163,7 +180,7 @@ class MeetingControllerTest {
     void detalheSemFalhaTemErrorCodeNulo() throws Exception {
         when(meetings.get(1L, 3L)).thenReturn(new MeetingDetailResponse(new java.util.UUID(0, 3L), "Daily", "daily", "DONE", 90,
                 OffsetDateTime.parse("2026-01-01T10:00:00Z"), List.of(), List.of(), "Resumo", List.of(), List.of()));
-        mvc.perform(get("/api/meetings/3").with(ana()))
+        mvc.perform(get("/api/meetings/" + u(3)).with(ana()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.errorCode").isEmpty());
     }
@@ -203,7 +220,7 @@ class MeetingControllerTest {
 
     @Test
     void metodoNaoSuportadoNaoViraErro500() throws Exception {
-        mvc.perform(put("/api/meetings/3").with(ana()))
+        mvc.perform(put("/api/meetings/" + u(3)).with(ana()))
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(jsonPath("$.status").value("erro"));
     }
@@ -211,7 +228,7 @@ class MeetingControllerTest {
     @Test
     void reuniaoDeOutraPessoaRetorna404() throws Exception {
         when(meetings.get(1L, 99L)).thenThrow(new NotFoundException("Reunião não encontrada."));
-        mvc.perform(get("/api/meetings/99").with(ana()))
+        mvc.perform(get("/api/meetings/" + u(99)).with(ana()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Reunião não encontrada."));
     }
@@ -220,7 +237,7 @@ class MeetingControllerTest {
     void patchAtualizaReuniao() throws Exception {
         when(meetings.update(eq(1L), eq(3L), any())).thenReturn(new MeetingDetailResponse(new java.util.UUID(0, 3L), "Novo", "geral",
                 "DONE", 90, OffsetDateTime.parse("2026-01-01T10:00:00Z"), List.of(), List.of(), null, List.of(), List.of()));
-        mvc.perform(patch("/api/meetings/3").with(ana()).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(patch("/api/meetings/" + u(3)).with(ana()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"Novo\",\"speakers\":[{\"label\":\"SPEAKER_00\",\"name\":\"Ana\"}]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Novo"));
@@ -228,7 +245,7 @@ class MeetingControllerTest {
 
     @Test
     void tituloLongoDemaisDa400EmPortugues() throws Exception {
-        mvc.perform(patch("/api/meetings/3").with(ana()).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(patch("/api/meetings/" + u(3)).with(ana()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"" + "t".repeat(201) + "\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("O título pode ter até 200 caracteres."));
@@ -236,13 +253,13 @@ class MeetingControllerTest {
 
     @Test
     void deleteRetorna204() throws Exception {
-        mvc.perform(delete("/api/meetings/3").with(ana())).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/meetings/" + u(3)).with(ana())).andExpect(status().isNoContent());
     }
 
     @Test
     void reprocessRetorna202() throws Exception {
         when(meetings.reprocess(1L, 3L)).thenReturn(new QueueResponse(new java.util.UUID(0, 3L), "QUEUED", 2, "em alguns minutos"));
-        mvc.perform(post("/api/meetings/3/reprocess").with(ana()))
+        mvc.perform(post("/api/meetings/" + u(3) + "/reprocess").with(ana()))
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.queuePosition").value(2));
     }
@@ -250,29 +267,29 @@ class MeetingControllerTest {
     @Test
     void reprocessForaDeFailedRetorna409() throws Exception {
         when(meetings.reprocess(1L, 3L)).thenThrow(new ConflictException("Só dá para reprocessar reuniões que falharam."));
-        mvc.perform(post("/api/meetings/3/reprocess").with(ana())).andExpect(status().isConflict());
+        mvc.perform(post("/api/meetings/" + u(3) + "/reprocess").with(ana())).andExpect(status().isConflict());
     }
 
     @Test
     void eventosAbremSse() throws Exception {
         when(events.subscribe(1L, 3L)).thenReturn(new SseEmitter());
-        mvc.perform(get("/api/meetings/3/events").with(ana()).accept(MediaType.TEXT_EVENT_STREAM))
+        mvc.perform(get("/api/meetings/" + u(3) + "/events").with(ana()).accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(request().asyncStarted());
     }
 
     @Test
     void criaTarefa() throws Exception {
         when(tasks.create(eq(1L), eq(3L), any())).thenReturn(
-                new TaskResponse(5L, 3L, "Daily", "Enviar ata", "Ana", null, false, null));
-        mvc.perform(post("/api/meetings/3/tasks").with(ana()).contentType(MediaType.APPLICATION_JSON)
+                new TaskResponse(new java.util.UUID(0, 5L), new java.util.UUID(0, 3L), "Daily", "Enviar ata", "Ana", null, false, null));
+        mvc.perform(post("/api/meetings/" + u(3) + "/tasks").with(ana()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"text\":\"Enviar ata\",\"owner\":\"Ana\"}"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(5));
+                .andExpect(jsonPath("$.id").value("00000000-0000-0000-0000-000000000005"));
     }
 
     @Test
     void tarefaSemTextoRetorna400() throws Exception {
-        mvc.perform(post("/api/meetings/3/tasks").with(ana()).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/meetings/" + u(3) + "/tasks").with(ana()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"text\":\"\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Escreva a tarefa."));
@@ -287,7 +304,7 @@ class MeetingControllerTest {
     @Test
     void audioServeComContentTypeCorreto() throws Exception {
         when(audio.open(1L, 10L)).thenReturn(new app.ouvira.api.service.AudioService.AudioFile(oggFile(), "audio/ogg", 10));
-        mvc.perform(get("/api/meetings/10/audio").with(ana()))
+        mvc.perform(get("/api/meetings/" + u(10) + "/audio").with(ana()))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("audio/ogg"))
                 .andExpect(header().string("Accept-Ranges", "bytes"))
@@ -298,7 +315,7 @@ class MeetingControllerTest {
     void audioNoPlanoGratisDa402ComCodigoEMensagemEmPortugues() throws Exception {
         when(audio.open(1L, 10L)).thenThrow(new app.ouvira.api.exception.PaymentRequiredException(
                 "Ouvir de novo é do plano Pro. Faça o upgrade para ouvir o áudio guardado."));
-        mvc.perform(get("/api/meetings/10/audio").with(ana()))
+        mvc.perform(get("/api/meetings/" + u(10) + "/audio").with(ana()))
                 .andExpect(status().isPaymentRequired())
                 .andExpect(jsonPath("$.code").value("PLAN_REQUIRED"))
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("plano Pro")));
@@ -307,7 +324,7 @@ class MeetingControllerTest {
     @Test
     void audioComRangeRetorna206ComOTrecho() throws Exception {
         when(audio.open(1L, 10L)).thenReturn(new app.ouvira.api.service.AudioService.AudioFile(oggFile(), "audio/ogg", 10));
-        mvc.perform(get("/api/meetings/10/audio").header("Range", "bytes=2-5").with(ana()))
+        mvc.perform(get("/api/meetings/" + u(10) + "/audio").header("Range", "bytes=2-5").with(ana()))
                 .andExpect(status().isPartialContent())
                 .andExpect(header().string("Content-Range", "bytes 2-5/10"))
                 .andExpect(content().bytes("2345".getBytes()));
@@ -316,26 +333,26 @@ class MeetingControllerTest {
     @Test
     void audioDeOutraPessoaRetorna404() throws Exception {
         when(audio.open(1L, 99L)).thenThrow(new NotFoundException("Reunião não encontrada."));
-        mvc.perform(get("/api/meetings/99/audio").with(ana()))
+        mvc.perform(get("/api/meetings/" + u(99) + "/audio").with(ana()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").exists());
     }
 
     @Test
     void audioSemLoginNaoServe() throws Exception {
-        mvc.perform(get("/api/meetings/10/audio")).andExpect(status().is4xxClientError());
+        mvc.perform(get("/api/meetings/" + u(10) + "/audio")).andExpect(status().is4xxClientError());
     }
 
     @Test
     void deleteAudioRetorna204() throws Exception {
-        mvc.perform(delete("/api/meetings/10/audio").with(ana())).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/meetings/" + u(10) + "/audio").with(ana())).andExpect(status().isNoContent());
         org.mockito.Mockito.verify(audio).delete(1L, 10L);
     }
 
     @Test
     void deleteAudioDeOutraPessoaRetorna404() throws Exception {
         org.mockito.Mockito.doThrow(new NotFoundException("Reunião não encontrada.")).when(audio).delete(1L, 99L);
-        mvc.perform(delete("/api/meetings/99/audio").with(ana())).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/meetings/" + u(99) + "/audio").with(ana())).andExpect(status().isNotFound());
     }
 
     @Test
@@ -344,7 +361,7 @@ class MeetingControllerTest {
         when(meetings.get(1L, 10L)).thenReturn(new MeetingDetailResponse(new java.util.UUID(0, 10L), "Daily", "daily", "DONE", 90,
                 OffsetDateTime.parse("2026-12-04T12:00:00Z"), List.of(), List.of(), "r", List.of(), List.of(),
                 null, null, null, true, expira));
-        mvc.perform(get("/api/meetings/10").with(ana()))
+        mvc.perform(get("/api/meetings/" + u(10)).with(ana()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.audioAvailable").value(true))
                 .andExpect(jsonPath("$.audioExpiresAt").exists());

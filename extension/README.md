@@ -17,6 +17,9 @@ Se a mistura gravada (aba e microfone) passar 60 s seguidos em silêncio, a píl
 ## Últimas reuniões (#196)
 Logado, a tela de gravar lista as 3 reuniões mais novas da conta (`GET /api/meetings?limit=3`): título, data ("Hoje, 09:30") e status (Na fila, Ao vivo, Processando, Pronta, Erro). Clicar abre a reunião no app web (`VITE_OUVIRA_APP_URL/app/reuniao/?id=<id>`). A lista carrega depois da tela e só troca o bloco `#ultimas-reunioes` se a tela ainda for a de gravar: não recria a tela, então "Já avisei" continua marcado e o botão Gravar continua habilitado. Se a conta mudar ou a sessão expirar enquanto a chamada está no ar, a resposta é descartada. Se falhar, a lista só não aparece. Sem a paginação (#186) na API, a extensão recebe a lista toda e corta as 3 primeiras. No modo demo aparecem 3 exemplos. Regras em `src/recentes.ts`.
 
+## Tempo no ícone (#269)
+Gravando, o selo do ícone mostra os minutos gravados ("1m", "12m"); de 100 minutos em diante mostra as horas inteiras ("1h", "2h"). Pausado mostra "II", e o selo some ao parar. O service worker troca o texto a cada mudança do estado, e o documento offscreen manda uma mensagem `selo` a cada 15 s enquanto grava, porque o service worker pode dormir. Sem permissão nova (sem `alarms`). Regras em `src/selo.ts`.
+
 ## Atalho de teclado (#194)
 **Alt+Shift+O** começa a gravar a aba atual ou para a gravação em andamento, sem abrir o popup. Dá para trocar a tecla em `chrome://extensions/shortcuts`; o popup mostra o atalho atual na tela de gravar.
 
@@ -77,6 +80,9 @@ Sem `host_permissions` e sem `<all_urls>`: a extensão não lê páginas. A API 
 - Depois da terceira, para de tentar e mostra a tela de envio não concluído, com "Baixar o arquivo" e "Tentar de novo".
 - Sem `Retry-After` legível (ex.: API antiga sem o cabeçalho exposto no CORS), espera 1 minuto. Nunca espera mais de 1 hora.
 
+## Sair da conta pelo avatar (#268)
+Clicar no avatar do popup não sai da conta: abre uma confirmação ("Sair da conta voce@empresa.com?") com "Cancelar" e "Sair", e o foco começa em "Cancelar". Esc ou "Cancelar" fecham sem sair. Gravando, pausado ou enviando, o avatar fica desabilitado com o título "Dá para sair da conta depois de parar a gravação". Regras em `src/sair.ts`.
+
 ## Testes
 ```bash
 npm test             # empacota test/*.test.ts com o esbuild do Vite e roda node --test
@@ -85,8 +91,14 @@ npm test             # empacota test/*.test.ts com o esbuild do Vite e roda node
 ## Título da reunião (#213)
 Antes de gravar, o popup mostra o título num campo editável (até 120 caracteres). A sugestão vem do título da aba sem o nome da plataforma ("Planejamento Q1 - Google Meet" vira "Planejamento Q1"). Quando a aba não tem nome de reunião (código do Meet, "Microsoft Teams", "Zoom"), fica o padrão "Tipo · data". Campo vazio também volta ao padrão. A limpeza fica em `src/titulo.ts`.
 
+## Aviso ao fechar ou recarregar a aba (#270)
+Enquanto a aba da reunião grava (pausada inclusive), o content script registra `beforeunload`, e o Chrome pergunta antes de fechar ou recarregar a aba. Ao parar, o ouvinte sai. Se a pessoa confirma o fechamento, o `tabs.onRemoved` do service worker para a gravação e envia o que já foi capturado, como antes. Regras em `src/aviso-saida.ts`, que só o `content.ts` importa.
+
 ## Pílula arrastável (#211)
 A pílula da página da reunião pode ser arrastada para não cobrir botões do Meet, Teams ou Zoom. A posição fica no `chrome.storage.local` (`pilulaPos`), uma por plataforma, e volta na próxima gravação. Duplo clique na pílula volta ao canto padrão. O botão de parar não inicia arraste. A lógica de posição fica em `src/pilula-posicao.ts`, que só o `content.ts` importa (o content script precisa sair como um arquivo único).
+
+## Pausar pela pílula (#212)
+A pílula tem um botão de pausar/retomar antes do de parar. Ele manda a mesma mensagem que o popup (`pause`/`resume`); o background atualiza o estado e popup e pílula se redesenham. Pausada, a pílula mostra ponto cinza, "Pausado" e o tempo parado. `title` e `aria-label` trocam entre "Pausar" e "Retomar".
 
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`).

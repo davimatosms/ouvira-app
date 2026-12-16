@@ -11,6 +11,9 @@ import org.springframework.data.repository.query.Param;
 
 public interface CalendarEventRepository extends JpaRepository<CalendarEvent, Long> {
 
+    @Query("select e.id from CalendarEvent e where e.publicId = :publicId")
+    Optional<Long> findIdByPublicId(@Param("publicId") java.util.UUID publicId);
+
     Optional<CalendarEvent> findByConnectionIdAndExternalId(Long connectionId, String externalId);
 
     Optional<CalendarEvent> findByIdAndOwnerId(Long id, Long ownerId);

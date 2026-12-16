@@ -45,7 +45,7 @@ class AskServiceTest {
         assertEquals("O prazo é 26/12.", r.answer());
         assertEquals(1, r.citations().size());
         AskResponse.Citation c = r.citations().get(0);
-        assertEquals("10", c.meetingId());
+        assertEquals("10", c.meetingId());   // sem id público (dado antigo), cai no número
         assertEquals("Planejamento", c.meetingTitle());
         assertEquals(75, c.startSec());
         assertTrue(c.quote().contains("26 de dezembro"));
@@ -131,5 +131,12 @@ class AskServiceTest {
 
         assertThrows(AskUnavailableException.class, () -> service.ask(1L, "Qual o prazo?"));
         verifyNoInteractions(history);
+    }
+
+    @Test
+    void citacaoUsaOIdPublicoDaReuniao() {
+        java.util.UUID publico = java.util.UUID.randomUUID();
+        Hit h = new Hit(10L, "Planejamento", 75_000, "Prazo mantido.", publico);
+        assertEquals(publico.toString(), AskService.citations(List.of(h), List.of(1)).get(0).meetingId());
     }
 }

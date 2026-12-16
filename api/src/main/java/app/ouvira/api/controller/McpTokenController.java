@@ -4,6 +4,7 @@ import app.ouvira.api.config.security.AuthUser;
 import app.ouvira.api.dto.McpInfoResponse;
 import app.ouvira.api.dto.McpTokenRequest;
 import app.ouvira.api.dto.McpTokenResponse;
+import app.ouvira.api.service.PublicIds;
 import app.ouvira.api.service.McpTokenService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -15,8 +16,10 @@ import org.springframework.web.bind.annotation.*;
 public class McpTokenController {
 
     private final McpTokenService tokens;
+    private final PublicIds ids;
 
-    public McpTokenController(McpTokenService tokens) {
+    public McpTokenController(McpTokenService tokens, PublicIds ids) {
+        this.ids = ids;
         this.tokens = tokens;
     }
 
@@ -33,7 +36,8 @@ public class McpTokenController {
 
     @DeleteMapping("/api/mcp/tokens/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void revoke(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+    public void revoke(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
+        long id = ids.mcpToken(rawId);
         tokens.revoke(user.id(), id);
     }
 }

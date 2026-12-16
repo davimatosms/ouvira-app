@@ -167,7 +167,7 @@ class TeamServiceTest {
         when(meetings.findByIdAndOwnerId(MEETING, MEMBRO)).thenReturn(Optional.of(m));
         when(shares.findByMeetingIdAndTeamId(MEETING, TEAM)).thenReturn(Optional.empty());
         when(shares.save(any(MeetingTeam.class))).thenAnswer(i -> i.getArgument(0));
-        assertEquals(TEAM, service.share(MEMBRO, MEETING, TEAM).teamId());
+        assertEquals(teams.findById(TEAM).orElseThrow().getPublicId(), service.share(MEMBRO, MEETING, TEAM).teamId());
 
         Meeting deFora = meeting(FORA);
         when(meetings.findByIdAndOwnerId(MEETING, FORA)).thenReturn(Optional.of(deFora));

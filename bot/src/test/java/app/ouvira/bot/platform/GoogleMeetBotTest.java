@@ -30,6 +30,9 @@ class GoogleMeetBotTest extends LeituraDaTelaTest {
             You can't join this video call                          | DENIED
             You've been removed from the meeting                    | REMOVED
             You were removed from the call                          | REMOVED
+            Someone removed you from the meeting                    | REMOVED
+            Ana Souza removed you from the call                     | REMOVED
+            Ana Souza removed Bruno from the meeting                | UNKNOWN
             The meeting has ended                                   | ENDED
             You left the meeting                                    | ENDED
             Return to home screen                                   | ENDED

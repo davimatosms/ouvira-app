@@ -33,11 +33,12 @@ public class MeetingNotifier {
         this.appUrl = appUrl.endsWith("/") ? appUrl.substring(0, appUrl.length() - 1) : appUrl;
     }
 
-    public void meetingReady(long ownerId, long meetingId, String title) {
+    /** O link do e-mail leva o id público da reunião: a rota do app só aceita UUID (#161). */
+    public void meetingReady(long ownerId, long meetingId, java.util.UUID publicId, String title) {
         try {
             users.findById(ownerId).ifPresent(user -> {
                 String shownTitle = title == null || title.isBlank() ? "Reunião sem título" : title;
-                String link = appUrl + "/app/reuniao?id=" + meetingId;
+                String link = appUrl + "/app/reuniao?id=" + publicId;
                 if (user.isRecapEmail()) {
                     email.sendMeetingRecap(user.getEmail(), recap(meetingId, shownTitle, link));
                 } else if (user.isNotifyEmail()) {

@@ -164,4 +164,20 @@ class SessionMachineTest {
         assertFalse(m.on(Signal.ADMITTED, at(5)).changed());
         assertFalse(m.on(Signal.IN_LOBBY, at(6)).changed());
     }
+
+    @Test
+    void gravadorQueFalhaDuranteAGravacaoEncerraComErroEEnviaOQueTiver() {
+        m.on(Signal.ADMITTED, at(0));
+        Step step = m.on(Signal.RECORDER_FAILED, at(30));
+        assertEquals(Phase.FINISHED, step.phase());
+        assertEquals("ERRO", step.report());
+        assertEquals(SessionMachine.RECORDER_FAILED_DETAIL, step.detail());
+        assertEquals(Outcome.UPLOAD, step.outcome());
+    }
+
+    @Test
+    void gravadorSoImportaDuranteAGravacao() {
+        assertFalse(m.on(Signal.RECORDER_FAILED, at(1)).changed());
+        assertEquals(Phase.JOINING, m.phase());
+    }
 }

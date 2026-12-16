@@ -30,6 +30,9 @@ class TeamsBotTest extends LeituraDaTelaTest {
             Your request to join was declined                       | DENIED
             You're not allowed to join this meeting                 | DENIED
             You've been removed from this meeting                   | REMOVED
+            Someone removed you from the meeting                    | REMOVED
+            Ana Souza removed you from the call                     | REMOVED
+            Ana Souza removed Bruno from the meeting                | UNKNOWN
             The meeting has ended                                   | ENDED
             Meeting ended                                           | ENDED
             You left the meeting                                    | ENDED

@@ -62,4 +62,23 @@ class AskHistoryServiceTest {
         assertDoesNotThrow(() -> service.delete(3L, 9L));
         assertThrows(NotFoundException.class, () -> service.delete(4L, 9L));
     }
+
+    @Test
+    void apagaPeloIdPublicoENumeroAindaVale() {
+        java.util.UUID publico = java.util.UUID.randomUUID();
+        when(repo.deleteByPublicId(3L, publico)).thenReturn(true);
+        when(repo.delete(3L, 9L)).thenReturn(true);
+        assertDoesNotThrow(() -> service.delete(3L, publico.toString()));
+        assertDoesNotThrow(() -> service.delete(3L, "9"));
+        assertThrows(NotFoundException.class, () -> service.delete(4L, publico.toString()));
+        assertThrows(NotFoundException.class, () -> service.delete(3L, "nao-e-uuid"));
+    }
+
+    @Test
+    void listaUsaOIdPublico() {
+        java.util.UUID publico = java.util.UUID.randomUUID();
+        when(repo.findByUser(eq(3L), anyInt())).thenReturn(List.of(
+                new AskHistoryRepository.Row(9L, "P", "R", "[]", OffsetDateTime.now(), publico)));
+        assertEquals(publico.toString(), service.list(3L, null).get(0).id());
+    }
 }

@@ -144,7 +144,7 @@ class PlanServiceTest {
         assertEquals(5, r.seats());
         assertEquals(4, r.seatsUsed());
         assertFalse(r.canManage());   // quem não é dono da equipe não administra a cobrança
-        assertEquals(50L, r.teamId());
+        assertEquals(t.getPublicId(), r.teamId());
     }
 
     @Test

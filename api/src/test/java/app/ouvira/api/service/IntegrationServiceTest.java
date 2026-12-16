@@ -210,7 +210,8 @@ class IntegrationServiceTest {
 
     @Test
     void exportaTarefasPendentesParaOTrello() {
-        when(meetings.findByIdAndOwnerId(5L, 1L)).thenReturn(Optional.of(doneMeeting(1)));
+        Meeting reuniao = doneMeeting(1);
+        when(meetings.findByIdAndOwnerId(5L, 1L)).thenReturn(Optional.of(reuniao));
         when(repo.findByOwnerIdAndType(1L, IntegrationType.TRELLO)).thenReturn(Optional.of(stored(1, IntegrationType.TRELLO, "tok")));
         Task pendente = new Task(5L, "Ana", "Fazer Y", LocalDate.of(2026, 12, 10), null);
         Task feita = new Task(5L, null, "Já feita", null, null);
@@ -228,7 +229,7 @@ class IntegrationServiceTest {
         assertEquals(Content.TAREFAS, p.getValue().content());
         assertEquals(1, p.getValue().tasks().size());
         assertEquals("Fazer Y", p.getValue().tasks().get(0).text());
-        assertEquals("https://app.test/app/reuniao?id=5", p.getValue().meetingUrl());
+        assertEquals("https://app.test/app/reuniao?id=" + reuniao.getPublicId(), p.getValue().meetingUrl());
         verify(exportLog).record(1L, 5L, "trello", "tarefas", "l1", 1, "https://trello.com/c/1");
     }
 

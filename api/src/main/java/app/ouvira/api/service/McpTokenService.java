@@ -90,6 +90,6 @@ public class McpTokenService {
     }
 
     private static McpTokenResponse toResponse(McpToken t, String token) {
-        return new McpTokenResponse(t.getId(), t.getName(), t.getPrefix(), t.getCreatedAt(), t.getLastUsedAt(), token);
+        return new McpTokenResponse(t.getPublicId(), t.getName(), t.getPrefix(), t.getCreatedAt(), t.getLastUsedAt(), token);
     }
 }

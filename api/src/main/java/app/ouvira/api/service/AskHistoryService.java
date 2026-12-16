@@ -42,13 +42,29 @@ public class AskHistoryService {
     public List<AskHistoryResponse> list(long userId, Integer limit) {
         int n = limit == null ? DEFAULT_LIMIT : Math.max(1, Math.min(limit, MAX_LIMIT));
         return history.findByUser(userId, n).stream()
-                .map(r -> new AskHistoryResponse(String.valueOf(r.id()), r.question(), r.answer(), citations(r.citationsJson()),
+                .map(r -> new AskHistoryResponse(r.publicId() != null ? r.publicId().toString() : String.valueOf(r.id()), r.question(), r.answer(), citations(r.citationsJson()),
                         r.createdAt()))
                 .toList();
     }
 
     public void delete(long userId, long id) {
         if (!history.delete(userId, id)) throw new NotFoundException("Pergunta não encontrada.");
+    }
+
+    /** {@code raw}: id público (UUID) ou, na transição do #161, o número antigo. */
+    public void delete(long userId, String raw) {
+        if (raw != null && !raw.isEmpty() && raw.length() <= 18 && raw.chars().allMatch(Character::isDigit)) {
+            delete(userId, Long.parseLong(raw));
+            return;
+        }
+        java.util.UUID publicId;
+        try {
+            if (raw == null || raw.length() != 36) throw new IllegalArgumentException();
+            publicId = java.util.UUID.fromString(raw);
+        } catch (IllegalArgumentException e) {
+            throw new NotFoundException("Pergunta não encontrada.");
+        }
+        if (!history.deleteByPublicId(userId, publicId)) throw new NotFoundException("Pergunta não encontrada.");
     }
 
     private List<AskResponse.Citation> citations(String raw) {

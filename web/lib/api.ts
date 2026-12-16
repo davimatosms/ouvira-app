@@ -109,7 +109,7 @@ export function renovarSessao(): Promise<void> {
 const PALETTE = ["#0F766E", "#86198F", "#A16207", "#C2410C", "#4D7C0F", "#BE185D"];
 const LEGADO = ["#C2410C", "#0F766E", "#7C3AED", "#B45309", "#2563EB", "#BE185D"];
 type RawSpeaker = { label: string; name: string; color: string };
-type RawTask = { id: number; meetingId: number; meetingTitle: string; text: string; owner: string | null; due: string | null; done: boolean; startSec: number | null };
+type RawTask = { id: number | string; meetingId: number | string | null; meetingTitle: string; text: string; owner: string | null; due: string | null; done: boolean; startSec: number | null };
 type RawUser = { id: number | string; name: string | null; email: string; avatarUrl: string | null; onboarded?: boolean };
 const toUser = (u: RawUser): User => ({ id: String(u.id), name: u.name, email: u.email, avatarUrl: u.avatarUrl, onboarded: u.onboarded });
 const toSpeaker = (s: RawSpeaker, i: number): Speaker => {
@@ -117,7 +117,7 @@ const toSpeaker = (s: RawSpeaker, i: number): Speaker => {
   const k = PALETTE.includes(cor) ? PALETTE.indexOf(cor) : LEGADO.indexOf(cor);
   return { label: s.label, name: s.name, color: k >= 0 ? k : i };
 };
-const toTask = (t: RawTask): Task => ({ id: String(t.id), meetingId: String(t.meetingId), meetingTitle: t.meetingTitle, text: t.text, owner: t.owner, due: t.due, done: t.done, startSec: t.startSec ?? 0 });
+const toTask = (t: RawTask): Task => ({ id: String(t.id), meetingId: t.meetingId == null ? "" : String(t.meetingId), meetingTitle: t.meetingTitle, text: t.text, owner: t.owner, due: t.due, done: t.done, startSec: t.startSec ?? 0 });
 const toQueue = (q: { id?: number | string; queuePosition?: number; etaText?: string }): QueueInfo => ({ id: String(q.id ?? ""), queuePosition: q.queuePosition, etaText: q.etaText });
 /** Etapa do pipeline (MeetingPipeline) -> 1..4 das etapas desenhadas. */
 export function stepNumber(step: string | null | undefined): number {
@@ -229,9 +229,9 @@ function demoInvite(inviteCode: string | undefined, email: string | null) {
   if (code) throw new ApiError(INVITE_MSG[code], 403, code, "demo-req-0001");
 }
 
-type RawCalendarEvent = Omit<CalendarEvent, "id" | "sessionId" | "meetingId"> & { id: number; sessionId: number | null; meetingId: number | null };
+type RawCalendarEvent = Omit<CalendarEvent, "id" | "sessionId" | "meetingId"> & { id: number | string; sessionId: number | string | null; meetingId: number | string | null };
 const toCalendarEvent = (e: RawCalendarEvent): CalendarEvent => ({ ...e, id: id(e.id), sessionId: e.sessionId == null ? null : id(e.sessionId), meetingId: e.meetingId == null ? null : id(e.meetingId) });
-type RawBotSession = Omit<BotSession, "id" | "meetingId"> & { id: number; meetingId: number | null };
+type RawBotSession = Omit<BotSession, "id" | "meetingId"> & { id: number | string; meetingId: number | string | null };
 const toBotSession = (b: RawBotSession): BotSession => ({ ...b, id: id(b.id), meetingId: b.meetingId == null ? null : id(b.meetingId) });
 
 /** Tamanho da página no modo demonstração (a API usa 50 por padrão). */
@@ -480,7 +480,7 @@ export const api = {
   /** GET /api/me/subscription: plano em vigor, licenças, uso do mês e aviso do áudio. */
   async subscription(): Promise<Subscription> {
     if (IS_DEMO) return demoSubscription();
-    const r = await req<Omit<Subscription, "teamId"> & { teamId: number | null }>("/api/me/subscription");
+    const r = await req<Omit<Subscription, "teamId"> & { teamId: number | string | null }>("/api/me/subscription");
     return { ...r, teamId: r.teamId == null ? null : id(r.teamId) };
   },
   /** GET /api/billing/status: se dá para assinar agora. No beta sem Stripe vem fechado, com o aviso. */
@@ -495,7 +495,7 @@ export const api = {
       demoCheckout(input);
       return "/app/planos/?assinatura=ok";
     }
-    const r = await req<{ url: string }>("/api/billing/checkout", { method: "POST", json: { plan: input.plan, interval: input.interval, seats: input.seats, teamId: input.teamId ? Number(input.teamId) : undefined } });
+    const r = await req<{ url: string }>("/api/billing/checkout", { method: "POST", json: { plan: input.plan, interval: input.interval, seats: input.seats, teamId: input.teamId || undefined } });
     return r.url;
   },
   /** POST /api/billing/portal: endereço do portal do cliente (trocar cartão, cancelar, faturas). */
@@ -569,18 +569,18 @@ export const api = {
   /** GET /api/webhooks. */
   async webhooks(): Promise<Webhook[]> {
     if (IS_DEMO) return demoExtras.webhooks();
-    return (await req<(Omit<Webhook, "id"> & { id: number })[]>("/api/webhooks")).map((w) => ({ ...w, id: id(w.id) }));
+    return (await req<(Omit<Webhook, "id"> & { id: number | string })[]>("/api/webhooks")).map((w) => ({ ...w, id: id(w.id) }));
   },
   /** POST /api/webhooks { url, events }. O `secret` volta só aqui. */
   async createWebhook(url: string, events: WebhookEvent[]): Promise<Webhook> {
     if (IS_DEMO) return demoExtras.createWebhook(url, events);
-    const w = await req<Omit<Webhook, "id"> & { id: number }>("/api/webhooks", { method: "POST", json: { url, events } });
+    const w = await req<Omit<Webhook, "id"> & { id: number | string }>("/api/webhooks", { method: "POST", json: { url, events } });
     return { ...w, id: id(w.id) };
   },
   /** PATCH /api/webhooks/{id}: `active: true` reativa e zera as falhas. */
   async updateWebhook(webhookId: string, p: { url?: string; events?: WebhookEvent[]; active?: boolean }): Promise<Webhook> {
     if (IS_DEMO) return demoExtras.updateWebhook(webhookId, p);
-    const w = await req<Omit<Webhook, "id"> & { id: number }>(`/api/webhooks/${encodeURIComponent(webhookId)}`, { method: "PATCH", json: p });
+    const w = await req<Omit<Webhook, "id"> & { id: number | string }>(`/api/webhooks/${encodeURIComponent(webhookId)}`, { method: "PATCH", json: p });
     return { ...w, id: id(w.id) };
   },
   /** DELETE /api/webhooks/{id}. */
@@ -596,25 +596,25 @@ export const api = {
   /** GET /api/webhooks/{id}/deliveries: as 50 últimas. */
   async webhookDeliveries(webhookId: string): Promise<WebhookDelivery[]> {
     if (IS_DEMO) return demoExtras.deliveries(webhookId);
-    return (await req<(Omit<WebhookDelivery, "id"> & { id: number })[]>(`/api/webhooks/${encodeURIComponent(webhookId)}/deliveries`)).map((d) => ({ ...d, id: id(d.id) }));
+    return (await req<(Omit<WebhookDelivery, "id"> & { id: number | string })[]>(`/api/webhooks/${encodeURIComponent(webhookId)}/deliveries`)).map((d) => ({ ...d, id: id(d.id) }));
   },
   /** POST /api/webhooks/{id}/deliveries/{deliveryId}/retry: reenvia uma entrega que falhou (vira uma entrega nova na fila). */
   async retryWebhookDelivery(webhookId: string, deliveryId: string): Promise<WebhookDelivery> {
     if (IS_DEMO) return demoExtras.retryDelivery(webhookId, deliveryId);
-    const d = await req<Omit<WebhookDelivery, "id"> & { id: number }>(
+    const d = await req<Omit<WebhookDelivery, "id"> & { id: number | string }>(
       `/api/webhooks/${encodeURIComponent(webhookId)}/deliveries/${encodeURIComponent(deliveryId)}/retry`, { method: "POST" });
     return { ...d, id: id(d.id) };
   },
   /** GET /api/mcp: URL do servidor MCP e tokens ativos. */
   async mcpInfo(): Promise<McpInfo> {
     if (IS_DEMO) return demoExtras.mcpInfo();
-    const r = await req<{ serverUrl: string; tokens: (Omit<McpToken, "id"> & { id: number })[] }>("/api/mcp");
+    const r = await req<{ serverUrl: string; tokens: (Omit<McpToken, "id"> & { id: number | string })[] }>("/api/mcp");
     return { ...r, tokens: r.tokens.map((t) => ({ ...t, id: id(t.id) })) };
   },
   /** POST /api/mcp/tokens { name }. O `token` volta só aqui. */
   async createMcpToken(name: string): Promise<McpToken> {
     if (IS_DEMO) return demoExtras.createMcpToken(name);
-    const t = await req<Omit<McpToken, "id"> & { id: number }>("/api/mcp/tokens", { method: "POST", json: { name } });
+    const t = await req<Omit<McpToken, "id"> & { id: number | string }>("/api/mcp/tokens", { method: "POST", json: { name } });
     return { ...t, id: id(t.id) };
   },
   /** DELETE /api/mcp/tokens/{id}. */
@@ -685,11 +685,11 @@ export const api = {
   // ---- equipes
   async listTeams(): Promise<Team[]> {
     if (IS_DEMO) return demoExtras.teams();
-    return (await req<(Omit<Team, "id"> & { id: number })[]>("/api/teams")).map((t) => ({ ...t, id: id(t.id) }));
+    return (await req<(Omit<Team, "id"> & { id: number | string })[]>("/api/teams")).map((t) => ({ ...t, id: id(t.id) }));
   },
   async createTeam(name: string): Promise<Team> {
     if (IS_DEMO) return demoExtras.createTeam(name);
-    const t = await req<Omit<Team, "id"> & { id: number }>("/api/teams", { method: "POST", json: { name } });
+    const t = await req<Omit<Team, "id"> & { id: number | string }>("/api/teams", { method: "POST", json: { name } });
     return { ...t, id: id(t.id) };
   },
   async deleteTeam(teamId: string): Promise<void> {
@@ -698,7 +698,7 @@ export const api = {
   },
   async teamMembers(teamId: string): Promise<TeamMember[]> {
     if (IS_DEMO) return demoExtras.members(teamId);
-    return (await req<(Omit<TeamMember, "userId"> & { userId: number })[]>(`/api/teams/${encodeURIComponent(teamId)}/members`)).map((m) => ({ ...m, userId: id(m.userId) }));
+    return (await req<(Omit<TeamMember, "userId"> & { userId: number | string })[]>(`/api/teams/${encodeURIComponent(teamId)}/members`)).map((m) => ({ ...m, userId: id(m.userId) }));
   },
   /** DELETE /api/teams/{id}/members/{userId}: sair da equipe (o próprio id) ou remover alguém (só o dono). */
   async removeTeamMember(teamId: string, userId: string): Promise<void> {
@@ -716,13 +716,13 @@ export const api = {
   /** PATCH /api/teams/{id} { name } (só o dono). */
   async renameTeam(teamId: string, name: string): Promise<Team> {
     if (IS_DEMO) return demoExtras.renameTeam(teamId, name);
-    const t = await req<Omit<Team, "id"> & { id: number }>(`/api/teams/${encodeURIComponent(teamId)}`, { method: "PATCH", json: { name } });
+    const t = await req<Omit<Team, "id"> & { id: number | string }>(`/api/teams/${encodeURIComponent(teamId)}`, { method: "PATCH", json: { name } });
     return { ...t, id: id(t.id) };
   },
   /** GET /api/teams/{id}/invites: convites pendentes da equipe (só o dono). */
   async teamPendingInvites(teamId: string): Promise<TeamInvite[]> {
     if (IS_DEMO) return demoExtras.teamInvites(teamId);
-    return (await req<(Omit<TeamInvite, "id" | "teamId"> & { id: number; teamId: number })[]>(`/api/teams/${encodeURIComponent(teamId)}/invites`)).map((i) => ({ ...i, id: id(i.id), teamId: id(i.teamId) }));
+    return (await req<(Omit<TeamInvite, "id" | "teamId"> & { id: number | string; teamId: number | string })[]>(`/api/teams/${encodeURIComponent(teamId)}/invites`)).map((i) => ({ ...i, id: id(i.id), teamId: id(i.teamId) }));
   },
   /** DELETE /api/teams/{id}/invites/{inviteId} (só o dono). */
   async cancelTeamInvite(teamId: string, inviteId: string): Promise<void> {
@@ -732,11 +732,11 @@ export const api = {
   /** GET /api/me/team-invites: convites endereçados ao e-mail de quem está logado. */
   async myTeamInvites(): Promise<TeamInvite[]> {
     if (IS_DEMO) return demoExtras.myInvites();
-    return (await req<(Omit<TeamInvite, "id" | "teamId"> & { id: number; teamId: number })[]>("/api/me/team-invites")).map((i) => ({ ...i, id: id(i.id), teamId: id(i.teamId) }));
+    return (await req<(Omit<TeamInvite, "id" | "teamId"> & { id: number | string; teamId: number | string })[]>("/api/me/team-invites")).map((i) => ({ ...i, id: id(i.id), teamId: id(i.teamId) }));
   },
   async acceptTeamInvite(inviteId: string): Promise<Team> {
     if (IS_DEMO) return demoExtras.acceptInvite(inviteId);
-    const t = await req<Omit<Team, "id"> & { id: number }>(`/api/team-invites/${encodeURIComponent(inviteId)}/accept`, { method: "POST" });
+    const t = await req<Omit<Team, "id"> & { id: number | string }>(`/api/team-invites/${encodeURIComponent(inviteId)}/accept`, { method: "POST" });
     return { ...t, id: id(t.id) };
   },
   async declineTeamInvite(inviteId: string): Promise<void> {
@@ -746,12 +746,12 @@ export const api = {
   /** GET /api/meetings/{id}/teams: equipes com as quais a reunião está compartilhada (só a dona). */
   async meetingTeams(meetingId: string): Promise<MeetingTeam[]> {
     if (IS_DEMO) return demoExtras.meetingTeams(meetingId);
-    return (await req<(Omit<MeetingTeam, "teamId"> & { teamId: number })[]>(`/api/meetings/${encodeURIComponent(meetingId)}/teams`)).map((t) => ({ ...t, teamId: id(t.teamId) }));
+    return (await req<(Omit<MeetingTeam, "teamId"> & { teamId: number | string })[]>(`/api/meetings/${encodeURIComponent(meetingId)}/teams`)).map((t) => ({ ...t, teamId: id(t.teamId) }));
   },
   /** POST /api/meetings/{id}/teams/{teamId} (idempotente). */
   async shareWithTeam(meetingId: string, teamId: string): Promise<MeetingTeam> {
     if (IS_DEMO) return demoExtras.shareWithTeam(meetingId, teamId);
-    const t = await req<Omit<MeetingTeam, "teamId"> & { teamId: number }>(`/api/meetings/${encodeURIComponent(meetingId)}/teams/${encodeURIComponent(teamId)}`, { method: "POST" });
+    const t = await req<Omit<MeetingTeam, "teamId"> & { teamId: number | string }>(`/api/meetings/${encodeURIComponent(meetingId)}/teams/${encodeURIComponent(teamId)}`, { method: "POST" });
     return { ...t, teamId: id(t.teamId) };
   },
   async unshareWithTeam(meetingId: string, teamId: string): Promise<void> {

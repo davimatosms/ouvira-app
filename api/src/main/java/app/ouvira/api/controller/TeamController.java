@@ -42,50 +42,50 @@ public class TeamController {
     }
 
     @GetMapping("/api/teams/{id}")
-    public TeamResponse get(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
-        return teams.get(user.id(), id);
+    public TeamResponse get(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
+        return teams.get(user.id(), ids.team(rawId));
     }
 
     @PatchMapping("/api/teams/{id}")
-    public TeamResponse rename(@AuthenticationPrincipal AuthUser user, @PathVariable long id,
+    public TeamResponse rename(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId,
                                @Valid @RequestBody TeamRequest request) {
-        return teams.rename(user.id(), id, request.name());
+        return teams.rename(user.id(), ids.team(rawId), request.name());
     }
 
     @DeleteMapping("/api/teams/{id}")
-    public ResponseEntity<Void> delete(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
-        teams.delete(user.id(), id);
+    public ResponseEntity<Void> delete(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
+        teams.delete(user.id(), ids.team(rawId));
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/api/teams/{id}/members")
-    public List<TeamMemberResponse> members(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
-        return teams.members(user.id(), id);
+    public List<TeamMemberResponse> members(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
+        return teams.members(user.id(), ids.team(rawId));
     }
 
     /** O dono remove qualquer membro; cada membro pode remover a si mesmo (sair). */
     @DeleteMapping("/api/teams/{id}/members/{userId}")
-    public ResponseEntity<Void> removeMember(@AuthenticationPrincipal AuthUser user, @PathVariable long id,
-                                             @PathVariable long userId) {
-        teams.removeMember(user.id(), id, userId);
+    public ResponseEntity<Void> removeMember(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId,
+                                             @PathVariable("userId") String rawUserId) {
+        teams.removeMember(user.id(), ids.team(rawId), ids.user(rawUserId));
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/api/teams/{id}/invites")
-    public ResponseEntity<TeamInviteResponse> invite(@AuthenticationPrincipal AuthUser user, @PathVariable long id,
+    public ResponseEntity<TeamInviteResponse> invite(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId,
                                                      @Valid @RequestBody TeamInviteRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(teams.invite(user.id(), id, request.email()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(teams.invite(user.id(), ids.team(rawId), request.email()));
     }
 
     @GetMapping("/api/teams/{id}/invites")
-    public List<TeamInviteResponse> pendingInvites(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
-        return teams.pendingInvites(user.id(), id);
+    public List<TeamInviteResponse> pendingInvites(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
+        return teams.pendingInvites(user.id(), ids.team(rawId));
     }
 
     @DeleteMapping("/api/teams/{id}/invites/{inviteId}")
-    public ResponseEntity<Void> cancelInvite(@AuthenticationPrincipal AuthUser user, @PathVariable long id,
-                                             @PathVariable long inviteId) {
-        teams.cancelInvite(user.id(), id, inviteId);
+    public ResponseEntity<Void> cancelInvite(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId,
+                                             @PathVariable("inviteId") String rawInviteId) {
+        teams.cancelInvite(user.id(), ids.team(rawId), ids.invite(rawInviteId));
         return ResponseEntity.noContent().build();
     }
 
@@ -96,35 +96,35 @@ public class TeamController {
     }
 
     @PostMapping("/api/team-invites/{inviteId}/accept")
-    public TeamResponse accept(@AuthenticationPrincipal AuthUser user, @PathVariable long inviteId) {
-        return teams.accept(user.id(), inviteId);
+    public TeamResponse accept(@AuthenticationPrincipal AuthUser user, @PathVariable("inviteId") String rawInviteId) {
+        return teams.accept(user.id(), ids.invite(rawInviteId));
     }
 
     @PostMapping("/api/team-invites/{inviteId}/decline")
-    public ResponseEntity<Void> decline(@AuthenticationPrincipal AuthUser user, @PathVariable long inviteId) {
-        teams.decline(user.id(), inviteId);
+    public ResponseEntity<Void> decline(@AuthenticationPrincipal AuthUser user, @PathVariable("inviteId") String rawInviteId) {
+        teams.decline(user.id(), ids.invite(rawInviteId));
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/api/teams/{id}/meetings")
-    public List<TeamMeetingResponse> meetings(@AuthenticationPrincipal AuthUser user, @PathVariable long id,
+    public List<TeamMeetingResponse> meetings(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId,
                                               @RequestParam(value = "q", required = false) String q,
                                               @RequestParam(value = "status", required = false) String status) {
-        return teams.meetings(user.id(), id, q, status);
+        return teams.meetings(user.id(), ids.team(rawId), q, status);
     }
 
     @PostMapping("/api/meetings/{meetingId}/teams/{teamId}")
     public MeetingShareResponse share(@AuthenticationPrincipal AuthUser user, @PathVariable("meetingId") String rawMeetingId,
-                                      @PathVariable long teamId) {
+                                      @PathVariable("teamId") String rawTeamId) {
         long meetingId = ids.meeting(rawMeetingId);
-        return teams.share(user.id(), meetingId, teamId);
+        return teams.share(user.id(), meetingId, ids.team(rawTeamId));
     }
 
     @DeleteMapping("/api/meetings/{meetingId}/teams/{teamId}")
     public ResponseEntity<Void> unshare(@AuthenticationPrincipal AuthUser user, @PathVariable("meetingId") String rawMeetingId,
-                                        @PathVariable long teamId) {
+                                        @PathVariable("teamId") String rawTeamId) {
         long meetingId = ids.meeting(rawMeetingId);
-        teams.unshare(user.id(), meetingId, teamId);
+        teams.unshare(user.id(), meetingId, ids.team(rawTeamId));
         return ResponseEntity.noContent().build();
     }
 
