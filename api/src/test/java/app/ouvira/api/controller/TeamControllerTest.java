@@ -38,6 +38,7 @@ class TeamControllerTest {
     @MockitoBean app.ouvira.api.repository.TeamRepository teamRepository;
     @MockitoBean app.ouvira.api.repository.TeamInviteRepository teamInviteRepository;
     @MockitoBean app.ouvira.api.repository.AppUserRepository appUserRepository;
+    @MockitoBean app.ouvira.api.repository.TaskRepository taskRepository;
 
     static final java.util.UUID EQUIPE = java.util.UUID.fromString("7d1f6c1e-2b6a-4c55-9a51-0c0b3f1c2a10");
     static final java.util.UUID CONVITE = java.util.UUID.fromString("0f3e3a8e-7c41-4d6c-8f2d-3f8a7a9b1c22");

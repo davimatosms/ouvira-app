@@ -170,7 +170,7 @@ class MeetingServiceTest {
 
         service.delete(1L, 10L);
 
-        verify(askHistory).deleteCitingMeeting(1L, 10L);
+        verify(askHistory).deleteCitingMeeting(org.mockito.ArgumentMatchers.eq(1L), org.mockito.ArgumentMatchers.eq(10L), org.mockito.ArgumentMatchers.any());
     }
 
     @Test

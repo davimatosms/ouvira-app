@@ -214,7 +214,7 @@ public class MeetingService {
         }
         storage.delete(meeting.getAudioPath());
         // As respostas do Perguntar guardam trechos literais da reunião: saem junto com ela.
-        askHistory.deleteCitingMeeting(userId, id);
+        askHistory.deleteCitingMeeting(userId, id, meeting.getPublicId());
         meetings.delete(meeting);
     }
 
@@ -283,7 +283,7 @@ public class MeetingService {
                 summary == null ? null : summary.getSummaryMd(),
                 summary == null ? List.of() : List.copyOf(summary.getDecisions()),
                 tasks.findByMeetingIdOrderByIdAsc(m.getId()).stream()
-                        .map(t -> TaskService.toResponse(t, m.getTitle())).toList(),
+                        .map(t -> TaskService.toResponse(t, m)).toList(),
                 q == null ? null : q.queuePosition(), q == null ? null : q.etaText(), failureCode(m),
                 audio, audio ? m.getAudioExpiresAt() : null,
                 summary == null ? List.of() : summary.getTopics().stream()

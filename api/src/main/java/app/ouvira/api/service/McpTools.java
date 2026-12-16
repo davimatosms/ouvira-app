@@ -248,7 +248,7 @@ public class McpTools {
         if (a.hasNonNull("reuniao_id")) {
             Meeting m = access.readable(userId, meetingArg(a, "reuniao_id"));
             List<Task> list = tasks.findByMeetingIdOrderByIdAsc(m.getId());
-            found = list.stream().map(t -> TaskService.toResponse(t, m.getTitle())).toList();
+            found = list.stream().map(t -> TaskService.toResponse(t, m)).toList();
         } else {
             found = taskService.list(userId, null);
         }
@@ -264,8 +264,8 @@ public class McpTools {
 
     private static Map<String, Object> taskMap(TaskResponse t) {
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("id", t.id());
-        m.put("reuniaoId", t.meetingId());
+        m.put("id", t.id() == null ? null : t.id().toString());
+        m.put("reuniaoId", t.meetingId() == null ? null : t.meetingId().toString());
         m.put("reuniao", t.meetingTitle());
         m.put("texto", t.text());
         m.put("responsavel", t.owner());

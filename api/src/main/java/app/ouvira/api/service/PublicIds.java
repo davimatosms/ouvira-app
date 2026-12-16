@@ -3,6 +3,7 @@ package app.ouvira.api.service;
 import app.ouvira.api.exception.NotFoundException;
 import app.ouvira.api.repository.AppUserRepository;
 import app.ouvira.api.repository.MeetingRepository;
+import app.ouvira.api.repository.TaskRepository;
 import app.ouvira.api.repository.TeamInviteRepository;
 import app.ouvira.api.repository.TeamRepository;
 import java.util.Optional;
@@ -24,9 +25,11 @@ public class PublicIds {
     private final TeamRepository teams;
     private final TeamInviteRepository invites;
     private final AppUserRepository users;
+    private final TaskRepository tasks;
 
     public PublicIds(MeetingRepository meetings, TeamRepository teams, TeamInviteRepository invites,
-                     AppUserRepository users) {
+                     AppUserRepository users, TaskRepository tasks) {
+        this.tasks = tasks;
         this.meetings = meetings;
         this.teams = teams;
         this.invites = invites;
@@ -50,6 +53,10 @@ public class PublicIds {
     /** Membro da equipe: usuário desconhecido = 404 com a mesma mensagem de quem não está na equipe. */
     public long user(String raw) {
         return resolve(raw, users::findIdByPublicId, "Essa pessoa não está na equipe.");
+    }
+
+    public long task(String raw) {
+        return resolve(raw, tasks::findIdByPublicId, "Tarefa não encontrada.");
     }
 
     private static long resolve(String raw, Function<UUID, Optional<Long>> lookup, String notFound) {

@@ -109,7 +109,7 @@ export function renovarSessao(): Promise<void> {
 const PALETTE = ["#0F766E", "#86198F", "#A16207", "#C2410C", "#4D7C0F", "#BE185D"];
 const LEGADO = ["#C2410C", "#0F766E", "#7C3AED", "#B45309", "#2563EB", "#BE185D"];
 type RawSpeaker = { label: string; name: string; color: string };
-type RawTask = { id: number; meetingId: number; meetingTitle: string; text: string; owner: string | null; due: string | null; done: boolean; startSec: number | null };
+type RawTask = { id: number | string; meetingId: number | string | null; meetingTitle: string; text: string; owner: string | null; due: string | null; done: boolean; startSec: number | null };
 type RawUser = { id: number | string; name: string | null; email: string; avatarUrl: string | null; onboarded?: boolean };
 const toUser = (u: RawUser): User => ({ id: String(u.id), name: u.name, email: u.email, avatarUrl: u.avatarUrl, onboarded: u.onboarded });
 const toSpeaker = (s: RawSpeaker, i: number): Speaker => {
@@ -117,7 +117,7 @@ const toSpeaker = (s: RawSpeaker, i: number): Speaker => {
   const k = PALETTE.includes(cor) ? PALETTE.indexOf(cor) : LEGADO.indexOf(cor);
   return { label: s.label, name: s.name, color: k >= 0 ? k : i };
 };
-const toTask = (t: RawTask): Task => ({ id: String(t.id), meetingId: String(t.meetingId), meetingTitle: t.meetingTitle, text: t.text, owner: t.owner, due: t.due, done: t.done, startSec: t.startSec ?? 0 });
+const toTask = (t: RawTask): Task => ({ id: String(t.id), meetingId: t.meetingId == null ? "" : String(t.meetingId), meetingTitle: t.meetingTitle, text: t.text, owner: t.owner, due: t.due, done: t.done, startSec: t.startSec ?? 0 });
 const toQueue = (q: { id?: number | string; queuePosition?: number; etaText?: string }): QueueInfo => ({ id: String(q.id ?? ""), queuePosition: q.queuePosition, etaText: q.etaText });
 /** Etapa do pipeline (MeetingPipeline) -> 1..4 das etapas desenhadas. */
 export function stepNumber(step: string | null | undefined): number {

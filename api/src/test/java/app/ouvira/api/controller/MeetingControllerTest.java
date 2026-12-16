@@ -49,6 +49,7 @@ class MeetingControllerTest {
     @MockitoBean app.ouvira.api.repository.TeamRepository teamRepository;
     @MockitoBean app.ouvira.api.repository.TeamInviteRepository teamInviteRepository;
     @MockitoBean app.ouvira.api.repository.AppUserRepository appUserRepository;
+    @MockitoBean app.ouvira.api.repository.TaskRepository taskRepository;
 
     @Autowired MockMvc mvc;
     @MockitoBean UploadService uploads;
@@ -142,7 +143,7 @@ class MeetingControllerTest {
     void detalheSegueOContrato() throws Exception {
         when(meetings.get(1L, 3L)).thenReturn(new MeetingDetailResponse(new java.util.UUID(0, 3L), "Daily", "daily", "DONE", 90,
                 OffsetDateTime.parse("2026-01-01T10:00:00Z"), List.of(), List.of(), "Resumo", List.of("Decisão"),
-                List.of(new TaskResponse(1L, 3L, "Daily", "Fazer X", "Ana", null, false, 12))));
+                List.of(new TaskResponse(new java.util.UUID(0, 1L), new java.util.UUID(0, 3L), "Daily", "Fazer X", "Ana", null, false, 12))));
         mvc.perform(get("/api/meetings/3").with(ana()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary").value("Resumo"))
@@ -266,11 +267,11 @@ class MeetingControllerTest {
     @Test
     void criaTarefa() throws Exception {
         when(tasks.create(eq(1L), eq(3L), any())).thenReturn(
-                new TaskResponse(5L, 3L, "Daily", "Enviar ata", "Ana", null, false, null));
+                new TaskResponse(new java.util.UUID(0, 5L), new java.util.UUID(0, 3L), "Daily", "Enviar ata", "Ana", null, false, null));
         mvc.perform(post("/api/meetings/3/tasks").with(ana()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"text\":\"Enviar ata\",\"owner\":\"Ana\"}"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(5));
+                .andExpect(jsonPath("$.id").value("00000000-0000-0000-0000-000000000005"));
     }
 
     @Test
