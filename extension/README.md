@@ -77,6 +77,9 @@ Sem `host_permissions` e sem `<all_urls>`: a extensão não lê páginas. A API 
 - Depois da terceira, para de tentar e mostra a tela de envio não concluído, com "Baixar o arquivo" e "Tentar de novo".
 - Sem `Retry-After` legível (ex.: API antiga sem o cabeçalho exposto no CORS), espera 1 minuto. Nunca espera mais de 1 hora.
 
+## Sair da conta pelo avatar (#268)
+Clicar no avatar do popup não sai da conta: abre uma confirmação ("Sair da conta voce@empresa.com?") com "Cancelar" e "Sair", e o foco começa em "Cancelar". Esc ou "Cancelar" fecham sem sair. Gravando, pausado ou enviando, o avatar fica desabilitado com o título "Dá para sair da conta depois de parar a gravação". Regras em `src/sair.ts`.
+
 ## Testes
 ```bash
 npm test             # empacota test/*.test.ts com o esbuild do Vite e roda node --test
