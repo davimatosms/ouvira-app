@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=mirror.gcr.io/docker/dockerfile:1
 # Imagem da API (Java 21). Multi-arch: linux/arm64 (VM Oracle Ampere A1) e linux/amd64.
 #   docker buildx build --platform linux/arm64,linux/amd64 -t ouvira-api api/
 #
