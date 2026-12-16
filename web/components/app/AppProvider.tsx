@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { MotionProvider } from "@/components/ui/MotionProvider";
-import { IS_DEMO, api, getToken } from "@/lib/api";
+import { IS_DEMO, api, getToken, renovarSessao } from "@/lib/api";
+import { INTERVALO_CONFERIR_MS } from "@/lib/sessao";
 import { watchMeeting } from "@/lib/events";
 import { EASE_SOFT } from "@/lib/tokens";
 import type { Live, Me, MeetingSummary, QueueInfo } from "@/lib/types";
@@ -98,6 +99,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
       alive = false;
     };
   }, [router]);
+
+  // Sessão de 7 dias: ao abrir o app, a cada 3 horas e ao voltar para a aba, troca o token se faltam menos de 3 dias.
+  useEffect(() => {
+    if (!ready || IS_DEMO) return;
+    void renovarSessao();
+    const timer = setInterval(() => void renovarSessao(), INTERVALO_CONFERIR_MS);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void renovarSessao();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [ready]);
 
   const toast = useCallback((t: Omit<Toast, "id">) => {
     const id = nextId.current++;

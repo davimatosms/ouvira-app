@@ -10,6 +10,7 @@ import { atalhoDeBusca, rotuloAtalho } from "@/lib/atalhos";
 import { FEATURES } from "@/lib/features";
 import { hoursText, initials } from "@/lib/format";
 import { ONBOARDING_SKIP_KEY, useApp } from "./AppProvider";
+import { ConnectionBanner } from "./ConnectionBanner";
 import { FeedbackModal } from "./FeedbackModal";
 import { AskIcon, BellIcon, CalendarIcon, CardIcon, ChartIcon, CloseIcon, FeedbackIcon, LogoutIcon, MeetingsIcon, MenuIcon, MicIcon, SearchIcon, TasksIcon, UserIcon } from "./icons";
 import { Kbd, ProgressBar, SoonBadge, buttonClass } from "./ui";
@@ -200,6 +201,8 @@ export function Shell({ children }: { children: ReactNode }) {
           </button>
         </div>
       </header>
+
+      <ConnectionBanner />
 
       <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-[1320px] px-4 pb-16 pt-5 focus:outline-none sm:px-7">{children}</main>
 
