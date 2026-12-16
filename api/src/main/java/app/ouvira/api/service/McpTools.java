@@ -144,7 +144,7 @@ public class McpTools {
         OffsetDateTime to = a.hasNonNull("ate") ? day(a.get("ate").asText(), "ate").plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC)
                 : OffsetDateTime.of(2200, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC);
         int limit = clamp(a.path("limite").asInt(20), 1, MAX_LIST);
-        List<Meeting> found = meetings.searchReadable(userId, q.trim(), status, from, to, PageRequest.of(0, limit));
+        List<Meeting> found = meetings.searchReadable(userId, MeetingRepository.contains(q), status, from, to, PageRequest.of(0, limit));
         List<Map<String, Object>> out = new ArrayList<>();
         for (Meeting m : found) {
             Map<String, Object> row = new LinkedHashMap<>();

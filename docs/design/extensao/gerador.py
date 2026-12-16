@@ -21,20 +21,24 @@ def salvar(nome, conteudo):
     print(nome, round(len(conteudo) / 1024), "KB")
 
 
-def popup(nome, h, titulo, montar, logado=True):
+def popup(nome, h, titulo, montar, logado=True, avatar="normal"):
     ui.reiniciar_ids()
     p = [ui.sombra(0, 0, W, h, 12, "p", "popup-sombra") if False else "",
          retangulo(0.5, 0.5, W - 1, h - 1, 12, COR["fundo"], COR["borda"], 1, id="popup-fundo"),
-         cabecalho(logado)]
+         cabecalho(logado, avatar)]
     p += montar(h)
     salvar(nome, svg(W, h, grupo("popup", *p), titulo))
 
 
-def cabecalho(logado):
+def cabecalho(logado, avatar="normal"):
+    """avatar: normal | aberto (confirmação de sair aberta) | bloqueado (gravando: não dá para sair, #268)."""
     p = [ui.icone_app(16, 12, 28, "cabecalho-icone"),
          txt(52, 32, "Ouvira", 17, 800, COR["texto"], ls=-0.3, id="cabecalho-nome")]
     if logado:
-        p.append(ui.avatar(316, 12, 28, "DM", 0, id="cabecalho-avatar"))
+        if avatar == "aberto":
+            p.append(circulo(330, 26, 17, "none", COR["primaria"], 2, op=0.45, id="cabecalho-avatar-foco"))
+        a = ui.avatar(316, 12, 28, "DM", 0, id="cabecalho-avatar")
+        p.append(f'<g id="cabecalho-avatar-bloqueado" opacity="0.55">{a}</g>' if avatar == "bloqueado" else a)
     p.append(ui.divisor(0, 52, W, id="cabecalho-divisor"))
     return grupo("cabecalho", *p)
 
@@ -126,6 +130,27 @@ def pronto(h):
     ]
     p += recentes(16, 486 + d)  # abaixo da linha do atalho (#194)
     return p
+
+
+# Sair da conta pelo avatar (#268): um clique abre a confirmação; o foco começa em "Cancelar".
+SAIR_D = 112  # altura da caixa de confirmação, que empurra a tela para baixo
+
+
+def pronto_sair(h):
+    caixa = grupo("sair",
+                  ui.card(16, 64, 328, 100, 14, "p", id="sair-caixa"),
+                  txt(32, 92, "Sair da conta davi@empresa.com?", 14, 500, COR["texto"], id="sair-pergunta"),
+                  ui.botao(32, 108, "Cancelar", "secundario", "md", None, "foco", w=142, id="sair-cancelar"),
+                  ui.botao(186, 108, "Sair", "primario", "md", None, w=142, id="sair-confirmar"))
+    return [caixa, grupo("sair-tela-pronto", *pronto(h - SAIR_D), transform=f"translate(0 {SAIR_D})")]
+
+
+def gravando_sair_bloqueado(h):
+    dica = "Dá para sair da conta depois de parar a gravação"
+    w = 306
+    return gravando(h) + [grupo("sair-dica",
+                                retangulo(W - 16 - w, 46, w, 30, 8, COR["texto"], id="sair-dica-fundo"),
+                                txt(W - 16 - w / 2, 65, dica, 12, 500, "#FFFFFF", "middle", id="sair-dica-texto"))]
 
 
 # Últimas reuniões (#196): título, data e status; clicar abre a reunião no app web.
@@ -311,8 +336,8 @@ def erro(h):
 
 
 # ---------------------------------------------------------------- 08
-def pilula(arrastando=False, sem_som=False):
-    """Pílula sobre a chamada; arrastando=True no meio do arraste (#211); sem_som=True com o aviso (#195)."""
+def pilula(arrastando=False, pausado=False, sem_som=False):
+    """Pílula sobre a chamada; arrastando=True no meio do arraste (#211); pausado=True parada (#212); sem_som=True com o aviso (#195)."""
     ui.reiniciar_ids()
     p = [retangulo(0, 0, 800, 450, 0, "#2B2B2E", id="meet-fundo")]
     nomes = ["AL", "BR", "CM", "DF", "EG", "VC"]
@@ -333,7 +358,7 @@ def pilula(arrastando=False, sem_som=False):
         p.append(circulo(300 + i * 52, 422, 18, "#3B3B40", id=f"meet-botao-{i + 1}"))
     p.append(retangulo(300 + 5 * 52 - 18, 404, 58, 36, 18, "#8E3A3A", id="meet-sair"))
     # pílula
-    px, py, pw, ph = 494, 60, 294, 44
+    px, py, pw, ph = 460, 60, 328, 44
     if arrastando:
         # lugar padrão (duplo clique volta para lá) e a pílula sendo levada para baixo à esquerda
         p.append(retangulo(px, py, pw, ph, 22, "none", "#8FA0B5", 1.5, dash="6 5", id="pilula-lugar-padrao"))
@@ -342,12 +367,21 @@ def pilula(arrastando=False, sem_som=False):
     p.append(ui.sombra(px, py, pw, ph, 22, "g" if arrastando else "m", "pilula-sombra"))
     p.append(retangulo(px, py, pw, ph, 22, COR["escuro"], "#44403C", 1, id="pilula-fundo"))
     p.append(ui.icone_app(px + 10, py + 11, 22, "pilula-icone"))
-    p.append(circulo(px + 49, py + 22, 10, VERM, op=0.3, id="pilula-halo"))
-    p.append(circulo(px + 49, py + 22, 5, VERM, id="pilula-ponto"))
-    p.append(txt(px + 64, py + 27, "Ouvira gravando", 14, 600, "#FFFFFF", id="pilula-texto"))
+    cinza = "#8FA0B5"
+    if not pausado:
+        p.append(circulo(px + 49, py + 22, 10, VERM, op=0.3, id="pilula-halo"))
+    p.append(circulo(px + 49, py + 22, 5, cinza if pausado else VERM, id="pilula-ponto"))
+    p.append(txt(px + 64, py + 27, "Pausado" if pausado else "Ouvira gravando", 14, 600, "#FFFFFF", id="pilula-texto"))
     p.append(txt(px + 190, py + 27, "12:04", 14, 600, "#C9D3E0", id="pilula-tempo"))
-    p.append(circulo(px + 264, py + 22, 14, VERM, id="pilula-parar-fundo"))
-    p.append(retangulo(px + 259, py + 17, 10, 10, 2, "#FFFFFF", id="pilula-parar-icone"))
+    # pausar/retomar (#212): fundo neutro, para não competir com o parar
+    p.append(circulo(px + 264, py + 22, 14, "#2A3B55", id="pilula-pausar-fundo"))
+    if pausado:
+        p.append(caminho(f"M{px + 260} {py + 16} L{px + 270} {py + 22} L{px + 260} {py + 28} Z", fill="#FFFFFF", id="pilula-retomar-icone"))
+    else:
+        p.append(retangulo(px + 259, py + 16, 3, 12, 1, "#FFFFFF", id="pilula-pausar-barra-1"))
+        p.append(retangulo(px + 266, py + 16, 3, 12, 1, "#FFFFFF", id="pilula-pausar-barra-2"))
+    p.append(circulo(px + 298, py + 22, 14, VERM, id="pilula-parar-fundo"))
+    p.append(retangulo(px + 293, py + 17, 10, 10, 2, "#FFFFFF", id="pilula-parar-icone"))
     if arrastando:
         # cursor de mão fechada sobre o texto
         cx, cy = px + 120, py + 30
@@ -355,6 +389,9 @@ def pilula(arrastando=False, sem_som=False):
                          f"v7 a7 7 0 0 1 -7 7 h-3 a7 7 0 0 1 -6 -4 Z", "#0E1A2B", 1.4, "#FFFFFF", id="pilula-cursor"))
         salvar("08c-pilula-arrastando.svg", svg(800, 450, grupo("tela-meet-arraste", *p),
                                                 "Pílula da Ouvira sendo arrastada pela videochamada"))
+        return
+    if pausado:
+        salvar("08d-pilula-pausada.svg", svg(800, 450, grupo("tela-meet-pausada", *p), "Pílula da Ouvira com a gravação pausada"))
         return
     if sem_som:
         # #195: aviso logo abaixo da pílula, some quando o som volta.
@@ -503,9 +540,11 @@ if __name__ == "__main__":
     popup("01d-sessao-expirada.svg", 560, "Ouvira · Sessão expirada", entrar_expirada, logado=False)
     verificacao()
     popup("02-pronto.svg", 752, "Ouvira · Pronto para gravar", pronto)
+    popup("02f-sair-confirmar.svg", 752 + SAIR_D, "Ouvira · Sair da conta", pronto_sair, avatar="aberto")
     popup("02b-api-fora.svg", 460, "Ouvira · API fora do ar", pronto_api_fora)
     popup("03-consentimento.svg", 520, "Ouvira · Consentimento", consentimento)
     popup("04-gravando.svg", 470, "Ouvira · Gravando", gravando)
+    popup("04d-gravando-sair-bloqueado.svg", 470, "Ouvira · Gravando: sair bloqueado", gravando_sair_bloqueado, avatar="bloqueado")
     popup("04c-gravando-sem-som.svg", 470, "Ouvira · Gravando sem som", gravando_sem_som)
     popup("04b-gravando-ao-vivo.svg", 550, "Ouvira · Gravando ao vivo", gravando_ao_vivo)
     popup("05-enviando.svg", 450, "Ouvira · Enviando", enviando)
@@ -515,4 +554,5 @@ if __name__ == "__main__":
     popup("07b-erro-envio.svg", 530, "Ouvira · Envio não concluído", erro_envio)
     pilula()
     pilula(arrastando=True)
+    pilula(pausado=True)
     pilula(sem_som=True)

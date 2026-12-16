@@ -116,7 +116,7 @@ class MeetingControllerTest {
     void listaComFiltros() throws Exception {
         when(meetings.page(1L, "daily", "DONE", null, null)).thenReturn(new app.ouvira.api.dto.MeetingPage(List.of(new MeetingSummaryResponse(
                 new java.util.UUID(0, 3L), "Daily", "daily", 90, OffsetDateTime.parse("2026-01-01T10:00:00Z"), "DONE",
-                List.of(new SpeakerResponse("SPEAKER_00", "Falante 1", "#0F766E")), "bot_meet")), null));
+                List.of(new SpeakerResponse("SPEAKER_00", "Falante 1", "#0F766E")), "bot_meet", null)), null));
         mvc.perform(get("/api/meetings").param("q", "daily").param("status", "DONE").with(ana()))
                 .andExpect(status().isOk())
                 .andExpect(header().doesNotExist("X-Next-Cursor"))
