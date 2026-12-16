@@ -6,6 +6,9 @@ import {
   aplicarChegadaDaLista, htmlBlocoRecentes, montarRecentes, podeEscreverPronto, type ItemRecente, type TelaRecentes,
 } from "./recentes";
 import { config, isDemo } from "./config";
+import {
+  CHAVE_MICROFONE, conferirEscolha, listaConfiavel, MSG_MICROFONE_SUMIU, opcoesMicrofone, type OpcaoMicrofone,
+} from "./microfone";
 import { detectPlatform, fmtTime } from "./util";
 import { elapsedMs, LOGIN_PENDENTE_MS, MEETING_TYPES, MSG_SEM_SOM, type Auth, type LoginPendente, type MeetingType, type Msg, type RecState, type Usage } from "./types";
 
@@ -24,6 +27,9 @@ let recentes: ItemRecente[] = []; // vazio enquanto carrega ou se falhar: a list
 let email = "";
 let meetingType: MeetingType = "geral";
 let mic = false;
+let microfones: OpcaoMicrofone[] = [{ id: "", nome: "Padrão do sistema" }];
+let micId = ""; // "" = padrão do sistema (#251)
+let micAviso = "";
 let formError = "";
 let busy = false;
 let resendAt = 0;
@@ -155,6 +161,8 @@ async function telaPronto() {
       <span style="color:${isMeeting ? "var(--ok)" : "var(--aviso)"};font-size:13px;font-weight:500">${isMeeting ? '<span class="ponto"></span>aba atual' : pf.ok ? "Não parece uma reunião, mas dá pra gravar" : "Abra a aba da reunião e clique de novo"}</span></div></div>
     <label class="f">Tipo de reunião<select id="tipo">${MEETING_TYPES.map((t) => `<option value="${t.value}" ${t.value === meetingType ? "selected" : ""}>${t.label}</option>`).join("")}</select></label>
     <label class="chk"><input type="checkbox" id="mic" ${mic ? "checked" : ""}> Incluir meu microfone</label>
+    ${mic ? `<label class="f">Microfone<select id="microfone">${microfones.map((o) => `<option value="${esc(o.id)}" ${o.id === micId ? "selected" : ""}>${esc(o.nome)}</option>`).join("")}</select></label>` : ""}
+    ${micAviso ? `<p class="msg aviso" role="status">${esc(micAviso)}</p>` : ""}
     ${apiForaMsg ? `<p class="msg aviso" role="status">${esc(apiForaMsg)} Dá para gravar: o áudio fica guardado e vai quando a conexão voltar.</p>` : ""}
     ${formError ? `<p class="erro-msg" role="alert">${esc(formError)}</p>` : ""}
     <button class="btn pri" id="comecar" ${pf.ok ? "" : "disabled"}>Começar a gravar</button>
@@ -172,10 +180,30 @@ async function telaPronto() {
     if (mic) {
       try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop()); }
       catch { mic = false; formError = "Permissão do microfone negada. Libere em chrome://settings/content/microphone."; }
+      if (mic) await carregarMicrofones(); // com a permissão, a lista vem com os nomes
     }
     render();
   }, "change");
+  on("#microfone", async (e) => {
+    micId = (e.target as HTMLSelectElement).value;
+    micAviso = "";
+    await chrome.storage.local.set({ [CHAVE_MICROFONE]: micId });
+  }, "change");
   on("#comecar", () => { view = "consent"; formError = ""; render(); });
+}
+
+/** Lista os microfones e confere a escolha guardada (#251). Se ela sumiu, volta pro padrão e avisa. */
+async function carregarMicrofones() {
+  const st = await chrome.storage.local.get([CHAVE_MICROFONE, "microfoneSumiu"]);
+  let dispositivos: MediaDeviceInfo[] = [];
+  try { dispositivos = await navigator.mediaDevices.enumerateDevices(); } catch { /* sem lista: fica só o padrão */ }
+  microfones = opcoesMicrofone(dispositivos);
+  const escolha = conferirEscolha(st[CHAVE_MICROFONE], microfones, listaConfiavel(dispositivos));
+  micId = escolha.id;
+  if (escolha.sumiu) await chrome.storage.local.set({ [CHAVE_MICROFONE]: "" });
+  // A gravação também avisa quando teve de cair no padrão (o offscreen não acha o aparelho).
+  if (escolha.sumiu || st.microfoneSumiu) micAviso = MSG_MICROFONE_SUMIU;
+  if (st.microfoneSumiu) await chrome.storage.local.remove("microfoneSumiu");
 }
 
 async function loadRecentes() {
@@ -374,6 +402,7 @@ function render() {
     if (auth && (abrirConsent as number) > Date.now()) view = "consent";
   }
   if (auth) { loadUsage(); loadRecentes(); }
+  await carregarMicrofones();
   render();
   chrome.storage.onChanged.addListener((c, area) => {
     if (area !== "local") return;
