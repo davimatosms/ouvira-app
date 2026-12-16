@@ -103,26 +103,28 @@ def codigo(h):
 
 # ---------------------------------------------------------------- 02
 def pronto(h):
+    d = 82  # campo de título (#213) empurra o resto para baixo
     p = [
         ui.card(16, 68, 328, 64, 16, "p", id="aba-card"),
         fonte_meet(28, 82),
         txt(76, 95, "Reunião no Google Meet", 15, 700, COR["texto"], id="aba-titulo"),
         circulo(82, 111, 4, COR["sucesso"], id="aba-ponto"),
         txt(92, 115, "aba atual", 13, 500, COR["sucesso"], id="aba-sub"),
-        ui.dropdown(16, 148, 328, "Tipo de reunião", "Reunião geral", id="tipo-reuniao"),
-        ui.botao(16, 244, "Começar a gravar", "primario", "lg", "microfone", w=328, id="comecar"),
-        ui.divisor(16, 322, 328, id="uso-divisor"),
-        ui.barra_progresso(16, 340, 328, 32, "Uso do mês · 3h 12min de 10h", id="uso-mes"),
-        txt(16, 392, "Faltam 6h 48min até renovar, em 01/12.", 12, 400, COR["texto_sec"], id="uso-nota"),
-        ui.icone("cadeado", 16, 418, 14, COR["texto_mudo"], 2, "privacidade-icone"),
-        txt(36, 430, "Só a aba é gravada. Seu microfone fica de fora.", 12, 400, COR["texto_mudo"], id="privacidade-nota"),
+        ui.campo(16, 148, 328, "Título da reunião", "", valor="Planejamento do Q1", id="titulo-reuniao"),
+        ui.dropdown(16, 148 + d, 328, "Tipo de reunião", "Reunião geral", id="tipo-reuniao"),
+        ui.botao(16, 244 + d, "Começar a gravar", "primario", "lg", "microfone", w=328, id="comecar"),
+        ui.divisor(16, 322 + d, 328, id="uso-divisor"),
+        ui.barra_progresso(16, 340 + d, 328, 32, "Uso do mês · 3h 12min de 10h", id="uso-mes"),
+        txt(16, 392 + d, "Faltam 6h 48min até renovar, em 01/12.", 12, 400, COR["texto_sec"], id="uso-nota"),
+        ui.icone("cadeado", 16, 418 + d, 14, COR["texto_mudo"], 2, "privacidade-icone"),
+        txt(36, 430 + d, "Só a aba é gravada. Seu microfone fica de fora.", 12, 400, COR["texto_mudo"], id="privacidade-nota"),
         # Atalho de teclado (#194): a tecla atual vem de chrome.commands.
-        txt(16, 462, "Atalho:", 12, 400, COR["texto_sec"], id="atalho-rotulo"),
-        retangulo(62, 448, 82, 20, 4, COR["neutro_bg"], COR["borda"], 1, id="atalho-tecla-fundo"),
-        txt(103, 462, "Alt+Shift+O", 12, 600, COR["texto"], "middle", id="atalho-tecla"),
-        txt(152, 462, "começa e para a gravação.", 12, 400, COR["texto_sec"], id="atalho-nota"),
+        txt(16, 462 + d, "Atalho:", 12, 400, COR["texto_sec"], id="atalho-rotulo"),
+        retangulo(62, 448 + d, 82, 20, 4, COR["neutro_bg"], COR["borda"], 1, id="atalho-tecla-fundo"),
+        txt(103, 462 + d, "Alt+Shift+O", 12, 600, COR["texto"], "middle", id="atalho-tecla"),
+        txt(152, 462 + d, "começa e para a gravação.", 12, 400, COR["texto_sec"], id="atalho-nota"),
     ]
-    p += recentes(16, 486)  # abaixo da linha do atalho (#194)
+    p += recentes(16, 486 + d)  # abaixo da linha do atalho (#194)
     return p
 
 
@@ -309,7 +311,8 @@ def erro(h):
 
 
 # ---------------------------------------------------------------- 08
-def pilula(sem_som=False):
+def pilula(arrastando=False, sem_som=False):
+    """Pílula sobre a chamada; arrastando=True no meio do arraste (#211); sem_som=True com o aviso (#195)."""
     ui.reiniciar_ids()
     p = [retangulo(0, 0, 800, 450, 0, "#2B2B2E", id="meet-fundo")]
     nomes = ["AL", "BR", "CM", "DF", "EG", "VC"]
@@ -331,7 +334,12 @@ def pilula(sem_som=False):
     p.append(retangulo(300 + 5 * 52 - 18, 404, 58, 36, 18, "#8E3A3A", id="meet-sair"))
     # pílula
     px, py, pw, ph = 494, 60, 294, 44
-    p.append(ui.sombra(px, py, pw, ph, 22, "m", "pilula-sombra"))
+    if arrastando:
+        # lugar padrão (duplo clique volta para lá) e a pílula sendo levada para baixo à esquerda
+        p.append(retangulo(px, py, pw, ph, 22, "none", "#8FA0B5", 1.5, dash="6 5", id="pilula-lugar-padrao"))
+        p.append(txt(px + pw / 2, py + ph + 20, "Duplo clique volta para cá", 12, 500, "#C9D3E0", "middle", id="pilula-lugar-nota"))
+        px, py = 40, 326
+    p.append(ui.sombra(px, py, pw, ph, 22, "g" if arrastando else "m", "pilula-sombra"))
     p.append(retangulo(px, py, pw, ph, 22, COR["escuro"], "#44403C", 1, id="pilula-fundo"))
     p.append(ui.icone_app(px + 10, py + 11, 22, "pilula-icone"))
     p.append(circulo(px + 49, py + 22, 10, VERM, op=0.3, id="pilula-halo"))
@@ -340,6 +348,14 @@ def pilula(sem_som=False):
     p.append(txt(px + 190, py + 27, "12:04", 14, 600, "#C9D3E0", id="pilula-tempo"))
     p.append(circulo(px + 264, py + 22, 14, VERM, id="pilula-parar-fundo"))
     p.append(retangulo(px + 259, py + 17, 10, 10, 2, "#FFFFFF", id="pilula-parar-icone"))
+    if arrastando:
+        # cursor de mão fechada sobre o texto
+        cx, cy = px + 120, py + 30
+        p.append(caminho(f"M{cx} {cy + 4} v-7 a2 2 0 0 1 4 0 v3 v-4 a2 2 0 0 1 4 0 v4 v-3 a2 2 0 0 1 4 0 v3 v-1 a2 2 0 0 1 4 0 "
+                         f"v7 a7 7 0 0 1 -7 7 h-3 a7 7 0 0 1 -6 -4 Z", "#0E1A2B", 1.4, "#FFFFFF", id="pilula-cursor"))
+        salvar("08c-pilula-arrastando.svg", svg(800, 450, grupo("tela-meet-arraste", *p),
+                                                "Pílula da Ouvira sendo arrastada pela videochamada"))
+        return
     if sem_som:
         # #195: aviso logo abaixo da pílula, some quando o som volta.
         linhas = ui.quebrar(MSG_SEM_SOM, 13, 236)
@@ -486,7 +502,7 @@ if __name__ == "__main__":
     popup("01b-codigo.svg", 460, "Ouvira · Digite o código", codigo, logado=False)
     popup("01d-sessao-expirada.svg", 560, "Ouvira · Sessão expirada", entrar_expirada, logado=False)
     verificacao()
-    popup("02-pronto.svg", 670, "Ouvira · Pronto para gravar", pronto)
+    popup("02-pronto.svg", 752, "Ouvira · Pronto para gravar", pronto)
     popup("02b-api-fora.svg", 460, "Ouvira · API fora do ar", pronto_api_fora)
     popup("03-consentimento.svg", 520, "Ouvira · Consentimento", consentimento)
     popup("04-gravando.svg", 470, "Ouvira · Gravando", gravando)
@@ -498,4 +514,5 @@ if __name__ == "__main__":
     popup("07-erro.svg", 560, "Ouvira · Erro de permissão", erro)
     popup("07b-erro-envio.svg", 530, "Ouvira · Envio não concluído", erro_envio)
     pilula()
+    pilula(arrastando=True)
     pilula(sem_som=True)

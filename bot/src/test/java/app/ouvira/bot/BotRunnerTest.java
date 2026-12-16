@@ -1,0 +1,325 @@
+package app.ouvira.bot;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import app.ouvira.bot.SessionMachine.Outcome;
+import app.ouvira.bot.platform.GoogleMeetBot;
+import app.ouvira.bot.platform.MeetingBot;
+import app.ouvira.bot.platform.MeetingBot.PageState;
+import app.ouvira.bot.platform.TeamsBot;
+import app.ouvira.bot.platform.ZoomBot;
+import com.microsoft.playwright.Page;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * O {@link BotRunner} do início ao fim de uma sessão, sem navegador, sem ffmpeg e sem rede: plataforma, gravador e
+ * API falsos, e um relógio que anda 2 s a cada volta do laço em vez de esperar de verdade.
+ */
+@Timeout(10)
+class BotRunnerTest {
+
+    private static final Instant T0 = Instant.parse("2026-12-16T13:00:00Z");
+    private static final Duration MAX = Duration.ofMinutes(60);
+    private static final Duration ADMIT = Duration.ofMinutes(5);
+
+    @TempDir
+    Path dir;
+
+    private Instant now = T0;
+    private int loops;
+    private final FakeBackend api = new FakeBackend();
+    private final FakeMeeting meeting = new FakeMeeting();
+
+    @Test
+    void caminhoFelizEntraEsperaGravaEnviaOAudio() throws Exception {
+        meeting.states(PageState.LOBBY, PageState.LOBBY, PageState.IN_CALL, PageState.IN_CALL, PageState.ENDED);
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals(List.of("SALA_DE_ESPERA", "GRAVANDO"), api.statuses());
+        assertEquals(1, recorder.starts, "grava só depois de admitido");
+        assertEquals(List.of(BotConfig.DEFAULT_NOTICE), meeting.sent, "o robô se anuncia no chat ao começar a gravar");
+        assertEquals(List.of(recorder.output()), api.uploads);
+        assertTrue(recorder.discarded, "depois de enviado, o áudio local é apagado");
+        assertTrue(meeting.left);
+    }
+
+    @Test
+    void sozinhoNaChamadaSaiDepoisDoAloneGrace() throws Exception {
+        meeting.states(PageState.IN_CALL);
+        meeting.others = 0;
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        Duration alone = Duration.between(T0, now);
+        assertTrue(alone.compareTo(BotRunner.ALONE_GRACE) >= 0, "não sai antes do ALONE_GRACE");
+        assertTrue(alone.compareTo(BotRunner.ALONE_GRACE.plusSeconds(10)) < 0, "sai logo depois do ALONE_GRACE, foi " + alone);
+        assertEquals(List.of(recorder.output()), api.uploads);
+        assertTrue(meeting.left);
+    }
+
+    @Test
+    void semConseguirContarAsPessoasNaoSaiPorFicarSozinho() throws Exception {
+        meeting.states(PageState.IN_CALL);
+        meeting.others = -1;
+
+        assertEquals(Outcome.UPLOAD, run(recorder(true), Duration.ofMinutes(10)));
+
+        assertTrue(Duration.between(T0, now).compareTo(Duration.ofMinutes(10)) >= 0, "só saiu no tempo máximo");
+    }
+
+    @Test
+    void mandaOSinalDeVidaEnquantoGrava() throws Exception {
+        meeting.states(PageState.IN_CALL);
+        meeting.others = 3;
+
+        run(recorder(true), Duration.ofMinutes(2));
+
+        long beats = api.statuses().stream().filter("GRAVANDO"::equals).count();
+        assertTrue(beats >= 5, "GRAVANDO ao entrar e a cada 20 s, veio " + api.statuses());
+    }
+
+    @Test
+    void quandoAPessoaTiraORoboDescartaOAudio() throws Exception {
+        meeting.states(PageState.IN_CALL);
+        api.stopRequested = true;
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.DISCARD, run(recorder));
+
+        assertTrue(api.uploads.isEmpty());
+        assertTrue(recorder.discarded);
+    }
+
+    @Test
+    void falhaNaEntradaInformaErroENaoGrava() throws Exception {
+        meeting.joinError = new IllegalStateException("Não encontrei na tela: campo de nome do Meet");
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.FAILED, run(recorder));
+
+        assertEquals(List.of("ERRO: O robô não conseguiu entrar nesta reunião."), api.reports);
+        assertEquals(0, recorder.starts);
+        assertTrue(api.uploads.isEmpty());
+        assertTrue(recorder.discarded);
+    }
+
+    @Test
+    void anfitriaoRecusaInformaNaoAdmitido() throws Exception {
+        meeting.states(PageState.LOBBY, PageState.DENIED);
+
+        assertEquals(Outcome.NOT_ADMITTED, run(recorder(false)));
+
+        assertEquals(List.of("SALA_DE_ESPERA", "NAO_ADMITIDO"), api.statuses());
+        assertTrue(api.uploads.isEmpty());
+    }
+
+    @Test
+    void comandoDeSaidaNoChatApagaTudo() throws Exception {
+        meeting.states(PageState.IN_CALL);
+        meeting.chat.add(List.of("oi"));
+        meeting.chat.add(List.of("/sair-ouvira"));
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.OPT_OUT, run(recorder));
+
+        assertEquals(List.of(1L), api.optOuts);
+        assertTrue(api.uploads.isEmpty());
+        assertTrue(recorder.discarded);
+        assertEquals("Tudo certo: o Ouvira saiu e apagou esta gravação.", meeting.sent.get(meeting.sent.size() - 1));
+    }
+
+    @Test
+    void entrouMasNaoGravouNadaInformaErro() throws Exception {
+        meeting.states(PageState.IN_CALL, PageState.ENDED);
+
+        assertEquals(Outcome.UPLOAD, run(recorder(false)));
+
+        assertTrue(api.reports.contains("ERRO: O robô entrou, mas não gravou nenhum áudio."), api.reports.toString());
+        assertTrue(api.uploads.isEmpty());
+    }
+
+    @Test
+    void falhaNoEnvioGuardaOAudioNaPastaDeDepuracao() throws Exception {
+        meeting.states(PageState.IN_CALL, PageState.ENDED);
+        api.uploadError = new IOException("API fora do ar");
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertTrue(Files.exists(dir.resolve("debug").resolve("pendente-sessao-1.ogg")));
+        assertFalse(recorder.discarded, "o áudio não enviado não pode ser apagado");
+    }
+
+    @Test
+    void erroDoNavegadorDuranteAGravacaoAindaEnviaOAudio() throws Exception {
+        meeting.states(PageState.IN_CALL);
+        meeting.others = 2;
+        meeting.othersError = new RuntimeException("Target closed");
+
+        assertEquals(Outcome.UPLOAD, run(recorder(true)));
+
+        assertTrue(api.reports.contains("ERRO: O robô teve um problema e saiu; usei o áudio gravado até ali."), api.reports.toString());
+        assertEquals(1, api.uploads.size());
+    }
+
+    @Test
+    void escolheAPlataformaPeloNome() {
+        assertInstanceOf(GoogleMeetBot.class, BotRunner.platform("MEET"));
+        assertInstanceOf(TeamsBot.class, BotRunner.platform("TEAMS"));
+        assertInstanceOf(ZoomBot.class, BotRunner.platform("ZOOM"));
+    }
+
+    @Test
+    void plataformaDesconhecidaLancaComONome() {
+        var e = assertThrows(IllegalArgumentException.class, () -> BotRunner.platform("WEBEX"));
+        assertEquals("Plataforma desconhecida: WEBEX", e.getMessage());
+    }
+
+    // ---- montagem ----
+
+    private Outcome run(FakeRecorder recorder) throws InterruptedException {
+        return run(recorder, MAX);
+    }
+
+    private Outcome run(FakeRecorder recorder, Duration maxRecording) throws InterruptedException {
+        BotConfig config = new BotConfig("http://api:8080", "t", 1, Duration.ofSeconds(5), dir.resolve("work"),
+                dir.resolve("debug"), true, BotConfig.DEFAULT_NOTICE, null, Duration.ofSeconds(60), ADMIT);
+        BotRunner runner = new BotRunner(config, api, () -> now, d -> {
+            if (++loops > 10_000) throw new AssertionError("o laço não terminou");
+            now = now.plus(d);
+        });
+        var claim = new ApiClient.Claim(1, "MEET", "https://meet.google.com/abc-defg-hij", "Ouvira Notetaker", "Reunião", 60, 5);
+        SessionMachine machine = new SessionMachine(now, maxRecording, ADMIT, BotRunner.ALONE_GRACE);
+        return runner.session(claim, machine, meeting, null, recorder);
+    }
+
+    private FakeRecorder recorder(boolean recordsAudio) throws IOException {
+        FakeRecorder r = new FakeRecorder(dir.resolve("work"), recordsAudio);
+        Files.createDirectories(dir.resolve("work"));
+        return r;
+    }
+
+    /** Gravador sem PulseAudio nem ffmpeg: escreve um arquivo de mentira quando "grava". */
+    private static final class FakeRecorder extends AudioRecorder {
+        private final boolean recordsAudio;
+        int starts;
+        boolean discarded;
+
+        FakeRecorder(Path workDir, boolean recordsAudio) {
+            super(1, workDir);
+            this.recordsAudio = recordsAudio;
+        }
+
+        @Override
+        public void start() throws IOException {
+            starts++;
+            if (recordsAudio) Files.writeString(output(), "ogg");
+        }
+
+        @Override
+        public Path stop() {
+            return Files.exists(output()) ? output() : null;
+        }
+
+        @Override
+        public void discard() {
+            discarded = true;
+            super.discard();
+        }
+
+        @Override
+        public void close() {}
+    }
+
+    /** API falsa: guarda o que o robô informou e enviou. */
+    private static final class FakeBackend implements SessionBackend {
+        final List<String> reports = new ArrayList<>();
+        final List<Path> uploads = new ArrayList<>();
+        final List<Long> optOuts = new ArrayList<>();
+        boolean stopRequested;
+        IOException uploadError;
+
+        List<String> statuses() {
+            return reports.stream().map(r -> r.split(":", 2)[0]).toList();
+        }
+
+        @Override
+        public boolean report(long sessionId, String status, String detail) {
+            reports.add(detail == null ? status : status + ": " + detail);
+            return stopRequested;
+        }
+
+        @Override
+        public long uploadAudio(long sessionId, Path audio) throws IOException {
+            if (uploadError != null) throw uploadError;
+            uploads.add(audio);
+            return 42;
+        }
+
+        @Override
+        public void optOut(long sessionId) {
+            optOuts.add(sessionId);
+        }
+    }
+
+    /** Reunião falsa: a tela segue uma lista de estados (o último se repete). */
+    private static final class FakeMeeting implements MeetingBot {
+        private final Deque<PageState> states = new ArrayDeque<>(List.of(PageState.UNKNOWN));
+        final Deque<List<String>> chat = new ArrayDeque<>();
+        final List<String> sent = new ArrayList<>();
+        RuntimeException joinError;
+        RuntimeException othersError;
+        int others = 2;
+        boolean left;
+
+        void states(PageState... sequence) {
+            states.clear();
+            states.addAll(List.of(sequence));
+        }
+
+        @Override
+        public void join(Page page, String url, String botName) {
+            if (joinError != null) throw joinError;
+        }
+
+        @Override
+        public PageState state(Page page) {
+            return states.size() > 1 ? states.poll() : states.peek();
+        }
+
+        @Override
+        public int othersCount(Page page) {
+            if (othersError != null) throw othersError;
+            return others;
+        }
+
+        @Override
+        public void sendChat(Page page, String text) {
+            sent.add(text);
+        }
+
+        @Override
+        public List<String> newChatMessages(Page page) {
+            return chat.isEmpty() ? List.of() : chat.poll();
+        }
+
+        @Override
+        public void leave(Page page) {
+            left = true;
+        }
+    }
+}

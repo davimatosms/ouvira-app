@@ -38,7 +38,7 @@ jobs:
 
       - name: actionlint
         run: |
-          docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color \
+          docker run --rm -v "$PWD:/repo" -w /repo mirror.gcr.io/rhysd/actionlint:1.7.7 -color \
             .github/workflows/infra.yml .github/workflows/deploy.yml
 
       - name: docker compose config
@@ -52,7 +52,7 @@ jobs:
       - name: caddy validate
         run: |
           docker run --rm -e API_DOMAIN=api.exemplo.com.br -e ACME_EMAIL=ci@exemplo.com.br \
-            -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2 \
+            -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" mirror.gcr.io/library/caddy:2 \
             caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 
   image-arm64:
@@ -64,6 +64,9 @@ jobs:
         with:
           platforms: arm64
       - uses: docker/setup-buildx-action@v3
+        with:
+          # buildkit pelo espelho do Google: o Docker Hub limita downloads anônimos dos runners (#267)
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
       - name: Build arm64 (sem publicar)
         uses: docker/build-push-action@v6
         with:
@@ -99,6 +102,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
+        with:
+          # buildkit pelo espelho do Google: o Docker Hub limita downloads anônimos dos runners (#267)
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
 
       - name: Build amd64
         uses: docker/build-push-action@v6
@@ -110,6 +116,13 @@ jobs:
           provenance: false
           cache-from: type=gha,scope=api-amd64
           cache-to: type=gha,mode=max,scope=api-amd64
+
+      - name: Imagens do compose pelo espelho (o Docker Hub limita os runners, #267)
+        run: |
+          for img in pgvector/pgvector:0.8.0-pg16 library/caddy:2; do
+            docker pull "mirror.gcr.io/$img"
+            docker tag "mirror.gcr.io/$img" "${img#library/}"
+          done
 
       - name: Imagens de teste (v2 boa, quebrada)
         run: |

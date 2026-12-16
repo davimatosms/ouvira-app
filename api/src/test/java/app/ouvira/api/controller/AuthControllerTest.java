@@ -4,10 +4,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import app.ouvira.api.config.WebConfig;
+import app.ouvira.api.config.security.AuthUser;
 import app.ouvira.api.config.security.SecurityConfig;
 import app.ouvira.api.dto.AuthResponse;
 import app.ouvira.api.dto.UserResponse;
@@ -21,6 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -61,6 +64,14 @@ class AuthControllerTest {
         mvc.perform(post("/api/auth/email/start").contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"x\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Esse e-mail não parece válido."));
+    }
+
+    @Test
+    void turnstileLongoDemaisDa400EmPortugues() throws Exception {
+        mvc.perform(post("/api/auth/email/start").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"ana@exemplo.com\",\"turnstileToken\":\"" + "t".repeat(4097) + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("A verificação anti-robô pode ter até 4096 caracteres."));
     }
 
     @Test
@@ -149,5 +160,19 @@ class AuthControllerTest {
                 .andExpect(header().string("X-Request-Id", "front-abc.123"));
         mvc.perform(post("/api/auth/logout").header("X-Request-Id", "tem espaço\ne quebra"))
                 .andExpect(header().string("X-Request-Id", org.hamcrest.Matchers.not("tem espaço\ne quebra")));
+    }
+
+    @Test
+    void refreshLogadoDevolveTokenNovo() throws Exception {
+        when(service.refresh(7L)).thenReturn(OK);
+        mvc.perform(post("/api/auth/refresh").with(authentication(UsernamePasswordAuthenticationToken.authenticated(
+                        new AuthUser(7, "ana@exemplo.com"), null, java.util.List.of()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("jwt"));
+    }
+
+    @Test
+    void refreshSemTokenDa401() throws Exception {
+        mvc.perform(post("/api/auth/refresh")).andExpect(status().isUnauthorized());
     }
 }
