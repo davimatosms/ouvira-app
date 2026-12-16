@@ -162,6 +162,8 @@ ouvira:
     rate-limit-per-hour: ${UPLOAD_RATE_LIMIT_PER_HOUR:30}
   waitlist:
     rate-limit-per-minute: 5
+    # Turnstile na lista de espera (#157). Só ligar com TURNSTILE_SECRET e a chave do site no build do web.
+    captcha-required: ${WAITLIST_CAPTCHA:false}
     confirm-base-url: ${PUBLIC_API_URL:http://localhost:8080}
   auth:
     # HS256, mínimo 32 caracteres. Sem padrão fora do perfil local.

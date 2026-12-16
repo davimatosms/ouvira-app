@@ -3,6 +3,7 @@ package app.ouvira.api.controller;
 import app.ouvira.api.dto.StatusResponse;
 import app.ouvira.api.dto.WaitlistConfirmResponse;
 import app.ouvira.api.dto.WaitlistRequest;
+import app.ouvira.api.service.WaitlistCaptcha;
 import app.ouvira.api.service.WaitlistService;
 import app.ouvira.api.service.WaitlistService.JoinResult;
 import jakarta.validation.Valid;
@@ -18,13 +19,16 @@ import org.springframework.web.bind.annotation.*;
 public class WaitlistController {
 
     private final WaitlistService service;
+    private final WaitlistCaptcha captcha;
 
-    public WaitlistController(WaitlistService service) {
+    public WaitlistController(WaitlistService service, WaitlistCaptcha captcha) {
         this.service = service;
+        this.captcha = captcha;
     }
 
     @PostMapping
     public ResponseEntity<StatusResponse> join(@Valid @RequestBody WaitlistRequest request) {
+        captcha.check(request.turnstileToken());
         JoinResult result = service.join(request.email(),
                 new WaitlistService.Origin(request.source(), request.utmMedium(), request.utmCampaign(), request.referrer(), request.ref()));
         HttpStatus status = result == JoinResult.CREATED ? HttpStatus.CREATED : HttpStatus.OK;
