@@ -2,6 +2,7 @@ import { demoAdminInvites, demoAdminMetrics, demoAdminWaitlist } from "./demoAdm
 import { DEMO_CODE, demo, demoInviteCheck, demoUser, demoUserFor } from "./demo";
 import { demoAudioBlob, demoExtras } from "./demoExtras";
 import { demoCheckout, demoPortal, demoSubscription } from "./demoPlan";
+import { conexao } from "./conexao";
 import { mensagem429 } from "./espera";
 import { type Pagina, cursorDe, juntarPaginas } from "./paginas";
 import { PLAN_CATALOG } from "./plans";
@@ -133,8 +134,11 @@ async function reqRes<T>(path: string, init: RequestInit & { json?: unknown } = 
   try {
     res = await fetch(`${BASE}${path}`, { ...init, headers });
   } catch {
+    // #254: chamada cancelada pela própria tela não é queda de rede.
+    if (!init.signal?.aborted) conexao.notificar("falha-rede");
     throw new ApiError("Sem conexão com o servidor. Confira sua internet e tente de novo.", 0);
   }
+  conexao.notificar("sucesso"); // qualquer resposta, até um erro, mostra que o servidor está ao alcance
   if (!res.ok) {
     const body = await res.json().catch(() => null);
     if (res.status === 401 && !path.startsWith("/api/auth/")) expireSession();
