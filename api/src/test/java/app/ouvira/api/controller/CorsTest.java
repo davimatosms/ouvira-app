@@ -22,6 +22,7 @@ class CorsTest {
 
     @Autowired MockMvc mvc;
     @MockitoBean WaitlistService service;
+    @MockitoBean app.ouvira.api.service.WaitlistCaptcha captcha;
 
     private org.springframework.test.web.servlet.ResultActions preflight(String origin) throws Exception {
         return mvc.perform(options("/api/waitlist")

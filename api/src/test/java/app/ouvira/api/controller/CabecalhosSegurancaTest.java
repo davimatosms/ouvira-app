@@ -23,6 +23,7 @@ class CabecalhosSegurancaTest {
 
     @Autowired MockMvc mvc;
     @MockitoBean WaitlistService service;
+    @MockitoBean app.ouvira.api.service.WaitlistCaptcha captcha;
 
     private static void confere(ResultActions r) throws Exception {
         r.andExpect(header().string("X-Content-Type-Options", "nosniff"))
