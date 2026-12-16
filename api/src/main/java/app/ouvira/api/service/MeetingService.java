@@ -80,6 +80,7 @@ public class MeetingService {
      * Uma página da lista (#186): até {@code limit} reuniões (padrão 50, máximo 100), mais novas primeiro,
      * depois da reunião {@code before} (id público da última da página anterior).
      */
+    @Transactional(readOnly = true)
     public MeetingPage page(long userId, String q, String status, Integer limit, String before) {
         int size = limit == null ? DEFAULT_PAGE : limit;
         if (size < 1 || size > MAX_PAGE) {
