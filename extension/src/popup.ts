@@ -358,6 +358,7 @@ function render() {
 }
 
 (async function main() {
+  await api.renovarSessao(); // perto de vencer, troca o token antes de mostrar a tela (#230)
   auth = await api.getAuth();
   rec = (await chrome.storage.local.get("rec")).rec;
   sessaoExpirada = !!(await chrome.storage.local.get("sessaoExpirada")).sessaoExpirada;
