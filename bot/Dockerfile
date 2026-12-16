@@ -7,7 +7,7 @@
 # A imagem final é a oficial do Playwright para Java, que já traz o Chromium da arquitetura de destino
 # (a versão da tag PRECISA ser igual à de playwright.version no pom.xml).
 
-FROM --platform=$BUILDPLATFORM eclipse-temurin:21-jdk AS build
+FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/eclipse-temurin:21-jdk AS build
 WORKDIR /app
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
