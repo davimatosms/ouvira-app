@@ -5,6 +5,7 @@ import app.ouvira.api.dto.BotJoinRequest;
 import app.ouvira.api.dto.BotSessionResponse;
 import app.ouvira.api.dto.BotSettingsRequest;
 import app.ouvira.api.dto.BotSettingsResponse;
+import app.ouvira.api.service.PublicIds;
 import app.ouvira.api.service.BotService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -17,8 +18,10 @@ import org.springframework.web.bind.annotation.*;
 public class BotController {
 
     private final BotService bots;
+    private final PublicIds ids;
 
-    public BotController(BotService bots) {
+    public BotController(BotService bots, PublicIds ids) {
+        this.ids = ids;
         this.bots = bots;
     }
 
@@ -44,13 +47,15 @@ public class BotController {
     }
 
     @GetMapping("/api/bot/sessions/{id}")
-    public BotSessionResponse session(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+    public BotSessionResponse session(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
+        long id = ids.botSession(rawId);
         return bots.get(user.id(), id);
     }
 
     /** Tira o robô da reunião (antes ou durante). */
     @DeleteMapping("/api/bot/sessions/{id}")
-    public BotSessionResponse cancel(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+    public BotSessionResponse cancel(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
+        long id = ids.botSession(rawId);
         return bots.cancel(user.id(), id);
     }
 }

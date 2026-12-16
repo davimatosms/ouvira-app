@@ -32,16 +32,16 @@ public class TaskService {
                 .orElseThrow(() -> new NotFoundException("Reunião não encontrada."));
         String owner = request.owner() == null || request.owner().isBlank() ? null : request.owner().trim();
         Task task = tasks.save(new Task(meetingId, owner, request.text().trim(), request.due(), null));
-        return toResponse(task, meeting.getTitle());
+        return toResponse(task, meeting);
     }
 
     @Transactional(readOnly = true)
     public List<TaskResponse> list(long userId, Boolean done) {
         List<Task> found = done == null ? tasks.findAllByOwner(userId) : tasks.findAllByOwnerAndDone(userId, done);
         Set<Long> ids = found.stream().map(Task::getMeetingId).collect(Collectors.toSet());
-        Map<Long, String> titles = new HashMap<>();
-        meetings.findAllById(ids).forEach(m -> titles.put(m.getId(), m.getTitle()));
-        return found.stream().map(t -> toResponse(t, titles.get(t.getMeetingId()))).toList();
+        Map<Long, Meeting> byId = new HashMap<>();
+        meetings.findAllById(ids).forEach(m -> byId.put(m.getId(), m));
+        return found.stream().map(t -> toResponse(t, byId.get(t.getMeetingId()))).toList();
     }
 
     @Transactional
@@ -49,13 +49,14 @@ public class TaskService {
         Task task = tasks.findByIdAndOwner(taskId, userId)
                 .orElseThrow(() -> new NotFoundException("Tarefa não encontrada."));
         task.setDone(done);
-        String title = meetings.findById(task.getMeetingId()).map(Meeting::getTitle).orElse(null);
-        return toResponse(task, title);
+        return toResponse(task, meetings.findById(task.getMeetingId()).orElse(null));
     }
 
-    static TaskResponse toResponse(Task t, String meetingTitle) {
+    /** {@code meeting} pode ser nulo (reunião apagada no meio): sai sem id e título da reunião. */
+    static TaskResponse toResponse(Task t, Meeting meeting) {
         Integer startSec = t.getStartMs() == null ? null : t.getStartMs() / 1000;
-        return new TaskResponse(t.getId(), t.getMeetingId(), meetingTitle, t.getDescription(),
+        return new TaskResponse(t.getPublicId(), meeting == null ? null : meeting.getPublicId(),
+                meeting == null ? null : meeting.getTitle(), t.getDescription(),
                 t.getAssignee(), t.getDueDate(), t.isDone(), startSec);
     }
 }

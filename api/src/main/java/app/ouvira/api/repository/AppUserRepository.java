@@ -11,6 +11,10 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     Optional<AppUser> findByEmail(String email);
     Optional<AppUser> findByGoogleSub(String googleSub);
 
+    /** Chave interna pelo id público (#161). */
+    @Query("select u.id from AppUser u where u.publicId = :publicId")
+    Optional<Long> findIdByPublicId(@Param("publicId") java.util.UUID publicId);
+
     /** Versão da sessão (#174); vazio se a conta não existe mais. */
     @Query(value = "SELECT token_version FROM app_user WHERE id = :id", nativeQuery = true)
     Optional<Integer> findTokenVersion(@Param("id") long id);

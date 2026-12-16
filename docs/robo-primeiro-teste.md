@@ -43,6 +43,10 @@ Se ninguém admitir em 5 minutos, ele desiste (`NAO_ADMITIDO` no log).
 | `BOT_TRIAL_SECONDS` | `60` | Quanto tempo grava depois de admitido (de 10 a 1800). |
 | `BOT_TRIAL_ADMIT_MINUTES` | `5` | Quanto tempo espera alguém admitir (de 1 a 30). |
 
+### Screenshots de diagnóstico
+
+O robô salva screenshots `sessao-*.png` em `BOT_DEBUG_DIR` (padrão `/data/bot/debug`) para ajudar a entender uma falha. No servidor, ele apaga os que têm mais de `BOT_DEBUG_KEEP_DAYS` dias (padrão `7`, de 1 a 30) ao subir e depois uma vez por dia. O áudio guardado depois de uma falha de envio (`pendente-*`) e qualquer outro arquivo nunca são apagados por essa limpeza. No ensaio não há limpeza, para os screenshots ficarem à mão.
+
 Sem `BOT_TRIAL_URL`, o robô funciona como no servidor: exige `OUVIRA_API_URL` e `BOT_API_TOKEN` e pergunta à API em que reunião entrar.
 
 ## O que conferir

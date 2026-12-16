@@ -3,7 +3,7 @@ import { AppProvider } from "@/components/app/AppProvider";
 import { ShellGate } from "@/components/app/Shell";
 
 export const metadata: Metadata = {
-  title: "Ouvira · Minhas reuniões",
+  title: "Reuniões · Ouvira",
   robots: { index: false, follow: false },
 };
 

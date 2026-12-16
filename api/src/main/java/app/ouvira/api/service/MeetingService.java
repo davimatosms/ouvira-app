@@ -16,6 +16,7 @@ import app.ouvira.api.model.MeetingErrorCode;
 import app.ouvira.api.model.Segment;
 import app.ouvira.api.model.Speaker;
 import app.ouvira.api.model.Summary;
+import app.ouvira.api.model.Task;
 import app.ouvira.api.provider.AudioStorage;
 import app.ouvira.api.repository.AskHistoryRepository;
 import app.ouvira.api.repository.JobQueueRepository;
@@ -30,6 +31,7 @@ import org.springframework.data.domain.PageRequest;
 import app.ouvira.api.dto.MeetingPage;
 import app.ouvira.api.exception.BadRequestException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -69,7 +71,8 @@ public class MeetingService {
 
     @Transactional(readOnly = true)
     public List<MeetingSummaryResponse> list(long userId, String q, String status) {
-        return summaries(meetings.search(userId, normQ(q), normStatus(status)));
+        String query = normQ(q);
+        return summaries(meetings.search(userId, MeetingRepository.contains(query), normStatus(status)), query);
     }
 
     static final int DEFAULT_PAGE = 50;
@@ -93,11 +96,12 @@ public class MeetingService {
             beforeAt = cursor.getCreatedAt();
             beforeId = cursor.getId();
         }
-        List<Meeting> found = meetings.searchPage(userId, normQ(q), normStatus(status), beforeAt, beforeId,
+        String query = normQ(q);
+        List<Meeting> found = meetings.searchPage(userId, MeetingRepository.contains(query), normStatus(status), beforeAt, beforeId,
                 PageRequest.of(0, size + 1));
         boolean more = found.size() > size;
         List<Meeting> pageItems = more ? found.subList(0, size) : found;
-        return new MeetingPage(summaries(pageItems), more ? pageItems.get(size - 1).getPublicId() : null);
+        return new MeetingPage(summaries(pageItems, query), more ? pageItems.get(size - 1).getPublicId() : null);
     }
 
     private Meeting cursorOf(long userId, String before) {
@@ -120,8 +124,9 @@ public class MeetingService {
         return status == null ? "" : status.trim().toUpperCase(Locale.ROOT);
     }
 
-    private List<MeetingSummaryResponse> summaries(List<Meeting> found) {
+    private List<MeetingSummaryResponse> summaries(List<Meeting> found, String query) {
         if (found.isEmpty()) return List.of();
+        Map<Long, String> snippets = snippets(found, query);
         Map<Long, List<Speaker>> byMeeting = new LinkedHashMap<>();
         for (Speaker s : speakers.findByMeetingIdInOrderByIdAsc(found.stream().map(Meeting::getId).toList())) {
             byMeeting.computeIfAbsent(s.getMeetingId(), k -> new ArrayList<>()).add(s);
@@ -129,8 +134,43 @@ public class MeetingService {
         return found.stream()
                 .map(m -> new MeetingSummaryResponse(m.getPublicId(), m.getTitle(), m.getType(), m.getDurationS(),
                         m.getCreatedAt(), m.getStatus(),
-                        SpeakerPalette.toResponses(byMeeting.getOrDefault(m.getId(), List.of())), m.getSource()))
+                        SpeakerPalette.toResponses(byMeeting.getOrDefault(m.getId(), List.of())), m.getSource(),
+                        snippets.get(m.getId())))
                 .toList();
+    }
+
+    /**
+     * Trecho em volta da busca para as reuniões cujo título não contém {@code query} (#244): procura no resumo,
+     * nas decisões, nas tarefas e na transcrição, nessa ordem.
+     */
+    private Map<Long, String> snippets(List<Meeting> found, String query) {
+        Map<Long, String> out = new HashMap<>();
+        if (query.isEmpty()) return out;
+        List<Long> ids = found.stream().filter(m -> !Snippets.contains(m.getTitle(), query)).map(Meeting::getId).toList();
+        if (ids.isEmpty()) return out;
+        for (Summary s : summaries.findAllById(ids)) {
+            String hit = Snippets.around(s.getSummaryMd(), query);
+            if (hit == null && s.getDecisions() != null) {
+                for (String d : s.getDecisions()) {
+                    hit = Snippets.around(d, query);
+                    if (hit != null) break;
+                }
+            }
+            if (hit != null) out.put(s.getMeetingId(), hit);
+        }
+        for (Task t : tasks.findByMeetingIdInOrderByIdAsc(ids)) {
+            if (!out.containsKey(t.getMeetingId())) {
+                String hit = Snippets.around(t.getDescription(), query);
+                if (hit != null) out.put(t.getMeetingId(), hit);
+            }
+        }
+        List<Long> rest = ids.stream().filter(id -> !out.containsKey(id)).toList();
+        if (!rest.isEmpty()) {
+            for (Segment sg : segments.findMatching(rest, MeetingRepository.contains(query))) {
+                out.computeIfAbsent(sg.getMeetingId(), k -> Snippets.around(sg.getText(), query));
+            }
+        }
+        return out;
     }
 
     @Transactional(readOnly = true)
@@ -174,7 +214,7 @@ public class MeetingService {
         }
         storage.delete(meeting.getAudioPath());
         // As respostas do Perguntar guardam trechos literais da reunião: saem junto com ela.
-        askHistory.deleteCitingMeeting(userId, id);
+        askHistory.deleteCitingMeeting(userId, id, meeting.getPublicId());
         meetings.delete(meeting);
     }
 
@@ -243,7 +283,7 @@ public class MeetingService {
                 summary == null ? null : summary.getSummaryMd(),
                 summary == null ? List.of() : List.copyOf(summary.getDecisions()),
                 tasks.findByMeetingIdOrderByIdAsc(m.getId()).stream()
-                        .map(t -> TaskService.toResponse(t, m.getTitle())).toList(),
+                        .map(t -> TaskService.toResponse(t, m)).toList(),
                 q == null ? null : q.queuePosition(), q == null ? null : q.etaText(), failureCode(m),
                 audio, audio ? m.getAudioExpiresAt() : null,
                 summary == null ? List.of() : summary.getTopics().stream()

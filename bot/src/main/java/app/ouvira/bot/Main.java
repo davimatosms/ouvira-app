@@ -3,7 +3,8 @@ package app.ouvira.bot;
 import java.time.Duration;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.Semaphore;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -26,36 +27,27 @@ public final class Main {
         }
         ApiClient api = new ApiClient(config.apiUrl(), config.apiToken());
         BotRunner runner = new BotRunner(config, api);
-        Semaphore slots = new Semaphore(config.maxConcurrent());
         ExecutorService pool = Executors.newFixedThreadPool(config.maxConcurrent());
         Runtime.getRuntime().addShutdownHook(new Thread(pool::shutdownNow));
+        startDebugCleanup(new DebugCleaner(config));
         log.info("Ouvira Notetaker no ar: API {}, até {} robôs ao mesmo tempo", config.apiUrl(), config.maxConcurrent());
+        new ClaimLoop(api::claim, runner::run, config.maxConcurrent(), config.pollEvery(), pool, Main::sleep).run();
+    }
 
-        while (!Thread.currentThread().isInterrupted()) {
-            if (slots.tryAcquire()) {
-                boolean started = false;
-                try {
-                    var claim = api.claim();
-                    if (claim.isPresent()) {
-                        started = true;
-                        pool.submit(() -> {
-                            try {
-                                runner.run(claim.get());
-                            } catch (RuntimeException e) {
-                                log.error("Sessão {} caiu", claim.get().sessionId(), e);
-                            } finally {
-                                slots.release();
-                            }
-                        });
-                    }
-                } catch (Exception e) {
-                    log.warn("Não consegui falar com a API: {}", e.getMessage());
-                } finally {
-                    if (!started) slots.release();
-                }
+    /** Limpa os screenshots velhos na subida e depois uma vez por dia, numa thread que não segura o processo. */
+    private static void startDebugCleanup(DebugCleaner cleaner) {
+        ScheduledExecutorService daily = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "limpeza-diagnostico");
+            t.setDaemon(true);
+            return t;
+        });
+        daily.scheduleAtFixedRate(() -> {
+            try {
+                cleaner.clean();
+            } catch (RuntimeException e) {
+                log.warn("Limpeza de diagnóstico falhou: {}", e.getMessage());
             }
-            sleep(config.pollEvery());
-        }
+        }, 0, 1, TimeUnit.DAYS);
     }
 
     /** Quem recebe o que a sessão informa: no ensaio, só o log (a {@link ApiClient} nem é criada). */

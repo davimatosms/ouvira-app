@@ -280,6 +280,11 @@ estático e troca atômica de `/srv/apps/ouvira/web`. Variáveis do repositório
 `WEB_TURNSTILE_SITE_KEY`. Na API: `APP_URL=https://ouvira.matosstudio.tech` e o mesmo domínio em
 `CORS_ORIGINS`.
 
+**Turnstile na lista de espera (#157):** com `WEB_TURNSTILE_SITE_KEY` no build, o formulário da landing
+carrega a verificação no primeiro foco do campo, quase sempre invisível, e manda o token junto. A API só
+passa a exigir o token com `WAITLIST_CAPTCHA=true` (padrão `false`), que só deve ser ligado com o
+`TURNSTILE_SECRET` configurado e a chave do site no build, para não travar os cadastros.
+
 **Login sem SMTP (só na fase de teste):** com `SMTP_HOST` vazio a API escreve o código de login no
 log. Peça o código na tela de entrar e rode `ssh root@189.12.119.127 /srv/apps/ouvira/scripts/codigo-login.sh <e-mail>`:
 ele mostra o último código dos últimos 15 min daquele e-mail.

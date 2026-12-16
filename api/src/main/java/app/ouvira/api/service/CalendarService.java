@@ -394,7 +394,7 @@ public class CalendarService {
         } catch (Exception ignored) {
             // lista inválida conta como vazia
         }
-        return new CalendarEventResponse(ev.getId(), providerOf(ev), ev.getTitle(), ev.getStartsAt(), ev.getEndsAt(), p.name(), p.label(),
+        return new CalendarEventResponse(ev.getPublicId(), providerOf(ev), ev.getTitle(), ev.getStartsAt(), ev.getEndsAt(), p.name(), p.label(),
                 ev.getMeetingUrl(), ev.isOrganizerSelf(), ev.isExternalGuests(), attendees, ev.getAutoJoin(),
                 AutoJoinPolicy.shouldJoin(rule, ev.getAutoJoin(), ev), p.supported(),
                 session.map(BotSessionResponse::id).orElse(null), session.map(BotSessionResponse::status).orElse(null),

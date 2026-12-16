@@ -20,4 +20,6 @@ public record WaitlistRequest(
         @Size(max = 255, message = "Origem inválida.")
         String referrer,
         @Size(max = 40, message = "Código de indicação inválido.")
-        String ref) {}
+        String ref,
+        @Size(max = 2048, message = "Verificação inválida.")
+        String turnstileToken) {}

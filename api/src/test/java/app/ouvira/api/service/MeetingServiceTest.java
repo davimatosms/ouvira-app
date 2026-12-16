@@ -57,7 +57,7 @@ class MeetingServiceTest {
     @Test
     void filtraPorDonoEAgrupaFalantesComCores() {
         Meeting m = meeting(Meeting.DONE);
-        when(meetings.search(1L, "dai", "DONE")).thenReturn(List.of(m));
+        when(meetings.search(1L, "%dai%", "DONE")).thenReturn(List.of(m));
         Speaker a = spy(new Speaker(10L, "SPEAKER_00"));
         Speaker b = spy(new Speaker(10L, "SPEAKER_01"));
         b.setDisplayName("Bia");
@@ -81,7 +81,7 @@ class MeetingServiceTest {
     @Test
     void paginaComMaisReunioesDevolveOCursorDaUltima() {
         Meeting a = reuniao(3), b = reuniao(2), c = reuniao(1);
-        when(meetings.searchPage(eq(1L), eq(""), eq(""), any(), eq(Long.MAX_VALUE), eq(org.springframework.data.domain.PageRequest.of(0, 3))))
+        when(meetings.searchPage(eq(1L), eq("%%"), eq(""), any(), eq(Long.MAX_VALUE), eq(org.springframework.data.domain.PageRequest.of(0, 3))))
                 .thenReturn(List.of(a, b, c));
 
         var page = service.page(1L, null, null, 2, null);
@@ -107,7 +107,7 @@ class MeetingServiceTest {
 
         service.page(1L, null, null, 10, cursor.getPublicId().toString());
 
-        verify(meetings).searchPage(eq(1L), eq(""), eq(""), eq(java.time.OffsetDateTime.parse("2026-12-01T10:00:00Z")), eq(7L), any());
+        verify(meetings).searchPage(eq(1L), eq("%%"), eq(""), eq(java.time.OffsetDateTime.parse("2026-12-01T10:00:00Z")), eq(7L), any());
     }
 
     @Test
@@ -123,7 +123,7 @@ class MeetingServiceTest {
 
     @Test
     void listaVaziaNaoConsultaFalantes() {
-        when(meetings.search(1L, "", "")).thenReturn(List.of());
+        when(meetings.search(1L, "%%", "")).thenReturn(List.of());
         assertTrue(service.list(1L, null, null).isEmpty());
         verifyNoInteractions(speakers);
     }
@@ -170,7 +170,7 @@ class MeetingServiceTest {
 
         service.delete(1L, 10L);
 
-        verify(askHistory).deleteCitingMeeting(1L, 10L);
+        verify(askHistory).deleteCitingMeeting(org.mockito.ArgumentMatchers.eq(1L), org.mockito.ArgumentMatchers.eq(10L), org.mockito.ArgumentMatchers.any());
     }
 
     @Test

@@ -14,8 +14,10 @@ import org.springframework.web.bind.annotation.*;
 public class TaskController {
 
     private final TaskService tasks;
+    private final app.ouvira.api.service.PublicIds ids;
 
-    public TaskController(TaskService tasks) {
+    public TaskController(TaskService tasks, app.ouvira.api.service.PublicIds ids) {
+        this.ids = ids;
         this.tasks = tasks;
     }
 
@@ -26,8 +28,8 @@ public class TaskController {
     }
 
     @PatchMapping("/{id}")
-    public TaskResponse update(@AuthenticationPrincipal AuthUser user, @PathVariable long id,
+    public TaskResponse update(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId,
                                @Valid @RequestBody TaskUpdateRequest request) {
-        return tasks.setDone(user.id(), id, request.done());
+        return tasks.setDone(user.id(), ids.task(rawId), request.done());
     }
 }

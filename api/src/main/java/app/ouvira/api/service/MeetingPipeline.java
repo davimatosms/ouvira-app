@@ -284,11 +284,13 @@ public class MeetingPipeline {
         String originalKey = job.getAudioPath();
         long[] owner = new long[1];
         String[] title = new String[1];
+        java.util.UUID[] publicId = new java.util.UUID[1];
         try {
             tx.executeWithoutResult(status -> {
             Meeting meeting = meetings.findById(job.getMeetingId()).orElseThrow();
             owner[0] = meeting.getOwnerId();
             title[0] = meeting.getTitle();
+            publicId[0] = meeting.getPublicId();
             String previous = meeting.getAudioPath();
             meeting.attachAudio(kept.key(), kept.sizeBytes(), kept.contentType(),
                     java.time.OffsetDateTime.now().plusDays(plans.audioRetentionDays(meeting.getOwnerId())));
@@ -313,7 +315,7 @@ public class MeetingPipeline {
         }
         // O original só sai quando a versão leve foi guardada; senão o próprio original é o áudio guardado.
         if (!kept.key().equals(originalKey)) storage.delete(originalKey);
-        notifier.meetingReady(owner[0], job.getMeetingId(), title[0]);
+        notifier.meetingReady(owner[0], job.getMeetingId(), publicId[0], title[0]);
         webhooks.meetingReady(owner[0], job.getMeetingId());
     }
 

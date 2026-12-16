@@ -80,6 +80,11 @@ public class BillingService {
     }
 
     public UrlResponse checkout(long userId, CheckoutRequest request) {
+        return checkout(userId, request, null);
+    }
+
+    /** {@code teamId}: chave interna da equipe, já traduzida do id público pelo controller. */
+    public UrlResponse checkout(long userId, CheckoutRequest request, Long teamId) {
         if (!provider.checkoutOpen()) throw new ConflictException(CHECKOUT_CLOSED);
         Plan plan = Plan.parse(request.plan());
         BillingInterval interval = BillingInterval.parse(request.interval());
@@ -90,17 +95,17 @@ public class BillingService {
         Owner owner;
         int seats;
         if (plan.isTeamPlan()) {
-            if (request.teamId() == null) {
+            if (teamId == null) {
                 throw new BadRequestException("Escolha a equipe que vai usar o plano " + plan.displayName() + ".");
             }
-            plans.ownedTeam(userId, request.teamId())
+            plans.ownedTeam(userId, teamId)
                     .orElseThrow(() -> new NotFoundException("Equipe não encontrada ou você não é a dona dela."));
             seats = request.seats() == null ? plan.minSeats() : request.seats();
             if (seats < plan.minSeats()) {
                 throw new BadRequestException("O plano " + plan.displayName() + " exige no mínimo " + plan.minSeats() + " licenças.");
             }
             if (seats > 1000) throw new BadRequestException("Quantidade de licenças inválida.");
-            owner = new Owner(Subscription.TEAM, request.teamId());
+            owner = new Owner(Subscription.TEAM, teamId);
         } else {
             seats = 1;
             owner = new Owner(Subscription.USER, userId);

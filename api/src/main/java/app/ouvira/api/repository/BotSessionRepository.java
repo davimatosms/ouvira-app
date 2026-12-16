@@ -14,6 +14,11 @@ import org.springframework.data.repository.query.Param;
 /** Sessões do robô, que também são a fila de {@code BOT_JOIN}: as consultas com lock precisam de uma transação. */
 public interface BotSessionRepository extends JpaRepository<BotSession, Long> {
 
+    /** Chave interna pelo id público (#161). */
+    @org.springframework.data.jpa.repository.Query("select x.id from BotSession x where x.publicId = :publicId")
+    java.util.Optional<Long> findIdByPublicId(@org.springframework.data.repository.query.Param("publicId") java.util.UUID publicId);
+
+
     /** Próxima sessão pronta para o robô entrar. Quem outro worker já travou é pulado. */
     @Query(value = """
             SELECT * FROM bot_session

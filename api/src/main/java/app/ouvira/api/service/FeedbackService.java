@@ -34,13 +34,12 @@ public class FeedbackService {
     @Transactional
     public FeedbackResponse create(long userId, FeedbackRequest req) {
         Long meetingId = req.meetingId() == null || req.meetingId().isBlank() ? null : ids.meeting(req.meetingId());
-        if (meetingId != null && meetings.findByIdAndOwnerId(meetingId, userId).isEmpty()) {
-            throw new NotFoundException("Reunião não encontrada.");
-        }
+        java.util.UUID meetingPublicId = meetingId == null ? null : meetings.findByIdAndOwnerId(meetingId, userId)
+                .orElseThrow(() -> new NotFoundException("Reunião não encontrada.")).getPublicId();
         String context = req.context() == null || req.context().isBlank() ? null : req.context().trim();
         Feedback saved = feedback.save(new Feedback(userId, meetingId, req.text().trim(), req.rating(), context,
                 clock.instant()));
-        return FeedbackResponse.of(saved);
+        return FeedbackResponse.of(saved, meetingPublicId);
     }
 
     public List<AdminFeedbackResponse> latest(Integer limit) {

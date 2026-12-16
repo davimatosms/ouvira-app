@@ -38,6 +38,7 @@ class BotRunnerTest {
 
     private Instant now = T0;
     private int loops;
+    private final List<Duration> sleeps = new ArrayList<>();
     private final FakeBackend api = new FakeBackend();
     private final FakeMeeting meeting = new FakeMeeting();
 
@@ -162,6 +163,56 @@ class BotRunnerTest {
 
         assertTrue(Files.exists(dir.resolve("debug").resolve("pendente-sessao-1.ogg")));
         assertFalse(recorder.discarded, "o áudio não enviado não pode ser apagado");
+        assertEquals(3, api.uploadAttempts);
+        assertEquals("ERRO: " + BotRunner.UPLOAD_FAILED_DETAIL, api.reports.get(api.reports.size() - 1));
+        assertEquals(BotRunner.UPLOAD_RETRY_WAITS, sleeps.subList(sleeps.size() - 2, sleeps.size()),
+                "as esperas entre tentativas passam pelo sleeper");
+    }
+
+    @Test
+    void envioQueFalhaUmaVezEDepoisFuncionaEnviaEApaga() throws Exception {
+        meeting.states(PageState.IN_CALL, PageState.ENDED);
+        api.uploadFailures = 1;
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals(2, api.uploadAttempts);
+        assertEquals(List.of(recorder.output()), api.uploads);
+        assertTrue(recorder.discarded, "enviado: sai da pasta de trabalho");
+        assertFalse(Files.exists(dir.resolve("debug").resolve("pendente-sessao-1.ogg")));
+        assertFalse(api.reports.contains("ERRO: " + BotRunner.UPLOAD_FAILED_DETAIL));
+        assertEquals(Duration.ofSeconds(10), sleeps.get(sleeps.size() - 1));
+    }
+
+    @Test
+    void envioQueFalhaDuasVezesEDepoisFuncionaEnviaEApaga() throws Exception {
+        meeting.states(PageState.IN_CALL, PageState.ENDED);
+        api.uploadFailures = 2;
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals(3, api.uploadAttempts);
+        assertEquals(List.of(recorder.output()), api.uploads);
+        assertTrue(recorder.discarded);
+        assertFalse(api.reports.contains("ERRO: " + BotRunner.UPLOAD_FAILED_DETAIL));
+        assertEquals(BotRunner.UPLOAD_RETRY_WAITS, sleeps.subList(sleeps.size() - 2, sleeps.size()));
+    }
+
+    @Test
+    void envioQueFalhaTresVezesGuardaPendenteEInformaErro() throws Exception {
+        meeting.states(PageState.IN_CALL, PageState.ENDED);
+        api.uploadFailures = 3;
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals(3, api.uploadAttempts);
+        assertTrue(api.uploads.isEmpty());
+        assertTrue(Files.exists(dir.resolve("debug").resolve("pendente-sessao-1.ogg")));
+        assertFalse(recorder.discarded);
+        assertEquals("ERRO: " + BotRunner.UPLOAD_FAILED_DETAIL, api.reports.get(api.reports.size() - 1));
     }
 
     @Test
@@ -174,6 +225,65 @@ class BotRunnerTest {
 
         assertTrue(api.reports.contains("ERRO: O robô teve um problema e saiu; usei o áudio gravado até ali."), api.reports.toString());
         assertEquals(1, api.uploads.size());
+    }
+
+    @Test
+    void gravadorQueNaoIniciaDuasVezesInformaErroESai() throws Exception {
+        meeting.states(PageState.IN_CALL);
+        FakeRecorder recorder = recorder(true);
+        recorder.startErrors = 2;
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals(2, recorder.starts, "tenta uma segunda vez antes de desistir");
+        assertEquals(List.of("ERRO: " + SessionMachine.RECORDER_FAILED_DETAIL), api.reports, "não fica como GRAVANDO");
+        assertTrue(meeting.sent.isEmpty(), "não se anuncia no chat se não está gravando");
+        assertTrue(meeting.left, "sai da reunião");
+        assertTrue(api.uploads.isEmpty());
+        assertTrue(loops < 5, "sai logo, não fica na reunião até o fim: " + loops + " voltas");
+    }
+
+    @Test
+    void gravadorQueFalhaUmaVezEDepoisIniciaSegueNormal() throws Exception {
+        meeting.states(PageState.IN_CALL, PageState.IN_CALL, PageState.ENDED);
+        FakeRecorder recorder = recorder(true);
+        recorder.startErrors = 1;
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals(2, recorder.starts);
+        assertEquals(List.of("GRAVANDO"), api.statuses());
+        assertEquals(List.of(BotConfig.DEFAULT_NOTICE), meeting.sent);
+        assertEquals(List.of(recorder.output()), api.uploads);
+    }
+
+    @Test
+    void ffmpegQueMorreNoMeioInformaErroSaiEEnviaOQueGravou() throws Exception {
+        meeting.states(PageState.IN_CALL);
+        meeting.others = 3;
+        FakeRecorder recorder = recorder(true);
+        recorder.diesAfterChecks = 10;
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals("ERRO: " + SessionMachine.RECORDER_FAILED_DETAIL, api.reports.get(api.reports.size() - 1));
+        assertEquals("GRAVANDO", api.statuses().get(0));
+        assertTrue(meeting.left);
+        assertEquals(List.of(recorder.output()), api.uploads, "envia o áudio parcial");
+        assertTrue(Duration.between(T0, now).compareTo(Duration.ofMinutes(1)) < 0, "sai logo depois que o ffmpeg morre");
+    }
+
+    @Test
+    void ffmpegQueMorreSemTerGravadoNadaSoInformaOErroDoGravador() throws Exception {
+        meeting.states(PageState.IN_CALL);
+        FakeRecorder recorder = recorder(false);
+        recorder.diesAfterChecks = 3;
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals(List.of("GRAVANDO", "ERRO: " + SessionMachine.RECORDER_FAILED_DETAIL), api.reports);
+        assertTrue(api.uploads.isEmpty());
+        assertTrue(meeting.left);
     }
 
     @Test
@@ -197,9 +307,10 @@ class BotRunnerTest {
 
     private Outcome run(FakeRecorder recorder, Duration maxRecording) throws InterruptedException {
         BotConfig config = new BotConfig("http://api:8080", "t", 1, Duration.ofSeconds(5), dir.resolve("work"),
-                dir.resolve("debug"), true, BotConfig.DEFAULT_NOTICE, null, Duration.ofSeconds(60), ADMIT);
+                dir.resolve("debug"), true, BotConfig.DEFAULT_NOTICE, null, Duration.ofSeconds(60), ADMIT, 7);
         BotRunner runner = new BotRunner(config, api, () -> now, d -> {
             if (++loops > 10_000) throw new AssertionError("o laço não terminou");
+            sleeps.add(d);
             now = now.plus(d);
         });
         var claim = new ApiClient.Claim(1, "MEET", "https://meet.google.com/abc-defg-hij", "Ouvira Notetaker", "Reunião", 60, 5);
@@ -213,10 +324,18 @@ class BotRunnerTest {
         return r;
     }
 
-    /** Gravador sem PulseAudio nem ffmpeg: escreve um arquivo de mentira quando "grava". */
+    /**
+     * Gravador sem PulseAudio nem ffmpeg: escreve um arquivo de mentira quando "grava". {@code startErrors}: quantos
+     * {@code start()} lançam antes de um dar certo; {@code diesAfterChecks}: depois de quantas conferências o
+     * "ffmpeg" morre (-1 = nunca).
+     */
     private static final class FakeRecorder extends AudioRecorder {
         private final boolean recordsAudio;
         int starts;
+        int startErrors;
+        int diesAfterChecks = -1;
+        int checks;
+        boolean running;
         boolean discarded;
 
         FakeRecorder(Path workDir, boolean recordsAudio) {
@@ -227,11 +346,20 @@ class BotRunnerTest {
         @Override
         public void start() throws IOException {
             starts++;
+            if (startErrors-- > 0) throw new IOException("ffmpeg: Connection refused");
+            running = true;
             if (recordsAudio) Files.writeString(output(), "ogg");
         }
 
         @Override
+        public boolean isRecording() {
+            if (running && diesAfterChecks >= 0 && checks++ >= diesAfterChecks) running = false;
+            return running;
+        }
+
+        @Override
         public Path stop() {
+            running = false;
             return Files.exists(output()) ? output() : null;
         }
 
@@ -252,6 +380,9 @@ class BotRunnerTest {
         final List<Long> optOuts = new ArrayList<>();
         boolean stopRequested;
         IOException uploadError;
+        /** Quantas vezes o envio falha antes de funcionar (com {@code uploadError} nulo). */
+        int uploadFailures;
+        int uploadAttempts;
 
         List<String> statuses() {
             return reports.stream().map(r -> r.split(":", 2)[0]).toList();
@@ -265,7 +396,9 @@ class BotRunnerTest {
 
         @Override
         public long uploadAudio(long sessionId, Path audio) throws IOException {
+            uploadAttempts++;
             if (uploadError != null) throw uploadError;
+            if (uploadAttempts <= uploadFailures) throw new IOException("API reiniciando (tentativa " + uploadAttempts + ")");
             uploads.add(audio);
             return 42;
         }
