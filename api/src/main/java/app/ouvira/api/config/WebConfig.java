@@ -31,6 +31,8 @@ public class WebConfig implements WebMvcConfigurer {
     private final int loginVerifyLimit;
     private final int loginGoogleLimit;
     private final int liveChunkLimit;
+    private final int uploadPerMinute;
+    private final int uploadPerHour;
 
     public WebConfig(@Value("${ouvira.cors-origins}") String[] corsOrigins,
                      @Value("${ouvira.waitlist.rate-limit-per-minute:5}") int waitlistLimit,
@@ -42,7 +44,9 @@ public class WebConfig implements WebMvcConfigurer {
                      @Value("${ouvira.auth.rate-limit.email-start-per-minute:5}") int loginStartLimit,
                      @Value("${ouvira.auth.rate-limit.email-verify-per-minute:10}") int loginVerifyLimit,
                      @Value("${ouvira.auth.rate-limit.google-per-minute:10}") int loginGoogleLimit,
-                     @Value("${ouvira.live.chunk-rate-limit-per-minute:60}") int liveChunkLimit) {
+                     @Value("${ouvira.live.chunk-rate-limit-per-minute:60}") int liveChunkLimit,
+                     @Value("${ouvira.upload.rate-limit-per-minute:5}") int uploadPerMinute,
+                     @Value("${ouvira.upload.rate-limit-per-hour:30}") int uploadPerHour) {
         this.corsOrigins = corsOrigins;
         this.waitlistLimit = waitlistLimit;
         this.publicShareLimit = publicShareLimit;
@@ -54,6 +58,8 @@ public class WebConfig implements WebMvcConfigurer {
         this.loginVerifyLimit = loginVerifyLimit;
         this.loginGoogleLimit = loginGoogleLimit;
         this.liveChunkLimit = liveChunkLimit;
+        this.uploadPerMinute = uploadPerMinute;
+        this.uploadPerHour = uploadPerHour;
     }
 
     @Override
@@ -62,6 +68,7 @@ public class WebConfig implements WebMvcConfigurer {
                 .allowedOriginPatterns(corsOrigins)
                 .allowedMethods("GET", "POST", "PATCH", "DELETE", "OPTIONS")
                 .allowedHeaders("Authorization", "Content-Type", RequestIdFilter.HEADER)
+                // Retry-After: a extensão lê o tempo de espera do 429 do envio (#185).
                 .exposedHeaders(RequestIdFilter.HEADER, app.ouvira.api.controller.MeetingController.NEXT_CURSOR, "Retry-After")
                 .maxAge(3600);
     }
@@ -93,6 +100,9 @@ public class WebConfig implements WebMvcConfigurer {
         // Reunião ao vivo: trechos a cada poucos segundos; o limite segura cliente em loop (por usuário)
         registry.addInterceptor(new RateLimitInterceptor(liveChunkLimit, Clock.systemUTC(), WebConfig::userOrIp, TooManyRequestsException::new))
                 .addPathPatterns("/api/meetings/*/live/chunks");
+        // Envio de áudio: cada um ocupa disco e a cota da Groq; limite por usuário, por minuto e por hora
+        registry.addInterceptor(new UploadRateLimitInterceptor(uploadPerMinute, uploadPerHour, Clock.systemUTC()))
+                .addPathPatterns("/api/meetings");
     }
 
     private static String ipKey(HttpServletRequest request) {

@@ -274,7 +274,7 @@ function Processing({ m }: { m: Meeting }) {
                     <span className="sr-only">{state === "ok" ? " (concluída)" : state === "now" ? " (em andamento)" : " (a seguir)"}</span>
                   </p>
                   <p className={cx("text-[12px]", state === "now" ? "text-azul" : "text-mute")}>{state === "ok" ? "Concluída" : state === "now" ? `Em andamento · ${Math.round(within * 100)}%` : "Aguardando"}</p>
-                  {state === "now" && <ProgressBar value={within} className="mt-2 max-w-[360px]" />}
+                  {state === "now" && <ProgressBar value={within} label={`Progresso: ${s}`} className="mt-2 max-w-[360px]" />}
                 </div>
               </li>
             );

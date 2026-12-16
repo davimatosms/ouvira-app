@@ -8,7 +8,7 @@
     "dev": "vite build --watch",
     "typecheck": "tsc --noEmit",
     "check:manifest": "node scripts/check-manifest.mjs",
-    "test": "node --experimental-strip-types --no-warnings --test test/*.test.ts",
+    "test": "node scripts/test.mjs",
     "pack": "npm run build && node scripts/pack.mjs"
   },
   "devDependencies": {

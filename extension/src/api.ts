@@ -6,6 +6,32 @@ export const DEMO_CODE = "123456";
 
 export class ApiError extends Error {}
 
+/** Sem Retry-After legível, espera um minuto (a janela curta da API é de um minuto). */
+const ESPERA_PADRAO_S = 60;
+/** Nunca espera mais que uma hora (a janela longa da API). */
+const ESPERA_MAX_S = 3600;
+
+/** 429 da API: quanto esperar antes de tentar de novo. */
+export class LimiteDeEnvio extends ApiError {
+  readonly esperaS: number;
+  constructor(message: string, esperaS: number) {
+    super(message);
+    this.esperaS = esperaS;
+  }
+}
+
+/** Lê o Retry-After (segundos ou data HTTP). Cai no padrão quando falta ou não dá para ler. */
+export function lerRetryAfter(valor: string | null, agoraMs = Date.now()): number {
+  const v = valor?.trim();
+  if (v) {
+    const s = Number(v);
+    if (Number.isFinite(s) && s >= 0) return Math.min(Math.max(1, Math.ceil(s)), ESPERA_MAX_S);
+    const data = Date.parse(v);
+    if (!Number.isNaN(data)) return Math.min(Math.max(1, Math.ceil((data - agoraMs) / 1000)), ESPERA_MAX_S);
+  }
+  return ESPERA_PADRAO_S;
+}
+
 const DEMO_USER: User = { id: "demo", name: "Pessoa Demo", email: "demo@ouvira.app", avatarUrl: null };
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -15,8 +41,20 @@ export async function getToken(): Promise<string | null> {
 export async function getAuth(): Promise<Auth | null> {
   return ((await chrome.storage.local.get("auth")).auth as Auth | undefined) ?? null;
 }
-export async function saveAuth(a: Auth) { await chrome.storage.local.set({ auth: a }); }
+export async function saveAuth(a: Auth) { await chrome.storage.local.set({ auth: a }); await chrome.storage.local.remove("sessaoExpirada"); }
 export async function clearAuth() { await chrome.storage.local.remove("auth"); }
+
+/** Frases do popup para os dois casos da #169. */
+export const MSG_SESSAO_EXPIRADA = "Sua sessão expirou. Entre de novo.";
+export const MSG_API_FORA = "Não conseguimos falar com o Ouvira agora. Tente de novo em instantes.";
+
+/** 401: o token não vale mais. Sai da conta e marca, para a tela de entrar explicar o porquê. */
+async function sessaoExpirou() {
+  await chrome.storage.local.set({ sessaoExpirada: true });
+  await clearAuth();
+}
+/** API fora: sem resposta (rede, DNS, CORS) ou erro do servidor/proxy. */
+const apiFora = (status: number) => status >= 500 || status === 0;
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const token = await getToken();
@@ -28,9 +66,13 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError("Não foi possível falar com a Ouvira. Verifique sua internet.");
+    throw new ApiError(MSG_API_FORA);
   }
-  if (res.status === 401) await clearAuth();
+  if (res.status === 401) {
+    // Login e verificação do código respondem 401 para código errado: aí não é sessão expirada.
+    if (token) { await sessaoExpirou(); throw new ApiError(MSG_SESSAO_EXPIRADA); }
+  }
+  if (apiFora(res.status)) throw new ApiError(MSG_API_FORA);
   if (!res.ok) {
     let msg = "Algo deu errado. Tente de novo.";
     try { msg = (await res.json()).message ?? msg; } catch { /* sem corpo */ }
@@ -97,6 +139,7 @@ export async function getUsage(): Promise<Usage> {
 export async function logout(): Promise<void> {
   if (!isDemo()) { try { await call("POST", "/api/auth/logout"); } catch { /* segue */ } }
   await clearAuth();
+  await chrome.storage.local.remove("sessaoExpirada"); // saiu porque quis
 }
 
 /**
@@ -128,8 +171,17 @@ export function uploadMeeting(
     xhr.open("POST", opts.apiUrl + "/api/meetings");
     if (opts.token) xhr.setRequestHeader("Authorization", `Bearer ${opts.token}`);
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded, e.total);
-    xhr.onerror = () => reject(new ApiError("Falha de conexão no envio. Tente de novo."));
+    xhr.onerror = () => reject(new ApiError(MSG_API_FORA));
     xhr.onload = () => {
+      if (xhr.status === 401 && opts.token) { void sessaoExpirou(); reject(new ApiError(MSG_SESSAO_EXPIRADA)); return; }
+      if (apiFora(xhr.status)) { reject(new ApiError(MSG_API_FORA)); return; }
+      if (xhr.status === 429) {
+        // Limite de envios (#176/#185): quem decide esperar e reenviar é o enviarComEspera (src/adiado.ts).
+        let m = "Você enviou muitos áudios em pouco tempo.";
+        try { m = JSON.parse(xhr.responseText).message ?? m; } catch { /* */ }
+        reject(new LimiteDeEnvio(m, lerRetryAfter(xhr.getResponseHeader("Retry-After"))));
+        return;
+      }
       if (xhr.status >= 200 && xhr.status < 300) {
         try { resolve({ id: String(JSON.parse(xhr.responseText).id) }); } catch { reject(new ApiError("Resposta inesperada da API.")); }
       } else {

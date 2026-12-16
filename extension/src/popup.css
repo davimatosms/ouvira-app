@@ -34,6 +34,7 @@ input[type=email],select{height:44px;border:1.5px solid var(--borda);border-radi
 .tab{display:flex;align-items:center;gap:12px}
 .glifo{width:36px;height:36px;border-radius:10px;background:var(--neutro);border:1px solid var(--borda);display:grid;place-items:center}
 .ponto{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px}
+.msg.aviso{background:var(--aviso-bg);border-color:#F5D98B;border-left-color:var(--aviso);color:#7C3F06;font-size:13px}
 .erro-msg{color:var(--erro);font-size:13px;font-weight:500}
 .bar{height:8px;border-radius:4px;background:var(--neutro);overflow:hidden}.bar i{display:block;height:100%;background:var(--pri);border-radius:4px;transition:width .2s}
 .nota{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--sec)}
