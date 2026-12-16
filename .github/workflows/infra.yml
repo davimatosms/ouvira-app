@@ -117,6 +117,13 @@ jobs:
           cache-from: type=gha,scope=api-amd64
           cache-to: type=gha,mode=max,scope=api-amd64
 
+      - name: Imagens do compose pelo espelho (o Docker Hub limita os runners, #267)
+        run: |
+          for img in pgvector/pgvector:0.8.0-pg16 library/caddy:2; do
+            docker pull "mirror.gcr.io/$img"
+            docker tag "mirror.gcr.io/$img" "${img#library/}"
+          done
+
       - name: Imagens de teste (v2 boa, quebrada)
         run: |
           docker tag ouvira-api:v1 ouvira-api:v2
