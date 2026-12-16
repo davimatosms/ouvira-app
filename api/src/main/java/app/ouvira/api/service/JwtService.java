@@ -14,7 +14,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class JwtService {
 
-    static final Duration VALIDITY = Duration.ofDays(30);
+    /** 7 dias (#221): o site e a extensão renovam com {@code POST /api/auth/refresh} enquanto o token vale. */
+    static final Duration VALIDITY = Duration.ofDays(7);
 
     private final JwtEncoder encoder;
     private final Clock clock;

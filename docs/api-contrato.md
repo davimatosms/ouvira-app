@@ -21,6 +21,7 @@ O header `Authorization: Bearer <jwt>` vale para todas as rotas, exceto as de lo
 | DELETE | `/api/me` | — | `204`: exclui a conta e todos os dados (LGPD), e os tokens dela deixam de valer na hora |
 | POST | `/api/me/logout-all` | — | `204`: sai de todos os dispositivos. Todo token emitido antes, inclusive o desta chamada, passa a receber `401` (o front manda para o login). Um login novo volta a valer |
 | POST | `/api/auth/logout` | — | `204` |
+| POST | `/api/auth/refresh` | — (precisa do `Authorization`) | `200 { token, user }`: token novo, válido por mais 7 dias. A versão da sessão continua a mesma, então "sair de todos os dispositivos" e apagar a conta também derrubam o token renovado. Sem token ou com token vencido, `401` |
 
 `user` = `{ id, name, email, avatarUrl }`. Quem entra pela primeira vez por e-mail tem `name` nulo; o onboarding pede o nome.
 
