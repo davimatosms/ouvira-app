@@ -7,5 +7,6 @@ import java.util.List;
 public record WebhookUpdateRequest(
         @Size(max = 2000, message = "A URL é muito longa.")
         String url,
-        List<String> events,
+        @Size(max = 100, message = "Escolha no máximo 100 eventos.")
+        List<@Size(max = 40, message = "O evento pode ter até 40 caracteres.") String> events,
         Boolean active) {}
