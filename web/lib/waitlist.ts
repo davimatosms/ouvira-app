@@ -113,7 +113,7 @@ export type WaitlistConfirmResult =
 
 /** Link de indicação de quem confirmou a vaga. */
 export function referralLink(refCode: string): string {
-  const base = typeof window === "undefined" ? "https://ouvira.matosstudio.tech" : window.location.origin;
+  const base = typeof window === "undefined" ? "https://ouvira.app" : window.location.origin;
   return `${base}/?ref=${encodeURIComponent(refCode)}`;
 }
 

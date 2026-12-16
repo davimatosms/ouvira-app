@@ -86,7 +86,7 @@ def confirmada(posicao, indicacoes, id_marca):
     b, bwid = btn(0, 0, "Copiar link", "pri", None, 36)
     campo = iw - 40 - bwid - 8
     p.append(R(px + .5, py + .5, campo - 1, 35, 10, "#FFFFFF", C["borda"]))
-    p.append(T(px + 12, py + 23, "https://ouvira.matosstudio.tech/?ref=k7m3q9xa", 13.5, 400, C["texto"]))
+    p.append(T(px + 12, py + 23, "https://ouvira.app/?ref=k7m3q9xa", 13.5, 400, C["texto"]))
     p.append(em(px + campo + 8, py, b))
     py += 36 + 16
     rodape = ("Nenhuma indicação confirmada ainda." if indicacoes == 0 else

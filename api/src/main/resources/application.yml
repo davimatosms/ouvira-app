@@ -177,7 +177,7 @@ ouvira:
       google-per-minute: ${LOGIN_GOOGLE_RATE_LIMIT_PER_MINUTE:10}
   mail:
     from: ${MAIL_FROM:Ouvira <nao-responda@ouvira.app>}
-    contact: ${MAIL_CONTACT:contato@matosstudio.tech}   # {{contato}} no rodapé dos e-mails em HTML
+    contact: ${MAIL_CONTACT:contato@ouvira.app}   # {{contato}} no rodapé dos e-mails em HTML
   beta:
     invite-only: ${BETA_INVITE_ONLY:false}   # true = só cria conta quem tem convite (etapa 10)
     invite-days: ${BETA_INVITE_DAYS:14}      # validade do convite

@@ -14,9 +14,9 @@ Lista completa e comentada: `infra/.env.prod.example`. Passo a passo do deploy: 
 
 | Variável | Valor | Para que serve | Onde conseguir |
 |---|---|---|---|
-| `API_DOMAIN` | `ouvira-api.matosstudio.tech` | Endereço público da API (HTTPS e callbacks de login e agenda) | Já definido |
-| `APP_URL` | `https://ouvira.matosstudio.tech` | Base dos links dos e-mails | Já definido |
-| `CORS_ORIGINS` | `https://ouvira.matosstudio.tech` | Quais sites podem chamar a API | Já definido |
+| `API_DOMAIN` | `api.ouvira.app` | Endereço público da API (HTTPS e callbacks de login e agenda) | Já definido |
+| `APP_URL` | `https://ouvira.app` | Base dos links dos e-mails | Já definido |
+| `CORS_ORIGINS` | `https://ouvira.app` | Quais sites podem chamar a API | Já definido |
 | `POSTGRES_PASSWORD` | segredo | Senha do banco | Já existe. Não troque: o banco já foi criado com ela |
 | `JWT_SECRET` | segredo (32+ caracteres) | Assina as sessões de login | Já existe. Trocar desloga todo mundo |
 | `GROQ_API_KEY` | `gsk_...` | Transcrição e resumo de verdade. Vazio = texto falso | console.groq.com → API Keys → Create API Key |
@@ -47,7 +47,7 @@ O primeiro teste não precisa da agenda: cole o link do Meet em **Agenda** no ap
 
 | Variável | Onde vai | Valor | Onde conseguir |
 |---|---|---|---|
-| `TURNSTILE_SECRET` | `.env` da API | *Secret key* | Cloudflare → Turnstile → Add widget (domínio `ouvira.matosstudio.tech`) |
+| `TURNSTILE_SECRET` | `.env` da API | *Secret key* | Cloudflare → Turnstile → Add widget (domínio `ouvira.app`) |
 | `WEB_TURNSTILE_SITE_KEY` | GitHub → Settings → Secrets and variables → Actions → **Variables** | *Site key* do mesmo widget | Mesma tela |
 | `WAITLIST_CAPTCHA` | `.env` da API | `true` | **Por último**, depois que o site foi publicado com a site key. Antes disso, trava a lista de espera |
 
@@ -55,12 +55,12 @@ O primeiro teste não precisa da agenda: cole o link do Meet em **Agenda** no ap
 
 | Variável | Valor | Para que serve | Onde conseguir |
 |---|---|---|---|
-| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | credencial OAuth | Conectar o Google Agenda (o robô entra sozinho nas reuniões, #143) | Google Cloud Console → APIs e serviços → ativar "Google Calendar API" → Tela de consentimento (externa, escopo `calendar.events.readonly`) → Credenciais → ID do cliente OAuth (Aplicativo da Web) com redirect `https://ouvira-api.matosstudio.tech/api/calendar/google/callback`. Até o Google verificar o app, só 100 usuários de teste |
-| `MS_OAUTH_CLIENT_ID`, `MS_OAUTH_CLIENT_SECRET` | credencial OAuth | Conectar o Outlook | portal.azure.com → Microsoft Entra ID → Registros de aplicativo → Novo (contas de qualquer diretório e pessoais), redirect Web `https://ouvira-api.matosstudio.tech/api/calendar/outlook/callback`, permissões delegadas `offline_access Calendars.Read User.Read`, Certificados e segredos → novo segredo |
+| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | credencial OAuth | Conectar o Google Agenda (o robô entra sozinho nas reuniões, #143) | Google Cloud Console → APIs e serviços → ativar "Google Calendar API" → Tela de consentimento (externa, escopo `calendar.events.readonly`) → Credenciais → ID do cliente OAuth (Aplicativo da Web) com redirect `https://api.ouvira.app/api/calendar/google/callback`. Até o Google verificar o app, só 100 usuários de teste |
+| `MS_OAUTH_CLIENT_ID`, `MS_OAUTH_CLIENT_SECRET` | credencial OAuth | Conectar o Outlook | portal.azure.com → Microsoft Entra ID → Registros de aplicativo → Novo (contas de qualquer diretório e pessoais), redirect Web `https://api.ouvira.app/api/calendar/outlook/callback`, permissões delegadas `offline_access Calendars.Read User.Read`, Certificados e segredos → novo segredo |
 | `INTEGRATIONS_ENC_KEY` | segredo | Cifra os tokens da agenda e das integrações. **Obrigatória se ligar a agenda** | Rode `openssl rand -base64 32`. Não troque depois: os tokens salvos deixam de abrir |
 | `CODE_PEPPER` | segredo | Proteção extra dos códigos de login. Vazio = usa o `JWT_SECRET` | `openssl rand -hex 32` |
 | `BETA_GROUP_URL` | link do grupo | O e-mail de convite chama para o grupo do WhatsApp dos testers | WhatsApp → grupo → Convidar via link |
-| `MAIL_CONTACT` | e-mail de contato | Contato no rodapé dos e-mails (padrão `contato@matosstudio.tech`) | Seu e-mail de contato |
+| `MAIL_CONTACT` | e-mail de contato | Contato no rodapé dos e-mails (padrão `contato@ouvira.app`) | Seu e-mail de contato |
 | `BETA_INVITE_DAYS` | `14` | Validade do convite, em dias | Padrão já serve |
 | `STRIPE_*` | vazio | Cobrança. No beta fica desligada | Deixe vazio |
 

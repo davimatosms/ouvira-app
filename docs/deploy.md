@@ -12,8 +12,8 @@ GitHub (push na main)
                                backup ─► pull ─► sobe a API (Flyway migra) ─► healthcheck ─► (rollback)
 
 VPS Hostinger (Ubuntu, x86_64)                       Cloudflare Pages
-  Nginx :80/:443 (certbot) ── outros sites            web/out (NEXT_PUBLIC_API_URL=https://ouvira-api.matosstudio.tech)
-   └─ ouvira-api.matosstudio.tech ─► 127.0.0.1:8080 (api, Spring Boot)
+  Nginx :80/:443 (certbot) ── outros sites            web/out (NEXT_PUBLIC_API_URL=https://api.ouvira.app)
+   └─ api.ouvira.app ─► 127.0.0.1:8080 (api, Spring Boot)
                                        └─ db:5432 (Postgres 16 + pgvector, rede interna)
   cron 03:00 ─► scripts/backup.sh ─► /var/backups/ouvira
 ```
@@ -62,17 +62,34 @@ ssh-keyscan -H 189.12.119.127     # saída = secret DEPLOY_KNOWN_HOSTS
 
 ## 3. DNS e HTTPS (Nginx + certbot)
 
-1. DNS do `matosstudio.tech` (hPanel → Domínios → DNS): registro **A** `ouvira-api` → `189.12.119.127`.
+1. DNS do `ouvira.app`: registros **A** `@` (o próprio `ouvira.app`), `www` e `api` → `189.12.119.127`.
+   Se o DNS ficar no Cloudflare, deixe os três como *DNS only* (nuvem cinza) para o certbot funcionar.
 2. Na VPS, como root:
    ```bash
-   sed 's/server_name API_DOMAIN;/server_name ouvira-api.matosstudio.tech;/' \
+   sed 's/server_name API_DOMAIN;/server_name api.ouvira.app;/' \
      /srv/apps/ouvira/nginx/ouvira-api.conf > /etc/nginx/sites-available/ouvira-api
    ln -s /etc/nginx/sites-available/ouvira-api /etc/nginx/sites-enabled/
    nginx -t && systemctl reload nginx
-   certbot --nginx -d ouvira-api.matosstudio.tech --redirect
+   certbot --nginx -d api.ouvira.app --redirect
    ```
    O certbot renova sozinho (timer do systemd). Ao mudar o `ouvira-api.conf` no repositório, aplique
    a mudança à mão em `/etc/nginx/sites-available/ouvira-api` (o certbot acrescentou o bloco 443 lá).
+
+### 3.1 Troca de domínio para ouvira.app (dez/2026)
+
+O domínio único passou a ser `ouvira.app` (site) e `api.ouvira.app` (API). Os endereços antigos
+`ouvira.matosstudio.tech` e `ouvira-api.matosstudio.tech` continuam no ar só para redirecionar:
+
+1. DNS conforme o passo 1 acima. Os registros antigos no `matosstudio.tech` ficam como estão.
+2. Instale `ouvira-web.conf` com `ouvira.app` e `ouvira-api.conf` com `api.ouvira.app` (passo 2 acima e
+   seção 9) e rode `certbot --nginx -d ouvira.app` e `certbot --nginx -d api.ouvira.app`.
+3. Instale `infra/nginx/ouvira-redirect.conf` (instruções no topo do arquivo): o site antigo e o
+   `www.ouvira.app` respondem 301 para `https://ouvira.app`, e a API antiga responde 308 para
+   `https://api.ouvira.app`.
+4. Troque no `.env`: `API_DOMAIN`, `APP_URL`, `CORS_ORIGINS`, `MAIL_FROM` e `MAIL_CONTACT`
+   (exemplo em `infra/.env.prod.example`), e a variável do repositório `WEB_API_URL`.
+5. Atualize fora do repositório: origens e redirect URIs do OAuth (Google, Microsoft, Notion, Slack),
+   o hostname no Turnstile e o roteamento de e-mail (seção "Remetente dos e-mails").
 
 ## 4. `.env` de produção
 
@@ -181,16 +198,16 @@ dc exec db psql -U ouvira ouvira
 ### Remetente dos e-mails com o domínio ouvira.app
 
 Os e-mails (lista de espera, código de login, convites, recapitulação) saem de `MAIL_FROM`, e o
-rodapé mostra `MAIL_CONTACT`. Enquanto o domínio novo não estiver pronto, mantenha o remetente que já
-funciona no `.env` (hoje um endereço do `matosstudio.tech`): nada muda até você trocar as duas variáveis.
-Para passar a enviar de `contato@ouvira.app`:
+rodapé mostra `MAIL_CONTACT`. O padrão do código já é `ouvira.app` (`nao-responda@ouvira.app` e
+`contato@ouvira.app`), mas só funciona depois dos passos abaixo. O link de ajuda dentro do app aponta para
+`ajuda@ouvira.app`, que também precisa receber.
 
-1. **Comprar o domínio** `ouvira.app` (todo `.app` exige HTTPS no navegador; o certbot já cobre isso).
-2. **Receber** em `contato@ouvira.app`: crie uma caixa ou um encaminhamento grátis para o seu e-mail
+1. **Domínio** `ouvira.app` comprado (todo `.app` exige HTTPS no navegador; o certbot já cobre isso).
+2. **Receber** em `contato@ouvira.app` e `ajuda@ouvira.app`: crie uma caixa ou um encaminhamento grátis para o seu e-mail
    pessoal (por exemplo, o roteamento de e-mail do Cloudflare, se o DNS do domínio ficar lá). Sem isso,
    quem responder ao e-mail recebe erro.
 3. **Enviar** pelo mesmo SMTP de hoje (`SMTP_HOST`): no painel do provedor, adicione o domínio
-   `ouvira.app` e aprove o remetente `contato@ouvira.app`. O painel mostra os registros de DNS para
+   `ouvira.app` e aprove o remetente `nao-responda@ouvira.app`. O painel mostra os registros de DNS para
    copiar no domínio:
    - **SPF**: um `TXT` em `ouvira.app` com o `include:` que o provedor indicar (um único registro
      `v=spf1 ... ~all`; se já existir, junte os `include:` nele);
@@ -199,7 +216,7 @@ Para passar a enviar de `contato@ouvira.app`:
      (comece com `p=none`; depois de algumas semanas sem falhas, passe para `p=quarantine`).
 4. **Trocar no `.env`** (na VPS ou no secret `PROD_ENV`, ver seção 4) e reiniciar a API:
    ```bash
-   MAIL_FROM=Ouvira <contato@ouvira.app>
+   MAIL_FROM=Ouvira <nao-responda@ouvira.app>
    MAIL_CONTACT=contato@ouvira.app
    ```
    ```bash
@@ -271,13 +288,13 @@ healthcheck. Pede para digitar `restaurar` (ou use `--yes`). **Teste o restore d
 
 ### Fase de teste: front na própria VPS
 
-Enquanto não vai para o Cloudflare Pages, o front fica em `https://ouvira.matosstudio.tech`, servido
+Enquanto não vai para o Cloudflare Pages, o front fica em `https://ouvira.app`, servido
 pelo Nginx da VPS (`infra/nginx/ouvira-web.conf`, certificado do certbot). O workflow
 **Deploy web** (`.github/workflows/deploy-web.yml`) roda a cada push em `web/**`: build do export
 estático e troca atômica de `/srv/apps/ouvira/web`. Variáveis do repositório usadas no build:
 `WEB_API_URL`, `WEB_UMAMI_SRC` e `WEB_UMAMI_WEBSITE_ID` (métricas de uso no Umami da VPS,
 `analytics.matosstudio.tech`, sem cookies), e opcionalmente `WEB_GOOGLE_CLIENT_ID` e
-`WEB_TURNSTILE_SITE_KEY`. Na API: `APP_URL=https://ouvira.matosstudio.tech` e o mesmo domínio em
+`WEB_TURNSTILE_SITE_KEY`. Na API: `APP_URL=https://ouvira.app` e o mesmo domínio em
 `CORS_ORIGINS`.
 
 **Turnstile na lista de espera (#157):** com `WEB_TURNSTILE_SITE_KEY` no build, o formulário da landing

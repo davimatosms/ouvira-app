@@ -24,10 +24,10 @@ import org.springframework.test.web.servlet.MockMvc;
  */
 @EnabledIfEnvironmentVariable(named = "OUVIRA_IT", matches = "true")
 @AutoConfigureMockMvc
-@TestPropertySource(properties = "ouvira.cors-origins=https://ouvira.matosstudio.tech")
+@TestPropertySource(properties = "ouvira.cors-origins=https://ouvira.app")
 class WaitlistHttpPostgresIT extends PostgresIT {
 
-    private static final String SITE = "https://ouvira.matosstudio.tech";
+    private static final String SITE = "https://ouvira.app";
 
     @Autowired MockMvc mvc;
     @MockitoBean EmailSender emailSender;
