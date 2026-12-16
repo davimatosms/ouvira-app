@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import app.ouvira.api.config.WebConfig;
 import app.ouvira.api.exception.ApiExceptionHandler;
 import app.ouvira.api.exception.NotFoundException;
+import app.ouvira.api.exception.BadRequestException;
+import app.ouvira.api.service.WaitlistCaptcha;
 import app.ouvira.api.service.WaitlistService;
 import app.ouvira.api.service.WaitlistService.JoinResult;
 import org.junit.jupiter.api.Test;
@@ -27,6 +29,7 @@ class WaitlistControllerTest {
 
     @Autowired MockMvc mvc;
     @MockitoBean WaitlistService service;
+    @MockitoBean WaitlistCaptcha captcha;
 
     private static RequestPostProcessor ip(String addr) {
         return r -> { r.setRemoteAddr(addr); return r; };
@@ -120,5 +123,15 @@ class WaitlistControllerTest {
         mvc.perform(options("/api/waitlist").header("Origin", "http://evil.test")
                         .header("Access-Control-Request-Method", "POST"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void verificacaoRecusadaNaoCadastra() throws Exception {
+        org.mockito.Mockito.doThrow(new BadRequestException("Não conseguimos confirmar que você é uma pessoa. Tente de novo."))
+                .when(captcha).check("ruim");
+        enviar("{\"email\":\"ana@exemplo.com\",\"turnstileToken\":\"ruim\"}", "10.9.9.1")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Não conseguimos confirmar que você é uma pessoa. Tente de novo."));
+        org.mockito.Mockito.verify(service, org.mockito.Mockito.never()).join(any(), any(WaitlistService.Origin.class));
     }
 }
