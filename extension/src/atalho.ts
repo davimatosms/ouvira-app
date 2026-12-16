@@ -1,19 +1,12 @@
 // Atalho de teclado para começar e parar a gravação sem abrir o popup (#194).
 // Funções puras: o service worker (background.ts) decide o que fazer, o popup reaproveita as mesmas regras.
 import { MEETING_TYPES, type MeetingType, type RecState } from "./types";
+import { detectPlatform } from "./util";
 
 export const PLATAFORMAS_DE_REUNIAO = ["Google Meet", "Microsoft Teams", "Zoom"];
 
-/** Diz se a aba dá para gravar e, quando é reunião conhecida, o nome da plataforma. */
-export function detectPlatform(url: string): { ok: boolean; name: string } {
-  try {
-    const u = new URL(url);
-    if (u.hostname === "meet.google.com") return { ok: true, name: "Google Meet" };
-    if (u.hostname === "teams.microsoft.com" || u.hostname === "teams.live.com") return { ok: true, name: "Microsoft Teams" };
-    if (u.hostname.endsWith("zoom.us")) return { ok: true, name: "Zoom" };
-    return { ok: /^https?:$/.test(u.protocol), name: u.hostname };
-  } catch { return { ok: false, name: "" }; }
-}
+// detectPlatform fica em util.ts (#214); reexportada aqui para o background.
+export { detectPlatform } from "./util";
 
 /** Identifica a reunião pelo endereço sem a busca e o fragmento (ex.: meet.google.com/abc-defg-hij). */
 export function chaveReuniao(url: string): string {
