@@ -61,3 +61,4 @@ ol{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10p
 a.link{color:var(--pri-esc);font-weight:600}
 footer{text-align:center;color:var(--mudo);font-size:12px;padding:0 16px 16px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+.atalho kbd{font:inherit;font-weight:600;color:var(--texto);background:var(--neutro);border:1px solid var(--borda);border-radius:4px;padding:0 4px}
