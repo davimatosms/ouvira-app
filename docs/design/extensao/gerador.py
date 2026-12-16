@@ -498,6 +498,45 @@ def pronto_api_fora(h):
     ]
 
 
+# #251: escolher o microfone. A lista aparece quando "Incluir meu microfone" está marcado.
+MICROFONES = ("Padrão do sistema", "Headset USB", "Microfone interno")
+
+
+def pronto_microfone(sumiu=False):
+    pref = "mic-sumiu" if sumiu else "mic"
+
+    def montar(h):
+        p = [
+            ui.card(16, 68, 328, 64, 16, "p", id=pref + "-aba-card"),
+            fonte_meet(28, 82),
+            txt(76, 95, "Reunião no Google Meet", 15, 700, COR["texto"], id=pref + "-aba-titulo"),
+            circulo(82, 111, 4, COR["sucesso"], id=pref + "-aba-ponto"),
+            txt(92, 115, "aba atual", 13, 500, COR["sucesso"], id=pref + "-aba-sub"),
+            ui.dropdown(16, 148, 328, "Tipo de reunião", "Reunião geral", id=pref + "-tipo-reuniao"),
+            ui.checkbox(16, 232, "Incluir meu microfone", True, id=pref + "-incluir"),
+        ]
+        y = 352
+        if sumiu:
+            # O headset guardado foi desconectado: volta pro padrão e avisa.
+            p.append(ui.dropdown(16, 268, 328, "Microfone", MICROFONES[0], id=pref + "-lista"))
+            faixa, fh = aviso(16, 350, 328, "O microfone escolhido não está mais conectado. Voltamos para o padrão do sistema.", "aviso", pref + "-aviso")
+            p.append(faixa)
+            y = 350 + fh + 16
+        p += [
+            ui.botao(16, y, "Começar a gravar", "primario", "lg", "microfone", w=328, id=pref + "-comecar"),
+            ui.icone("cadeado", 16, y + 66, 14, COR["texto_mudo"], 2, pref + "-privacidade-icone"),
+            txt(36, y + 78, "A aba e o seu microfone são gravados.", 12, 400, COR["texto_mudo"], id=pref + "-privacidade-nota"),
+        ]
+        if not sumiu:
+            # Lista aberta por cima do botão, com o headset escolhido.
+            p.append(ui.dropdown(16, 268, 328, "Microfone", MICROFONES[1], aberto=True, opcoes=MICROFONES, selecionado=1, id=pref + "-lista"))
+        return p
+    if sumiu:
+        popup("02d-microfone-sumiu.svg", 530, "Ouvira · Microfone desconectado", montar)
+    else:
+        popup("02c-microfone.svg", 490, "Ouvira · Escolher o microfone", montar)
+
+
 def erro_envio(h):
     cx = W / 2
     return [
@@ -542,6 +581,8 @@ if __name__ == "__main__":
     popup("02-pronto.svg", 752, "Ouvira · Pronto para gravar", pronto)
     popup("02f-sair-confirmar.svg", 752 + SAIR_D, "Ouvira · Sair da conta", pronto_sair, avatar="aberto")
     popup("02b-api-fora.svg", 460, "Ouvira · API fora do ar", pronto_api_fora)
+    pronto_microfone()
+    pronto_microfone(sumiu=True)
     popup("03-consentimento.svg", 520, "Ouvira · Consentimento", consentimento)
     popup("04-gravando.svg", 470, "Ouvira · Gravando", gravando)
     popup("04d-gravando-sair-bloqueado.svg", 470, "Ouvira · Gravando: sair bloqueado", gravando_sair_bloqueado, avatar="bloqueado")

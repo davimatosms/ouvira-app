@@ -7,6 +7,7 @@
 import { uploadMeeting } from "./api";
 import { enviarComEspera } from "./adiado";
 import { LiveUploader, enviarInteira, type LiveLost } from "./live";
+import { abrirMicrofone } from "./microfone";
 import { DetectorSilencio, MEDIR_A_CADA_MS, nivelRms } from "./silencio";
 import type { MeetingType, Msg } from "./types";
 
@@ -72,7 +73,9 @@ async function start(p: Extract<Msg, { to: "offscreen"; type: "start" }>) {
   tabSrc.connect(analisador);
   if (p.mic) {
     try {
-      const m = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      // Microfone escolhido no popup (#251); se ele sumiu, grava com o padrão e o popup avisa.
+      const { stream: m, caiuNoPadrao } = await abrirMicrofone(p.micId, (c) => navigator.mediaDevices.getUserMedia(c));
+      if (caiuNoPadrao) send({ to: "background", type: "microfone-padrao" });
       streams.push(m);
       const micSrc = ctx.createMediaStreamSource(m);
       micSrc.connect(dest); // microfone só vai pra gravação, não pro alto-falante
