@@ -80,4 +80,12 @@ class TrainingConsentControllerTest {
                         .content("{}"))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void versaoLongaDemaisDa400EmPortugues() throws Exception {
+        mvc.perform(put("/api/me/training-consent").with(ana()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"accepted\":true,\"version\":\"" + "v".repeat(41) + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("A versão do texto pode ter até 40 caracteres."));
+    }
 }

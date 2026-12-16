@@ -48,7 +48,7 @@ public class MeController {
 
     @PutMapping("/preferences")
     public PreferencesResponse updatePreferences(@AuthenticationPrincipal AuthUser user,
-                                                 @RequestBody PreferencesRequest request) {
+                                                 @Valid @RequestBody PreferencesRequest request) {
         return service.updatePreferences(user.id(), request);
     }
 

@@ -11,4 +11,5 @@ public record WebhookRequest(
         @Size(max = 2000, message = "A URL é muito longa.")
         String url,
         @NotEmpty(message = "Escolha pelo menos um evento.")
-        List<String> events) {}
+        @Size(max = 100, message = "Escolha no máximo 100 eventos.")
+        List<@Size(max = 40, message = "O evento pode ter até 40 caracteres.") String> events) {}
