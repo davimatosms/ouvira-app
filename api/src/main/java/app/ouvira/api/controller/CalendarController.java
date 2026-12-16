@@ -7,6 +7,7 @@ import app.ouvira.api.dto.ConnectUrlResponse;
 import app.ouvira.api.dto.EventToggleRequest;
 import app.ouvira.api.service.CalendarService;
 import com.fasterxml.jackson.databind.JsonNode;
+import jakarta.validation.Valid;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.util.ArrayList;
@@ -70,7 +71,7 @@ public class CalendarController {
 
     @PatchMapping("/api/calendar/events/{id}")
     public CalendarEventResponse toggle(@AuthenticationPrincipal AuthUser user, @PathVariable long id,
-                                        @RequestBody EventToggleRequest request) {
+                                        @Valid @RequestBody EventToggleRequest request) {
         return calendars.toggle(user.id(), id, request.autoJoin());
     }
 

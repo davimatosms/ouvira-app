@@ -62,6 +62,13 @@ class WaitlistControllerTest {
     }
 
     @Test
+    void origemLongaDemaisDa400EmPortugues() throws Exception {
+        enviar("{\"email\":\"ana@exemplo.com\",\"source\":\"" + "s".repeat(51) + "\"}", "10.0.0.6")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Origem inválida."));
+    }
+
+    @Test
     void depoisDoLimite429() throws Exception {
         when(service.join(any(), any(WaitlistService.Origin.class))).thenReturn(JoinResult.CREATED);
         for (int i = 0; i < 5; i++) {

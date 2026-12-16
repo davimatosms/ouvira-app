@@ -181,4 +181,31 @@ class AuthServiceTest {
 
         verify(beta).admit("ana@exemplo.com", "abcd efgh jkmn pqrs");
     }
+
+    @Test
+    void refreshEmiteTokenNovoSemMexerNoLogin() {
+        AppUser ana = new AppUser("ana@exemplo.com");
+        try {
+            java.lang.reflect.Field f = AppUser.class.getDeclaredField("id");
+            f.setAccessible(true);
+            f.set(ana, 7L);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        when(users.findById(7L)).thenReturn(Optional.of(ana));
+
+        AuthResponse r = service.refresh(7L);
+
+        assertThat(r.token()).isEqualTo("jwt");
+        assertThat(r.user().email()).isEqualTo("ana@exemplo.com");
+        verify(jwt).issue(ana);
+        verify(users, never()).save(any());
+    }
+
+    @Test
+    void refreshDeContaApagadaDa401() {
+        when(users.findById(7L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.refresh(7L)).isInstanceOf(UnauthorizedException.class);
+    }
 }

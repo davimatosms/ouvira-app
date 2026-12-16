@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Avatar, cx } from "@/components/ui/primitives";
 import { api } from "@/lib/api";
 import { nomeCsvTarefas, tarefasCsv } from "@/lib/csv";
 import { clock, initials } from "@/lib/format";
+import { avisoLote, emLote } from "@/lib/lote";
 import { useLoad } from "@/lib/useLoad";
 import type { Scope, Task } from "@/lib/types";
 import { useApp } from "./AppProvider";
@@ -48,6 +49,17 @@ export function TasksView() {
   // Na visão de equipe as tarefas são só leitura: a API só deixa marcar tarefas das reuniões da própria pessoa.
   const readOnly = scope !== "minhas";
 
+  // Seleção em lote (só nas próprias tarefas abertas): marca várias como feitas de uma vez.
+  const [selecting, setSelecting] = useState(false);
+  const [sel, setSel] = useState<Set<string>>(() => new Set());
+  const [busy, setBusy] = useState(false);
+  const allBox = useRef<HTMLInputElement>(null);
+
+  function stopSelecting() {
+    setSelecting(false);
+    setSel(new Set());
+  }
+
   async function toggle(t: Task) {
     if (readOnly) return;
     setData((d) => d?.map((x) => (x.id === t.id ? { ...x, done: !t.done } : x)));
@@ -72,6 +84,38 @@ export function TasksView() {
   ];
   const groups = GROUPS.map((g) => [g, shown.filter((t) => group(t) === g)] as const).filter(([, l]) => l.length);
   const openCount = all.filter((t) => !t.done).length;
+  // Só conta o que está na tela: trocar filtro ou busca não marca tarefas escondidas.
+  const visibleOpen = groups.flatMap(([, l]) => l).filter((t) => !t.done);
+  const chosen = visibleOpen.filter((t) => sel.has(t.id));
+  const allChosen = visibleOpen.length > 0 && chosen.length === visibleOpen.length;
+  useEffect(() => {
+    if (allBox.current) allBox.current.indeterminate = chosen.length > 0 && !allChosen;
+  });
+
+  function pick(id: string) {
+    setSel((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  }
+
+  async function markChosen() {
+    const ids = chosen.map((t) => t.id);
+    if (!ids.length || busy) return;
+    setBusy(true);
+    const { ok, falhas } = await emLote(ids, (id) => api.setTaskDone(id, true));
+    setBusy(false);
+    const feitas = new Set(ok);
+    if (ok.length) {
+      setData((d) => d?.map((x) => (feitas.has(x.id) ? { ...x, done: true } : x)));
+      bump();
+    }
+    toast({ text: avisoLote(ok.length, falhas.length), tone: falhas.length ? "err" : "ok" });
+    if (falhas.length) setSel(new Set(falhas));
+    else stopSelecting();
+  }
 
   /** Baixa as tarefas da lista na tela (com os filtros e na mesma ordem dos grupos), gerado no navegador. */
   function exportCsv() {
@@ -90,7 +134,7 @@ export function TasksView() {
       {teamList.length > 0 && (
         <div role="group" aria-label="Escopo" className="mb-3 flex w-fit flex-wrap gap-0.5 rounded-md border border-track bg-white p-0.5">
           {([["minhas", "Minhas"], ...teamList.map((t) => [`equipe:${t.id}`, t.name])] as [Scope, string][]).map(([id, label]) => (
-            <button key={id} type="button" aria-pressed={scope === id} onClick={() => { setScope(id); setWho(""); }} className={cx("h-7 rounded px-3 text-[13px]", scope === id ? "bg-azul-soft font-semibold text-azul" : "font-medium text-ink-2 hover:bg-sand")}>{label}</button>
+            <button key={id} type="button" aria-pressed={scope === id} onClick={() => { setScope(id); setWho(""); stopSelecting(); }} className={cx("h-7 rounded px-3 text-[13px]", scope === id ? "bg-azul-soft font-semibold text-azul" : "font-medium text-ink-2 hover:bg-sand")}>{label}</button>
           ))}
         </div>
       )}
@@ -118,11 +162,31 @@ export function TasksView() {
                 <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Buscar tarefas" aria-label="Buscar tarefas" className="h-8 w-44 rounded-md border border-track bg-white pl-8 pr-2 text-[13px] focus:border-azul focus:outline-none focus:ring-2 focus:ring-azul-soft" />
               </div>
               <Select value={who} onChange={setWho} label="Responsável" items={[{ id: "", label: "Responsável: todos" }, ...owners.map((o) => ({ id: o, label: o }))]} />
+              {!readOnly && !selecting && (
+                <Button variant="secondary" size="sm" onClick={() => setSelecting(true)} disabled={visibleOpen.length === 0} title="Escolher várias tarefas abertas para marcar como feitas">
+                  Selecionar
+                </Button>
+              )}
               <Button variant="secondary" size="sm" onClick={exportCsv} disabled={groups.length === 0} title="Baixa as tarefas desta lista, com os filtros aplicados">
                 <DownloadIcon className="size-4" /> Exportar CSV
               </Button>
             </div>
           </div>
+          {selecting && (
+            <div role="region" aria-label="Ações nas tarefas selecionadas" className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-azul-soft bg-azul-soft/40 px-4 py-2">
+              <label className="flex items-center gap-2 text-[13px] font-medium">
+                <input ref={allBox} type="checkbox" checked={allChosen} disabled={busy || visibleOpen.length === 0} onChange={() => setSel(allChosen ? new Set() : new Set(visibleOpen.map((t) => t.id)))} className="size-3.5 accent-azul" />
+                Selecionar todas ({visibleOpen.length})
+              </label>
+              <span aria-live="polite" className="text-[13px] text-ink-2">{chosen.length === 1 ? "1 selecionada" : `${chosen.length} selecionadas`}</span>
+              <div className="ml-auto flex items-center gap-2">
+                <Button variant="secondary" size="sm" onClick={stopSelecting} disabled={busy}>Cancelar</Button>
+                <Button size="sm" onClick={() => void markChosen()} disabled={busy || chosen.length === 0}>
+                  {busy ? "Marcando…" : `Marcar como feitas (${chosen.length})`}
+                </Button>
+              </div>
+            </div>
+          )}
           {groups.length === 0 ? (
             <EmptyState marca={false} title={term ? `Nenhuma tarefa com “${q.trim()}”` : "Nenhuma tarefa neste filtro"} text={term ? "Tente outra palavra ou limpe a busca." : "Troque o filtro acima para ver as outras."} />
           ) : (
@@ -139,7 +203,11 @@ export function TasksView() {
                     {list.map((t) => (
                       <li key={t.id} className={cx("grid min-h-12 grid-cols-1 items-center gap-x-4 gap-y-1 border-b border-line px-4 py-2.5 last:border-b-0", COLS)}>
                         <div className="flex items-start gap-3">
-                          <input type="checkbox" checked={t.done} disabled={readOnly} onChange={() => void toggle(t)} aria-label={readOnly ? `${t.text} (só quem gravou a reunião marca a tarefa)` : `Concluir: ${t.text}`} title={readOnly ? "Só quem gravou a reunião marca a tarefa" : undefined} className="mt-0.5 size-3.5 shrink-0 accent-azul disabled:cursor-not-allowed disabled:opacity-60" />
+                          {selecting ? (
+                            <input type="checkbox" checked={!t.done && sel.has(t.id)} disabled={t.done || busy} onChange={() => pick(t.id)} aria-label={t.done ? `${t.text} (já concluída)` : `Selecionar: ${t.text}`} className="mt-0.5 size-3.5 shrink-0 accent-azul disabled:cursor-not-allowed disabled:opacity-60" />
+                          ) : (
+                            <input type="checkbox" checked={t.done} disabled={readOnly} onChange={() => void toggle(t)} aria-label={readOnly ? `${t.text} (só quem gravou a reunião marca a tarefa)` : `Concluir: ${t.text}`} title={readOnly ? "Só quem gravou a reunião marca a tarefa" : undefined} className="mt-0.5 size-3.5 shrink-0 accent-azul disabled:cursor-not-allowed disabled:opacity-60" />
+                          )}
                           <p className={cx("text-[14px] font-medium leading-[19px]", t.done && "text-mute line-through")}>{t.text}</p>
                         </div>
                         <span className="flex items-center gap-2 pl-[26px] text-[13px] text-ink-2 md:pl-0">

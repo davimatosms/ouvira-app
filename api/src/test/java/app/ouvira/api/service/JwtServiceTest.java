@@ -15,7 +15,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 class JwtServiceTest {
 
     @Test
-    void emiteHs256ComSubEEmailEValidade30Dias() throws Exception {
+    void emiteHs256ComSubEEmailEValidade7Dias() throws Exception {
         JwtConfig cfg = new JwtConfig(java.util.UUID.randomUUID() + "-" + java.util.UUID.randomUUID());
         Clock clock = Clock.systemUTC();
         JwtService service = new JwtService(cfg.jwtEncoder(), clock);
@@ -28,7 +28,7 @@ class JwtServiceTest {
 
         assertThat(jwt.getSubject()).isEqualTo("42");
         assertThat(jwt.getClaimAsString("email")).isEqualTo("ana@exemplo.com");
-        assertThat(Duration.between(jwt.getIssuedAt(), jwt.getExpiresAt())).isEqualTo(Duration.ofDays(30));
+        assertThat(Duration.between(jwt.getIssuedAt(), jwt.getExpiresAt())).isEqualTo(Duration.ofDays(7));
         assertThat(jwt.getHeaders().get("alg")).isEqualTo("HS256");
         assertThat(((Number) jwt.getClaims().get("ver")).intValue()).isZero();
     }
