@@ -59,3 +59,5 @@ export const MenuIcon = mk("M4 7h16M4 12h16M4 17h16");
 export const ChevronDownIcon = mk("M6 9l6 6 6-6");
 export const MoreIcon = mk("M5 12h.01M12 12h.01M19 12h.01");
 export const PauseIcon = mk("M9 5v14M15 5v14");
+/** Wi-fi cortado (#254: sem conexão). */
+export const OfflineIcon = mk("M3 3l18 18M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 4.3-2.4M14.7 10.5A10 10 0 0 1 19 12.9M2 9.3a14.9 14.9 0 0 1 4.5-2.7M11 5.1a15 15 0 0 1 11 4.2M12 20h.01");
