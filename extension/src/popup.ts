@@ -237,7 +237,28 @@ function telaGravando(r: RecState) {
   if (!pausado) tickTimer = window.setInterval(() => { const t = $("#tempo"); if (t && rec) t.textContent = `· ${fmtTime(elapsedMs(rec))}`; }, 500);
 }
 
+/** "em 45 s", "em 3 min": quanto falta para o envio adiado tentar de novo (#185). */
+function falta(ate: number) {
+  const s = Math.max(0, Math.ceil((ate - Date.now()) / 1000));
+  return s < 60 ? `em ${s} s` : `em ${Math.ceil(s / 60)} min`;
+}
+
+function telaAdiado(r: RecState) {
+  app.innerHTML = shell(`
+    <h1 style="margin-top:8px">Envio adiado</h1>
+    <p class="sec" style="font-size:13px;font-weight:500">${esc(r.title)} · ${fmtTime(r.accumulatedMs)}</p>
+    <div class="card"><div class="sec" style="font-weight:600;font-size:13px;margin-bottom:8px" id="adiado">Envio adiado: tento de novo ${falta(r.adiadoAte!)}</div>
+      <p class="mudo">A Ouvira recebeu muitos envios seus em pouco tempo. A gravação está guardada aqui e vai sozinha.</p></div>
+    <p class="nota"><span>Deixe o Chrome aberto até terminar. Você pode fechar este popup.</span></p>`);
+  tickTimer = window.setInterval(() => {
+    if (!rec?.adiadoAte || rec.adiadoAte <= Date.now()) return render(); // hora de tentar: volta para a barra de envio
+    const t = $("#adiado");
+    if (t) t.textContent = `Envio adiado: tento de novo ${falta(rec.adiadoAte)}`;
+  }, 1000);
+}
+
 function telaEnviando(r: RecState) {
+  if (r.adiadoAte && r.adiadoAte > Date.now()) return telaAdiado(r);
   const mb = (b: number) => (b / 1048576).toFixed(0);
   const pct = Math.round(r.progress * 100);
   app.innerHTML = shell(`
@@ -283,11 +304,15 @@ function telaErroEnvio(r: RecState) {
     ${r.error ? `<p class="c erro-msg" role="alert">${esc(r.error)}</p>` : ""}
     <p class="c sec">${esc(r.title)} · ${fmtTime(r.accumulatedMs)}. O áudio continua guardado aqui enquanto o Chrome estiver aberto.</p>
     <button class="btn pri" id="reenviar-gravacao">Tentar de novo</button>
+    ${r.downloadUrl ? `<a class="btn gho md" id="baixar" href="${esc(r.downloadUrl)}" download="${esc(nomeArquivo(r.title))}">Baixar o arquivo</a>` : ""}
     <button class="btn gho md" id="descartar">Descartar gravação</button>`);
   on("#avatar", async () => { await api.logout(); auth = null; render(); });
   on("#reenviar-gravacao", () => send({ to: "background", type: "retry-upload" }));
   on("#descartar", () => { if (confirmarDescarte()) void send({ to: "background", type: "dismiss" }); });
 }
+/** Nome do arquivo baixado: título sem caracteres que o sistema não aceita. */
+const nomeArquivo = (titulo: string) => `ouvira-${(titulo || "reuniao").replace(/[\\/:*?"<>|]+/g, "-").slice(0, 60)}.webm`;
+
 const confirmarDescarte = () => {
   const b = $("#descartar") as HTMLButtonElement | null;
   if (b && b.dataset.confirmar) return true;

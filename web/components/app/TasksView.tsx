@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { Avatar, cx } from "@/components/ui/primitives";
 import { api } from "@/lib/api";
+import { nomeCsvTarefas, tarefasCsv } from "@/lib/csv";
 import { clock, initials } from "@/lib/format";
 import { useLoad } from "@/lib/useLoad";
 import type { Scope, Task } from "@/lib/types";
 import { useApp } from "./AppProvider";
-import { SearchIcon } from "./icons";
-import { Card, EmptyState, Notice, PageHeader, Select, Skeleton, buttonClass } from "./ui";
+import { DownloadIcon, SearchIcon } from "./icons";
+import { Button, Card, EmptyState, Notice, PageHeader, Select, Skeleton, buttonClass } from "./ui";
 
 type F = "abertas" | "concluidas" | "todas";
 type Group = "Atrasadas" | "Esta semana" | "Depois" | "Sem prazo";
@@ -72,6 +73,17 @@ export function TasksView() {
   const groups = GROUPS.map((g) => [g, shown.filter((t) => group(t) === g)] as const).filter(([, l]) => l.length);
   const openCount = all.filter((t) => !t.done).length;
 
+  /** Baixa as tarefas da lista na tela (com os filtros e na mesma ordem dos grupos), gerado no navegador. */
+  function exportCsv() {
+    const lista = groups.flatMap(([, l]) => l);
+    const url = URL.createObjectURL(new Blob([tarefasCsv(lista)], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = nomeCsvTarefas();
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   return (
     <div>
       <PageHeader title="Tarefas" sub={data ? `${openCount} abertas` : undefined} />
@@ -106,6 +118,9 @@ export function TasksView() {
                 <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Buscar tarefas" aria-label="Buscar tarefas" className="h-8 w-44 rounded-md border border-track bg-white pl-8 pr-2 text-[13px] focus:border-azul focus:outline-none focus:ring-2 focus:ring-azul-soft" />
               </div>
               <Select value={who} onChange={setWho} label="Responsável" items={[{ id: "", label: "Responsável: todos" }, ...owners.map((o) => ({ id: o, label: o }))]} />
+              <Button variant="secondary" size="sm" onClick={exportCsv} disabled={groups.length === 0} title="Baixa as tarefas desta lista, com os filtros aplicados">
+                <DownloadIcon className="size-4" /> Exportar CSV
+              </Button>
             </div>
           </div>
           {groups.length === 0 ? (

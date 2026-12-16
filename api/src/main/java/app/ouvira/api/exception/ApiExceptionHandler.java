@@ -70,7 +70,9 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(TooManyRequestsException.class)
     public ResponseEntity<ErrorResponse> tooMany(TooManyRequestsException e) {
-        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(ErrorResponse.of(e.getMessage()));
+        var response = ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS);
+        if (e.getRetryAfterSec() > 0) response.header("Retry-After", Long.toString(e.getRetryAfterSec()));
+        return response.body(ErrorResponse.of(e.getMessage()));
     }
 
     @ExceptionHandler(AskUnavailableException.class)

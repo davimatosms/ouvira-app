@@ -1,5 +1,6 @@
 package app.ouvira.api.it;
 
+import app.ouvira.api.config.security.TokenVersions;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -61,6 +62,15 @@ public abstract class PostgresIT {
     protected void limparDados() {
         // CASCADE limpa tudo que referencia app_user (meeting, job, speaker, segment, summary, task...).
         jdbc.execute("TRUNCATE app_user, groq_usage RESTART IDENTITY CASCADE");
+    }
+
+    @Autowired
+    private TokenVersions tokenVersions;
+
+    /** O TRUNCATE reinicia os ids: a versão de sessão guardada de um usuário antigo não pode valer para o novo (#174). */
+    @BeforeEach
+    void esquecerSessoes() {
+        tokenVersions.clear();
     }
 
     protected long novoUsuario(String email) {

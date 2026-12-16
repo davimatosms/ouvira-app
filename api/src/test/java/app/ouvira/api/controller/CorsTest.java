@@ -1,6 +1,8 @@
 package app.ouvira.api.controller;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import app.ouvira.api.config.WebConfig;
@@ -47,5 +49,13 @@ class CorsTest {
         preflight("https://malicioso.example")
                 .andExpect(status().isForbidden())
                 .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+    }
+
+    /** A extensão lê o Retry-After do 429 do envio (#185); sem expor, o navegador esconde o cabeçalho. */
+    @Test
+    void retryAfterFicaVisivelParaOFront() throws Exception {
+        mvc.perform(post("/api/waitlist").header("Origin", "http://localhost:3000")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{\"email\":\"a@b.com\"}"))
+                .andExpect(header().string("Access-Control-Expose-Headers", containsString("Retry-After")));
     }
 }
