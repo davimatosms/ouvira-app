@@ -28,6 +28,7 @@ class BotConfigTest {
         assertFalse(c.trial());
         assertEquals(Duration.ofSeconds(60), c.trialRecording());
         assertEquals(Duration.ofMinutes(5), c.trialAdmitTimeout());
+        assertEquals(7, c.debugKeepDays());
     }
 
     @Test
@@ -113,6 +114,27 @@ class BotConfigTest {
         BotConfig c = BotConfig.fromEnv(env("BOT_TRIAL_URL", MEET, "BOT_TRIAL_SECONDS", " ", "BOT_TRIAL_ADMIT_MINUTES", ""));
         assertEquals(Duration.ofSeconds(60), c.trialRecording());
         assertEquals(Duration.ofMinutes(5), c.trialAdmitTimeout());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"1", "14", "30"})
+    void aceitaPrazoDosScreenshotsDe1A30Dias(String days) {
+        assertEquals(Integer.parseInt(days), BotConfig.fromEnv(env("BOT_API_TOKEN", "t", "BOT_DEBUG_KEEP_DAYS", days)).debugKeepDays());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "31", "-1"})
+    void recusaPrazoDosScreenshotsForaDaFaixa(String days) {
+        var e = assertThrows(IllegalStateException.class,
+                () -> BotConfig.fromEnv(env("BOT_API_TOKEN", "t", "BOT_DEBUG_KEEP_DAYS", days)));
+        assertEquals("BOT_DEBUG_KEEP_DAYS precisa ficar entre 1 e 30 (veio " + days + ").", e.getMessage());
+    }
+
+    @Test
+    void recusaPrazoDosScreenshotsQueNaoENumero() {
+        var e = assertThrows(IllegalStateException.class,
+                () -> BotConfig.fromEnv(env("BOT_API_TOKEN", "t", "BOT_DEBUG_KEEP_DAYS", "sete")));
+        assertEquals("BOT_DEBUG_KEEP_DAYS precisa ser um número inteiro (veio \"sete\").", e.getMessage());
     }
 
     private static Map<String, String> env(String... pairs) {

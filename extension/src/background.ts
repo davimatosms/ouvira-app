@@ -2,6 +2,7 @@
 import { ABRIR_CONSENT_MS, decidirAtalho, detectPlatform, tituloReuniao, type Avisado } from "./atalho";
 import { getUsage, renovarSessao, startEmailLogin } from "./api";
 import { config } from "./config";
+import { CHAVE_MICROFONE } from "./microfone";
 import { cotaRestanteMs, elapsedMs, type LoginPendente, type Msg, type RecState } from "./types";
 
 const getRec = async () => (await chrome.storage.local.get("rec")).rec as RecState | undefined;
@@ -40,8 +41,10 @@ async function iniciar(rec: RecState | undefined, m: Inicio): Promise<{ ok: bool
     status: "recording", tabId: m.tabId, platform: m.platform, title: m.title, type: m.meetingType,
     startedAt: Date.now(), accumulatedMs: 0, progress: 0, uploadedBytes: 0, totalBytes: 0,
   });
+  // Microfone escolhido no popup (#251); vale também para o atalho de teclado.
+  const micId = m.mic ? ((await chrome.storage.local.get(CHAVE_MICROFONE))[CHAVE_MICROFONE] as string | undefined) || undefined : undefined;
   const r = await toOffscreen({
-    to: "offscreen", type: "start", streamId: m.streamId, mic: m.mic, token, apiUrl: config.apiUrl,
+    to: "offscreen", type: "start", streamId: m.streamId, mic: m.mic, micId, token, apiUrl: config.apiUrl,
     title: m.title, meetingType: m.meetingType,
   });
   if (!r?.ok) { await setRec(undefined); await closeOffscreen(); return { ok: false, error: r?.error ?? "Não foi possível capturar o áudio." }; }
@@ -65,6 +68,10 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
   const rec = await getRec();
   switch (m.type) {
     case "whoami": return { tabId: sender.tab?.id ?? null };
+    case "microfone-padrao":
+      // O microfone guardado sumiu: a gravação seguiu com o padrão. Volta a escolha pro padrão e o popup avisa.
+      await chrome.storage.local.set({ [CHAVE_MICROFONE]: "", microfoneSumiu: true });
+      return;
     case "email-start": {
       // Pede o código aqui, não no popup: a janela da verificação anti-robô fecha o popup.
       const set = (p: LoginPendente) => chrome.storage.local.set({ loginPendente: p });

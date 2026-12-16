@@ -65,13 +65,14 @@ export const LOGIN_PENDENTE_MS = 10 * 60_000;
 export type Msg =
   | { to: "background"; type: "start"; streamId: string; tabId: number; platform: string; title: string; meetingType: MeetingType; mic: boolean }
   | { to: "background"; type: "pause" | "resume" | "stop" | "dismiss" | "retry-upload" }
-  | { to: "offscreen"; type: "start"; streamId: string; mic: boolean; token: string | null; apiUrl: string; title: string; meetingType: MeetingType }
+  | { to: "offscreen"; type: "start"; streamId: string; mic: boolean; micId?: string; token: string | null; apiUrl: string; title: string; meetingType: MeetingType }
   | { to: "offscreen"; type: "pause" | "resume" }
   | { to: "offscreen"; type: "retry"; token: string | null; apiUrl: string }
   | { to: "offscreen"; type: "stop"; token: string | null; title: string; meetingType: MeetingType; apiUrl: string }
   | { to: "background"; type: "whoami" }
   /** Nível do áudio (RMS 0 a 1) para o medidor da pílula, no máximo 4 por segundo (#253). */
   | { to: "background"; type: "nivel"; nivel: number }
+  | { to: "background"; type: "microfone-padrao" }
   | { to: "background"; type: "email-start"; email: string }
   | { to: "background"; type: "upload-progress"; loaded: number; total: number }
   | { to: "background"; type: "upload-done"; meetingId: string }

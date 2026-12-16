@@ -12,6 +12,7 @@ import java.time.Instant;
  *    |                  |                      |
  *    +-----------(recusado | tempo de admissão esgotado)--> FINISHED(NOT_ADMITTED)
  *    qualquer fase: /sair-ouvira --> FINISHED(OPT_OUT)    pessoa tirou o robô --> FINISHED(DISCARD)    erro --> FINISHED(FAILED|UPLOAD)
+ *    RECORDING: gravador falhou --> FINISHED(UPLOAD do que já foi gravado, se houver)
  * </pre>
  */
 public final class SessionMachine {
@@ -19,7 +20,10 @@ public final class SessionMachine {
     public enum Phase { JOINING, WAITING, RECORDING, FINISHED }
 
     /** O que aconteceu na reunião. */
-    public enum Signal { IN_LOBBY, ADMITTED, DENIED, REMOVED, MEETING_ENDED, OPT_OUT_COMMAND, STOP_REQUESTED, ERROR }
+    public enum Signal { IN_LOBBY, ADMITTED, DENIED, REMOVED, MEETING_ENDED, OPT_OUT_COMMAND, STOP_REQUESTED, ERROR, RECORDER_FAILED }
+
+    /** O que a pessoa lê quando o ffmpeg não inicia ou para no meio da reunião. */
+    public static final String RECORDER_FAILED_DETAIL = "O gravador de áudio do robô falhou. Use a extensão nesta reunião.";
 
     /** Como a sessão termina: o que fazer com o áudio. */
     public enum Outcome {
@@ -81,6 +85,9 @@ public final class SessionMachine {
             case ERROR -> phase == Phase.RECORDING
                     ? finish("ERRO", Outcome.UPLOAD, "O robô teve um problema e saiu; usei o áudio gravado até ali.")
                     : finish("ERRO", Outcome.FAILED, "O robô não conseguiu entrar nesta reunião.");
+            case RECORDER_FAILED -> phase == Phase.RECORDING
+                    ? finish("ERRO", Outcome.UPLOAD, RECORDER_FAILED_DETAIL)
+                    : Step.NONE;
         };
     }
 

@@ -38,6 +38,9 @@ public class BotRunner {
     private static final Duration HEARTBEAT = Duration.ofSeconds(20);
     /** Sozinho na chamada por este tempo: o robô sai (alguém pode ter caído e voltado). */
     static final Duration ALONE_GRACE = Duration.ofSeconds(120);
+    /** Esperas antes da 2ª e da 3ª tentativa de enviar o áudio (a API pode estar reiniciando num deploy). */
+    static final List<Duration> UPLOAD_RETRY_WAITS = List.of(Duration.ofSeconds(10), Duration.ofSeconds(30));
+    static final String UPLOAD_FAILED_DETAIL = "O robô gravou, mas não conseguiu entregar o áudio.";
     private static final List<String> CHROMIUM_ARGS = List.of(
             "--no-sandbox", "--disable-dev-shm-usage", "--autoplay-policy=no-user-gesture-required",
             "--disable-blink-features=AutomationControlled", "--use-fake-ui-for-media-stream",
@@ -98,13 +101,13 @@ public class BotRunner {
     /** Entra, grava e encerra numa página já aberta. Separado de {@link #run} para testar sem navegador. */
     Outcome session(ApiClient.Claim claim, SessionMachine machine, MeetingBot bot, Page page, AudioRecorder recorder)
             throws InterruptedException {
-        Outcome outcome = drive(claim, machine, bot, page, recorder);
-        finish(claim, outcome, bot, page, recorder);
-        return outcome;
+        Step last = drive(claim, machine, bot, page, recorder);
+        finish(claim, last, bot, page, recorder);
+        return last.outcome();
     }
 
-    /** Laço principal: devolve como a sessão terminou. */
-    private Outcome drive(ApiClient.Claim claim, SessionMachine machine, MeetingBot bot, Page page, AudioRecorder recorder) {
+    /** Laço principal: devolve o passo que encerrou a sessão. */
+    private Step drive(ApiClient.Claim claim, SessionMachine machine, MeetingBot bot, Page page, AudioRecorder recorder) {
         long id = claim.sessionId();
         try {
             bot.join(page, claim.meetingUrl(), claim.botName());
@@ -113,8 +116,8 @@ public class BotRunner {
             log.warn("Sessão {}: não consegui entrar: {}", id, e.getMessage());
             screenshot(page, id, "entrada");
             Step step = machine.on(Signal.ERROR, clock.get());
-            apply(id, step, bot, page, recorder);
-            return step.outcome();
+            apply(id, step, machine, bot, page, recorder);
+            return step;
         }
         Instant lastBeat = clock.get();
         while (true) {
@@ -130,6 +133,10 @@ public class BotRunner {
                     List<String> chat = machine.phase() == Phase.RECORDING ? bot.newChatMessages(page) : List.of();
                     if (chat.stream().anyMatch(ChatCommands::isOptOut)) step = machine.on(Signal.OPT_OUT_COMMAND, now);
                 }
+                if (!step.changed() && machine.phase() == Phase.RECORDING && !recorder.isRecording()) {
+                    log.error("Sessão {}: o ffmpeg parou no meio da gravação", id);
+                    step = machine.on(Signal.RECORDER_FAILED, now);
+                }
                 if (!step.changed()) step = machine.tick(now, machine.phase() == Phase.RECORDING ? bot.othersCount(page) : -1);
             } catch (RuntimeException e) {
                 log.warn("Sessão {}: erro no navegador: {}", id, e.getMessage());
@@ -137,8 +144,8 @@ public class BotRunner {
                 step = machine.on(Signal.ERROR, now);
             }
             if (step.changed()) {
-                apply(id, step, bot, page, recorder);
-                if (step.finished()) return step.outcome();
+                step = apply(id, step, machine, bot, page, recorder);
+                if (step.finished()) return step;
                 lastBeat = now;
             }
             sleeper.accept(LOOP);
@@ -157,15 +164,17 @@ public class BotRunner {
         };
     }
 
-    private void apply(long id, Step step, MeetingBot bot, Page page, AudioRecorder recorder) {
+    /**
+     * Executa o passo. Ao começar a gravar, liga o gravador antes de informar GRAVANDO; se ele não liga nem na
+     * segunda tentativa, devolve o passo de erro do gravador no lugar (e o robô não se anuncia no chat).
+     */
+    private Step apply(long id, Step step, SessionMachine machine, MeetingBot bot, Page page, AudioRecorder recorder) {
+        if (step.phase() == Phase.RECORDING && !startRecorder(id, recorder)) {
+            step = machine.on(Signal.RECORDER_FAILED, clock.get());
+        }
         if (step.report() != null && REPORTABLE.contains(step.report())) safeReport(id, step.report(), step.detail());
         if (config.trial() && step.report() != null) screenshot(page, id, step.report().toLowerCase().replace('_', '-'));
         if (step.phase() == Phase.RECORDING) {
-            try {
-                recorder.start();
-            } catch (Exception e) {
-                log.error("Sessão {}: ffmpeg não iniciou", id, e);
-            }
             try {
                 bot.sendChat(page, config.chatNotice());   // o robô se anuncia antes de qualquer coisa
             } catch (RuntimeException e) {
@@ -173,10 +182,26 @@ public class BotRunner {
                 screenshot(page, id, "aviso-chat");
             }
         }
+        return step;
     }
 
-    private void finish(ApiClient.Claim claim, Outcome outcome, MeetingBot bot, Page page, AudioRecorder recorder) throws InterruptedException {
+    /** Liga o ffmpeg, com uma segunda tentativa. Falso se ele não ficou rodando. */
+    private boolean startRecorder(long id, AudioRecorder recorder) {
+        for (int attempt = 1; attempt <= 2; attempt++) {
+            try {
+                recorder.start();
+                if (recorder.isRecording()) return true;
+                log.error("Sessão {}: o ffmpeg parou logo ao iniciar (tentativa {})", id, attempt);
+            } catch (Exception e) {
+                log.error("Sessão {}: ffmpeg não iniciou (tentativa {})", id, attempt, e);
+            }
+        }
+        return false;
+    }
+
+    private void finish(ApiClient.Claim claim, Step last, MeetingBot bot, Page page, AudioRecorder recorder) throws InterruptedException {
         long id = claim.sessionId();
+        Outcome outcome = last.outcome();
         if (outcome == Outcome.OPT_OUT) {
             try {
                 bot.sendChat(page, "Tudo certo: o Ouvira saiu e apagou esta gravação.");
@@ -192,7 +217,7 @@ public class BotRunner {
         }
         Path audio = recorder.stop();
         switch (outcome) {
-            case UPLOAD -> upload(id, audio, recorder);
+            case UPLOAD -> upload(id, audio, recorder, SessionMachine.RECORDER_FAILED_DETAIL.equals(last.detail()));
             case OPT_OUT -> {
                 recorder.discard();
                 try {
@@ -207,25 +232,39 @@ public class BotRunner {
         log.info("Sessão {} terminou: {}", id, outcome);
     }
 
-    private void upload(long id, Path audio, AudioRecorder recorder) {
+    /** {@code recorderFailed}: o erro do gravador já foi informado; sem áudio, não há o que acrescentar. */
+    private void upload(long id, Path audio, AudioRecorder recorder, boolean recorderFailed) {
         if (audio == null) {
-            safeReport(id, "ERRO", "O robô entrou, mas não gravou nenhum áudio.");
+            if (!recorderFailed) safeReport(id, "ERRO", "O robô entrou, mas não gravou nenhum áudio.");
             return;
         }
-        try {
-            long meetingId = api.uploadAudio(id, audio);
-            if (api.keepsAudio()) return;   // ensaio: o áudio fica na pasta de trabalho para a pessoa ouvir
-            log.info("Sessão {}: áudio enviado (reunião {})", id, meetingId);
-            recorder.discard();
-        } catch (Exception e) {
-            log.error("Sessão {}: falha ao enviar o áudio; guardado em {}", id, config.debugDir(), e);
+        int attempts = UPLOAD_RETRY_WAITS.size() + 1;
+        Exception last = null;
+        for (int attempt = 1; attempt <= attempts; attempt++) {
             try {
-                Files.createDirectories(config.debugDir());
-                Files.move(audio, config.debugDir().resolve("pendente-" + audio.getFileName()));
-            } catch (Exception moveError) {
-                log.error("Sessão {}: nem consegui guardar o áudio pendente", id, moveError);
+                long meetingId = api.uploadAudio(id, audio);
+                if (api.keepsAudio()) return;   // ensaio: o áudio fica na pasta de trabalho para a pessoa ouvir
+                log.info("Sessão {}: áudio enviado na tentativa {} de {} (reunião {})", id, attempt, attempts, meetingId);
+                recorder.discard();
+                return;
+            } catch (Exception e) {
+                last = e;
+                if (attempt < attempts) {
+                    Duration wait = UPLOAD_RETRY_WAITS.get(attempt - 1);
+                    log.warn("Sessão {}: envio do áudio falhou na tentativa {} de {} ({}); tento de novo em {} s",
+                            id, attempt, attempts, e.getMessage(), wait.toSeconds());
+                    sleeper.accept(wait);
+                }
             }
         }
+        log.error("Sessão {}: envio do áudio falhou nas {} tentativas; guardado em {}", id, attempts, config.debugDir(), last);
+        try {
+            Files.createDirectories(config.debugDir());
+            Files.move(audio, config.debugDir().resolve("pendente-" + audio.getFileName()));
+        } catch (Exception moveError) {
+            log.error("Sessão {}: nem consegui guardar o áudio pendente", id, moveError);
+        }
+        safeReport(id, "ERRO", UPLOAD_FAILED_DETAIL);
     }
 
     private boolean heartbeat(long id, Phase phase) {
