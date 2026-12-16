@@ -52,8 +52,8 @@ class UploadPipelinePostgresIT extends PostgresIT {
                 .andExpect(jsonPath("$.queuePosition").value(1))
                 .andReturn().getResponse().getContentAsString();
         // a API devolve o id público (#161); aqui o teste precisa da chave interna
-        long meetingId = jdbc.queryForObject("SELECT id FROM meeting WHERE public_id = ?::uuid", Long.class,
-                json.readTree(body).get("id").asText());
+        String publicId = json.readTree(body).get("id").asText();
+        long meetingId = jdbc.queryForObject("SELECT id FROM meeting WHERE public_id = ?::uuid", Long.class, publicId);
 
         Map<String, Object> job = jdbc.queryForMap(
                 "SELECT id, status, audio_path, audio_seconds FROM job WHERE meeting_id = ?", meetingId);
@@ -97,7 +97,7 @@ class UploadPipelinePostgresIT extends PostgresIT {
                 "SELECT monthly_seconds_used FROM app_user WHERE id = ?", Integer.class, user.getId()));
 
         // 6. a API devolve a reunião pronta para o dono
-        String detail = mvc.perform(get("/api/meetings/" + meetingId).header(HttpHeaders.AUTHORIZATION, bearer))
+        String detail = mvc.perform(get("/api/meetings/" + publicId).header(HttpHeaders.AUTHORIZATION, bearer))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DONE"))
                 .andReturn().getResponse().getContentAsString();
@@ -115,7 +115,8 @@ class UploadPipelinePostgresIT extends PostgresIT {
         AppUser outro = users.save(new AppUser("outro@teste.dev"));
         long meetingId = novaReuniaoNaFila(dono.getId(), "x.mp3");
 
-        mvc.perform(get("/api/meetings/" + meetingId).header(HttpHeaders.AUTHORIZATION, "Bearer " + jwt.issue(outro)))
+        String publicId = jdbc.queryForObject("SELECT public_id::text FROM meeting WHERE id = ?", String.class, meetingId);
+        mvc.perform(get("/api/meetings/" + publicId).header(HttpHeaders.AUTHORIZATION, "Bearer " + jwt.issue(outro)))
                 .andExpect(status().isNotFound());
     }
 

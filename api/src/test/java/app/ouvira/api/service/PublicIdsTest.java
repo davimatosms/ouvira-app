@@ -28,7 +28,8 @@ class PublicIdsTest {
     app.ouvira.api.repository.WebhookEndpointRepository webhooks = mock(app.ouvira.api.repository.WebhookEndpointRepository.class);
     app.ouvira.api.repository.WebhookDeliveryRepository deliveries = mock(app.ouvira.api.repository.WebhookDeliveryRepository.class);
     app.ouvira.api.repository.McpTokenRepository mcpTokens = mock(app.ouvira.api.repository.McpTokenRepository.class);
-    PublicIds ids = new PublicIds(meetings, teams, invites, users, tasks, botSessions, webhooks, deliveries, mcpTokens);
+    app.ouvira.api.repository.CalendarEventRepository calendarEvents = mock(app.ouvira.api.repository.CalendarEventRepository.class);
+    PublicIds ids = new PublicIds(meetings, teams, invites, users, tasks, botSessions, webhooks, deliveries, mcpTokens, calendarEvents);
 
     @Test
     void uuidConhecidoViraIdInterno() {
@@ -38,8 +39,11 @@ class PublicIdsTest {
     }
 
     @Test
-    void numeroAindaValeNaTransicao() {
-        assertThat(ids.meeting("7")).isEqualTo(7L);
+    void numeroNaoValeMaisDepoisDaTransicao() {
+        assertThatThrownBy(() -> ids.meeting("7")).isInstanceOf(NotFoundException.class).hasMessage("Reunião não encontrada.");
+        assertThatThrownBy(() -> ids.task("7")).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> ids.team("7")).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> ids.calendarEvent("7")).isInstanceOf(NotFoundException.class).hasMessage("Evento não encontrado.");
         verify(meetings, never()).findIdByPublicId(any());
     }
 

@@ -35,6 +35,7 @@ class McpTokenControllerTest {
     @MockitoBean app.ouvira.api.repository.WebhookEndpointRepository webhookEndpointRepository;
     @MockitoBean app.ouvira.api.repository.WebhookDeliveryRepository webhookDeliveryRepository;
     @MockitoBean app.ouvira.api.repository.McpTokenRepository mcpTokenRepository;
+    @MockitoBean app.ouvira.api.repository.CalendarEventRepository calendarEventRepository;
 
     @Test
     void nomeAcimaDe60Da400EmPortugues() throws Exception {

@@ -229,6 +229,8 @@ O Ouvira é um servidor MCP remoto em `POST /mcp` (transporte **Streamable HTTP*
 | `perguntar` | `AskService.ask` com fontes. Gasta a cota gratuita da Groq, então o limite por token vale; cota esgotada vira erro de ferramenta, não de protocolo. |
 | `listar_tarefas` | Filtros `concluidas` e `reuniao_id`. Sem `reuniao_id`, só as tarefas das reuniões da própria pessoa. |
 
+**Ids:** `reuniao_id` é o UUID que `listar_reunioes` devolve (#161); número ou texto que não é UUID vira erro de parâmetro, e UUID desconhecido vira "Reunião não encontrada.".
+
 **Acesso:** a regra é a do `MeetingAccess` (dona e equipes com quem a reunião foi compartilhada). O áudio **nunca** é exposto por nenhuma ferramenta (nem o caminho, nem o prazo). Limite de uso: 60 chamadas por minuto por token (`ouvira.mcp.rate-limit-per-minute`, chave pelo hash do token) e 300 por minuto por IP (`ouvira.mcp.ip-rate-limit-per-minute`, contra chute de token).
 
 **Conectar:** a URL é `PUBLIC_API_URL` + `/mcp` e precisa ser pública em HTTPS (a conexão sai da nuvem da Anthropic ou da OpenAI, não do computador da pessoa). No Claude: Configurações, Conectores, conector personalizado. No ChatGPT: modo desenvolvedor, conector MCP. As telas dos dois mudam; conferir antes de divulgar.

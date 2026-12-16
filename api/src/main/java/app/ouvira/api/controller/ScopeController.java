@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ScopeController {
 
     private static final Pattern TEAM_SCOPE = Pattern.compile(
-            "equipe:(\\d{1,18}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})");
+            "equipe:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})");
 
     private final MeetingService meetings;
     private final TaskService tasks;
@@ -53,7 +53,7 @@ public class ScopeController {
         return rawTeam == null ? tasks.list(user.id(), done) : teams.tasks(user.id(), ids.team(rawTeam), done);
     }
 
-    /** {@code null} = minhas; senão o id da equipe como veio (UUID, ou número na transição do #161). */
+    /** {@code null} = minhas; senão o id da equipe como veio (UUID, #161). */
     static String teamId(String scope) {
         String s = scope == null ? "" : scope.trim().toLowerCase();
         if (s.isEmpty() || s.equals("minhas")) return null;

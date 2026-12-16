@@ -1,5 +1,6 @@
 package app.ouvira.api.service;
 
+import static app.ouvira.api.support.IdsDeTeste.u;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -40,6 +41,7 @@ class McpServerTest {
 
     @BeforeEach
     void setUp() {
+        app.ouvira.api.support.IdsDeTeste.traduz(meetings, r -> r::findIdByPublicId);
         McpTools tools = new McpTools(meetingService, access, meetings, segments, speakers, tasks, taskService, ask, mapper);
         server = new McpServer(tools, mapper);
     }
@@ -99,6 +101,9 @@ class McpServerTest {
         assertEquals(McpServer.INVALID_PARAMS,
                 rpc(1, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{}}").at("/error/code").asInt());
         assertEquals(McpServer.INVALID_PARAMS, rpc(1, callBody("obter_reuniao", "{}")).at("/error/code").asInt());
+        // o número antigo saiu com a transição do #161: só o UUID de listar_reunioes vale
+        assertEquals(McpServer.INVALID_PARAMS, rpc(1, callBody("obter_reuniao", "{\"reuniao_id\":10}")).at("/error/code").asInt());
+        assertEquals(McpServer.INVALID_PARAMS, rpc(1, callBody("obter_reuniao", "{\"reuniao_id\":\"10\"}")).at("/error/code").asInt());
     }
 
     @Test
@@ -140,21 +145,21 @@ class McpServerTest {
                 List.of(new TaskResponse(new java.util.UUID(0, 1L), new java.util.UUID(0, 10L), "Planejamento", "Enviar ata", "Ana", null, false, 70)));
         when(meetingService.get(5L, 10L)).thenReturn(d);
 
-        JsonNode sem = mapper.readTree(rpc(5, callBody("obter_reuniao", "{\"reuniao_id\":10}")).at("/result/content/0/text").asText());
+        JsonNode sem = mapper.readTree(rpc(5, callBody("obter_reuniao", "{\"reuniao_id\":\"" + u(10) + "\"}")).at("/result/content/0/text").asText());
         assertEquals("Resumo da reunião.", sem.get("resumo").asText());
         assertEquals("Manter o prazo", sem.at("/decisoes/0").asText());
         assertEquals("Enviar ata", sem.at("/tarefas/0/texto").asText());
         assertFalse(sem.has("transcricao"));
         assertFalse(sem.toString().toLowerCase().contains("audio"));
 
-        JsonNode com = mapper.readTree(rpc(5, callBody("obter_reuniao", "{\"reuniao_id\":10,\"incluir_transcricao\":true}")).at("/result/content/0/text").asText());
+        JsonNode com = mapper.readTree(rpc(5, callBody("obter_reuniao", "{\"reuniao_id\":\"" + u(10) + "\",\"incluir_transcricao\":true}")).at("/result/content/0/text").asText());
         assertEquals("[1:15] Ana: Vamos manter o prazo.", com.get("transcricao").asText());
     }
 
     @Test
     void reuniaoSemAcessoVira404NoTextoDaFerramenta() throws Exception {
         when(meetingService.get(5L, 99L)).thenThrow(new NotFoundException("Reunião não encontrada."));
-        JsonNode r = rpc(5, callBody("obter_reuniao", "{\"reuniao_id\":99}"));
+        JsonNode r = rpc(5, callBody("obter_reuniao", "{\"reuniao_id\":\"" + u(99) + "\"}"));
         assertTrue(r.at("/result/isError").asBoolean());
         assertEquals("Reunião não encontrada.", r.at("/result/content/0/text").asText());
     }
@@ -162,7 +167,7 @@ class McpServerTest {
     @Test
     void buscarTranscricaoChecaAcessoQuandoLimitadaAUmaReuniao() throws Exception {
         when(access.readable(5L, 99L)).thenThrow(new NotFoundException("Reunião não encontrada."));
-        JsonNode r = rpc(5, callBody("buscar_transcricao", "{\"consulta\":\"prazo\",\"reuniao_id\":99}"));
+        JsonNode r = rpc(5, callBody("buscar_transcricao", "{\"consulta\":\"prazo\",\"reuniao_id\":\"" + u(99) + "\"}"));
         assertTrue(r.at("/result/isError").asBoolean());
         verify(segments, never()).searchReadable(anyLongValue(), any(), anyLongValue(), any());
     }
@@ -217,7 +222,7 @@ class McpServerTest {
         doReturn(20L).when(m).getId();
         when(access.readable(5L, 20L)).thenReturn(m);
         when(tasks.findByMeetingIdOrderByIdAsc(20L)).thenReturn(List.of(new Task(20L, "Beto", "Revisar", null, null)));
-        JsonNode daReuniao = mapper.readTree(rpc(5, callBody("listar_tarefas", "{\"reuniao_id\":20}")).at("/result/content/0/text").asText());
+        JsonNode daReuniao = mapper.readTree(rpc(5, callBody("listar_tarefas", "{\"reuniao_id\":\"" + u(20) + "\"}")).at("/result/content/0/text").asText());
         assertEquals("Revisar", daReuniao.at("/tarefas/0/texto").asText());
         verify(taskService, times(1)).list(5L, null);
     }

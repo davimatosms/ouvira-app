@@ -229,7 +229,7 @@ function demoInvite(inviteCode: string | undefined, email: string | null) {
   if (code) throw new ApiError(INVITE_MSG[code], 403, code, "demo-req-0001");
 }
 
-type RawCalendarEvent = Omit<CalendarEvent, "id" | "sessionId" | "meetingId"> & { id: number; sessionId: number | string | null; meetingId: number | string | null };
+type RawCalendarEvent = Omit<CalendarEvent, "id" | "sessionId" | "meetingId"> & { id: number | string; sessionId: number | string | null; meetingId: number | string | null };
 const toCalendarEvent = (e: RawCalendarEvent): CalendarEvent => ({ ...e, id: id(e.id), sessionId: e.sessionId == null ? null : id(e.sessionId), meetingId: e.meetingId == null ? null : id(e.meetingId) });
 type RawBotSession = Omit<BotSession, "id" | "meetingId"> & { id: number | string; meetingId: number | string | null };
 const toBotSession = (b: RawBotSession): BotSession => ({ ...b, id: id(b.id), meetingId: b.meetingId == null ? null : id(b.meetingId) });

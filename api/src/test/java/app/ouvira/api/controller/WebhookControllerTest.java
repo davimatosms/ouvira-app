@@ -43,6 +43,7 @@ class WebhookControllerTest {
     @MockitoBean app.ouvira.api.repository.WebhookEndpointRepository webhookEndpointRepository;
     @MockitoBean app.ouvira.api.repository.WebhookDeliveryRepository webhookDeliveryRepository;
     @MockitoBean app.ouvira.api.repository.McpTokenRepository mcpTokenRepository;
+    @MockitoBean app.ouvira.api.repository.CalendarEventRepository calendarEventRepository;
 
     static final UUID HOOK = UUID.fromString("00000000-0000-4000-8000-000000000005");
     static final UUID ENTREGA = UUID.fromString("00000000-0000-4000-8000-000000000009");
