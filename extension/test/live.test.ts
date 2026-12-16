@@ -254,3 +254,29 @@ test("enviarInteira sem ao vivo, ou com a parcial já encerrada no app, não apa
   await enviarInteira(async () => ({ id: "2" }), up);
   assert.equal(s.apagada, false);
 });
+
+test("#202: depois de entrar de novo, o ping usa o token novo; com 401 não insiste no velho", async () => {
+  const { s, deps } = api();
+  const original = deps.fetch;
+  const pingsCom: string[] = [];
+  deps.token = "velho";
+  deps.fetch = (async (u: string, i?: RequestInit) => {
+    const auth = new Headers(i?.headers).get("Authorization") ?? "";
+    if (String(u).endsWith("/live/ping")) {
+      pingsCom.push(auth);
+      if (auth !== "Bearer novo") return new Response(JSON.stringify({ message: "Sessão expirada." }), { status: 401 });
+    }
+    return original(u, i);
+  }) as typeof fetch;
+  const up = (await LiveUploader.start(deps, "Daily"))!;
+  up.push(new Blob(["t0"]), 0);
+  await andar();
+  await pausa(s, up, 5 * 60_000); // sessão expirou: um 401 e para de pingar com o token velho
+  assert.deepEqual(pingsCom, ["Bearer velho"]);
+  up.trocarToken("novo"); // entrou de novo e clicou em "Tentar de novo"
+  await pausa(s, up, 20 * 60_000);
+  assert.ok(pingsCom.length > 10 && pingsCom.slice(1).every((a) => a === "Bearer novo"), pingsCom.join(","));
+  assert.equal(s.status, "LIVE"); // a parcial continua aberta e pode ser apagada depois
+  assert.equal(await up.discard(), true);
+  assert.ok(s.apagada);
+});

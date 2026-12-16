@@ -35,6 +35,10 @@ export interface RecState {
   retryable?: boolean;
   /** 60 s seguidos sem som na aba e no microfone: pílula e popup avisam (#195). */
   semSom?: boolean;
+  /** #185: envio adiado pelo limite da API; tenta de novo neste horário (ms). */
+  adiadoAte?: number;
+  /** #185: endereço (blob:) da gravação guardada no documento offscreen, para baixar o arquivo. */
+  downloadUrl?: string;
 }
 
 export const elapsedMs = (s: RecState, now = Date.now()) =>
@@ -61,7 +65,8 @@ export type Msg =
   | { to: "background"; type: "email-start"; email: string }
   | { to: "background"; type: "upload-progress"; loaded: number; total: number }
   | { to: "background"; type: "upload-done"; meetingId: string }
-  | { to: "background"; type: "upload-error"; error: string; retryable?: boolean }
+  | { to: "background"; type: "upload-error"; error: string; retryable?: boolean; downloadUrl?: string }
+  | { to: "background"; type: "upload-delayed"; until: number; attempt: number }
   | { to: "background"; type: "live-on"; meetingId: string }
   | { to: "background"; type: "live-off"; error: string }
   | { to: "background"; type: "sem-som"; semSom: boolean };

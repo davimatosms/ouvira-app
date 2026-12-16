@@ -152,6 +152,9 @@ ouvira:
     admit-timeout-minutes: ${BOT_ADMIT_TIMEOUT_MINUTES:10}
   share:
     rate-limit-per-minute: ${SHARE_RATE_LIMIT_PER_MINUTE:30}   # GET /api/public/share/{token}, por IP
+  upload:                                  # POST /api/meetings, por usuário (429 com Retry-After)
+    rate-limit-per-minute: ${UPLOAD_RATE_LIMIT_PER_MINUTE:5}
+    rate-limit-per-hour: ${UPLOAD_RATE_LIMIT_PER_HOUR:30}
   waitlist:
     rate-limit-per-minute: 5
     confirm-base-url: ${PUBLIC_API_URL:http://localhost:8080}

@@ -30,6 +30,7 @@ public class JwtService {
                 .issuer("ouvira")
                 .subject(String.valueOf(user.getId()))
                 .claim("email", user.getEmail())
+                .claim("ver", user.getTokenVersion())
                 .issuedAt(now)
                 .expiresAt(now.plus(VALIDITY))
                 .build();
