@@ -119,7 +119,7 @@ public class WeeklyDigestService {
         List<WeeklyDigest.Meeting> items = new ArrayList<>();
         for (Meeting m : userMeetings) {
             items.add(new WeeklyDigest.Meeting(title(m), dateLabel(m),
-                    appUrl + "/app/reuniao?id=" + m.getId()));
+                    appUrl + "/app/reuniao?id=" + m.getPublicId()));
         }
 
         Map<Long, Summary> summaryById = summaries.findAllById(ids).stream()

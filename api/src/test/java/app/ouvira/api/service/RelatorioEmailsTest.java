@@ -127,8 +127,8 @@ class RelatorioEmailsTest {
 
     @Test
     void enviaUmEmailPorUsuarioComAsReunioesDaSemana() {
-        when(meetings.findDoneBetween(any(), any())).thenReturn(List.of(
-                meeting(1, 7, "Daily", "2026-12-01"), meeting(2, 7, null, "2026-12-03")));
+        Meeting daily = meeting(1, 7, "Daily", "2026-12-01");
+        when(meetings.findDoneBetween(any(), any())).thenReturn(List.of(daily, meeting(2, 7, null, "2026-12-03")));
         AppUser ana = new AppUser("ana@x.com");
         when(users.findById(7L)).thenReturn(Optional.of(ana));
         when(summaries.findAllById(any())).thenReturn(List.of(new Summary(1L, "R", List.of("Manter a data"), "m")));
@@ -145,7 +145,7 @@ class RelatorioEmailsTest {
         WeeklyDigest digest = d.getValue();
         assertThat(digest.meetings()).extracting(WeeklyDigest.Meeting::title).containsExactly("Daily", "Reunião sem título");
         assertThat(digest.meetings().get(0).dateLabel()).contains("01/12");
-        assertThat(digest.meetings().get(0).link()).isEqualTo("https://ouvira.app/app/reuniao?id=1");
+        assertThat(digest.meetings().get(0).link()).isEqualTo("https://ouvira.app/app/reuniao?id=" + daily.getPublicId());
         assertThat(digest.decisions()).containsExactly(new WeeklyDigest.Decision("Daily", "Manter a data"));
         assertThat(digest.openTasks()).extracting(WeeklyDigest.Task::text).containsExactly("Fechar a documentação");
         assertThat(digest.openTasks().get(0).meetingTitle()).isEqualTo("Reunião sem título");
