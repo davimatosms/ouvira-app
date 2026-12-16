@@ -288,7 +288,7 @@ def erro(h):
 
 
 # ---------------------------------------------------------------- 08
-def pilula(sem_som=False):
+def pilula(sem_som=False, cota=False):
     ui.reiniciar_ids()
     p = [retangulo(0, 0, 800, 450, 0, "#2B2B2E", id="meet-fundo")]
     nomes = ["AL", "BR", "CM", "DF", "EG", "VC"]
@@ -327,6 +327,14 @@ def pilula(sem_som=False):
         p.append(retangulo(524, 112, 260, ah, 12, COR["aviso_bg"], "#F5D98B", 1, id="pilula-aviso-fundo"))
         p.append(txt(536, 134, "\n".join(linhas), 13, 500, "#7C3F06", lh=1.4, id="pilula-aviso-texto"))
         salvar("08b-pilula-sem-som.svg", svg(800, 450, grupo("tela-meet-sem-som", *p), "Pílula com o aviso de gravação sem som"))
+        return
+    if cota:
+        # #215: céu e navy. O azul de ação não entra neste aviso.
+        msg = "Faltam 8 min do seu plano"
+        p.append(ui.sombra(524, 112, 220, 44, 12, "m", "pilula-cota-sombra"))
+        p.append(retangulo(524, 112, 220, 44, 12, COR["ceu"], COR["texto_sec"], 1, id="pilula-cota-fundo"))
+        p.append(txt(536, 139, msg, 13, 500, COR["texto"], id="pilula-cota-texto"))
+        salvar("08e-pilula-cota.svg", svg(800, 450, grupo("tela-meet-cota", *p), "Pílula com o aviso de cota do mês"))
         return
     salvar("08-pilula-no-meet.svg", svg(800, 450, grupo("tela-meet-generica", *p), "Pílula flutuante da Ouvira sobre uma videochamada"))
 
@@ -478,3 +486,4 @@ if __name__ == "__main__":
     popup("07b-erro-envio.svg", 530, "Ouvira · Envio não concluído", erro_envio)
     pilula()
     pilula(sem_som=True)
+    pilula(cota=True)

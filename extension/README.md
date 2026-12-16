@@ -11,6 +11,9 @@ Quem tem plano pago grava "ao vivo": ao começar, a extensão abre a reunião co
 - Pausa: a cada 30 s a extensão confere se algo chegou ao servidor no último minuto; se não, manda `POST /api/meetings/{id}/live/ping`. Assim uma pausa longa não fecha a reunião como abandonada (#180).
 - Reunião parada pelo app web (ou fechada pelo servidor depois de 15 min sem sinal, ex.: aba fechada): a extensão encerra a gravação, porque o áudio já está na conta.
 
+## Cota do mês na pílula (#215)
+Ao começar a gravar, a extensão lê o uso do mês (`GET /api/me`, o mesmo dado do popup). Se faltam 10 minutos ou menos, a pílula mostra "Faltam X min do seu plano" uma vez, com o X daquele instante. Quando a cota chega a zero, mostra "Faltam 0 min do seu plano" uma vez. A gravação não para. Plano sem limite (`minutesLimit` nulo) não avisa. Se a leitura falha, inclusive com 401, a pílula fica calada e a gravação segue (o 401 sai da conta como nas outras chamadas, #169). O tempo pausado não conta. Regras em `src/cota.ts`.
+
 ## Gravação sem som (#195)
 Se a mistura gravada (aba e microfone) passar 60 s seguidos em silêncio, a pílula e o popup mostram "Não estamos ouvindo nada. Confira se o som da reunião está ligado.". O aviso some sozinho quando o som volta, e a gravação não para. O offscreen mede o nível com um `AnalyserNode` a cada 1 s e não guarda nada; ruído de fundo baixo (abaixo de `LIMIAR_SOM`) conta como silêncio, e o tempo pausado não conta. O estado vai em `rec.semSom`. Regras em `src/silencio.ts`.
 

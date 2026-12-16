@@ -1,6 +1,6 @@
 // Service worker: guarda o estado da gravação e coordena o documento offscreen (MediaRecorder).
 import { ABRIR_CONSENT_MS, decidirAtalho, detectPlatform, tituloReuniao, type Avisado } from "./atalho";
-import { startEmailLogin } from "./api";
+import { getUsage, startEmailLogin } from "./api";
 import { config } from "./config";
 import { elapsedMs, type LoginPendente, type Msg, type RecState } from "./types";
 
@@ -26,6 +26,28 @@ async function ensureOffscreen() {
 }
 const toOffscreen = (m: Msg) => chrome.runtime.sendMessage(m) as Promise<{ ok: boolean; error?: string } | undefined>;
 
+/** Pedido de cota em voo. Um novo início ou um fim invalida o anterior. */
+let pedidoCota = 0;
+function esquecerCota() {
+  pedidoCota++;
+  void chrome.storage.local.remove("cotaMes");
+}
+/** Lê o uso do mês depois que a gravação já começou. Falha (rede, 401) não avisa e não para. */
+async function anexarCota() {
+  const pedido = ++pedidoCota;
+  try {
+    const usage = await getUsage();
+    if (pedido !== pedidoCota) return;
+    const atual = await getRec();
+    if (pedido !== pedidoCota) return;
+    if (!atual || (atual.status !== "recording" && atual.status !== "paused")) return;
+    await chrome.storage.local.set({ cotaMes: { pedido, minutesUsed: usage.minutesUsed, minutesLimit: usage.minutesLimit } });
+    if (pedido === pedidoCota) return;
+    const gravado = (await chrome.storage.local.get("cotaMes")).cotaMes as { pedido?: number } | undefined;
+    if (gravado?.pedido === pedido) await chrome.storage.local.remove("cotaMes");
+  } catch { /* sem aviso; a gravação segue. 401 já saiu da conta em api.ts (#169). */ }
+}
+
 type Inicio = Extract<Msg, { to: "background"; type: "start" }>;
 
 async function iniciar(rec: RecState | undefined, m: Inicio): Promise<{ ok: boolean; error?: string }> {
@@ -47,6 +69,8 @@ async function iniciar(rec: RecState | undefined, m: Inicio): Promise<{ ok: bool
   // O tempo conta a partir de quando o MediaRecorder começou (abrir a reunião ao vivo leva um instante).
   const atual = await getRec();
   if (atual?.status === "recording") await setRec({ ...atual, startedAt: Date.now() });
+  esquecerCota();
+  void anexarCota();
   return { ok: true };
 }
 
@@ -85,6 +109,7 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
     case "stop": {
       if (!rec || (rec.status !== "recording" && rec.status !== "paused")) return;
       const token = ((await chrome.storage.local.get("auth")).auth as { token: string } | undefined)?.token ?? null;
+      esquecerCota();
       await setRec({ ...rec, status: "uploading", accumulatedMs: elapsedMs(rec), progress: 0, semSom: false });
       await toOffscreen({ to: "offscreen", type: "stop", token, title: rec.title, meetingType: rec.type, apiUrl: config.apiUrl });
       return;
@@ -124,6 +149,7 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
       return { ok: true };
     }
     case "dismiss":
+      esquecerCota();
       await setRec(undefined);
       await closeOffscreen(); // descarta a gravação que não subiu, se houver
       return;
