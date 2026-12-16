@@ -3,7 +3,9 @@
 import { estadoDaPilula } from "./pilula-estado";
 import { Arraste, CHAVE_POSICOES, gravarPosicao, lerPosicao, limitar, plataformaDaPagina, type Ponto } from "./pilula-posicao";
 
-interface Rec { status: string; tabId: number; startedAt: number; accumulatedMs: number }
+interface Rec { status: string; tabId: number; startedAt: number; accumulatedMs: number; semSom?: boolean }
+// Igual a MSG_SEM_SOM em types.ts (types.ts é importado por outros arquivos, então fica copiado aqui).
+const MSG_SEM_SOM = "Não estamos ouvindo nada. Confira se o som da reunião está ligado.";
 
 let tabId: number | null = null;
 let rec: Rec | undefined;
@@ -37,7 +39,11 @@ button i{width:10px;height:10px;background:#fff;border-radius:2px}
 button.pausar{background:#2A3B55}
 button.pausar i{width:10px;height:12px;background:none;border-radius:0;border-left:3px solid #fff;border-right:3px solid #fff;box-sizing:border-box}
 .paused button.pausar i{width:0;height:0;border-style:solid;border-width:6px 0 6px 10px;border-color:transparent transparent transparent #fff;margin-left:2px}
-@keyframes p{50%{opacity:.5}}`;
+@keyframes p{50%{opacity:.5}}
+.aviso{position:fixed;top:112px;right:16px;z-index:2147483647;max-width:260px;padding:10px 12px;border-radius:12px;
+ background:#FEF3C7;border:1px solid #F5D98B;color:#7C3F06;font:500 13px/1.4 Inter,system-ui,sans-serif;
+ box-shadow:0 10px 24px rgba(0,0,0,.25)}
+.aviso[hidden]{display:none}`;
 
 function mount() {
   if (host) return;
@@ -47,7 +53,8 @@ function mount() {
    title="Arraste para mudar de lugar. Duplo clique volta ao canto."><span class="dot"></span>
    <span class="l">Ouvira gravando</span><span class="t">00:00</span>
    <button class="pausar" title="Pausar" aria-label="Pausar"><i></i></button>
-   <button class="parar" title="Parar" aria-label="Parar"><i></i></button></div>`;
+   <button class="parar" title="Parar" aria-label="Parar"><i></i></button></div>
+   <div class="aviso" role="alert" hidden>${MSG_SEM_SOM}</div>`;
   timeEl = root.querySelector(".t");
   labelEl = root.querySelector(".l");
   root.querySelector(".parar")!.addEventListener("click", () => chrome.runtime.sendMessage({ to: "background", type: "stop" }));
@@ -128,6 +135,7 @@ function render() {
   root.querySelector(".pill")!.classList.toggle("paused", e.pausado);
   if (labelEl) labelEl.textContent = e.texto;
   if (pausarEl) { pausarEl.title = e.rotulo; pausarEl.setAttribute("aria-label", e.rotulo); }
+  (root.querySelector(".aviso") as HTMLElement).hidden = !(rec.semSom && rec.status === "recording");
   const tick = () => { if (timeEl && rec) timeEl.textContent = fmt(rec.accumulatedMs + (rec.status === "recording" ? Date.now() - rec.startedAt : 0)); };
   tick();
   window.clearInterval(timer);

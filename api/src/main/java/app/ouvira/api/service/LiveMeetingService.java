@@ -86,6 +86,15 @@ public class LiveMeetingService {
     }
 
     public LiveMeetingResponse start(long userId, String title) {
+        return start(userId, title, null);
+    }
+
+    /** {@code type} segue as regras do upload: vazio vira {@code geral}; fora da lista, 400 (#179). */
+    public LiveMeetingResponse start(long userId, String title, String type) {
+        String meetingType = type == null || type.isBlank() ? "geral" : type.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!UploadService.TYPES.contains(meetingType)) {
+            throw new InvalidUploadException("Tipo de reunião inválido.");
+        }
         if (!plans.has(userId, Entitlement.LIVE_NOTES)) {
             throw new PaymentRequiredException("Notas ao vivo são dos planos pagos.");
         }
@@ -103,8 +112,8 @@ public class LiveMeetingService {
             java.util.UUID id = jdbc.queryForObject("""
                     INSERT INTO meeting (owner_id, title, type, source, status, live_started_at, live_last_chunk_at,
                                          live_audio_key, live_last_seq)
-                    VALUES (?, ?, 'geral', 'extension', 'LIVE', now(), now(), ?, -1) RETURNING public_id
-                    """, java.util.UUID.class, userId, titleOf(title), key);
+                    VALUES (?, ?, ?, 'extension', 'LIVE', now(), now(), ?, -1) RETURNING public_id
+                    """, java.util.UUID.class, userId, titleOf(title), meetingType, key);
             return new LiveMeetingResponse(id, LIVE, 0);
         } catch (RuntimeException e) {
             storage.delete(key);

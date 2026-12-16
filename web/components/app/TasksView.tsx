@@ -10,7 +10,7 @@ import { useLoad } from "@/lib/useLoad";
 import type { Scope, Task } from "@/lib/types";
 import { useApp } from "./AppProvider";
 import { DownloadIcon, SearchIcon } from "./icons";
-import { Button, Card, EmptyState, Notice, PageHeader, Select, Skeleton, buttonClass } from "./ui";
+import { Button, Card, EmptyState, Notice, PageHeader, Select, SkeletonRows, buttonClass } from "./ui";
 
 type F = "abertas" | "concluidas" | "todas";
 type Group = "Atrasadas" | "Esta semana" | "Depois" | "Sem prazo";
@@ -95,7 +95,7 @@ export function TasksView() {
         </div>
       )}
       {error && !data && <Notice tone="error">Não foi possível carregar as tarefas. <button className="font-semibold underline" onClick={reload}>Tentar de novo</button></Notice>}
-      {loading && !data && <Skeleton className="h-64" />}
+      {loading && !data && <Card className="overflow-hidden"><SkeletonRows rows={6} label="Carregando tarefas" /></Card>}
       {data && all.length === 0 && scope !== "minhas" && (
         <EmptyState title="Nenhuma tarefa nesta equipe" text="As tarefas das reuniões compartilhadas com a equipe aparecem aqui." />
       )}
