@@ -112,7 +112,7 @@ class McpServerTest {
     void listarReunioesUsaOIdDoTokenEOsFiltros() throws Exception {
         Meeting m = spy(new Meeting(5L, "Planejamento", "geral", "upload"));
         doReturn(10L).when(m).getId();
-        when(meetings.searchReadable(eq(5L), eq("plan"), eq("DONE"), any(), any(), any())).thenReturn(List.of(m));
+        when(meetings.searchReadable(eq(5L), eq("%plan%"), eq("DONE"), any(), any(), any())).thenReturn(List.of(m));
 
         JsonNode r = rpc(5, callBody("listar_reunioes", "{\"busca\":\"plan\",\"status\":\"done\",\"desde\":\"2026-01-01\",\"limite\":5}"));
 
