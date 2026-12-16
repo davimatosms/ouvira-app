@@ -1,7 +1,9 @@
 // #196: a lista das últimas reuniões no popup.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { montarRecentes, quando, recentesDemo, type ReuniaoResumo } from "../src/recentes";
+import {
+  aplicarChegadaDaLista, gravarLiberado, montarRecentes, podeEscreverPronto, quando, recentesDemo, type ReuniaoResumo,
+} from "../src/recentes";
 
 const agora = new Date(2026, 11, 15, 18, 0);
 const em = (d: number, h: number, m = 0) => new Date(2026, 11, d, h, m).toISOString();
@@ -36,4 +38,46 @@ test("data: hoje, ontem ou dia/mês, sempre com a hora", () => {
 test("lista vazia não mostra nada; o demo tem 3 exemplos", () => {
   assert.deepEqual(montarRecentes([], "https://app.teste"), []);
   assert.equal(montarRecentes(recentesDemo(agora), "https://app.teste", agora).length, 3);
+});
+
+test("LIVE aparece como Ao vivo, como no site", () => {
+  const r = montarRecentes([{ ...lista[0]!, status: "LIVE" }], "https://app.teste", agora);
+  assert.equal(r[0]!.status, "Ao vivo");
+  assert.equal(r[0]!.tom, "andamento");
+});
+
+test("lista chegando depois de Já avisei mantém Gravar habilitado e o checkbox marcado", () => {
+  const dom = { avisei: { checked: true }, gravar: { disabled: false }, bloco: { innerHTML: "" } };
+  const efeito = aplicarChegadaDaLista(
+    { tela: "consent", avisei: true, bloco: "" },
+    { marcaAntes: "ana", marcaAgora: "ana", sessaoExpirada: false, html: "<ul>Daily</ul>" },
+  );
+  if (efeito.repintar) {
+    dom.avisei.checked = false;
+    dom.gravar.disabled = true;
+  }
+  assert.equal(efeito.repintar, false);
+  assert.equal(efeito.estado.tela, "consent");
+  assert.equal(efeito.estado.avisei, true);
+  assert.equal(dom.avisei.checked, true);
+  assert.equal(dom.gravar.disabled, false);
+  assert.equal(gravarLiberado({ tela: "consent", avisei: dom.avisei.checked, bloco: "" }), true);
+});
+
+test("resposta de outra conta é descartada e 401 não pinta a tela de gravar", () => {
+  const pronto = { tela: "pronto" as const, avisei: false, bloco: "" };
+  const expirou = aplicarChegadaDaLista(pronto, {
+    marcaAntes: "ana", marcaAgora: null, sessaoExpirada: true, html: "<ul>Ana</ul>",
+  });
+  assert.equal(expirou.repintar, false);
+  assert.equal(expirou.atualizarBloco, false);
+  assert.equal(expirou.estado.bloco, "");
+  assert.equal(podeEscreverPronto("outra", false), false);
+
+  const outra = aplicarChegadaDaLista(pronto, {
+    marcaAntes: "ana", marcaAgora: "bia", sessaoExpirada: false, html: "<ul>Ana</ul>",
+  });
+  assert.equal(outra.repintar, false);
+  assert.equal(outra.atualizarBloco, false);
+  assert.equal(outra.estado.bloco, "");
 });

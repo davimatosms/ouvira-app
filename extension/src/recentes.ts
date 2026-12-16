@@ -41,6 +41,48 @@ export function montarRecentes(lista: ReuniaoResumo[], appUrl: string, agora = n
   });
 }
 
+export type TelaRecentes = "pronto" | "consent" | "outra";
+
+export interface EstadoAvisado {
+  tela: TelaRecentes;
+  avisei: boolean;
+  bloco: string;
+}
+
+export interface PedidoChegada {
+  marcaAntes: string | null;
+  marcaAgora: string | null;
+  sessaoExpirada: boolean;
+  html: string;
+}
+
+export interface EfeitoChegada {
+  estado: EstadoAvisado;
+  repintar: boolean;
+  atualizarBloco: boolean;
+}
+
+/** O popup de hoje chama render() quando a lista volta: a tela inteira é recriada. */
+export function aplicarChegadaDaLista(estado: EstadoAvisado, p: PedidoChegada): EfeitoChegada {
+  if (p.marcaAntes !== null) {
+    return {
+      estado: { tela: p.sessaoExpirada ? "pronto" : estado.tela, avisei: false, bloco: p.html },
+      repintar: true,
+      atualizarBloco: false,
+    };
+  }
+  return { estado, repintar: false, atualizarBloco: false };
+}
+
+export function gravarLiberado(estado: EstadoAvisado): boolean {
+  return estado.tela === "consent" && estado.avisei;
+}
+
+/** telaPronto grava o HTML depois do await sem olhar a tela atual. */
+export function podeEscreverPronto(_tela: TelaRecentes, _logado: boolean): boolean {
+  return true;
+}
+
 /** Exemplos do modo demo. */
 export function recentesDemo(agora = new Date()): ReuniaoResumo[] {
   const h = (horas: number) => new Date(agora.getTime() - horas * 3_600_000).toISOString();
