@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Avatar, cx } from "@/components/ui/primitives";
 import { ApiError, IS_DEMO, api } from "@/lib/api";
-import { nomeArquivo, reuniaoTxt } from "@/lib/exportarReuniao";
+import { copiarDecisoes, copiarTarefas, nomeArquivo, reuniaoTxt } from "@/lib/exportarReuniao";
 import { FAILURES, FAILURE_STEPS, failureOf } from "@/lib/failures";
 import { FEATURES } from "@/lib/features";
 import { clock, duration, fullDate, initials, plural } from "@/lib/format";
@@ -636,7 +636,12 @@ function SummaryTab({ m, onChange }: { m: Meeting; onChange: (fn: (m: Meeting) =
       <section aria-labelledby="resumo-t">
         <div className="mb-2 flex items-center justify-between">
           <SectionLabel><span id="resumo-t">Resumo</span></SectionLabel>
-          {!editing && m.mine && <button type="button" onClick={() => { setDraft(m.summary); setEditing(true); }} className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[12px] font-medium text-ink-2 hover:bg-sand"><EditIcon className="size-3.5" /> Editar</button>}
+          {!editing && (
+            <div className="flex items-center gap-1">
+              {m.summary.trim() && <CopyButton text={m.summary} label="Copiar resumo" done="Resumo copiado" />}
+              {m.mine && <button type="button" onClick={() => { setDraft(m.summary); setEditing(true); }} className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[12px] font-medium text-ink-2 hover:bg-sand"><EditIcon className="size-3.5" /> Editar</button>}
+            </div>
+          )}
         </div>
         {editing ? (
           <>
@@ -676,11 +681,32 @@ function SummaryTab({ m, onChange }: { m: Meeting; onChange: (fn: (m: Meeting) =
   );
 }
 
+/** "Copiar" no cabeçalho de Resumo, Decisões e Tarefas (#242). Também para quem só lê. */
+function CopyButton({ text, label, done }: { text: string; label: string; done: string }) {
+  const { toast } = useApp();
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast({ text: done, tone: "ok" });
+    } catch {
+      toast({ text: "Não foi possível copiar.", tone: "err" });
+    }
+  }
+  return (
+    <button type="button" onClick={() => void copy()} aria-label={label} title={label} className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[12px] font-medium text-ink-2 hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-azul">
+      <CopyIcon className="size-3.5" /> Copiar
+    </button>
+  );
+}
+
 function DecisionsTab({ m }: { m: Meeting }) {
   if (!m.decisions.length) return <p className="text-[13px] text-mute">Nenhuma decisão encontrada nesta conversa.</p>;
   return (
     <section aria-labelledby="dec-t">
-      <SectionLabel className="mb-3"><span id="dec-t">Decisões · {m.decisions.length}</span></SectionLabel>
+      <div className="mb-3 flex items-center justify-between">
+        <SectionLabel><span id="dec-t">Decisões · {m.decisions.length}</span></SectionLabel>
+        <CopyButton text={copiarDecisoes(m.decisions)} label="Copiar decisões" done="Decisões copiadas" />
+      </div>
       <ul className="flex flex-col gap-2.5">
         {m.decisions.map((d, i) => (
           <li key={i} className="flex gap-2.5 text-[13px] font-medium leading-[19px]"><CheckIcon className="mt-0.5 size-3.5 shrink-0 text-ok" />{d}</li>
@@ -737,7 +763,10 @@ function MeetingTasks({ m, onChange, seek }: { m: Meeting; onChange: (fn: (m: Me
   }
   return (
     <section aria-labelledby="tar-t">
-      <SectionLabel className="mb-1"><span id="tar-t">Tarefas · {plural(open, "aberta", "abertas")}</span></SectionLabel>
+      <div className="mb-1 flex items-center justify-between">
+        <SectionLabel><span id="tar-t">Tarefas · {plural(open, "aberta", "abertas")}</span></SectionLabel>
+        {m.tasks.length > 0 && <CopyButton text={copiarTarefas(m.tasks, m.speakers)} label="Copiar tarefas" done="Tarefas copiadas" />}
+      </div>
       <p className="mb-3 text-[12px] text-mute">Sugeridas pela Ouvira a partir da conversa. Revise antes de compartilhar.</p>
       {m.tasks.length ? <TaskList tasks={m.tasks} m={m} onChange={onChange} seek={seek} /> : <p className="text-[13px] text-mute">Nenhuma tarefa por aqui.</p>}
       {m.mine && <form className="mt-3" onSubmit={(e) => { e.preventDefault(); void add(); }}>
