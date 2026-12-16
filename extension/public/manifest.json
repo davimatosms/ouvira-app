@@ -11,6 +11,9 @@
     "default_icon": { "16": "icons/icon-16.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" }
   },
   "background": { "service_worker": "background.js", "type": "module" },
+  "commands": {
+    "gravar": { "suggested_key": { "default": "Alt+Shift+O" }, "description": "Começar ou parar a gravação" }
+  },
   "permissions": ["tabCapture", "offscreen", "storage", "activeTab", "identity"],
   "content_scripts": [
     {

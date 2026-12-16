@@ -14,6 +14,14 @@ Quem tem plano pago grava "ao vivo": ao começar, a extensão abre a reunião co
 ## Últimas reuniões (#196)
 Logado, a tela de gravar lista as 3 reuniões mais novas da conta (`GET /api/meetings?limit=3`): título, data ("Hoje, 09:30") e status (Na fila, Processando, Pronta, Erro). Clicar abre a reunião no app web (`VITE_OUVIRA_APP_URL/app/reuniao/?id=<id>`). A lista carrega depois da tela e nunca trava o botão de gravar; se falhar, ela só não aparece. Sem a paginação (#186) na API, a extensão recebe a lista toda e corta as 3 primeiras. No modo demo aparecem 3 exemplos. Regras em `src/recentes.ts`.
 
+## Atalho de teclado (#194)
+**Alt+Shift+O** começa a gravar a aba atual ou para a gravação em andamento, sem abrir o popup. Dá para trocar a tecla em `chrome://extensions/shortcuts`; o popup mostra o atalho atual na tela de gravar.
+
+- O aviso aos participantes continua obrigatório: o atalho só grava direto se você já marcou "Já avisei" e gravou pelo popup nesta mesma aba e nesta mesma reunião (mesmo endereço). Nesse caso usa o tipo de reunião e a escolha do microfone de antes. Senão, abre o popup na tela "Avise os participantes".
+- Aba que não dá para gravar (ex.: `chrome://`): o ícone mostra "!" por 3 s e nada é gravado. Sem login, enviando ou com envio pendente: abre o popup.
+- O Chrome só deixa a extensão abrir o popup sozinha a partir da versão 127. Em versões antigas, o ícone mostra "!" e o próximo clique nele cai direto na tela de aviso.
+- `commands` é uma chave do manifest, não uma permissão: o atalho usa o mesmo acesso de um clique no ícone (`activeTab`). Regras em `src/atalho.ts`.
+
 ## Testes
 ```bash
 npm test             # node --test, sem dependência nova (src/live.ts contra uma API falsa)

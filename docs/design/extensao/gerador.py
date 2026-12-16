@@ -116,8 +116,13 @@ def pronto(h):
         txt(16, 392, "Faltam 6h 48min até renovar, em 01/12.", 12, 400, COR["texto_sec"], id="uso-nota"),
         ui.icone("cadeado", 16, 418, 14, COR["texto_mudo"], 2, "privacidade-icone"),
         txt(36, 430, "Só a aba é gravada. Seu microfone fica de fora.", 12, 400, COR["texto_mudo"], id="privacidade-nota"),
+        # Atalho de teclado (#194): a tecla atual vem de chrome.commands.
+        txt(16, 462, "Atalho:", 12, 400, COR["texto_sec"], id="atalho-rotulo"),
+        retangulo(62, 448, 82, 20, 4, COR["neutro_bg"], COR["borda"], 1, id="atalho-tecla-fundo"),
+        txt(103, 462, "Alt+Shift+O", 12, 600, COR["texto"], "middle", id="atalho-tecla"),
+        txt(152, 462, "começa e para a gravação.", 12, 400, COR["texto_sec"], id="atalho-nota"),
     ]
-    p += recentes(16, 456)
+    p += recentes(16, 486)  # abaixo da linha do atalho (#194)
     return p
 
 
@@ -449,7 +454,7 @@ if __name__ == "__main__":
     popup("01b-codigo.svg", 460, "Ouvira · Digite o código", codigo, logado=False)
     popup("01d-sessao-expirada.svg", 560, "Ouvira · Sessão expirada", entrar_expirada, logado=False)
     verificacao()
-    popup("02-pronto.svg", 640, "Ouvira · Pronto para gravar", pronto)
+    popup("02-pronto.svg", 670, "Ouvira · Pronto para gravar", pronto)
     popup("02b-api-fora.svg", 460, "Ouvira · API fora do ar", pronto_api_fora)
     popup("03-consentimento.svg", 520, "Ouvira · Consentimento", consentimento)
     popup("04-gravando.svg", 470, "Ouvira · Gravando", gravando)
