@@ -22,8 +22,10 @@ public class BillingController {
 
     private final PlanService plans;
     private final BillingService billing;
+    private final app.ouvira.api.service.PublicIds ids;
 
-    public BillingController(PlanService plans, BillingService billing) {
+    public BillingController(PlanService plans, BillingService billing, app.ouvira.api.service.PublicIds ids) {
+        this.ids = ids;
         this.plans = plans;
         this.billing = billing;
     }
@@ -48,7 +50,9 @@ public class BillingController {
 
     @PostMapping("/billing/checkout")
     public UrlResponse checkout(@AuthenticationPrincipal AuthUser user, @Valid @RequestBody CheckoutRequest request) {
-        return billing.checkout(user.id(), request);
+        String raw = request.teamId();
+        Long teamId = raw == null || raw.isBlank() ? null : ids.team(raw.trim());
+        return billing.checkout(user.id(), request, teamId);
     }
 
     @PostMapping("/billing/portal")

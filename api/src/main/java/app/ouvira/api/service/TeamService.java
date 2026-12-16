@@ -94,7 +94,7 @@ public class TeamService {
     public TeamResponse create(long userId, String name) {
         Team team = teams.save(new Team(name.trim(), userId));
         members.save(new TeamMember(team.getId(), userId, TeamMember.DONO));
-        return new TeamResponse(team.getId(), team.getName(), TeamMember.DONO, 1, orNow(team.getCreatedAt()));
+        return new TeamResponse(team.getPublicId(), team.getName(), TeamMember.DONO, 1, orNow(team.getCreatedAt()));
     }
 
     @Transactional(readOnly = true)
@@ -107,7 +107,7 @@ public class TeamService {
             List<TeamMember> all = byTeam.getOrDefault(t.getId(), List.of());
             String role = all.stream().filter(m -> m.getUserId().equals(userId)).map(TeamMember::getRole)
                     .findFirst().orElse(TeamMember.MEMBRO);
-            return new TeamResponse(t.getId(), t.getName(), role, all.size(), t.getCreatedAt());
+            return new TeamResponse(t.getPublicId(), t.getName(), role, all.size(), t.getCreatedAt());
         }).toList();
     }
 
@@ -115,7 +115,7 @@ public class TeamService {
     public TeamResponse get(long userId, long teamId) {
         TeamMember me = member(userId, teamId);
         Team team = team(teamId);
-        return new TeamResponse(team.getId(), team.getName(), me.getRole(),
+        return new TeamResponse(team.getPublicId(), team.getName(), me.getRole(),
                 members.findByTeamIdOrderByIdAsc(teamId).size(), team.getCreatedAt());
     }
 
@@ -124,7 +124,7 @@ public class TeamService {
         requireOwner(member(userId, teamId));
         Team team = team(teamId);
         team.setName(name.trim());
-        return new TeamResponse(team.getId(), team.getName(), TeamMember.DONO,
+        return new TeamResponse(team.getPublicId(), team.getName(), TeamMember.DONO,
                 members.findByTeamIdOrderByIdAsc(teamId).size(), team.getCreatedAt());
     }
 
@@ -144,7 +144,7 @@ public class TeamService {
         Map<Long, AppUser> byId = usersById(all.stream().map(TeamMember::getUserId).toList());
         return all.stream().map(m -> {
             AppUser u = byId.get(m.getUserId());
-            return new TeamMemberResponse(m.getUserId(), u == null ? null : u.getName(),
+            return new TeamMemberResponse(u == null ? null : u.getPublicId(), u == null ? null : u.getName(),
                     u == null ? null : u.getEmail(), m.getRole(), m.getJoinedAt());
         }).toList();
     }
@@ -184,16 +184,16 @@ public class TeamService {
         } catch (RuntimeException e) {
             log.warn("Não consegui enviar o e-mail do convite {}: {}", invite.getId(), e.getMessage());
         }
-        return new TeamInviteResponse(invite.getId(), teamId, team.getName(), to, invite.getStatus(), inviter,
+        return new TeamInviteResponse(invite.getPublicId(), team.getPublicId(), team.getName(), to, invite.getStatus(), inviter,
                 orNow(invite.getCreatedAt()));
     }
 
     @Transactional(readOnly = true)
     public List<TeamInviteResponse> pendingInvites(long userId, long teamId) {
         requireOwner(member(userId, teamId));
-        String teamName = team(teamId).getName();
+        Team team = team(teamId);
         return invites.findByTeamIdAndStatusOrderByIdDesc(teamId, TeamInvite.PENDENTE).stream()
-                .map(i -> toResponse(i, teamName, inviterName(i))).toList();
+                .map(i -> toResponse(i, team, inviterName(i))).toList();
     }
 
     @Transactional
@@ -210,7 +210,7 @@ public class TeamService {
     public List<TeamInviteResponse> myInvites(long userId) {
         AppUser me = user(userId);
         return invites.findByEmailAndStatusOrderByIdDesc(me.getEmail().toLowerCase(Locale.ROOT), TeamInvite.PENDENTE)
-                .stream().map(i -> toResponse(i, teams.findById(i.getTeamId()).map(Team::getName).orElse(null),
+                .stream().map(i -> toResponse(i, teams.findById(i.getTeamId()).orElse(null),
                         inviterName(i))).toList();
     }
 
@@ -240,7 +240,7 @@ public class TeamService {
         Team team = team(teamId);
         MeetingTeam link = shares.findByMeetingIdAndTeamId(meetingId, teamId)
                 .orElseGet(() -> shares.save(new MeetingTeam(meeting.getId(), teamId, userId)));
-        return new MeetingShareResponse(meetingId, teamId, team.getName(), orNow(link.getSharedAt()));
+        return new MeetingShareResponse(meeting.getPublicId(), team.getPublicId(), team.getName(), orNow(link.getSharedAt()));
     }
 
     /** Quem compartilhou, a dona da reunião ou o dono da equipe pode retirar. */
@@ -259,12 +259,12 @@ public class TeamService {
     /** Equipes com as quais a reunião (da própria pessoa) está compartilhada. */
     @Transactional(readOnly = true)
     public List<MeetingShareResponse> sharesOf(long userId, long meetingId) {
-        meetings.findByIdAndOwnerId(meetingId, userId)
+        Meeting meeting = meetings.findByIdAndOwnerId(meetingId, userId)
                 .orElseThrow(() -> new NotFoundException("Reunião não encontrada."));
         List<MeetingShareResponse> out = new ArrayList<>();
         for (MeetingTeam link : shares.findByMeetingId(meetingId)) {
             teams.findById(link.getTeamId()).ifPresent(t ->
-                    out.add(new MeetingShareResponse(meetingId, t.getId(), t.getName(), link.getSharedAt())));
+                    out.add(new MeetingShareResponse(meeting.getPublicId(), t.getPublicId(), t.getName(), link.getSharedAt())));
         }
         return out;
     }
@@ -284,7 +284,7 @@ public class TeamService {
         Map<Long, AppUser> owners = usersById(found.stream().map(Meeting::getOwnerId).distinct().toList());
         return found.stream().map(m -> {
             AppUser o = owners.get(m.getOwnerId());
-            return new TeamMeetingResponse(m.getId(), m.getTitle(), m.getType(), m.getDurationS(), m.getCreatedAt(),
+            return new TeamMeetingResponse(m.getPublicId(), m.getTitle(), m.getType(), m.getDurationS(), m.getCreatedAt(),
                     m.getStatus(), SpeakerPalette.toResponses(speakersBy.getOrDefault(m.getId(), List.of())),
                     m.getOwnerId().equals(userId), o == null ? null : displayName(o));
         }).toList();
@@ -341,8 +341,9 @@ public class TeamService {
         return users.findById(i.getInvitedBy()).map(this::displayName).orElse(null);
     }
 
-    private static TeamInviteResponse toResponse(TeamInvite i, String teamName, String inviter) {
-        return new TeamInviteResponse(i.getId(), i.getTeamId(), teamName, i.getEmail(), i.getStatus(), inviter,
+    private static TeamInviteResponse toResponse(TeamInvite i, Team team, String inviter) {
+        return new TeamInviteResponse(i.getPublicId(), team == null ? null : team.getPublicId(),
+                team == null ? null : team.getName(), i.getEmail(), i.getStatus(), inviter,
                 i.getCreatedAt());
     }
 

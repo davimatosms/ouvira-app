@@ -46,6 +46,9 @@ class MeetingControllerTest {
 
     /** Converte o id público (#161) no id interno. */
     @MockitoBean app.ouvira.api.repository.MeetingRepository meetingRepository;
+    @MockitoBean app.ouvira.api.repository.TeamRepository teamRepository;
+    @MockitoBean app.ouvira.api.repository.TeamInviteRepository teamInviteRepository;
+    @MockitoBean app.ouvira.api.repository.AppUserRepository appUserRepository;
 
     @Autowired MockMvc mvc;
     @MockitoBean UploadService uploads;

@@ -9,7 +9,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.ouvira.api.exception.NotFoundException;
+import app.ouvira.api.repository.AppUserRepository;
 import app.ouvira.api.repository.MeetingRepository;
+import app.ouvira.api.repository.TeamInviteRepository;
+import app.ouvira.api.repository.TeamRepository;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -17,7 +20,10 @@ import org.junit.jupiter.api.Test;
 class PublicIdsTest {
 
     MeetingRepository meetings = mock(MeetingRepository.class);
-    PublicIds ids = new PublicIds(meetings);
+    TeamRepository teams = mock(TeamRepository.class);
+    TeamInviteRepository invites = mock(TeamInviteRepository.class);
+    AppUserRepository users = mock(AppUserRepository.class);
+    PublicIds ids = new PublicIds(meetings, teams, invites, users);
 
     @Test
     void uuidConhecidoViraIdInterno() {
@@ -46,5 +52,20 @@ class PublicIdsTest {
         }
         assertThatThrownBy(() -> ids.meeting(null)).isInstanceOf(NotFoundException.class);
         verify(meetings, never()).findIdByPublicId(any());
+    }
+
+    @Test
+    void equipeConviteEPessoaUsamOProprioRepositorioEMensagem() {
+        UUID publico = UUID.randomUUID();
+        when(teams.findIdByPublicId(publico)).thenReturn(Optional.of(5L));
+        when(invites.findIdByPublicId(publico)).thenReturn(Optional.of(6L));
+        when(users.findIdByPublicId(publico)).thenReturn(Optional.of(7L));
+        assertThat(ids.team(publico.toString())).isEqualTo(5L);
+        assertThat(ids.invite(publico.toString())).isEqualTo(6L);
+        assertThat(ids.user(publico.toString())).isEqualTo(7L);
+
+        assertThatThrownBy(() -> ids.team("x")).hasMessage("Equipe não encontrada.");
+        assertThatThrownBy(() -> ids.invite("x")).hasMessage("Convite não encontrado.");
+        assertThatThrownBy(() -> ids.user("x")).hasMessage("Essa pessoa não está na equipe.");
     }
 }
