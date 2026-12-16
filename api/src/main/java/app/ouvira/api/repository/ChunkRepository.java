@@ -20,7 +20,12 @@ public class ChunkRepository {
     public record NewChunk(int startMs, int endMs, List<Long> speakerIds, String text, float[] embedding) {}
 
     /** Trecho encontrado, já com o título da reunião. */
-    public record Hit(long meetingId, String meetingTitle, int startMs, String text) {}
+    /** {@code meetingPublicId}: id público da reunião (#161), o que vai na citação. */
+    public record Hit(long meetingId, String meetingTitle, int startMs, String text, java.util.UUID meetingPublicId) {
+        public Hit(long meetingId, String meetingTitle, int startMs, String text) {
+            this(meetingId, meetingTitle, startMs, text, null);
+        }
+    }
 
     private final JdbcTemplate jdbc;
 
@@ -103,7 +108,7 @@ public class ChunkRepository {
                     ORDER BY ts_rank(c.tsv, q.query) DESC
                     LIMIT 20
                 )
-                SELECT c.meeting_id, m.title, c.start_ms, c.text
+                SELECT c.meeting_id, m.title, c.start_ms, c.text, m.public_id
                 FROM chunk c
                 JOIN meeting m ON m.id = c.meeting_id AND m.owner_id = c.owner_id
                 LEFT JOIN sem ON sem.id = c.id
@@ -112,7 +117,8 @@ public class ChunkRepository {
                 ORDER BY coalesce(1.0 / (60 + sem.rnk), 0) + coalesce(1.0 / (60 + fts.rnk), 0) DESC, c.id
                 LIMIT ?
                 """,
-                (rs, i) -> new Hit(rs.getLong("meeting_id"), rs.getString("title"), rs.getInt("start_ms"), rs.getString("text")),
+                (rs, i) -> new Hit(rs.getLong("meeting_id"), rs.getString("title"), rs.getInt("start_ms"), rs.getString("text"),
+                        rs.getObject("public_id", java.util.UUID.class)),
                 vec, ownerId, vec, ts, ownerId, ts, ownerId, limit);
     }
 

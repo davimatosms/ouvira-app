@@ -6,6 +6,7 @@ import app.ouvira.api.dto.CalendarEventResponse;
 import app.ouvira.api.dto.ConnectUrlResponse;
 import app.ouvira.api.dto.EventToggleRequest;
 import app.ouvira.api.service.CalendarService;
+import app.ouvira.api.service.PublicIds;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.validation.Valid;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -25,9 +26,11 @@ import org.springframework.web.bind.annotation.*;
 public class CalendarController {
 
     private final CalendarService calendars;
+    private final PublicIds ids;
     private final ObjectMapper json;
 
-    public CalendarController(CalendarService calendars, ObjectMapper json) {
+    public CalendarController(CalendarService calendars, ObjectMapper json, PublicIds ids) {
+        this.ids = ids;
         this.calendars = calendars;
         this.json = json;
     }
@@ -70,9 +73,9 @@ public class CalendarController {
     }
 
     @PatchMapping("/api/calendar/events/{id}")
-    public CalendarEventResponse toggle(@AuthenticationPrincipal AuthUser user, @PathVariable long id,
+    public CalendarEventResponse toggle(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId,
                                         @Valid @RequestBody EventToggleRequest request) {
-        return calendars.toggle(user.id(), id, request.autoJoin());
+        return calendars.toggle(user.id(), ids.calendarEvent(rawId), request.autoJoin());
     }
 
     // ---- avisos em tempo real (públicos; a validação é o token do canal) ----

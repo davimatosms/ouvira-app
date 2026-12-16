@@ -67,11 +67,16 @@ export function detectOrigin(): WaitlistOrigin {
   return origin;
 }
 
+/** Corpo do `POST /api/waitlist`: e-mail, origem e, quando houver, o token do Turnstile (#157). */
+export function corpoDaLista(email: string, origin: WaitlistOrigin, turnstileToken?: string) {
+  return { email: email.trim(), ...origin, ...(turnstileToken ? { turnstileToken } : {}) };
+}
+
 /**
  * Envio do e-mail para a lista de espera (`POST /api/waitlist`).
  * Sem `NEXT_PUBLIC_API_URL`, roda em modo demo: só simula o envio.
  */
-export async function joinWaitlist(email: string): Promise<WaitlistResult> {
+export async function joinWaitlist(email: string, turnstileToken?: string): Promise<WaitlistResult> {
   if (!API_URL) {
     console.warn("[waitlist] NEXT_PUBLIC_API_URL não definida: modo demo, nada foi enviado.");
     await new Promise((resolve) => setTimeout(resolve, 700));
@@ -82,7 +87,7 @@ export async function joinWaitlist(email: string): Promise<WaitlistResult> {
     const res = await fetch(`${API_URL.replace(/\/+$/, "")}/api/waitlist`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: email.trim(), ...detectOrigin() }),
+      body: JSON.stringify(corpoDaLista(email, detectOrigin(), turnstileToken)),
     });
     if (res.ok) return { ok: true };
     if (res.status === 400) {

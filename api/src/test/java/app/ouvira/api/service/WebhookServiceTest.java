@@ -127,7 +127,9 @@ class WebhookServiceTest {
         assertTrue(saved.getAllValues().stream().allMatch(d -> d.getEndpointId() == 1L));
         String payload = saved.getAllValues().get(0).getPayloadJson();
         assertTrue(payload.contains("\"event\":\"meeting.ready\""));
-        assertTrue(payload.contains("https://app.ouvira.test/app/reuniao?id=10"));
+        assertTrue(payload.contains("https://app.ouvira.test/app/reuniao/?id=" + m.getPublicId()));
+        assertTrue(payload.contains("\"id\":\"" + m.getPublicId() + "\""));
+        assertFalse(payload.contains("\"id\":10"));   // a chave interna não sai no evento (#235)
         assertTrue(payload.contains("Enviar ata"));
         assertFalse(payload.contains("audio"));
     }

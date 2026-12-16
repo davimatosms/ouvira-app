@@ -215,12 +215,12 @@ public class WebhookService {
 
     private Map<String, Object> meetingData(Meeting m) {
         Map<String, Object> meeting = new LinkedHashMap<>();
-        meeting.put("id", m.getId());
+        meeting.put("id", m.getPublicId().toString());
         meeting.put("title", m.getTitle());
         meeting.put("type", m.getType());
         meeting.put("durationSec", m.getDurationS());
         meeting.put("createdAt", m.getCreatedAt() == null ? null : m.getCreatedAt().toString());
-        meeting.put("url", appUrl + "/app/reuniao?id=" + m.getId());
+        meeting.put("url", appUrl + "/app/reuniao/?id=" + m.getPublicId());
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("meeting", meeting);
         return data;
@@ -230,7 +230,7 @@ public class WebhookService {
         List<Map<String, Object>> out = new ArrayList<>();
         for (Task t : list) {
             Map<String, Object> m = new LinkedHashMap<>();
-            m.put("id", t.getId());
+            m.put("id", t.getPublicId().toString());
             m.put("text", t.getDescription());
             m.put("owner", t.getAssignee());
             m.put("due", t.getDueDate() == null ? null : t.getDueDate().toString());
@@ -283,12 +283,12 @@ public class WebhookService {
     }
 
     static WebhookResponse toResponse(WebhookEndpoint e, String secret) {
-        return new WebhookResponse(e.getId(), e.getUrl(), e.getEventList(), e.isActive(), e.getFailureCount(),
+        return new WebhookResponse(e.getPublicId(), e.getUrl(), e.getEventList(), e.isActive(), e.getFailureCount(),
                 e.getDisabledReason(), e.getCreatedAt(), secret);
     }
 
     static WebhookDeliveryResponse toResponse(WebhookDelivery d) {
-        return new WebhookDeliveryResponse(d.getId(), d.getEvent(), d.getStatus(), d.getAttempts(),
+        return new WebhookDeliveryResponse(d.getPublicId(), d.getEvent(), d.getStatus(), d.getAttempts(),
                 d.getLastStatusCode(), d.getLastError(), d.getCreatedAt(), d.getNextTryAt(), d.getDeliveredAt());
     }
 }

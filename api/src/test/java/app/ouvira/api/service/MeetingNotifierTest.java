@@ -23,6 +23,7 @@ class MeetingNotifierTest {
     SummaryRepository summaries = mock(SummaryRepository.class);
     TaskRepository tasks = mock(TaskRepository.class);
     EmailSender email = mock(EmailSender.class);
+    static final java.util.UUID PID = java.util.UUID.fromString("5f0c2a8e-1b7d-4c3e-9a61-2d4f8b0e7c11");
     MeetingNotifier notifier = new MeetingNotifier(users, summaries, tasks, email, "https://ouvira.app/");
 
     @Test
@@ -35,14 +36,14 @@ class MeetingNotifierTest {
         when(tasks.findByMeetingIdOrderByIdAsc(42L)).thenReturn(List.of(
                 new Task(42L, "Ana", "Fechar a documentação", LocalDate.of(2026, 12, 11), null)));
 
-        notifier.meetingReady(1L, 42L, "Daily");
+        notifier.meetingReady(1L, 42L, PID, "Daily");
 
         ArgumentCaptor<MeetingRecap> recap = ArgumentCaptor.forClass(MeetingRecap.class);
         verify(email).sendMeetingRecap(eq("ana@x.com"), recap.capture());
         verify(email, never()).sendMeetingReady(any(), any(), any());
         MeetingRecap r = recap.getValue();
         assertEquals("Daily", r.title());
-        assertEquals("https://ouvira.app/app/reuniao?id=42", r.link());
+        assertEquals("https://ouvira.app/app/reuniao?id=" + PID, r.link());
         assertEquals("Resumo **bom**", r.summaryMd());
         assertEquals(List.of("Manter a data"), r.decisions());
         assertEquals(new MeetingRecap.Task("Fechar a documentação", "Ana", "2026-12-11"), r.tasks().get(0));
@@ -54,8 +55,8 @@ class MeetingNotifierTest {
         AppUser u = new AppUser("ana@x.com");
         u.setRecapEmail(false);
         when(users.findById(1L)).thenReturn(Optional.of(u));
-        notifier.meetingReady(1L, 42L, "Daily");
-        verify(email).sendMeetingReady("ana@x.com", "Daily", "https://ouvira.app/app/reuniao?id=42");
+        notifier.meetingReady(1L, 42L, PID, "Daily");
+        verify(email).sendMeetingReady("ana@x.com", "Daily", "https://ouvira.app/app/reuniao?id=" + PID);
         verify(email, never()).sendMeetingRecap(any(), any());
     }
 
@@ -65,7 +66,7 @@ class MeetingNotifierTest {
         u.setRecapEmail(false);
         u.setNotifyEmail(false);
         when(users.findById(1L)).thenReturn(Optional.of(u));
-        notifier.meetingReady(1L, 42L, "Daily");
+        notifier.meetingReady(1L, 42L, PID, "Daily");
         verifyNoInteractions(email);
     }
 
@@ -73,6 +74,6 @@ class MeetingNotifierTest {
     void falhaNoEnvioNaoPropaga() {
         when(users.findById(1L)).thenReturn(Optional.of(new AppUser("ana@x.com")));
         doThrow(new RuntimeException("smtp fora")).when(email).sendMeetingRecap(any(), any());
-        notifier.meetingReady(1L, 42L, "Daily");
+        notifier.meetingReady(1L, 42L, PID, "Daily");
     }
 }

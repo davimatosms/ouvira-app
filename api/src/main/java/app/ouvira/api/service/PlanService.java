@@ -135,7 +135,8 @@ public class PlanService {
                 : true;
         int used = team ? (int) seats.countByTeamId(sub.getOwnerId()) : 1;
         return new SubscriptionResponse(plan.name(), plan.displayName(), team ? "EQUIPE" : "PESSOAL",
-                team ? sub.getOwnerId() : null, sub.getInterval().value(), sub.getStatus(), sub.getSeats(), used,
+                team ? teams.findById(sub.getOwnerId()).map(app.ouvira.api.model.Team::getPublicId).orElse(null) : null,
+                sub.getInterval().value(), sub.getStatus(), sub.getSeats(), used,
                 sub.getCurrentPeriodEnd(), sub.isCancelAtPeriodEnd(), owner, catalog.monthlyMinutes(plan),
                 minutesUsed, catalog.audioRetentionDays(plan), plan.has(Entitlement.AUDIO_REPLAY), ent, notice,
                 sub.getProvider());

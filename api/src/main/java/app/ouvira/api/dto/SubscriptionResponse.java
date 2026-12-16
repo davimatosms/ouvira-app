@@ -8,7 +8,7 @@ import java.util.List;
  * {@code status} só vêm quando há assinatura. {@code audioNotice} aparece depois de um rebaixamento que
  * encurtou o prazo do áudio guardado.
  */
-public record SubscriptionResponse(String plan, String planName, String source, Long teamId, String interval,
+public record SubscriptionResponse(String plan, String planName, String source, java.util.UUID teamId, String interval,
                                    String status, int seats, int seatsUsed, OffsetDateTime currentPeriodEnd,
                                    boolean cancelAtPeriodEnd, boolean canManage, int monthlyMinutes, int minutesUsed,
                                    int audioRetentionDays, boolean audioReplay, List<String> entitlements,

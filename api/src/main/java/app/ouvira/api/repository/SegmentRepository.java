@@ -31,4 +31,12 @@ public interface SegmentRepository extends JpaRepository<Segment, Long> {
             """)
     List<Segment> searchReadable(@Param("userId") Long userId, @Param("q") String q,
                                  @Param("meetingId") Long meetingId, Pageable page);
+
+    /** Trechos que contêm o padrão {@code p} (de {@link MeetingRepository#contains}) nas reuniões dadas (#244). */
+    @Query("""
+            select s from Segment s
+            where s.meetingId in :meetingIds and lower(s.text) like lower(:p) escape '!'
+            order by s.meetingId, s.startMs
+            """)
+    List<Segment> findMatching(@Param("meetingIds") java.util.Collection<Long> meetingIds, @Param("p") String p);
 }

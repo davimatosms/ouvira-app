@@ -1,5 +1,6 @@
 package app.ouvira.api.controller;
 
+import static app.ouvira.api.support.IdsDeTeste.u;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -40,6 +41,22 @@ class IntegrationControllerTest {
 
     /** Converte o id público (#161) no id interno. */
     @MockitoBean app.ouvira.api.repository.MeetingRepository meetingRepository;
+    @MockitoBean app.ouvira.api.repository.TeamRepository teamRepository;
+    @MockitoBean app.ouvira.api.repository.TeamInviteRepository teamInviteRepository;
+    @MockitoBean app.ouvira.api.repository.AppUserRepository appUserRepository;
+    @MockitoBean app.ouvira.api.repository.TaskRepository taskRepository;
+    @MockitoBean app.ouvira.api.repository.BotSessionRepository botSessionRepository;
+    @MockitoBean app.ouvira.api.repository.WebhookEndpointRepository webhookEndpointRepository;
+    @MockitoBean app.ouvira.api.repository.WebhookDeliveryRepository webhookDeliveryRepository;
+    @MockitoBean app.ouvira.api.repository.McpTokenRepository mcpTokenRepository;
+    @MockitoBean app.ouvira.api.repository.CalendarEventRepository calendarEventRepository;
+
+    @org.junit.jupiter.api.BeforeEach
+    void idsPublicos() {
+        app.ouvira.api.support.IdsDeTeste.traduz(meetingRepository, r -> r::findIdByPublicId);
+        app.ouvira.api.support.IdsDeTeste.traduz(taskRepository, r -> r::findIdByPublicId);
+        app.ouvira.api.support.IdsDeTeste.traduz(teamRepository, r -> r::findIdByPublicId);
+    }
 
     @Autowired MockMvc mvc;
     @MockitoBean IntegrationService integrations;
@@ -53,7 +70,7 @@ class IntegrationControllerTest {
         mvc.perform(get("/api/integrations")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/integrations/notion/targets")).andExpect(status().isUnauthorized());
         mvc.perform(delete("/api/integrations/notion")).andExpect(status().isUnauthorized());
-        mvc.perform(post("/api/meetings/1/export").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/meetings/" + u(1) + "/export").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnauthorized());
         when(integrations.handleCallback("notion", "c", "s", null)).thenReturn("https://app/app/integracoes?tipo=notion&status=ok");
         mvc.perform(get("/api/integrations/notion/callback").param("code", "c").param("state", "s"))
                 .andExpect(status().isFound())
@@ -112,12 +129,12 @@ class IntegrationControllerTest {
     void exportaEValidaOCorpo() throws Exception {
         when(integrations.export(1L, 5L, new ExportRequest("trello", "l1", "tarefas")))
                 .thenReturn(new ExportResponse("trello", "tarefas", 2, "https://trello.com/c/1"));
-        mvc.perform(post("/api/meetings/5/export").with(ana()).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/meetings/" + u(5) + "/export").with(ana()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"tipo\":\"trello\",\"targetId\":\"l1\",\"conteudo\":\"tarefas\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.created").value(2))
                 .andExpect(jsonPath("$.url").value("https://trello.com/c/1"));
-        mvc.perform(post("/api/meetings/5/export").with(ana()).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/meetings/" + u(5) + "/export").with(ana()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"tipo\":\"trello\",\"conteudo\":\"tarefas\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Escolha o destino."));
@@ -125,7 +142,7 @@ class IntegrationControllerTest {
 
     @Test
     void destinoLongoDemaisDa400EmPortugues() throws Exception {
-        mvc.perform(post("/api/meetings/5/export").with(ana()).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/meetings/" + u(5) + "/export").with(ana()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"tipo\":\"trello\",\"targetId\":\"" + "d".repeat(201) + "\",\"conteudo\":\"tarefas\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("O destino pode ter até 200 caracteres."));
@@ -135,13 +152,13 @@ class IntegrationControllerTest {
     void envioRepetidoVira409EReenviarChegaAoServico() throws Exception {
         when(integrations.export(1L, 5L, new ExportRequest("trello", "l1", "tarefas")))
                 .thenThrow(new ExportAlreadySentException("Esta reunião já foi enviada para esse destino. Confirme para enviar de novo."));
-        mvc.perform(post("/api/meetings/5/export").with(ana()).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/meetings/" + u(5) + "/export").with(ana()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"tipo\":\"trello\",\"targetId\":\"l1\",\"conteudo\":\"tarefas\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("EXPORT_ALREADY_SENT"));
         when(integrations.export(1L, 5L, new ExportRequest("trello", "l1", "tarefas", true)))
                 .thenReturn(new ExportResponse("trello", "tarefas", 2, "https://trello.com/c/1"));
-        mvc.perform(post("/api/meetings/5/export").with(ana()).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/meetings/" + u(5) + "/export").with(ana()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"tipo\":\"trello\",\"targetId\":\"l1\",\"conteudo\":\"tarefas\",\"reenviar\":true}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.created").value(2));
@@ -162,13 +179,13 @@ class IntegrationControllerTest {
     void historicoDeEnvios() throws Exception {
         when(integrations.exports(1L, 5L)).thenReturn(List.of(
                 new MeetingExportResponse("notion", "resumo", 1, "https://notion.so/p", OffsetDateTime.now())));
-        mvc.perform(get("/api/meetings/5/exports").with(ana()))
+        mvc.perform(get("/api/meetings/" + u(5) + "/exports").with(ana()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].tipo").value("notion"))
                 .andExpect(jsonPath("$[0].createdCount").value(1));
 
         when(integrations.exports(1L, 6L)).thenThrow(new NotFoundException("Reunião não encontrada."));
-        mvc.perform(get("/api/meetings/6/exports").with(ana())).andExpect(status().isNotFound());
-        mvc.perform(get("/api/meetings/5/exports")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/meetings/" + u(6) + "/exports").with(ana())).andExpect(status().isNotFound());
+        mvc.perform(get("/api/meetings/" + u(5) + "/exports")).andExpect(status().isUnauthorized());
     }
 }

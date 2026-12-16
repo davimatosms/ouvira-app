@@ -35,15 +35,18 @@ class CalendarControllerTest {
 
     @Autowired MockMvc mvc;
     @MockitoBean CalendarService calendars;
+    @MockitoBean app.ouvira.api.service.PublicIds ids;
+
+    private static final String EVENTO = "00000000-0000-4000-8000-000000000005";
 
     private static RequestPostProcessor ana() {
         return authentication(new UsernamePasswordAuthenticationToken(new AuthUser(1L, "ana@x.com"), null, List.of()));
     }
 
     private static CalendarEventResponse event(boolean willJoin, String status) {
-        return new CalendarEventResponse(5L, "google", "Daily", OffsetDateTime.parse("2026-12-08T10:00:00Z"),
+        return new CalendarEventResponse(java.util.UUID.fromString(EVENTO), "google", "Daily", OffsetDateTime.parse("2026-12-08T10:00:00Z"),
                 OffsetDateTime.parse("2026-12-08T10:30:00Z"), "MEET", "Google Meet", "https://meet.google.com/abc-defg-hij",
-                true, false, 3, null, willJoin, true, 9L, status, null, null);
+                true, false, 3, null, willJoin, true, java.util.UUID.fromString("00000000-0000-4000-8000-000000000009"), status, null, null);
     }
 
     @Test
@@ -83,12 +86,13 @@ class CalendarControllerTest {
 
     @Test
     void alternaOEventoComTrueFalseOuNull() throws Exception {
+        when(ids.calendarEvent(EVENTO)).thenReturn(5L);
         when(calendars.toggle(1L, 5L, false)).thenReturn(event(false, null));
-        mvc.perform(patch("/api/calendar/events/5").with(ana()).contentType(MediaType.APPLICATION_JSON).content("{\"autoJoin\":false}"))
+        mvc.perform(patch("/api/calendar/events/" + EVENTO).with(ana()).contentType(MediaType.APPLICATION_JSON).content("{\"autoJoin\":false}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.willJoin").value(false));
         when(calendars.toggle(1L, 5L, null)).thenReturn(event(true, null));
-        mvc.perform(patch("/api/calendar/events/5").with(ana()).contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.willJoin").value(true));
+        mvc.perform(patch("/api/calendar/events/" + EVENTO).with(ana()).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.willJoin").value(true)).andExpect(jsonPath("$.id").value(EVENTO));
     }
 
     @Test

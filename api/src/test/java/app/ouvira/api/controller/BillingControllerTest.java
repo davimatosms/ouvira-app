@@ -35,6 +35,7 @@ class BillingControllerTest {
     @Autowired MockMvc mvc;
     @MockitoBean PlanService plans;
     @MockitoBean BillingService billing;
+    @MockitoBean app.ouvira.api.service.PublicIds ids;
 
     private static RequestPostProcessor logado() {
         return authentication(UsernamePasswordAuthenticationToken.authenticated(
@@ -69,11 +70,22 @@ class BillingControllerTest {
 
     @Test
     void checkoutDevolveAUrl() throws Exception {
-        when(billing.checkout(any(Long.class), any())).thenReturn(new UrlResponse("https://pay/1"));
+        when(billing.checkout(any(Long.class), any(), any())).thenReturn(new UrlResponse("https://pay/1"));
         mvc.perform(post("/api/billing/checkout").with(logado()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"plan\":\"PRO\",\"interval\":\"mensal\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.url").value("https://pay/1"));
+    }
+
+    @Test
+    void checkoutDeEquipeTraduzOIdPublicoDaEquipe() throws Exception {
+        String equipe = "7d1f6c1e-2b6a-4c55-9a51-0c0b3f1c2a10";
+        when(ids.team(equipe)).thenReturn(50L);
+        when(billing.checkout(any(Long.class), any(), org.mockito.ArgumentMatchers.eq(50L))).thenReturn(new UrlResponse("https://pay/2"));
+        mvc.perform(post("/api/billing/checkout").with(logado()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"plan\":\"EQUIPE\",\"interval\":\"mensal\",\"seats\":3,\"teamId\":\"" + equipe + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.url").value("https://pay/2"));
     }
 
     @Test

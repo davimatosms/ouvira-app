@@ -159,7 +159,7 @@ public class IntegrationService {
         if (content == Content.RESUMO && summary == null) throw new BadRequestException("Esta reunião ainda não tem resumo.");
 
         String title = meeting.getTitle() == null || meeting.getTitle().isBlank() ? "Reunião sem título" : meeting.getTitle();
-        Payload payload = new Payload(content, title, appUrl + "/app/reuniao?id=" + meetingId,
+        Payload payload = new Payload(content, title, appUrl + "/app/reuniao?id=" + meeting.getPublicId(),
                 summary == null ? "" : summary.getSummaryMd(),
                 summary == null ? List.of() : List.copyOf(summary.getDecisions()),
                 items);
