@@ -75,7 +75,7 @@ As migrações Flyway (`src/main/resources/db/migration`) rodam na subida. Stack
 Sem `SMTP_HOST`, os e-mails (confirmação e código de login) são só escritos no log.
 - Reuniões (exigem login; reunião de outra pessoa responde `404`):
   - `POST /api/meetings` (multipart `file`, `title`, `type`, `source`): `201 {id, status, queuePosition, etaText}`. Aceita mp3, m4a, wav, webm, ogg e mp4 até 500 MB; `403` se passar do limite mensal.
-  - `GET /api/meetings?q=&status=`, `GET|PATCH|DELETE /api/meetings/{id}`.
+  - `GET /api/meetings?q=&status=&limit=&before=`: até `limit` reuniões (1 a 100, padrão 50), mais novas primeiro. Se houver mais, o cabeçalho `X-Next-Cursor` traz o id público UUID para o próximo `before`. `400` se o limite está fora da faixa ou se `before` não é uma reunião da pessoa. `GET|PATCH|DELETE /api/meetings/{id}`.
   - `POST /api/meetings/{id}/reprocess`: `202`, só se `FAILED` e o áudio ainda existir.
   - `GET /api/meetings/{id}/audio`: áudio guardado, só do dono (`404` para outra pessoa, sem áudio ou vencido), com `Range` (`206`) e `Content-Type` correto. **Só nos planos pagos: no Grátis responde `402` com `code: "PLAN_REQUIRED"`** e a mensagem "Ouvir de novo é do plano Pro...". `DELETE /api/meetings/{id}/audio`: `204`, apaga só o áudio (sempre permitido, em qualquer plano). `GET /api/meetings/{id}` traz `audioAvailable`, `audioExpiresAt` e `playbackAllowed` (o plano da dona deixa ouvir de novo).
   - `GET /api/meetings/{id}/events`: SSE `{status, step, progress}` (consulta a cada 2 s, fecha em `DONE` ou `FAILED`).

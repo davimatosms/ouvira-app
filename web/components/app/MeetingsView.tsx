@@ -9,6 +9,7 @@ import { EXTENSION_URL } from "@/lib/extension";
 import { duration, plural, sourceLabel, when } from "@/lib/format";
 import { lerFiltros, montarFiltros } from "@/lib/filtrosReunioes";
 import { juntarPaginas } from "@/lib/paginas";
+import { partesDestacadas, recortarTrecho } from "@/lib/trechoBusca";
 import { useLoad } from "@/lib/useLoad";
 import type { MeetingSummary, Scope, Status } from "@/lib/types";
 import { TeamInvitesList } from "./AccountExtras";
@@ -54,17 +55,13 @@ function SpeakerAvatars({ count }: { count: number }) {
   );
 }
 
+/** Trecho da busca com a palavra em <mark> (#263), sem HTML vindo de fora. */
 function Highlight({ text, term }: { text: string; term: string }) {
-  if (!term) return <>{text}</>;
-  const i = text.toLowerCase().indexOf(term.toLowerCase());
-  if (i < 0) return <>{text}</>;
-  const start = Math.max(0, i - 40);
   return (
     <>
-      {start > 0 && "…"}
-      {text.slice(start, i)}
-      <strong className="font-semibold text-azul-2">{text.slice(i, i + term.length)}</strong>
-      {text.slice(i + term.length, i + term.length + 80)}
+      {partesDestacadas(recortarTrecho(text, term), term).map((p, k) =>
+        p.destaque ? <mark key={k} className="rounded-sm bg-ceu px-0.5 font-semibold text-ink">{p.texto}</mark> : <span key={k}>{p.texto}</span>,
+      )}
     </>
   );
 }
@@ -199,7 +196,7 @@ export function MeetingsView() {
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <div className="relative sm:hidden">
               <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-mute" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Buscar" aria-label="Buscar nas reuniões" className="h-8 w-36 rounded-md border border-track bg-white pl-8 pr-2 text-[13px] focus:border-azul focus:outline-none focus:ring-2 focus:ring-azul-soft" />
+              <input data-atalho-busca value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.blur(); }} type="search" placeholder="Buscar" aria-label="Buscar nas reuniões" className="h-8 w-36 rounded-md border border-track bg-white pl-8 pr-2 text-[13px] focus:border-azul focus:outline-none focus:ring-2 focus:ring-azul-soft" />
             </div>
             <Select value={period} onChange={setPeriod} items={PERIODS} label="Período" />
             <Select value={sort} onChange={setSort} items={[...SORTS]} label="Ordenar" />
@@ -261,7 +258,7 @@ export function MeetingsView() {
                     {r.ownerName && <p className="text-[12px] text-mute">{r.mine ? "Compartilhada por você" : `De ${r.ownerName}`}</p>}
                     {sourceLabel(r.source) && <p className="text-[12px] text-mute">{sourceLabel(r.source)}</p>}
                     <p className="text-[12px] text-mute md:hidden">{when(r.createdAt)} · {duration(r.durationSec)}</p>
-                    {r.snippet && <p className="mt-0.5 line-clamp-2 text-[13px] text-ink-2"><Highlight text={r.snippet} term={term} /></p>}
+                    {term && r.snippet && <p className="mt-0.5 line-clamp-2 text-[13px] text-ink-2"><Highlight text={r.snippet} term={term} /></p>}
                   </div>
                   <span className="hidden text-[13px] text-ink-2 md:block">{when(r.createdAt)}</span>
                   <span className="hidden text-[13px] tabular-nums text-ink-2 md:block">{duration(r.durationSec)}</span>

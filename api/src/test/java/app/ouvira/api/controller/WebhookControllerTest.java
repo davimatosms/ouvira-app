@@ -65,4 +65,12 @@ class WebhookControllerTest {
     void semLoginNaoReenvia() throws Exception {
         mvc.perform(post(RETRY)).andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void urlLongaDemaisDa400EmPortugues() throws Exception {
+        mvc.perform(post("/api/webhooks").with(ana()).contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"url\":\"" + "u".repeat(2001) + "\",\"events\":[\"meeting.ready\"]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("A URL é muito longa."));
+    }
 }

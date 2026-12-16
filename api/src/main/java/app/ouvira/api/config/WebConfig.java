@@ -69,7 +69,7 @@ public class WebConfig implements WebMvcConfigurer {
                 .allowedMethods("GET", "POST", "PATCH", "DELETE", "OPTIONS")
                 .allowedHeaders("Authorization", "Content-Type", RequestIdFilter.HEADER)
                 // Retry-After: a extensão lê o tempo de espera do 429 do envio (#185).
-                .exposedHeaders(RequestIdFilter.HEADER, "Retry-After")
+                .exposedHeaders(RequestIdFilter.HEADER, app.ouvira.api.controller.MeetingController.NEXT_CURSOR, "Retry-After")
                 .maxAge(3600);
     }
 

@@ -94,6 +94,14 @@ class LiveMeetingControllerTest {
     }
 
     @Test
+    void tituloLongoDemaisDa400EmPortugues() throws Exception {
+        mvc.perform(post("/api/meetings/live").with(usuario(1)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"" + "t".repeat(201) + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("O título pode ter até 200 caracteres."));
+    }
+
+    @Test
     void startSemPlanoDa402ComCodigo() throws Exception {
         when(live.start(eq(1L), any(), any())).thenThrow(new PaymentRequiredException("Notas ao vivo são dos planos pagos."));
         mvc.perform(post("/api/meetings/live").with(usuario(1)))

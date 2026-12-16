@@ -101,6 +101,7 @@ class MeControllerTest {
     void patchNomeComMaisDe80CaracteresDa400() throws Exception {
         mvc.perform(patch("/api/me").with(logado()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"" + "a".repeat(81) + "\"}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Esse nome é longo demais."));
     }
 }

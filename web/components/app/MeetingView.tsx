@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Avatar, cx } from "@/components/ui/primitives";
 import { ApiError, IS_DEMO, api } from "@/lib/api";
+import { copiarDecisoes, copiarTarefas, nomeArquivo, reuniaoTxt, transcricaoSrt, transcricaoVtt } from "@/lib/exportarReuniao";
 import { FAILURES, FAILURE_STEPS, failureOf } from "@/lib/failures";
 import { FEATURES } from "@/lib/features";
 import { clock, duration, fullDate, initials, plural } from "@/lib/format";
@@ -114,14 +115,15 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
     const a = audio.current;
     if (a) a.playbackRate = r;
   }
-  function download() {
-    const url = URL.createObjectURL(new Blob([`${m.title}\n\n${transcriptText(m)}\n`], { type: "text/plain;charset=utf-8" }));
+  function baixar(conteudo: string, extensao: string, tipo: string) {
+    const url = URL.createObjectURL(new Blob([conteudo], { type: `${tipo};charset=utf-8` }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${m.title.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}.txt`;
+    a.download = nomeArquivo(m.title, extensao);
     a.click();
     URL.revokeObjectURL(url);
   }
+  const download = () => baixar(reuniaoTxt(m), "txt", "text/plain");
   const done = m.status === "DONE";
   // Só a dona edita, ouve o áudio, envia para integrações, usa o coach e reprocessa (a API responde 404 aos demais).
   const owner = m.mine;
@@ -162,6 +164,11 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
           <div className="flex flex-wrap items-center gap-2">
             {owner && <Button variant="secondary" onClick={() => setExportOpen(true)}><SendIcon className="size-4" /> Enviar para…</Button>}
             <Button variant="secondary" onClick={download}><DownloadIcon className="size-4" /> Baixar texto</Button>
+            {m.segments.length > 0 && (
+              <SubtitlesMenu
+                onPick={(f) => (f === "srt" ? baixar(transcricaoSrt(m), "srt", "application/x-subrip") : baixar(transcricaoVtt(m), "vtt", "text/vtt"))}
+              />
+            )}
             {!owner ? null : FEATURES.share ? (
               <Button variant="secondary" onClick={() => setShareOpen(true)}><ShareIcon className="size-4" /> Compartilhar</Button>
             ) : (
@@ -635,7 +642,12 @@ function SummaryTab({ m, onChange }: { m: Meeting; onChange: (fn: (m: Meeting) =
       <section aria-labelledby="resumo-t">
         <div className="mb-2 flex items-center justify-between">
           <SectionLabel><span id="resumo-t">Resumo</span></SectionLabel>
-          {!editing && m.mine && <button type="button" onClick={() => { setDraft(m.summary); setEditing(true); }} className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[12px] font-medium text-ink-2 hover:bg-sand"><EditIcon className="size-3.5" /> Editar</button>}
+          {!editing && (
+            <div className="flex items-center gap-1">
+              {m.summary.trim() && <CopyButton text={m.summary} label="Copiar resumo" done="Resumo copiado" />}
+              {m.mine && <button type="button" onClick={() => { setDraft(m.summary); setEditing(true); }} className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[12px] font-medium text-ink-2 hover:bg-sand"><EditIcon className="size-3.5" /> Editar</button>}
+            </div>
+          )}
         </div>
         {editing ? (
           <>
@@ -675,11 +687,32 @@ function SummaryTab({ m, onChange }: { m: Meeting; onChange: (fn: (m: Meeting) =
   );
 }
 
+/** "Copiar" no cabeçalho de Resumo, Decisões e Tarefas (#242). Também para quem só lê. */
+function CopyButton({ text, label, done }: { text: string; label: string; done: string }) {
+  const { toast } = useApp();
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast({ text: done, tone: "ok" });
+    } catch {
+      toast({ text: "Não foi possível copiar.", tone: "err" });
+    }
+  }
+  return (
+    <button type="button" onClick={() => void copy()} aria-label={label} title={label} className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[12px] font-medium text-ink-2 hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-azul">
+      <CopyIcon className="size-3.5" /> Copiar
+    </button>
+  );
+}
+
 function DecisionsTab({ m }: { m: Meeting }) {
   if (!m.decisions.length) return <p className="text-[13px] text-mute">Nenhuma decisão encontrada nesta conversa.</p>;
   return (
     <section aria-labelledby="dec-t">
-      <SectionLabel className="mb-3"><span id="dec-t">Decisões · {m.decisions.length}</span></SectionLabel>
+      <div className="mb-3 flex items-center justify-between">
+        <SectionLabel><span id="dec-t">Decisões · {m.decisions.length}</span></SectionLabel>
+        <CopyButton text={copiarDecisoes(m.decisions)} label="Copiar decisões" done="Decisões copiadas" />
+      </div>
       <ul className="flex flex-col gap-2.5">
         {m.decisions.map((d, i) => (
           <li key={i} className="flex gap-2.5 text-[13px] font-medium leading-[19px]"><CheckIcon className="mt-0.5 size-3.5 shrink-0 text-ok" />{d}</li>
@@ -736,7 +769,10 @@ function MeetingTasks({ m, onChange, seek }: { m: Meeting; onChange: (fn: (m: Me
   }
   return (
     <section aria-labelledby="tar-t">
-      <SectionLabel className="mb-1"><span id="tar-t">Tarefas · {plural(open, "aberta", "abertas")}</span></SectionLabel>
+      <div className="mb-1 flex items-center justify-between">
+        <SectionLabel><span id="tar-t">Tarefas · {plural(open, "aberta", "abertas")}</span></SectionLabel>
+        {m.tasks.length > 0 && <CopyButton text={copiarTarefas(m.tasks, m.speakers)} label="Copiar tarefas" done="Tarefas copiadas" />}
+      </div>
       <p className="mb-3 text-[12px] text-mute">Sugeridas pela Ouvira a partir da conversa. Revise antes de compartilhar.</p>
       {m.tasks.length ? <TaskList tasks={m.tasks} m={m} onChange={onChange} seek={seek} /> : <p className="text-[13px] text-mute">Nenhuma tarefa por aqui.</p>}
       {m.mine && <form className="mt-3" onSubmit={(e) => { e.preventDefault(); void add(); }}>
@@ -854,5 +890,81 @@ function CoachTab({ meetingId }: { meetingId: string }) {
         );
       })}
     </section>
+  );
+}
+
+const LEGENDAS = [
+  { id: "srt", label: "Legendas .srt" },
+  { id: "vtt", label: "Legendas .vtt" },
+] as const;
+
+/** Menu "Baixar legendas": abre com clique, Enter, Espaço ou seta; setas, Home e End andam; Esc fecha e volta ao botão. */
+function SubtitlesMenu({ onPick }: { onPick: (formato: "srt" | "vtt") => void }) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const items = useRef<(HTMLButtonElement | null)[]>([]);
+  const focusItem = (i: number) => items.current[(i + LEGENDAS.length) % LEGENDAS.length]?.focus();
+
+  useEffect(() => {
+    if (!open) return;
+    const fora = (e: PointerEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", fora);
+    return () => document.removeEventListener("pointerdown", fora);
+  }, [open]);
+
+  function abrir(i = 0) {
+    setOpen(true);
+    requestAnimationFrame(() => focusItem(i));
+  }
+  function fechar() {
+    setOpen(false);
+    btn.current?.focus();
+  }
+  function onMenuKey(e: React.KeyboardEvent) {
+    const atual = items.current.findIndex((el) => el === document.activeElement);
+    if (e.key === "ArrowDown") { e.preventDefault(); focusItem(atual + 1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); focusItem(atual - 1); }
+    else if (e.key === "Home") { e.preventDefault(); focusItem(0); }
+    else if (e.key === "End") { e.preventDefault(); focusItem(LEGENDAS.length - 1); }
+    else if (e.key === "Escape") { e.preventDefault(); fechar(); }
+    else if (e.key === "Tab") setOpen(false);
+  }
+
+  return (
+    <div ref={wrap} className="relative">
+      <button
+        ref={btn}
+        type="button"
+        className={buttonClass("secondary")}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls="menu-legendas"
+        onClick={() => (open ? setOpen(false) : abrir())}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown") { e.preventDefault(); abrir(0); }
+          else if (e.key === "ArrowUp") { e.preventDefault(); abrir(LEGENDAS.length - 1); }
+        }}
+      >
+        <DownloadIcon className="size-4" /> Baixar legendas <ChevronIcon className={cx("size-3.5 transition-transform", open ? "-rotate-90" : "rotate-90")} />
+      </button>
+      {open && (
+        <div id="menu-legendas" role="menu" aria-label="Baixar legendas" onKeyDown={onMenuKey} className="absolute right-0 z-20 mt-1.5 min-w-[11rem] rounded-xl border border-line bg-white p-1 shadow-lg">
+          {LEGENDAS.map((f, i) => (
+            <button
+              key={f.id}
+              ref={(el) => { items.current[i] = el; }}
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              onClick={() => { onPick(f.id); fechar(); }}
+              className="flex w-full items-center rounded-lg px-3 py-2 text-left text-[14px] text-ink hover:bg-sand focus-visible:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-azul"
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

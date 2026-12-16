@@ -69,6 +69,14 @@ class TeamControllerTest {
     }
 
     @Test
+    void nomeLongoDemaisDa400EmPortugues() throws Exception {
+        mvc.perform(post("/api/teams").with(ana()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"" + "n".repeat(81) + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("O nome da equipe pode ter até 80 caracteres."));
+    }
+
+    @Test
     void quemNaoEMembroRecebe404() throws Exception {
         when(teams.get(1L, 9L)).thenThrow(new NotFoundException("Equipe não encontrada."));
         mvc.perform(get("/api/teams/9").with(ana()))

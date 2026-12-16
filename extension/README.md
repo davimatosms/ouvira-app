@@ -14,6 +14,9 @@ Quem tem plano pago grava "ao vivo": ao começar, a extensão abre a reunião co
 ## Gravação sem som (#195)
 Se a mistura gravada (aba e microfone) passar 60 s seguidos em silêncio, a pílula e o popup mostram "Não estamos ouvindo nada. Confira se o som da reunião está ligado.". O aviso some sozinho quando o som volta, e a gravação não para. O offscreen mede o nível com um `AnalyserNode` a cada 1 s e não guarda nada; ruído de fundo baixo (abaixo de `LIMIAR_SOM`) conta como silêncio, e o tempo pausado não conta. O estado vai em `rec.semSom`. Regras em `src/silencio.ts`.
 
+## Últimas reuniões (#196)
+Logado, a tela de gravar lista as 3 reuniões mais novas da conta (`GET /api/meetings?limit=3`): título, data ("Hoje, 09:30") e status (Na fila, Ao vivo, Processando, Pronta, Erro). Clicar abre a reunião no app web (`VITE_OUVIRA_APP_URL/app/reuniao/?id=<id>`). A lista carrega depois da tela e só troca o bloco `#ultimas-reunioes` se a tela ainda for a de gravar: não recria a tela, então "Já avisei" continua marcado e o botão Gravar continua habilitado. Se a conta mudar ou a sessão expirar enquanto a chamada está no ar, a resposta é descartada. Se falhar, a lista só não aparece. Sem a paginação (#186) na API, a extensão recebe a lista toda e corta as 3 primeiras. No modo demo aparecem 3 exemplos. Regras em `src/recentes.ts`.
+
 ## Atalho de teclado (#194)
 **Alt+Shift+O** começa a gravar a aba atual ou para a gravação em andamento, sem abrir o popup. Dá para trocar a tecla em `chrome://extensions/shortcuts`; o popup mostra o atalho atual na tela de gravar.
 
@@ -21,6 +24,10 @@ Se a mistura gravada (aba e microfone) passar 60 s seguidos em silêncio, a píl
 - Aba que não dá para gravar (ex.: `chrome://`): o ícone mostra "!" por 3 s e nada é gravado. Sem login, enviando ou com envio pendente: abre o popup.
 - O Chrome só deixa a extensão abrir o popup sozinha a partir da versão 127. Em versões antigas, o ícone mostra "!" e o próximo clique nele cai direto na tela de aviso.
 - `commands` é uma chave do manifest, não uma permissão: o atalho usa o mesmo acesso de um clique no ícone (`activeTab`). Regras em `src/atalho.ts`.
+
+## Aviso de cota na pílula (#215)
+
+Ao começar a gravar, o service worker lê o uso do mês (`GET /api/me`) e guarda em `rec.cotaMs` quanto faltava. A pílula subtrai o tempo gravado: com 10 min ou menos mostra "Faltam X min do seu plano" e, quando acaba, "Os minutos do seu plano acabaram. A gravação continua." Só avisa, nunca para a gravação. Plano sem limite (limite 0) ou API fora: sem aviso. Lógica em `src/cota.ts` e `cotaRestanteMs` em `src/types.ts`, com testes em `test/cota.test.ts`.
 
 ## Testes
 ```bash
@@ -74,6 +81,12 @@ Sem `host_permissions` e sem `<all_urls>`: a extensão não lê páginas. A API 
 ```bash
 npm test             # empacota test/*.test.ts com o esbuild do Vite e roda node --test
 ```
+
+## Título da reunião (#213)
+Antes de gravar, o popup mostra o título num campo editável (até 120 caracteres). A sugestão vem do título da aba sem o nome da plataforma ("Planejamento Q1 - Google Meet" vira "Planejamento Q1"). Quando a aba não tem nome de reunião (código do Meet, "Microsoft Teams", "Zoom"), fica o padrão "Tipo · data". Campo vazio também volta ao padrão. A limpeza fica em `src/titulo.ts`.
+
+## Pílula arrastável (#211)
+A pílula da página da reunião pode ser arrastada para não cobrir botões do Meet, Teams ou Zoom. A posição fica no `chrome.storage.local` (`pilulaPos`), uma por plataforma, e volta na próxima gravação. Duplo clique na pílula volta ao canto padrão. O botão de parar não inicia arraste. A lógica de posição fica em `src/pilula-posicao.ts`, que só o `content.ts` importa (o content script precisa sair como um arquivo único).
 
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`).
