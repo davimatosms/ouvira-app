@@ -22,8 +22,9 @@ jobs:
         working-directory: api
     services:
       postgres:
-        # Mesmo Postgres 16 + pgvector do infra/docker-compose.yml (pgvector/pgvector:pg16), com versão fixa.
-        image: pgvector/pgvector:0.8.0-pg16
+        # Mesmo Postgres 16 + pgvector do infra/docker-compose.yml, com versão fixa, pelo espelho do Google
+        # (o Docker Hub limita downloads anônimos dos runners e respondia 429, #267).
+        image: mirror.gcr.io/pgvector/pgvector:0.8.0-pg16
         env:
           POSTGRES_DB: ouvira
           POSTGRES_USER: ouvira
