@@ -199,7 +199,7 @@ export function MeetingsView() {
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <div className="relative sm:hidden">
               <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-mute" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Buscar" aria-label="Buscar nas reuniões" className="h-8 w-36 rounded-md border border-track bg-white pl-8 pr-2 text-[13px] focus:border-azul focus:outline-none focus:ring-2 focus:ring-azul-soft" />
+              <input data-atalho-busca value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.blur(); }} type="search" placeholder="Buscar" aria-label="Buscar nas reuniões" className="h-8 w-36 rounded-md border border-track bg-white pl-8 pr-2 text-[13px] focus:border-azul focus:outline-none focus:ring-2 focus:ring-azul-soft" />
             </div>
             <Select value={period} onChange={setPeriod} items={PERIODS} label="Período" />
             <Select value={sort} onChange={setSort} items={[...SORTS]} label="Ordenar" />

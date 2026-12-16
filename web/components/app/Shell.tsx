@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Avatar, cx } from "@/components/ui/primitives";
 import { Logo } from "@/components/ui/Logo";
 import { SkipLink } from "@/components/ui/SkipLink";
+import { atalhoDeBusca, rotuloAtalho } from "@/lib/atalhos";
 import { FEATURES } from "@/lib/features";
 import { hoursText, initials } from "@/lib/format";
 import { ONBOARDING_SKIP_KEY, useApp } from "./AppProvider";
@@ -101,12 +102,19 @@ export function Shell({ children }: { children: ReactNode }) {
   const drawerRef = useRef<HTMLElement>(null);
   const wasOpen = useRef(false);
 
-  // ⌘K / Ctrl+K foca a busca; Esc fecha a gaveta.
+  const atalho = useSyncExternalStore(semAssinatura, () => rotuloAtalho(navigator.platform), () => "⌘K");
+
+  // "/" (fora de campos de texto), ⌘K e Ctrl+K focam a busca; Esc fecha a gaveta.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        search.current?.focus();
+      if (!e.defaultPrevented && atalhoDeBusca(e, emCampoDeTexto(e.target), !!document.querySelector('[aria-modal="true"]'))) {
+        // No celular o campo do topo some; aí vale o campo da própria lista de reuniões, se estiver na tela.
+        const alvo = [search.current, document.querySelector<HTMLInputElement>("[data-atalho-busca]")].find((el) => el && el.getClientRects().length > 0);
+        if (alvo) {
+          e.preventDefault();
+          alvo.focus();
+          alvo.select();
+        }
       }
       if (e.key === "Escape") setDrawer(false);
     };
@@ -178,8 +186,9 @@ export function Shell({ children }: { children: ReactNode }) {
         </button>
         <form onSubmit={onSearch} role="search" className="relative hidden w-full max-w-[380px] sm:block">
           <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-mute" />
-          <input ref={search} type="search" placeholder="Buscar reuniões, falas e tarefas" aria-label="Buscar reuniões, falas e tarefas" className="h-8 w-full rounded-md border border-line bg-bg pl-9 pr-12 text-[13px] placeholder:text-mute focus:border-azul focus:outline-none focus:ring-2 focus:ring-azul-soft [&::-webkit-search-cancel-button]:hidden" />
-          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2"><Kbd>⌘K</Kbd></span>
+          <input ref={search} type="search" placeholder="Buscar reuniões, falas e tarefas" aria-label="Buscar reuniões, falas e tarefas" aria-keyshortcuts="/ Control+K Meta+K" onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); e.currentTarget.value = ""; e.currentTarget.blur(); } }} className="peer h-8 w-full rounded-md border border-line bg-bg pl-9 pr-24 text-[13px] placeholder:text-mute focus:border-azul focus:outline-none focus:ring-2 focus:ring-azul-soft [&::-webkit-search-cancel-button]:hidden" />
+          <span aria-hidden className="pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1 peer-focus:hidden"><Kbd>/</Kbd><Kbd>{atalho}</Kbd></span>
+          <span aria-hidden className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 peer-focus:block"><Kbd>Esc</Kbd></span>
         </form>
         <div className="ml-auto flex items-center gap-2">
           <Link href="/app/" onClick={clearUnread} aria-label={unread ? `${unread} reunião pronta` : "Notificações"} className="relative grid size-8 place-items-center rounded-md text-ink-2 hover:bg-sand">
@@ -213,4 +222,14 @@ export function ShellGate({ children }: { children: ReactNode }) {
   }, [welcome, me?.onboarded, router]);
   if (welcome) return <>{children}</>;
   return <Shell>{children}</Shell>;
+}
+
+const semAssinatura = () => () => {};
+
+/** Campo onde "/" é texto: input de digitação, textarea, select ou área editável. */
+function emCampoDeTexto(alvo: EventTarget | null): boolean {
+  if (!(alvo instanceof HTMLElement)) return false;
+  if (alvo.isContentEditable || alvo instanceof HTMLTextAreaElement || alvo instanceof HTMLSelectElement) return true;
+  if (!(alvo instanceof HTMLInputElement)) return false;
+  return !["checkbox", "radio", "button", "submit", "reset", "range", "color", "file", "image"].includes(alvo.type);
 }
