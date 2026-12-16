@@ -26,8 +26,8 @@ As migrações Flyway (`src/main/resources/db/migration`) rodam na subida. Stack
 | `GOOGLE_CLIENT_ID` | vazio | client id OAuth Web do Google; vazio desativa o login Google |
 | `TURNSTILE_SECRET` | vazio | vazio aceita qualquer captcha (dev) |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` | vazio / `587` | com host: envio real (Oracle Email Delivery); sem host: o código aparece no log |
-| `MAIL_FROM` | `Ouvira <nao-responda@ouvira.app>` | remetente (precisa ser um sender aprovado no SMTP). Passo a passo para `contato@ouvira.app` em `docs/deploy.md` |
-| `MAIL_CONTACT` | `contato@ouvira.app` | endereço de contato no rodapé dos e-mails em HTML |
+| `MAIL_FROM` | `Ouvira <contato@ouvira.app>` | remetente (precisa ser um sender aprovado no SMTP). Passo a passo para `contato@ouvira.app` em `docs/deploy.md` |
+| `MAIL_CONTACT` | `ajuda@ouvira.app` | endereço de ajuda no rodapé dos e-mails em HTML |
 | `AUDIO_DIR` | `./data/audio` | pasta do áudio: espera o processamento e depois fica guardado (Opus/Ogg) até o prazo de retenção ou até a pessoa apagar |
 | `AUDIO_RETENTION_DAYS_FREE` / `AUDIO_RETENTION_DAYS` | `7` / `365` | dias que o áudio fica guardado na conta no plano Grátis / nos planos pagos; um job diário (`AUDIO_PURGE_CRON`, padrão 03:30) apaga os vencidos e mantém a transcrição |
 | `TRAINING_CONSENT_VERSION` | `2026-12-04` | versão do texto de aceite de treino de IA; mude ao alterar o texto (gravada como prova) |

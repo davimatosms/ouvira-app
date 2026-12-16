@@ -60,7 +60,7 @@ O primeiro teste não precisa da agenda: cole o link do Meet em **Agenda** no ap
 | `INTEGRATIONS_ENC_KEY` | segredo | Cifra os tokens da agenda e das integrações. **Obrigatória se ligar a agenda** | Rode `openssl rand -base64 32`. Não troque depois: os tokens salvos deixam de abrir |
 | `CODE_PEPPER` | segredo | Proteção extra dos códigos de login. Vazio = usa o `JWT_SECRET` | `openssl rand -hex 32` |
 | `BETA_GROUP_URL` | link do grupo | O e-mail de convite chama para o grupo do WhatsApp dos testers | WhatsApp → grupo → Convidar via link |
-| `MAIL_CONTACT` | e-mail de contato | Contato no rodapé dos e-mails (padrão `contato@ouvira.app`) | Seu e-mail de contato |
+| `MAIL_CONTACT` | e-mail de contato | Contato no rodapé dos e-mails (padrão `ajuda@ouvira.app`) | Seu e-mail de contato |
 | `BETA_INVITE_DAYS` | `14` | Validade do convite, em dias | Padrão já serve |
 | `STRIPE_*` | vazio | Cobrança. No beta fica desligada | Deixe vazio |
 

@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 class EmailTemplateTest {
 
-    EmailComposer composer = new EmailComposer("https://ouvira.app/", "contato@ouvira.app", "America/Sao_Paulo", "");
+    EmailComposer composer = new EmailComposer("https://ouvira.app/", "ajuda@ouvira.app", "America/Sao_Paulo", "");
 
     // 16/12 às 02:00 UTC ainda é 15/12 em São Paulo.
     Instant expires = Instant.parse("2026-12-16T02:00:00Z");
@@ -25,7 +25,7 @@ class EmailTemplateTest {
                 .contains(">ABCD-2345<")
                 .contains("href=\"https://ouvira.app/entrar?convite=ABCD-2345\"")
                 .contains("vale até 15 de dezembro")
-                .contains("mailto:contato@ouvira.app")
+                .contains("mailto:ajuda@ouvira.app")
                 .contains("src=\"https://ouvira.app/icon-192.png\"");
     }
 
@@ -39,7 +39,7 @@ class EmailTemplateTest {
 
     @Test
     void conviteComGrupoMostraOLinkNoTextoENoHtml() {
-        EmailComposer comGrupo = new EmailComposer("https://ouvira.app/", "contato@ouvira.app", "America/Sao_Paulo",
+        EmailComposer comGrupo = new EmailComposer("https://ouvira.app/", "ajuda@ouvira.app", "America/Sao_Paulo",
                 " https://chat.whatsapp.com/abc?x=1&y=2 ");
         EmailMessage m = comGrupo.invite("ana@x.com", "ABCD-2345", "https://ouvira.app/entrar?convite=ABCD-2345", expires);
 
@@ -63,7 +63,7 @@ class EmailTemplateTest {
                 .contains("Seu código de convite: ABCD-2345")
                 .contains("https://ouvira.app/entrar?convite=A&b=1")
                 .contains("O convite vale até 15 de dezembro")
-                .contains("Contato: contato@ouvira.app");
+                .contains("Contato: ajuda@ouvira.app");
         assertThat(m.html()).contains("href=\"https://ouvira.app/entrar?convite=A&amp;b=1\"");
     }
 

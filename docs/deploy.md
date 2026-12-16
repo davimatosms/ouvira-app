@@ -198,16 +198,16 @@ dc exec db psql -U ouvira ouvira
 ### Remetente dos e-mails com o domínio ouvira.app
 
 Os e-mails (lista de espera, código de login, convites, recapitulação) saem de `MAIL_FROM`, e o
-rodapé mostra `MAIL_CONTACT`. O padrão do código já é `ouvira.app` (`nao-responda@ouvira.app` e
-`contato@ouvira.app`), mas só funciona depois dos passos abaixo. O link de ajuda dentro do app aponta para
-`ajuda@ouvira.app`, que também precisa receber.
+rodapé mostra `MAIL_CONTACT`. O padrão do código já é `ouvira.app`: os e-mails saem de
+`contato@ouvira.app` (código do beta, convites, login) e o endereço de ajuda, no rodapé dos e-mails, na
+landing e no app, é `ajuda@ouvira.app`. Só funciona depois dos passos abaixo.
 
 1. **Domínio** `ouvira.app` comprado (todo `.app` exige HTTPS no navegador; o certbot já cobre isso).
 2. **Receber** em `contato@ouvira.app` e `ajuda@ouvira.app`: crie uma caixa ou um encaminhamento grátis para o seu e-mail
    pessoal (por exemplo, o roteamento de e-mail do Cloudflare, se o DNS do domínio ficar lá). Sem isso,
    quem responder ao e-mail recebe erro.
 3. **Enviar** pelo mesmo SMTP de hoje (`SMTP_HOST`): no painel do provedor, adicione o domínio
-   `ouvira.app` e aprove o remetente `nao-responda@ouvira.app`. O painel mostra os registros de DNS para
+   `ouvira.app` e aprove o remetente `contato@ouvira.app`. O painel mostra os registros de DNS para
    copiar no domínio:
    - **SPF**: um `TXT` em `ouvira.app` com o `include:` que o provedor indicar (um único registro
      `v=spf1 ... ~all`; se já existir, junte os `include:` nele);
@@ -216,8 +216,8 @@ rodapé mostra `MAIL_CONTACT`. O padrão do código já é `ouvira.app` (`nao-re
      (comece com `p=none`; depois de algumas semanas sem falhas, passe para `p=quarantine`).
 4. **Trocar no `.env`** (na VPS ou no secret `PROD_ENV`, ver seção 4) e reiniciar a API:
    ```bash
-   MAIL_FROM=Ouvira <nao-responda@ouvira.app>
-   MAIL_CONTACT=contato@ouvira.app
+   MAIL_FROM=Ouvira <contato@ouvira.app>
+   MAIL_CONTACT=ajuda@ouvira.app
    ```
    ```bash
    dc up -d api   # recria o contêiner com o .env novo (dc restart não relê o .env)

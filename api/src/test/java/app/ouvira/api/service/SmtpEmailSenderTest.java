@@ -20,8 +20,8 @@ import org.springframework.mail.javamail.JavaMailSender;
 class SmtpEmailSenderTest {
 
     JavaMailSender mail = mock(JavaMailSender.class);
-    EmailComposer composer = new EmailComposer("https://ouvira.app", "contato@ouvira.app", "America/Sao_Paulo", "");
-    SmtpEmailSender sender = new SmtpEmailSender(mail, composer, "Ouvira <nao-responda@ouvira.app>");
+    EmailComposer composer = new EmailComposer("https://ouvira.app", "ajuda@ouvira.app", "America/Sao_Paulo", "");
+    SmtpEmailSender sender = new SmtpEmailSender(mail, composer, "Ouvira <contato@ouvira.app>");
 
     SmtpEmailSenderTest() {
         when(mail.createMimeMessage()).thenAnswer(i -> new MimeMessage(Session.getInstance(new Properties())));
@@ -38,7 +38,7 @@ class SmtpEmailSenderTest {
         MimeMessage m = captor.getValue();
 
         assertThat(m.getSubject()).isEqualTo("Seu convite para o beta da Ouvira chegou");
-        assertThat(((InternetAddress) m.getFrom()[0]).getAddress()).isEqualTo("nao-responda@ouvira.app");
+        assertThat(((InternetAddress) m.getFrom()[0]).getAddress()).isEqualTo("contato@ouvira.app");
         assertThat(((InternetAddress) m.getFrom()[0]).getPersonal()).isEqualTo("Ouvira");
         assertThat(m.getAllRecipients()).extracting(Object::toString).containsExactly("ana@x.com");
         assertThat(m.getContentType()).startsWith("multipart/alternative");
@@ -66,7 +66,7 @@ class SmtpEmailSenderTest {
         verify(mail).send(captor.capture());
         verify(mail, never()).createMimeMessage();
         SimpleMailMessage m = captor.getValue();
-        assertThat(m.getFrom()).isEqualTo("Ouvira <nao-responda@ouvira.app>");
+        assertThat(m.getFrom()).isEqualTo("Ouvira <contato@ouvira.app>");
         assertThat(m.getTo()).containsExactly("ana@x.com");
         assertThat(m.getSubject()).isEqualTo("Sua reunião está pronta: Daily");
         assertThat(m.getText()).contains("https://ouvira.app/app/reuniao?id=1");

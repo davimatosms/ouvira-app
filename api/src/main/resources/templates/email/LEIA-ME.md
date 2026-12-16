@@ -11,7 +11,7 @@ Os placeholders `{{...}}` são trocados por substituição simples de texto, sem
 | `{{validade}}` | `expiresAt` em America/Sao_Paulo, por extenso (ex.: "16 de dezembro") |
 | `{{nome}}` | vazio, ou `", Ana"` se um dia houver nome |
 | `{{assetsBase}}` | `APP_URL` (o logo é `/icon-192.png`) |
-| `{{contato}}` | `ouvira.mail.contact` (`MAIL_CONTACT`, padrão `contato@ouvira.app`) |
+| `{{contato}}` | `ouvira.mail.contact` (`MAIL_CONTACT`, padrão `ajuda@ouvira.app`) |
 
 O `EmailComposer` monta cada e-mail (`EmailMessage`: assunto, texto e HTML opcional) e o `EmailTemplate` faz a troca: no HTML os valores são escapados e os comentários `<!-- -->` são removidos; um placeholder sem valor é erro. Com HTML, o `SmtpEmailSender` envia `multipart/alternative` (texto primeiro, HTML por último); sem HTML, texto puro como antes. O `LoggingEmailSender` (dev, sem SMTP) só registra o tamanho do HTML.
 
