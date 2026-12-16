@@ -353,6 +353,7 @@ def pilula(arrastando=False, sem_som=False):
                          f"v7 a7 7 0 0 1 -7 7 h-3 a7 7 0 0 1 -6 -4 Z", "#0E1A2B", 1.4, "#FFFFFF", id="pilula-cursor"))
         salvar("08c-pilula-arrastando.svg", svg(800, 450, grupo("tela-meet-arraste", *p),
                                                 "Pílula da Ouvira sendo arrastada pela videochamada"))
+        return
     if sem_som:
         # #195: aviso logo abaixo da pílula, some quando o som volta.
         linhas = ui.quebrar(MSG_SEM_SOM, 13, 236)
