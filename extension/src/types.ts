@@ -77,7 +77,8 @@ export type Msg =
   | { to: "background"; type: "upload-delayed"; until: number; attempt: number }
   | { to: "background"; type: "live-on"; meetingId: string }
   | { to: "background"; type: "live-off"; error: string }
-  | { to: "background"; type: "sem-som"; semSom: boolean };
+  | { to: "background"; type: "sem-som"; semSom: boolean }
+  | { to: "background"; type: "selo" };
 
 // Movida para util.ts (#214); continua exportada daqui para quem já importa de types.
 export { fmtTime } from "./util";

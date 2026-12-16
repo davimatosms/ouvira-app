@@ -2,15 +2,20 @@
 import { ABRIR_CONSENT_MS, decidirAtalho, detectPlatform, tituloReuniao, type Avisado } from "./atalho";
 import { getUsage, renovarSessao, startEmailLogin } from "./api";
 import { config } from "./config";
+import { textoDoSelo } from "./selo";
 import { cotaRestanteMs, elapsedMs, type LoginPendente, type Msg, type RecState } from "./types";
 
 const getRec = async () => (await chrome.storage.local.get("rec")).rec as RecState | undefined;
 const setRec = async (s: RecState | undefined) => {
   if (s) await chrome.storage.local.set({ rec: s }); else await chrome.storage.local.remove("rec");
-  const on = s?.status === "recording" || s?.status === "paused";
-  await chrome.action.setBadgeText({ text: on ? "REC" : "" });
-  await chrome.action.setBadgeBackgroundColor({ color: "#DC2626" });
+  await atualizarSelo(s);
 };
+// O ícone mostra os minutos gravados ("12m") ou "II" na pausa (#269). Além de cada mudança do estado,
+// o offscreen manda "selo" a cada 15 s enquanto grava, porque o service worker pode dormir.
+async function atualizarSelo(s: RecState | undefined) {
+  await chrome.action.setBadgeText({ text: textoDoSelo(s) });
+  await chrome.action.setBadgeBackgroundColor({ color: "#DC2626" });
+}
 
 async function hasOffscreen() {
   const ctx = await chrome.runtime.getContexts({ contextTypes: [chrome.runtime.ContextType.OFFSCREEN_DOCUMENT] });
@@ -120,6 +125,9 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
     case "live-on":
       if (rec && (rec.status === "recording" || rec.status === "paused")) await setRec({ ...rec, live: true, meetingId: m.meetingId });
       return;
+    case "selo":
+      await atualizarSelo(rec);
+      return;
     case "sem-som":
       if (rec && (rec.status === "recording" || rec.status === "paused")) await setRec({ ...rec, semSom: m.semSom });
       return;
@@ -163,7 +171,7 @@ const abrirPopup = () => chrome.action.openPopup().then(() => true, () => false)
 async function seloDeAviso() {
   await chrome.action.setBadgeBackgroundColor({ color: "#B45309" });
   await chrome.action.setBadgeText({ text: "!" });
-  setTimeout(async () => { await setRec(await getRec()); }, 3000); // volta o selo de antes ("REC" ou nada)
+  setTimeout(async () => { await setRec(await getRec()); }, 3000); // volta o selo de antes (o tempo gravado ou nada)
 }
 chrome.commands.onCommand.addListener(async (comando, tab) => {
   if (comando !== "gravar") return;
