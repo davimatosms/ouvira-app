@@ -275,7 +275,7 @@ public class TeamService {
         member(userId, teamId);
         String query = q == null ? "" : q.trim();
         String st = status == null ? "" : status.trim().toUpperCase(Locale.ROOT);
-        List<Meeting> found = meetings.searchByTeam(teamId, query, st);
+        List<Meeting> found = meetings.searchByTeam(teamId, MeetingRepository.contains(query), st);
         if (found.isEmpty()) return List.of();
         Map<Long, List<Speaker>> speakersBy = new LinkedHashMap<>();
         for (Speaker s : speakers.findByMeetingIdInOrderByIdAsc(found.stream().map(Meeting::getId).toList())) {
