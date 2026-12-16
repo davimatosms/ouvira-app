@@ -10,7 +10,7 @@ interface Opts { plano?: "pago" | "gratis"; cair?: (n: number, url: string) => b
 function api(o: Opts = {}) {
   // agora/contato: relógio falso para a regra do servidor de fechar a reunião após 15 min sem sinal (#180).
   const s = { status: "LIVE", lastSeq: -1, recebidos: [] as string[], parou: false, chamadas: 0,
-    agora: 0, contato: 0, pings: 0, apagada: false };
+    agora: 0, contato: 0, pings: 0, apagada: false, aberturas: [] as unknown[] };
   const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
   const fetch = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const url = String(input);
@@ -19,6 +19,7 @@ function api(o: Opts = {}) {
     const method = init?.method ?? "GET";
     if (s.status === "LIVE" && s.agora - s.contato > 15 * 60_000) { s.status = "QUEUED"; } // LiveCleanupJob
     if (url.endsWith("/api/meetings/live") && method === "POST") {
+      s.aberturas.push(JSON.parse(String(init?.body ?? "{}")));
       return o.plano === "gratis" ? json(402, { message: "Notas ao vivo são dos planos pagos." }) : json(201, { id: 7, status: "LIVE", nextSeq: 0 });
     }
     if (url.endsWith("/live/chunks")) {
@@ -129,6 +130,13 @@ test("401 (login expirado) para o ao vivo com erro, e a gravação segue para o 
   up.push(new Blob(["x"]), 0);
   await assert.rejects(up.finish(5_000), /Sessão expirada/);
   assert.equal(up.lost?.reason, "erro");
+});
+
+test("o tipo escolhido no popup vai na abertura da reunião ao vivo (#179)", async () => {
+  const { s, deps } = api();
+  await LiveUploader.start(deps, "Venda", "cliente");
+  await LiveUploader.start(deps, "Sem tipo");
+  assert.deepEqual(s.aberturas, [{ title: "Venda", type: "cliente" }, { title: "Sem tipo" }]);
 });
 
 /** Avança o relógio falso de 30 em 30 s, chamando keepAlive como o documento offscreen faz. */
@@ -253,4 +261,30 @@ test("enviarInteira sem ao vivo, ou com a parcial já encerrada no app, não apa
   await pausa(s, up, 2 * 60_000); // ping vê 409 e marca 'encerrada'
   await enviarInteira(async () => ({ id: "2" }), up);
   assert.equal(s.apagada, false);
+});
+
+test("#202: depois de entrar de novo, o ping usa o token novo; com 401 não insiste no velho", async () => {
+  const { s, deps } = api();
+  const original = deps.fetch;
+  const pingsCom: string[] = [];
+  deps.token = "velho";
+  deps.fetch = (async (u: string, i?: RequestInit) => {
+    const auth = new Headers(i?.headers).get("Authorization") ?? "";
+    if (String(u).endsWith("/live/ping")) {
+      pingsCom.push(auth);
+      if (auth !== "Bearer novo") return new Response(JSON.stringify({ message: "Sessão expirada." }), { status: 401 });
+    }
+    return original(u, i);
+  }) as typeof fetch;
+  const up = (await LiveUploader.start(deps, "Daily"))!;
+  up.push(new Blob(["t0"]), 0);
+  await andar();
+  await pausa(s, up, 5 * 60_000); // sessão expirou: um 401 e para de pingar com o token velho
+  assert.deepEqual(pingsCom, ["Bearer velho"]);
+  up.trocarToken("novo"); // entrou de novo e clicou em "Tentar de novo"
+  await pausa(s, up, 20 * 60_000);
+  assert.ok(pingsCom.length > 10 && pingsCom.slice(1).every((a) => a === "Bearer novo"), pingsCom.join(","));
+  assert.equal(s.status, "LIVE"); // a parcial continua aberta e pode ser apagada depois
+  assert.equal(await up.discard(), true);
+  assert.ok(s.apagada);
 });

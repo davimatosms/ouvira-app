@@ -1,6 +1,6 @@
 # Contrato da API (v0.1 + v0.2)
 
-Alinhado ao código real da API (`api/.../controller` e `dto`), que é a fonte da verdade. Entre o app web (`web/`), a extensão (`extension/`) e a API (`api/`). Sem `NEXT_PUBLIC_API_URL` o front usa uma **camada simulada** (modo demo). **Ids são numéricos (`Long`) na API; o front converte para string.** Erros: `{ "status": "erro", "message": "texto em PT-BR", "code"? }`; `code` só aparece nos erros que têm código estável (link público compartilhado e convites do beta fechado) e o front escolhe a mensagem por ele. Base: `NEXT_PUBLIC_API_URL` (web) ou a configuração da extensão. Respostas em JSON e erros no formato `{ "message": "texto em PT-BR" }`.
+Alinhado ao código real da API (`api/.../controller` e `dto`), que é a fonte da verdade. Entre o app web (`web/`), a extensão (`extension/`) e a API (`api/`). Sem `NEXT_PUBLIC_API_URL` o front usa uma **camada simulada** (modo demo). **Reunião, equipe, convite e membro de equipe usam UUID. As outras rotas ainda usam id numérico (`Long`). O front converte para string.** Erros: `{ "status": "erro", "message": "texto em PT-BR", "code"? }`; `code` só aparece nos erros que têm código estável (link público compartilhado e convites do beta fechado) e o front escolhe a mensagem por ele. Base: `NEXT_PUBLIC_API_URL` (web) ou a configuração da extensão. Respostas em JSON e erros no formato `{ "message": "texto em PT-BR" }`.
 
 ## Autenticação (sem senha)
 O header `Authorization: Bearer <jwt>` vale para todas as rotas, exceto as de login e as de `/api/public/**`.
@@ -21,14 +21,16 @@ O header `Authorization: Bearer <jwt>` vale para todas as rotas, exceto as de lo
 | DELETE | `/api/me` | — | `204`: exclui a conta e todos os dados (LGPD), e os tokens dela deixam de valer na hora |
 | POST | `/api/me/logout-all` | — | `204`: sai de todos os dispositivos. Todo token emitido antes, inclusive o desta chamada, passa a receber `401` (o front manda para o login). Um login novo volta a valer |
 | POST | `/api/auth/logout` | — | `204` |
+| POST | `/api/auth/refresh` | — (precisa do `Authorization`) | `200 { token, user }`: token novo, válido por mais 7 dias. A versão da sessão continua a mesma, então "sair de todos os dispositivos" e apagar a conta também derrubam o token renovado. Sem token ou com token vencido, `401` |
 
 `user` = `{ id, name, email, avatarUrl }`. Quem entra pela primeira vez por e-mail tem `name` nulo; o onboarding pede o nome.
 
 ## Reuniões
 | Método | Rota | Corpo | Resposta |
 |---|---|---|---|
-| GET | `/api/meetings?q=&status=` | — | `[{ id, title, type, durationSec, createdAt, status, speakers: [{ label, name, color }] }]` (`speakers` é a lista, não a contagem; sem `snippet`, `step` ou `progress`) |
+| GET | `/api/meetings?q=&status=&limit=&before=` | — | `[{ id, title, type, durationSec, createdAt, status, speakers: [{ label, name, color }] }]` (`speakers` é a lista, não a contagem; sem `snippet`, `step` ou `progress`). Paginada, mais novas primeiro: `limit` de 1 a 100 (padrão 50); quando há mais, o cabeçalho `X-Next-Cursor` traz o id para mandar em `before` e pegar a próxima página (sem o cabeçalho, acabou). Erros: `400` limite fora da faixa ou `before` que não é uma reunião do usuário |
 | POST | `/api/meetings` | multipart: `file`, `title`, `type`, `source` (`upload` ou `extension`) | `201 { id, status: "QUEUED", queuePosition, etaText }`. Formatos: `mp3`, `m4a`, `wav`, `webm`, `ogg`, `mp4`, com MIME de áudio (MIME vazio é recusado; o front corrige pelo nome do arquivo). Erros: `403` cota do mês ou teto diário (a mensagem diz qual), `413` arquivo acima de 500 MB, `400` formato/tipo inválido, `429` acima de 5 envios por minuto ou 30 por hora do mesmo usuário (com `Retry-After` em segundos) |
+| POST | `/api/meetings/live` | JSON opcional `{ title?, type? }` (`type` com os mesmos valores do upload; sem ele, `geral`) | `201 { id, status: "LIVE", nextSeq }`: abre a reunião ao vivo (planos pagos). Erros: `400` "Tipo de reunião inválido.", `402` com `code: "PLAN_REQUIRED"` no Grátis, `403` cota do mês |
 | GET | `/api/meetings/{id}` | — | `{ id, title, type, status, durationSec, createdAt, speakers: [{ label, name, color }] (`color` é hex, ex. `#0F766E`), segments: [{ speaker, startSec, endSec, text }], summary, decisions: [string], tasks: [Task], queuePosition, etaText, errorCode, audioAvailable, audioExpiresAt, playbackAllowed, topics: [{ title, startSec, endSec }], openQuestions: [string], speakerStats: [{ label, seconds, percent, turns }], mine }` (`audioAvailable` = há áudio guardado dentro do prazo; `audioExpiresAt` = quando ele será apagado, ou `null` sem áudio; `playbackAllowed` = o plano da dona deixa ouvir de novo, só nos pagos. `queuePosition`/`etaText` só na fila ou processando; senão `null`. `errorCode` só quando `status` é `FAILED`; senão `null`. Ver [Códigos de falha](#códigos-de-falha-errorcode)) |
 | PATCH | `/api/meetings/{id}` | `{ title?, summary?, speakers? }` | reunião atualizada |
 | DELETE | `/api/meetings/{id}` | — | `204` |

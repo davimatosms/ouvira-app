@@ -72,6 +72,55 @@ class MeetingServiceTest {
         assertEquals("#86198F", r.get(0).speakers().get(1).color());
     }
 
+    private Meeting reuniao(long id) {
+        Meeting m = spy(new Meeting(1L, "R" + id, "geral", "upload"));
+        doReturn(id).when(m).getId();
+        return m;
+    }
+
+    @Test
+    void paginaComMaisReunioesDevolveOCursorDaUltima() {
+        Meeting a = reuniao(3), b = reuniao(2), c = reuniao(1);
+        when(meetings.searchPage(eq(1L), eq(""), eq(""), any(), eq(Long.MAX_VALUE), eq(org.springframework.data.domain.PageRequest.of(0, 3))))
+                .thenReturn(List.of(a, b, c));
+
+        var page = service.page(1L, null, null, 2, null);
+
+        assertEquals(2, page.items().size());
+        assertEquals(b.getPublicId(), page.nextCursor());
+    }
+
+    @Test
+    void ultimaPaginaNaoTemCursor() {
+        Meeting unica = reuniao(1);
+        when(meetings.searchPage(eq(1L), any(), any(), any(), any(), any())).thenReturn(List.of(unica));
+        assertNull(service.page(1L, null, null, null, null).nextCursor());
+        verify(meetings).searchPage(eq(1L), any(), any(), any(), any(), eq(org.springframework.data.domain.PageRequest.of(0, 51)));
+    }
+
+    @Test
+    void cursorContinuaDepoisDaReuniaoIndicada() {
+        Meeting cursor = reuniao(7);
+        doReturn(java.time.OffsetDateTime.parse("2026-12-01T10:00:00Z")).when(cursor).getCreatedAt();
+        when(meetings.findByPublicIdAndOwnerId(cursor.getPublicId(), 1L)).thenReturn(java.util.Optional.of(cursor));
+        when(meetings.searchPage(any(), any(), any(), any(), any(), any())).thenReturn(List.of());
+
+        service.page(1L, null, null, 10, cursor.getPublicId().toString());
+
+        verify(meetings).searchPage(eq(1L), eq(""), eq(""), eq(java.time.OffsetDateTime.parse("2026-12-01T10:00:00Z")), eq(7L), any());
+    }
+
+    @Test
+    void limiteForaDaFaixaECursorInvalidoDao400() {
+        var e = assertThrows(app.ouvira.api.exception.BadRequestException.class, () -> service.page(1L, null, null, 0, null));
+        assertEquals("O limite precisa estar entre 1 e 100.", e.getMessage());
+        assertThrows(app.ouvira.api.exception.BadRequestException.class, () -> service.page(1L, null, null, 101, null));
+        assertThrows(app.ouvira.api.exception.BadRequestException.class, () -> service.page(1L, null, null, null, "abc"));
+        // reunião de outra pessoa (ou que não existe) não serve de cursor
+        assertThrows(app.ouvira.api.exception.BadRequestException.class,
+                () -> service.page(1L, null, null, null, java.util.UUID.randomUUID().toString()));
+    }
+
     @Test
     void listaVaziaNaoConsultaFalantes() {
         when(meetings.search(1L, "", "")).thenReturn(List.of());

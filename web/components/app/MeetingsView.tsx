@@ -1,18 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar, cx } from "@/components/ui/primitives";
-import { IS_DEMO, api } from "@/lib/api";
+import { ApiError, IS_DEMO, api } from "@/lib/api";
 import { EXTENSION_URL } from "@/lib/extension";
 import { duration, plural, sourceLabel, when } from "@/lib/format";
+import { lerFiltros, montarFiltros } from "@/lib/filtrosReunioes";
+import { juntarPaginas } from "@/lib/paginas";
+import { partesDestacadas, recortarTrecho } from "@/lib/trechoBusca";
 import { useLoad } from "@/lib/useLoad";
 import type { MeetingSummary, Scope, Status } from "@/lib/types";
 import { TeamInvitesList } from "./AccountExtras";
 import { useApp } from "./AppProvider";
 import { ChevronIcon, MicIcon, SearchIcon, UploadIcon } from "./icons";
-import { Button, Card, EmptyState, Notice, PageHeader, Select, Skeleton, StatusBadge, buttonClass } from "./ui";
+import { Button, Card, EmptyState, Notice, PageHeader, Select, SkeletonRows, StatusBadge, buttonClass } from "./ui";
 
 const FILTERS: { id: Status | ""; label: string }[] = [
   { id: "", label: "Todas" },
@@ -52,49 +55,99 @@ function SpeakerAvatars({ count }: { count: number }) {
   );
 }
 
+/** Trecho da busca com a palavra em <mark> (#263), sem HTML vindo de fora. */
 function Highlight({ text, term }: { text: string; term: string }) {
-  if (!term) return <>{text}</>;
-  const i = text.toLowerCase().indexOf(term.toLowerCase());
-  if (i < 0) return <>{text}</>;
-  const start = Math.max(0, i - 40);
   return (
     <>
-      {start > 0 && "…"}
-      {text.slice(start, i)}
-      <strong className="font-semibold text-azul-2">{text.slice(i, i + term.length)}</strong>
-      {text.slice(i + term.length, i + term.length + 80)}
+      {partesDestacadas(recortarTrecho(text, term), term).map((p, k) =>
+        p.destaque ? <mark key={k} className="rounded-sm bg-ceu px-0.5 font-semibold text-ink">{p.texto}</mark> : <span key={k}>{p.texto}</span>,
+      )}
     </>
   );
 }
 
 export function MeetingsView() {
-  const urlQ = useSearchParams().get("q") ?? "";
-  // A busca do topo (⌘K) manda ?q= para cá; a chave recria a tela com o novo termo.
-  return <MeetingsList key={urlQ} urlQ={urlQ} />;
-}
-
-function MeetingsList({ urlQ }: { urlQ: string }) {
   const { openUpload, openRecord, tick, live } = useApp();
-  const [q, setQ] = useState(urlQ);
-  const [term, setTerm] = useState(urlQ.trim());
-  const [status, setStatus] = useState<Status | "">("");
-  const [scope, setScope] = useState<Scope>("minhas");
-  const [period, setPeriod] = useState(0);
-  const [sort, setSort] = useState<Sort>("data");
-  const filterKey = `${term}|${status}|${scope}|${period}|${sort}`;
-  const [pageAt, setPageAt] = useState({ key: filterKey, n: 0 });
-  const page = pageAt.key === filterKey ? pageAt.n : 0;
-  const setPage = (n: number) => setPageAt({ key: filterKey, n });
+  const router = useRouter();
+  // Os filtros moram no endereço (?q=&status=&escopo=&periodo=&ordem=): recarregar ou voltar de uma reunião mantém a lista.
+  const sp = useSearchParams();
+  const url = sp.toString();
+  const [init] = useState(() => lerFiltros(sp));
+  const [q, setQ] = useState(init.q);
+  const [term, setTerm] = useState(init.q.trim());
+  const [status, setStatus] = useState<Status | "">(init.status);
+  const [scopeSel, setScope] = useState<Scope>(init.scope);
+  const [period, setPeriod] = useState<number>(init.period);
+  const [sort, setSort] = useState<Sort>(init.sort);
   // O seletor de escopo (Minhas | uma equipe) só aparece para quem tem equipes; os convites pendentes aparecem no topo.
   const teams = useLoad(() => api.listTeams(), `equipes|${tick}`);
   const invites = useLoad(() => api.myTeamInvites(), `convites|${tick}`);
   const teamList = teams.data ?? [];
+  // Equipe do endereço que a pessoa não tem (link antigo ou de outra pessoa): volta para "Minhas".
+  const scope: Scope = scopeSel !== "minhas" && teams.data && !teamList.some((t) => `equipe:${t.id}` === scopeSel) ? "minhas" : scopeSel;
+  const ours = montarFiltros({ q: term, status, scope, period: period === 7 || period === 30 ? period : 0, sort });
+
+  // O endereço mudou por fora (busca do topo, voltar/avançar do navegador): a tela segue o endereço.
+  const [prevUrl, setPrevUrl] = useState(url);
+  if (url !== prevUrl) {
+    setPrevUrl(url);
+    if (url !== ours) {
+      const f = lerFiltros(sp);
+      setQ(f.q);
+      setTerm(f.q.trim());
+      setStatus(f.status);
+      setScope(f.scope);
+      setPeriod(f.period);
+      setSort(f.sort);
+    }
+  }
+  // E a tela muda o endereço sem empilhar histórico (a busca entra depois do atraso de 300 ms).
+  useEffect(() => {
+    if (ours === window.location.search.replace(/^\?/, "")) return;
+    // Caminho fixo com a barra no fim, como a busca do topo (o site exporta /app/index.html).
+    router.replace(ours ? `/app/?${ours}` : "/app/", { scroll: false });
+  }, [ours, router]);
+  const filterKey = `${term}|${status}|${scope}|${period}|${sort}`;
+  const [pageAt, setPageAt] = useState({ key: filterKey, n: 0 });
+  const page = pageAt.key === filterKey ? pageAt.n : 0;
+  const setPage = (n: number) => setPageAt({ key: filterKey, n });
 
   useEffect(() => {
     const t = setTimeout(() => setTerm(q.trim()), 300);
     return () => clearTimeout(t);
   }, [q]);
-  const { data, loading, error, reload } = useLoad(() => api.listMeetings(term, status, scope), `${term}|${status}|${scope}|${tick}`);
+  const first = useLoad(() => api.listMeetingsPage(term, status, scope), `${term}|${status}|${scope}|${tick}`);
+  const { loading, error, reload } = first;
+  // "Carregar mais": as páginas seguintes ficam guardadas por busca/situação/escopo; mudar um deles recomeça do início.
+  const listKey = `${term}|${status}|${scope}`;
+  const [more, setMore] = useState<{ key: string; items: MeetingSummary[]; next: string | null } | null>(null);
+  const extra = more?.key === listKey ? more : null;
+  const [moreState, setMoreState] = useState<{ key: string; busy: boolean; error: string }>({ key: "", busy: false, error: "" });
+  const moreBusy = moreState.key === listKey && moreState.busy;
+  const moreError = moreState.key === listKey ? moreState.error : "";
+  const data = first.data ? juntarPaginas(first.data.items, extra?.items ?? []) : undefined;
+  const nextCursor = extra ? extra.next : (first.data?.next ?? null);
+
+  async function loadMore() {
+    if (!nextCursor || !data || moreBusy) return;
+    const key = listKey;
+    setMoreState({ key, busy: true, error: "" });
+    try {
+      const page = await api.listMeetingsPage(term, status, scope, nextCursor);
+      setMore({ key, items: data.concat(page.items), next: page.next });
+      setMoreState({ key, busy: false, error: "" });
+      // Na ordem por data, vai direto para a página que começa nas reuniões recém-carregadas.
+      if (sort === "data" && !period && page.items.length) setPage(Math.floor(data.length / PAGE));
+    } catch (e) {
+      // Cursor que não vale mais (a reunião foi apagada): recomeça a lista do início.
+      if (e instanceof ApiError && e.status === 400) {
+        setMore(null);
+        reload();
+      }
+      const msg = e instanceof ApiError && e.status === 400 ? "A lista mudou enquanto você navegava. Ela recomeçou do início." : e instanceof ApiError && e.status === 0 ? e.message : "Não foi possível carregar mais reuniões. Tente de novo.";
+      setMoreState({ key, busy: false, error: msg });
+    }
+  }
 
   // Reuniões gravadas pela extensão aparecem sozinhas: recarrega a lista enquanto houver
   // alguma em andamento (rápido) e, de tempos em tempos, para achar as recém-criadas. Demo também.
@@ -123,7 +176,7 @@ function MeetingsList({ urlQ }: { urlQ: string }) {
 
   return (
     <div>
-      <PageHeader title="Reuniões" sub={data && !loading ? `${data.length} no total` : undefined} />
+      <PageHeader title="Reuniões" sub={data && !loading ? (nextCursor ? `${data.length} carregadas` : `${data.length} no total`) : undefined} />
       <TeamInvitesList invites={invites.data ?? []} onDone={() => { invites.reload(); teams.reload(); reload(); }} className="mb-4 flex flex-col gap-2" />
 
       {!totalEmpty && (
@@ -143,7 +196,7 @@ function MeetingsList({ urlQ }: { urlQ: string }) {
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <div className="relative sm:hidden">
               <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-mute" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Buscar" aria-label="Buscar nas reuniões" className="h-8 w-36 rounded-md border border-track bg-white pl-8 pr-2 text-[13px] focus:border-azul focus:outline-none focus:ring-2 focus:ring-azul-soft" />
+              <input data-atalho-busca value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.blur(); }} type="search" placeholder="Buscar" aria-label="Buscar nas reuniões" className="h-8 w-36 rounded-md border border-track bg-white pl-8 pr-2 text-[13px] focus:border-azul focus:outline-none focus:ring-2 focus:ring-azul-soft" />
             </div>
             <Select value={period} onChange={setPeriod} items={PERIODS} label="Período" />
             <Select value={sort} onChange={setSort} items={[...SORTS]} label="Ordenar" />
@@ -163,9 +216,9 @@ function MeetingsList({ urlQ }: { urlQ: string }) {
       )}
 
       {loading && !data && (
-        <div className="flex flex-col gap-2">
-          {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-12" />)}
-        </div>
+        <Card className="overflow-hidden">
+          <SkeletonRows rows={6} label="Carregando reuniões" />
+        </Card>
       )}
 
       {totalEmpty && (
@@ -205,7 +258,7 @@ function MeetingsList({ urlQ }: { urlQ: string }) {
                     {r.ownerName && <p className="text-[12px] text-mute">{r.mine ? "Compartilhada por você" : `De ${r.ownerName}`}</p>}
                     {sourceLabel(r.source) && <p className="text-[12px] text-mute">{sourceLabel(r.source)}</p>}
                     <p className="text-[12px] text-mute md:hidden">{when(r.createdAt)} · {duration(r.durationSec)}</p>
-                    {r.snippet && <p className="mt-0.5 line-clamp-2 text-[13px] text-ink-2"><Highlight text={r.snippet} term={term} /></p>}
+                    {term && r.snippet && <p className="mt-0.5 line-clamp-2 text-[13px] text-ink-2"><Highlight text={r.snippet} term={term} /></p>}
                   </div>
                   <span className="hidden text-[13px] text-ink-2 md:block">{when(r.createdAt)}</span>
                   <span className="hidden text-[13px] tabular-nums text-ink-2 md:block">{duration(r.durationSec)}</span>
@@ -216,17 +269,21 @@ function MeetingsList({ urlQ }: { urlQ: string }) {
               </li>
             ))}
           </ul>
-          <div className="flex h-11 items-center justify-between border-t border-line px-4">
+          <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2">
             <p className="text-[12px] text-mute" aria-live="polite">
-              {shown.length ? `${cur * PAGE + 1}–${cur * PAGE + slice.length} de ${plural(shown.length, "reunião", "reuniões")}` : "0 reuniões"}
+              {shown.length ? `${cur * PAGE + 1}–${cur * PAGE + slice.length} de ${plural(shown.length, "reunião", "reuniões")}${nextCursor ? " carregadas" : ""}` : "0 reuniões"}
             </p>
             <div className="flex gap-2">
+              {nextCursor && (
+                <Button variant="secondary" size="sm" disabled={moreBusy} onClick={loadMore}>{moreBusy ? "Carregando…" : "Carregar mais"}</Button>
+              )}
               <Button variant="secondary" size="sm" disabled={cur === 0} onClick={() => setPage(cur - 1)}>Anterior</Button>
               <Button variant="secondary" size="sm" disabled={cur >= pages - 1} onClick={() => setPage(cur + 1)}>Próxima</Button>
             </div>
           </div>
         </Card>
       )}
+      {moreError && <Notice tone="error" className="mt-3">{moreError}</Notice>}
     </div>
   );
 }

@@ -128,6 +128,14 @@ class IntegrationControllerTest {
     }
 
     @Test
+    void destinoLongoDemaisDa400EmPortugues() throws Exception {
+        mvc.perform(post("/api/meetings/5/export").with(ana()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tipo\":\"trello\",\"targetId\":\"" + "d".repeat(201) + "\",\"conteudo\":\"tarefas\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("O destino pode ter até 200 caracteres."));
+    }
+
+    @Test
     void envioRepetidoVira409EReenviarChegaAoServico() throws Exception {
         when(integrations.export(1L, 5L, new ExportRequest("trello", "l1", "tarefas")))
                 .thenThrow(new ExportAlreadySentException("Esta reunião já foi enviada para esse destino. Confirme para enviar de novo."));

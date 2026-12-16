@@ -118,6 +118,10 @@ class AdminControllerTest {
                             .contentType(MediaType.APPLICATION_JSON).content(body))
                     .andExpect(status().isBadRequest());
         }
+        mvc.perform(post("/api/admin/invites").header(HttpHeaders.AUTHORIZATION, admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"count\":201}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Convide no máximo 200 pessoas por vez."));
         verifyNoInteractions(invites);
     }
 

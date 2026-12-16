@@ -110,14 +110,33 @@ class MeetingControllerTest {
 
     @Test
     void listaComFiltros() throws Exception {
-        when(meetings.list(1L, "daily", "DONE")).thenReturn(List.of(new MeetingSummaryResponse(
+        when(meetings.page(1L, "daily", "DONE", null, null)).thenReturn(new app.ouvira.api.dto.MeetingPage(List.of(new MeetingSummaryResponse(
                 new java.util.UUID(0, 3L), "Daily", "daily", 90, OffsetDateTime.parse("2026-01-01T10:00:00Z"), "DONE",
-                List.of(new SpeakerResponse("SPEAKER_00", "Falante 1", "#0F766E")), "bot_meet")));
+                List.of(new SpeakerResponse("SPEAKER_00", "Falante 1", "#0F766E")), "bot_meet")), null));
         mvc.perform(get("/api/meetings").param("q", "daily").param("status", "DONE").with(ana()))
                 .andExpect(status().isOk())
+                .andExpect(header().doesNotExist("X-Next-Cursor"))
                 .andExpect(jsonPath("$[0].source").value("bot_meet"))
                 .andExpect(jsonPath("$[0].durationSec").value(90))
                 .andExpect(jsonPath("$[0].speakers[0].color").value("#0F766E"));
+    }
+
+    @Test
+    void paginaComMaisReunioesMandaOCursorNoCabecalho() throws Exception {
+        var cursor = new java.util.UUID(0, 9L);
+        when(meetings.page(1L, null, null, 20, "x")).thenReturn(new app.ouvira.api.dto.MeetingPage(List.of(), cursor));
+        mvc.perform(get("/api/meetings").param("limit", "20").param("before", "x").with(ana()))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Next-Cursor", cursor.toString()));
+    }
+
+    @Test
+    void limiteInvalidoDa400EmPortugues() throws Exception {
+        when(meetings.page(1L, null, null, 500, null))
+                .thenThrow(new app.ouvira.api.exception.BadRequestException("O limite precisa estar entre 1 e 100."));
+        mvc.perform(get("/api/meetings").param("limit", "500").with(ana()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("O limite precisa estar entre 1 e 100."));
     }
 
     @Test
@@ -209,6 +228,14 @@ class MeetingControllerTest {
                         .content("{\"title\":\"Novo\",\"speakers\":[{\"label\":\"SPEAKER_00\",\"name\":\"Ana\"}]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Novo"));
+    }
+
+    @Test
+    void tituloLongoDemaisDa400EmPortugues() throws Exception {
+        mvc.perform(patch("/api/meetings/3").with(ana()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"" + "t".repeat(201) + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("O título pode ter até 200 caracteres."));
     }
 
     @Test

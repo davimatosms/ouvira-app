@@ -44,6 +44,8 @@ ouvira:
     dir: ${AUDIO_DIR:./data/audio}
   limits:
     daily-minutes-per-user: ${DAILY_MINUTES_PER_USER:120}   # teto diário por usuário (a cota da Groq é de todos)
+    # Corpos que não são upload (JSON, MCP, webhooks); uploads seguem o limite do multipart (#255).
+    body-max-bytes: ${BODY_MAX_BYTES:1048576}
   app-url: ${APP_URL:http://localhost:3000}   # base do link do e-mail "reunião pronta" e dos links compartilhados (/c/#token)
   timezone: ${OUVIRA_TIMEZONE:America/Sao_Paulo}
   queue:
@@ -79,6 +81,9 @@ ouvira:
         equipe-anual: ${STRIPE_PRICE_EQUIPE_ANUAL:}
         empresa-mensal: ${STRIPE_PRICE_EMPRESA_MENSAL:}
         empresa-anual: ${STRIPE_PRICE_EMPRESA_ANUAL:}
+  cleanup:
+    enabled: ${CLEANUP_ENABLED:true}
+    cron: ${CLEANUP_CRON:0 15 4 * * *}  # limpeza diária de códigos de login e convites recusados (#222)
   audio:
     purge-cron: ${AUDIO_PURGE_CRON:0 30 3 * * *}  # horário do job que apaga os áudios vencidos
     ffmpeg-enabled: ${OUVIRA_AUDIO_FFMPEG_ENABLED:false}   # true usa ffmpeg/ffprobe de verdade

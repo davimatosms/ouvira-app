@@ -12,6 +12,12 @@ export interface User { id: string; name: string | null; email: string; avatarUr
 export interface Auth { token: string; user: User }
 export interface Usage { minutesUsed: number; minutesLimit: number }
 
+/** Quanto falta da cota do mês, em ms, para a pílula avisar (#215). Limite 0 ou negativo = sem limite. */
+export function cotaRestanteMs(u: Usage | null | undefined): number | undefined {
+  if (!u || !Number.isFinite(u.minutesLimit) || u.minutesLimit <= 0) return undefined;
+  return Math.max(0, u.minutesLimit - u.minutesUsed) * 60_000;
+}
+
 export type RecStatus = "recording" | "paused" | "uploading" | "done" | "error";
 /** Estado da gravação, guardado em chrome.storage.local["rec"] e lido por popup, pílula e service worker. */
 export interface RecState {
@@ -33,6 +39,14 @@ export interface RecState {
   liveError?: string;
   /** O envio falhou depois de gravar: o áudio continua no offscreen e dá para tentar de novo (#169). */
   retryable?: boolean;
+  /** 60 s seguidos sem som na aba e no microfone: pílula e popup avisam (#195). */
+  semSom?: boolean;
+  /** #185: envio adiado pelo limite da API; tenta de novo neste horário (ms). */
+  adiadoAte?: number;
+  /** #185: endereço (blob:) da gravação guardada no documento offscreen, para baixar o arquivo. */
+  downloadUrl?: string;
+  /** #215: minutos que faltavam no plano quando a gravação começou, em ms. Sem limite = ausente. */
+  cotaMs?: number;
 }
 
 export const elapsedMs = (s: RecState, now = Date.now()) =>
@@ -43,13 +57,15 @@ export const elapsedMs = (s: RecState, now = Date.now()) =>
  * service worker (a verificação anti-robô abre uma janela e fecha o popup); sentAt 0 = ainda pedindo.
  */
 export interface LoginPendente { email: string; sentAt: number }
+export const MSG_SEM_SOM = "Não estamos ouvindo nada. Confira se o som da reunião está ligado.";
+
 export const LOGIN_PENDENTE_MS = 10 * 60_000;
 
 // Mensagens
 export type Msg =
   | { to: "background"; type: "start"; streamId: string; tabId: number; platform: string; title: string; meetingType: MeetingType; mic: boolean }
   | { to: "background"; type: "pause" | "resume" | "stop" | "dismiss" | "retry-upload" }
-  | { to: "offscreen"; type: "start"; streamId: string; mic: boolean; token: string | null; apiUrl: string; title: string }
+  | { to: "offscreen"; type: "start"; streamId: string; mic: boolean; token: string | null; apiUrl: string; title: string; meetingType: MeetingType }
   | { to: "offscreen"; type: "pause" | "resume" }
   | { to: "offscreen"; type: "retry"; token: string | null; apiUrl: string }
   | { to: "offscreen"; type: "stop"; token: string | null; title: string; meetingType: MeetingType; apiUrl: string }
@@ -57,13 +73,11 @@ export type Msg =
   | { to: "background"; type: "email-start"; email: string }
   | { to: "background"; type: "upload-progress"; loaded: number; total: number }
   | { to: "background"; type: "upload-done"; meetingId: string }
-  | { to: "background"; type: "upload-error"; error: string; retryable?: boolean }
+  | { to: "background"; type: "upload-error"; error: string; retryable?: boolean; downloadUrl?: string }
+  | { to: "background"; type: "upload-delayed"; until: number; attempt: number }
   | { to: "background"; type: "live-on"; meetingId: string }
-  | { to: "background"; type: "live-off"; error: string };
+  | { to: "background"; type: "live-off"; error: string }
+  | { to: "background"; type: "sem-som"; semSom: boolean };
 
-export const fmtTime = (ms: number) => {
-  const s = Math.floor(ms / 1000);
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${p(h)}:${p(m)}:${p(x)}`;
-};
+// Movida para util.ts (#214); continua exportada daqui para quem já importa de types.
+export { fmtTime } from "./util";

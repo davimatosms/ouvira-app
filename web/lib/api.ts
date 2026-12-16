@@ -2,7 +2,11 @@ import { demoAdminInvites, demoAdminMetrics, demoAdminWaitlist } from "./demoAdm
 import { DEMO_CODE, demo, demoInviteCheck, demoUser, demoUserFor } from "./demo";
 import { demoAudioBlob, demoExtras } from "./demoExtras";
 import { demoCheckout, demoPortal, demoSubscription } from "./demoPlan";
+import { conexao } from "./conexao";
 import { mensagem429 } from "./espera";
+import { lerTrecho } from "./trechoBusca";
+import { type Pagina, cursorDe, juntarPaginas } from "./paginas";
+import { precisaRenovar, travaAtiva } from "./sessao";
 import { PLAN_CATALOG } from "./plans";
 import type { AdminInvite, AdminMetrics, AdminWaitlist, Answer, AskHistoryItem, AutoJoinRule, BotSession, BotSettings, CalendarConnection, CalendarEvent, CalendarId, CheckoutInput, CoachReport, CoachTrends, CoachWeekly, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, LiveView, McpInfo, McpToken, Me, Meeting, MeetingExport, MeetingInsights, MeetingSource, MeetingSummary, MeetingTeam, MeetingType, Plan, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Subscription, Task, Team, TeamInvite, TeamMember, TrainingConsent, User, Webhook, WebhookDelivery, WebhookEvent } from "./types";
 
@@ -68,6 +72,38 @@ export function expireSession() {
   if (typeof window !== "undefined" && !window.location.pathname.startsWith("/entrar")) window.location.href = "/entrar/";
 }
 
+const TRAVA_KEY = "ouvira.token.renovando";
+let renovando: Promise<void> | null = null;
+
+/**
+ * Troca o token por um novo (POST /api/auth/refresh) quando faltam menos de 3 dias para vencer.
+ * Uma chamada por vez nesta aba (as outras esperam a mesma) e uma marca no localStorage para outra aba
+ * não pedir junto. 401 é sessão encerrada: vai para o login. Qualquer outra falha fica para a próxima
+ * conferência (o token atual ainda vale).
+ */
+export function renovarSessao(): Promise<void> {
+  if (IS_DEMO || !precisaRenovar(getToken(), Date.now())) return Promise.resolve();
+  if (renovando) return renovando;
+  try {
+    if (travaAtiva(store()?.getItem(TRAVA_KEY) ?? null, Date.now())) return Promise.resolve();
+    store()?.setItem(TRAVA_KEY, String(Date.now()));
+  } catch {}
+  renovando = (async () => {
+    try {
+      const r = await req<{ token?: string }>("/api/auth/refresh", { method: "POST" });
+      if (r?.token) setToken(r.token);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) expireSession();
+    } finally {
+      renovando = null;
+      try {
+        store()?.removeItem(TRAVA_KEY);
+      } catch {}
+    }
+  })();
+  return renovando;
+}
+
 // ---- formas cruas da API (dto/ em Java) -> tipos do app
 /** Ordem igual a SpeakerPalette.java e a spk-1..6 (app/globals.css). LEGADO: a paleta terracota, para reuniões já salvas. */
 const PALETTE = ["#0F766E", "#86198F", "#A16207", "#C2410C", "#4D7C0F", "#BE185D"];
@@ -116,6 +152,11 @@ export function uploadBlob(file: File): Blob {
 }
 
 async function req<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
+  return (await reqRes<T>(path, init)).data;
+}
+
+/** Como req, mas devolve também os cabeçalhos da resposta (ex.: X-Next-Cursor da lista paginada). */
+async function reqRes<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<{ data: T; headers: Headers }> {
   const headers: Record<string, string> = { ...(init.headers as Record<string, string>) };
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -127,8 +168,11 @@ async function req<T>(path: string, init: RequestInit & { json?: unknown } = {})
   try {
     res = await fetch(`${BASE}${path}`, { ...init, headers });
   } catch {
+    // #254: chamada cancelada pela própria tela não é queda de rede.
+    if (!init.signal?.aborted) conexao.notificar("falha-rede");
     throw new ApiError("Sem conexão com o servidor. Confira sua internet e tente de novo.", 0);
   }
+  conexao.notificar("sucesso"); // qualquer resposta, até um erro, mostra que o servidor está ao alcance
   if (!res.ok) {
     const body = await res.json().catch(() => null);
     if (res.status === 401 && !path.startsWith("/api/auth/")) expireSession();
@@ -136,8 +180,8 @@ async function req<T>(path: string, init: RequestInit & { json?: unknown } = {})
     const msg = res.status === 429 ? mensagem429(body?.message, res.headers.get("Retry-After")) : (body?.message ?? "Não deu certo. Tente de novo em instantes.");
     throw new ApiError(msg, res.status, body?.code ?? body?.errorCode ?? undefined, rid);
   }
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+  if (res.status === 204) return { data: undefined as T, headers: res.headers };
+  return { data: (await res.json()) as T, headers: res.headers };
 }
 
 /** Upload multipart com progresso real (fetch ainda não expõe progresso de envio). */
@@ -189,6 +233,9 @@ type RawCalendarEvent = Omit<CalendarEvent, "id" | "sessionId" | "meetingId"> & 
 const toCalendarEvent = (e: RawCalendarEvent): CalendarEvent => ({ ...e, id: id(e.id), sessionId: e.sessionId == null ? null : id(e.sessionId), meetingId: e.meetingId == null ? null : id(e.meetingId) });
 type RawBotSession = Omit<BotSession, "id" | "meetingId"> & { id: number; meetingId: number | null };
 const toBotSession = (b: RawBotSession): BotSession => ({ ...b, id: id(b.id), meetingId: b.meetingId == null ? null : id(b.meetingId) });
+
+/** Tamanho da página no modo demonstração (a API usa 50 por padrão). */
+const PAGINA_REUNIOES = 50;
 
 export const api = {
   // ---- autenticação
@@ -267,6 +314,12 @@ export const api = {
     if (!IS_DEMO) await req<void>("/api/auth/logout", { method: "POST" }).catch(() => {});
     setToken(null);
   },
+  /** POST /api/me/logout-all: encerra todas as sessões, inclusive esta. Só apaga o token local se a API confirmar. */
+  async logoutAll(): Promise<void> {
+    if (IS_DEMO) await wait(700);
+    else await req<void>("/api/me/logout-all", { method: "POST" });
+    setToken(null);
+  },
   async deleteAccount(): Promise<void> {
     if (IS_DEMO) await wait(700);
     else await req<void>("/api/me", { method: "DELETE" });
@@ -325,12 +378,39 @@ export const api = {
   },
 
   // ---- reuniões
+  /** Primeira página da lista (as 50 mais novas). Para ir além, use listMeetingsPage ou listAllMeetings. */
   async listMeetings(q = "", status: Status | "" = "", scope: Scope = "minhas"): Promise<MeetingSummary[]> {
-    if (IS_DEMO) return demo.list(q, status, scope);
+    return (await api.listMeetingsPage(q, status, scope)).items;
+  },
+  /**
+   * GET /api/meetings paginada: mais novas primeiro, 50 por página. `before` é o cursor que veio no
+   * cabeçalho X-Next-Cursor da página anterior; `next` volta null quando acabou.
+   */
+  async listMeetingsPage(q = "", status: Status | "" = "", scope: Scope = "minhas", before?: string): Promise<Pagina<MeetingSummary>> {
+    if (IS_DEMO) {
+      const all = await demo.list(q, status, scope);
+      const start = before ? all.findIndex((m) => m.id === before) + 1 : 0;
+      const items = all.slice(start, start + PAGINA_REUNIOES);
+      return { items, next: start + PAGINA_REUNIOES < all.length ? items[items.length - 1].id : null };
+    }
     const p = new URLSearchParams({ q, status });
     if (scope !== "minhas") p.set("scope", scope);
-    const r = await req<{ id: string; title: string; type: MeetingType; durationSec: number | null; createdAt: string; status: Status; speakers: RawSpeaker[]; mine?: boolean; ownerName?: string | null; source?: MeetingSource }[]>(`/api/meetings?${p}`);
-    return r.map((m) => ({ id: id(m.id), title: m.title, type: m.type, durationSec: m.durationSec ?? 0, createdAt: m.createdAt, status: m.status, speakers: m.speakers?.length ?? 0, mine: m.mine, ownerName: m.ownerName, source: m.source }));
+    if (before) p.set("before", before);
+    const { data: r, headers } = await reqRes<{ id: string; title: string; type: MeetingType; durationSec: number | null; createdAt: string; status: Status; speakers: RawSpeaker[]; mine?: boolean; ownerName?: string | null; source?: MeetingSource; snippet?: string | null }[]>(`/api/meetings?${p}`);
+    return {
+      items: r.map((m) => ({ id: id(m.id), title: m.title, type: m.type, durationSec: m.durationSec ?? 0, createdAt: m.createdAt, status: m.status, speakers: m.speakers?.length ?? 0, mine: m.mine, ownerName: m.ownerName, source: m.source, snippet: lerTrecho(m.snippet) })),
+      next: cursorDe(headers.get("X-Next-Cursor")),
+    };
+  },
+  /** Todas as reuniões da pessoa, seguindo as páginas até o fim (usado no "Exportar meus dados"). */
+  async listAllMeetings(): Promise<MeetingSummary[]> {
+    let page = await api.listMeetingsPage();
+    let all = page.items;
+    for (let i = 0; page.next && i < 200; i++) {
+      page = await api.listMeetingsPage("", "", "minhas", page.next);
+      all = juntarPaginas(all, all.concat(page.items));
+    }
+    return all;
   },
   async getMeeting(id: string): Promise<Meeting | null> {
     if (IS_DEMO) return demo.get(id);

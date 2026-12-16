@@ -24,7 +24,37 @@ export function Spinner({ className }: { className?: string }) {
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cx("animate-pulse rounded-lg bg-sand", className)} />;
+  return <div aria-hidden className={cx("animate-pulse rounded-lg bg-sand motion-reduce:animate-none", className)} />;
+}
+
+/** Larguras das linhas do esqueleto, para não parecer uma grade (título e detalhe de cada linha). */
+const SKEL_W = [["w-[46%]", "w-[22%]"], ["w-[62%]", "w-[30%]"], ["w-[38%]", "w-[18%]"], ["w-[54%]", "w-[26%]"], ["w-[44%]", "w-[34%]"], ["w-[58%]", "w-[20%]"]];
+
+/**
+ * Esqueleto de lista enquanto a API não responde: linhas cinza no formato das linhas reais (sem animação
+ * para quem pediu menos movimento). O leitor de tela ouve só "Carregando…". O estado vazio de verdade só
+ * aparece depois da resposta.
+ */
+export function SkeletonRows({ rows = 5, label, aside = true, className }: { rows?: number; label: string; aside?: boolean; className?: string }) {
+  return (
+    <div role="status" className={className}>
+      <span className="sr-only">{label}…</span>
+      <ul aria-hidden className="divide-y divide-line">
+        {Array.from({ length: rows }, (_, i) => {
+          const [a, b] = SKEL_W[i % SKEL_W.length];
+          return (
+            <li key={i} className="flex min-h-12 items-center gap-4 px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <div className={cx("h-3 animate-pulse rounded bg-sand motion-reduce:animate-none", a)} />
+                <div className={cx("mt-2 h-2.5 animate-pulse rounded bg-sand motion-reduce:animate-none", b)} />
+              </div>
+              {aside && <div className="hidden h-[22px] w-20 shrink-0 animate-pulse rounded bg-sand motion-reduce:animate-none sm:block" />}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
 }
 
 /** Símbolo da marca (Fala e escuta): fala em navy, escuta em azul. */
@@ -52,9 +82,10 @@ export function StatusBadge({ status, className }: { status: Status; className?:
   );
 }
 
-export function ProgressBar({ value, className }: { value: number; className?: string }) {
+/** Barra de progresso; `label` dá o nome que o leitor de tela anuncia (ex.: "Minutos usados no mês"). */
+export function ProgressBar({ value, label, className }: { value: number; label: string; className?: string }) {
   return (
-    <div role="progressbar" aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100} className={cx("h-1 overflow-hidden rounded-full bg-neutral-soft", className)}>
+    <div role="progressbar" aria-label={label} aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100} className={cx("h-1 overflow-hidden rounded-full bg-neutral-soft", className)}>
       <div className="h-full rounded-full bg-azul transition-[width] duration-700 ease-out" style={{ width: `${Math.round(Math.min(1, Math.max(0, value)) * 100)}%` }} />
     </div>
   );
@@ -96,14 +127,22 @@ export function Modal({ open, onClose, title, children, width = 560, closable = 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && closable) closeRef.current();
       if (e.key === "Tab" && node) {
-        const f = [...node.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),textarea,select,[tabindex="0"]')];
-        if (!f.length) return;
+        const f = [...node.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),audio[controls],[tabindex="0"]')].filter((el) => el.getClientRects().length > 0);
+        if (!f.length) {
+          e.preventDefault();
+          return;
+        }
         const first = f[0];
         const last = f[f.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
+        const at = document.activeElement;
+        // Foco no próprio diálogo (logo ao abrir) ou fora dele (o elemento sumiu ao trocar de etapa): volta para dentro.
+        if (!at || at === node || !node.contains(at)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        } else if (e.shiftKey && at === first) {
           e.preventDefault();
           last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
+        } else if (!e.shiftKey && at === last) {
           e.preventDefault();
           first.focus();
         }
