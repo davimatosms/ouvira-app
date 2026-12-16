@@ -295,20 +295,36 @@ def enviando(h):
 
 
 # ---------------------------------------------------------------- 06
-def enviado(h):
-    cx = W / 2
-    return [
-        circulo(cx, 150, 90, "url(#gHalo)", id="ok-halo"),
-        ui.simbolo(cx - 34, 116, 68, "ok-simbolo"),
-        circulo(cx + 36, 196, 17, COR["sucesso"], "#FFFFFF", 3, id="ok-selo"),
-        ui.icone("check", cx + 28, 188, 16, "#FFFFFF", 2.8, "ok-selo-icone"),
-        txt(cx, 254, "Pronto! A Ouvira já está\ntranscrevendo.", 20, 800, COR["texto"], "middle", lh=1.25, ls=-0.4, id="ok-titulo"),
-        txt(cx, 312, "\n".join(ui.quebrar("Avisamos por e-mail quando o resumo ficar pronto.", 14, 270)),
-            14, 400, COR["texto_sec"], "middle", lh=1.5, id="ok-texto"),
-        ui.botao(16, 356, "Abrir na Ouvira", "primario", "lg", None, w=328, id="ok-abrir"),
-        ui.botao(16, 412, "Gravar outra reunião", "fantasma", "md", None, w=328, id="ok-outra"),
-        rodape(h, "Áudio guardado por 1 ano · você pode apagar quando quiser"),
-    ]
+# Reunião enviada (#252): o popup consulta o status a cada 10 s e mostra Processando…, Pronta ou Falhou.
+FASES_ENVIADA = {
+    "processando": ("Processando…", COR["neutro_bg"], COR["texto_sec"], "A Ouvira está transcrevendo. Fica pronta em alguns minutos."),
+    "pronta": ("Pronta", "#DCFCE7", COR["sucesso"], "A transcrição e o resumo estão prontos."),
+    "falhou": ("Falhou", "#FEE2E2", COR["erro"], "Não conseguimos processar esta reunião. Veja os detalhes no Ouvira."),
+}
+
+
+def enviado(fase="processando"):
+    def montar(h):
+        cx = W / 2
+        rotulo, fundo, cor, explica = FASES_ENVIADA[fase]
+        pref = "ok-" + fase
+        lw = round(ui.larg_texto(rotulo, 13, 600) + 24)
+        p = [
+            circulo(cx, 150, 90, "url(#gHalo)", id=pref + "-halo"),
+            ui.simbolo(cx - 34, 116, 68, pref + "-simbolo"),
+            txt(cx, 254, "Reunião enviada", 22, 800, COR["texto"], "middle", ls=-0.4, id=pref + "-titulo"),
+            retangulo(cx - lw / 2, 270, lw, 24, 12, fundo, id=pref + "-status-fundo"),
+            txt(cx, 287, rotulo, 13, 600, cor, "middle", id=pref + "-status"),
+            txt(cx, 322, "\n".join(ui.quebrar(explica, 14, 290)), 14, 400, COR["texto_sec"], "middle", lh=1.5, id=pref + "-texto"),
+        ]
+        y = 370
+        if fase == "pronta":
+            p.append(ui.botao(16, y, "Abrir no Ouvira", "primario", "lg", None, w=328, id=pref + "-abrir"))
+            y += 56
+        p += [ui.botao(16, y, "Gravar outra reunião", "fantasma", "md", None, w=328, id=pref + "-outra"),
+              rodape(h, "Áudio guardado por 1 ano · você pode apagar quando quiser")]
+        return p
+    return montar
 
 
 # ---------------------------------------------------------------- 07
@@ -595,7 +611,9 @@ if __name__ == "__main__":
     popup("04b-gravando-ao-vivo.svg", 550, "Ouvira · Gravando ao vivo", gravando_ao_vivo)
     popup("05-enviando.svg", 450, "Ouvira · Enviando", enviando)
     popup("05b-envio-adiado.svg", 380, "Ouvira · Envio adiado", envio_adiado)
-    popup("06-enviado.svg", 480, "Ouvira · Enviado", enviado)
+    popup("06-enviado.svg", 480, "Ouvira · Enviada, processando", enviado("processando"))
+    popup("06b-enviado-pronta.svg", 520, "Ouvira · Reunião pronta", enviado("pronta"))
+    popup("06c-enviado-falhou.svg", 480, "Ouvira · Reunião falhou", enviado("falhou"))
     popup("07-erro.svg", 560, "Ouvira · Erro de permissão", erro)
     popup("07b-erro-envio.svg", 530, "Ouvira · Envio não concluído", erro_envio)
     pilula()

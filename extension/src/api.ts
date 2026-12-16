@@ -169,6 +169,12 @@ export async function ultimasReunioes(): Promise<ReuniaoResumo[]> {
   return (await call<ReuniaoResumo[]>("GET", `/api/meetings?limit=${QUANTAS_RECENTES}`)).slice(0, QUANTAS_RECENTES);
 }
 
+/** Status de uma reunião (GET /api/meetings/{id}), para o popup saber quando ela ficou pronta (#252). */
+export async function statusDaReuniao(id: string): Promise<string> {
+  if (isDemo()) return "DONE";
+  return (await call<{ status: string }>("GET", `/api/meetings/${encodeURIComponent(id)}`)).status;
+}
+
 export async function logout(): Promise<void> {
   if (!isDemo()) { try { await call("POST", "/api/auth/logout"); } catch { /* segue */ } }
   await clearAuth();

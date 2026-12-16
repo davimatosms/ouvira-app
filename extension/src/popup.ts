@@ -6,6 +6,7 @@ import {
   aplicarChegadaDaLista, htmlBlocoRecentes, montarRecentes, podeEscreverPronto, type ItemRecente, type TelaRecentes,
 } from "./recentes";
 import { config, isDemo } from "./config";
+import { Acompanhamento, CHAVE_ULTIMA_REUNIAO, linkDaReuniao, type EstadoReuniao } from "./pronta";
 import {
   CHAVE_MICROFONE, conferirEscolha, listaConfiavel, MSG_MICROFONE_SUMIU, opcoesMicrofone, type OpcaoMicrofone,
 } from "./microfone";
@@ -332,13 +333,43 @@ function telaEnviando(r: RecState) {
     <p class="nota"><span>Quando terminar de salvar, a Ouvira começa a transcrever sozinha. Você pode fechar este popup.</span></p>`);
 }
 
-function telaEnviado(r: RecState) {
+// Reunião enviada (#252): o popup consulta o status a cada 10 s enquanto está aberto.
+const acompanhamento = new Acompanhamento((id) => api.statusDaReuniao(id), (e) => { estadoEnviada = e; atualizarEnviada(); });
+let estadoEnviada: EstadoReuniao = { fase: "processando", texto: "Processando…", final: false };
+let idAcompanhado = "";
+let idEnviada = "";
+
+function htmlEnviada(id: string) {
+  const e = estadoEnviada;
+  const explica = e.fase === "pronta" ? "A transcrição e o resumo estão prontos."
+    : e.fase === "falhou" ? "Não conseguimos processar esta reunião. Veja os detalhes no Ouvira."
+    : "A Ouvira está transcrevendo. Fica pronta em alguns minutos.";
+  return `<p class="c"><span class="status-reuniao ${e.fase}" role="status">${esc(e.texto)}</span></p>
+    <p class="c sec">${explica}</p>
+    ${e.fase === "pronta" && id ? `<button class="btn pri" id="abrir">Abrir no Ouvira</button>` : ""}`;
+}
+
+function atualizarEnviada() {
+  const bloco = document.getElementById("reuniao-enviada");
+  if (!bloco) return;
+  bloco.innerHTML = htmlEnviada(idEnviada);
+  on("#abrir", () => void chrome.tabs.create({ url: linkDaReuniao(config.appUrl, idEnviada) }));
+}
+
+async function telaEnviado(r: RecState) {
+  const guardado = (await chrome.storage.local.get(CHAVE_ULTIMA_REUNIAO))[CHAVE_ULTIMA_REUNIAO] as string | undefined;
+  idEnviada = r.meetingId ?? guardado ?? "";
+  if (idEnviada !== idAcompanhado) {
+    idAcompanhado = idEnviada;
+    estadoEnviada = { fase: "processando", texto: "Processando…", final: false };
+    if (idEnviada) acompanhamento.iniciar(idEnviada);
+  }
   app.innerHTML = shell(`
     <svg class="marca" style="height:130px" viewBox="0 0 512 512" aria-hidden="true"><path d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="var(--texto)"/><path d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="var(--pri)"/></svg>
-    <h1 class="c" style="font-size:22px">Pronto!</h1>
-    <p class="c sec">A Ouvira já está transcrevendo. Fica disponível em alguns minutos.</p>
-    <a class="btn pri" id="abrir" href="${esc(`${config.appUrl}/app/reuniao/?id=${encodeURIComponent(r.meetingId ?? "")}`)}" target="_blank" rel="noopener">Abrir na Ouvira</a>
+    <h1 class="c" style="font-size:22px">Reunião enviada</h1>
+    <div id="reuniao-enviada"></div>
     <button class="btn gho md" id="outra">Gravar outra reunião</button>`, "O áudio fica guardado na sua conta por 7 dias no Grátis e 1 ano nos planos pagos; você pode apagar quando quiser");
+  atualizarEnviada();
   on("#outra", async () => { await send({ to: "background", type: "dismiss" }); });
 }
 
@@ -410,6 +441,7 @@ async function loadUsage() {
 
 function render() {
   window.clearInterval(tickTimer);
+  if (rec?.status !== "done") { acompanhamento.parar(); idAcompanhado = ""; } // saiu da tela da reunião enviada
   if (!auth || saidaBloqueada(rec)) confirmandoSaida = false;
   window.setTimeout(focarConfirmacao);
   // Gravação em andamento aparece mesmo se a sessão expirar no meio: ela continua no offscreen.
@@ -417,7 +449,7 @@ function render() {
   if (rec?.status === "uploading") return telaEnviando(rec);
   if (!auth) return view === "codigo" ? telaCodigo() : telaEntrar();
   if (rec) {
-    if (rec.status === "done") return telaEnviado(rec);
+    if (rec.status === "done") return void telaEnviado(rec);
     if (rec.status === "error" && rec.retryable) return telaErroEnvio(rec);
     if (rec.status === "error") return telaErro(rec.error ?? "", () => send({ to: "background", type: "dismiss" }));
   }
