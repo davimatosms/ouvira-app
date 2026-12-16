@@ -24,7 +24,37 @@ export function Spinner({ className }: { className?: string }) {
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cx("animate-pulse rounded-lg bg-sand", className)} />;
+  return <div aria-hidden className={cx("animate-pulse rounded-lg bg-sand motion-reduce:animate-none", className)} />;
+}
+
+/** Larguras das linhas do esqueleto, para não parecer uma grade (título e detalhe de cada linha). */
+const SKEL_W = [["w-[46%]", "w-[22%]"], ["w-[62%]", "w-[30%]"], ["w-[38%]", "w-[18%]"], ["w-[54%]", "w-[26%]"], ["w-[44%]", "w-[34%]"], ["w-[58%]", "w-[20%]"]];
+
+/**
+ * Esqueleto de lista enquanto a API não responde: linhas cinza no formato das linhas reais (sem animação
+ * para quem pediu menos movimento). O leitor de tela ouve só "Carregando…". O estado vazio de verdade só
+ * aparece depois da resposta.
+ */
+export function SkeletonRows({ rows = 5, label, aside = true, className }: { rows?: number; label: string; aside?: boolean; className?: string }) {
+  return (
+    <div role="status" className={className}>
+      <span className="sr-only">{label}…</span>
+      <ul aria-hidden className="divide-y divide-line">
+        {Array.from({ length: rows }, (_, i) => {
+          const [a, b] = SKEL_W[i % SKEL_W.length];
+          return (
+            <li key={i} className="flex min-h-12 items-center gap-4 px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <div className={cx("h-3 animate-pulse rounded bg-sand motion-reduce:animate-none", a)} />
+                <div className={cx("mt-2 h-2.5 animate-pulse rounded bg-sand motion-reduce:animate-none", b)} />
+              </div>
+              {aside && <div className="hidden h-[22px] w-20 shrink-0 animate-pulse rounded bg-sand motion-reduce:animate-none sm:block" />}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
 }
 
 /** Símbolo da marca (Fala e escuta): fala em navy, escuta em azul. */

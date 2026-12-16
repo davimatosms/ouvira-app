@@ -3,6 +3,7 @@ package app.ouvira.api.controller;
 import app.ouvira.api.service.PublicIds;
 import app.ouvira.api.config.security.AuthUser;
 import app.ouvira.api.dto.MeetingDetailResponse;
+import app.ouvira.api.dto.MeetingPage;
 import app.ouvira.api.dto.MeetingSummaryResponse;
 import app.ouvira.api.dto.QueueResponse;
 import app.ouvira.api.dto.TaskRequest;
@@ -58,12 +59,23 @@ public class MeetingController {
         return ResponseEntity.status(HttpStatus.CREATED).body(uploads.upload(user.id(), file, title, type, source));
     }
 
+    /**
+     * Lista paginada (#186): {@code limit} (1 a 100, padrão 50) e {@code before} (id da última reunião da página anterior).
+     * Quando há mais, o cabeçalho X-Next-Cursor traz o valor para o próximo {@code before}.
+     */
     @GetMapping
-    public List<MeetingSummaryResponse> list(@AuthenticationPrincipal AuthUser user,
-                                             @RequestParam(value = "q", required = false) String q,
-                                             @RequestParam(value = "status", required = false) String status) {
-        return meetings.list(user.id(), q, status);
+    public ResponseEntity<List<MeetingSummaryResponse>> list(@AuthenticationPrincipal AuthUser user,
+                                                             @RequestParam(value = "q", required = false) String q,
+                                                             @RequestParam(value = "status", required = false) String status,
+                                                             @RequestParam(value = "limit", required = false) Integer limit,
+                                                             @RequestParam(value = "before", required = false) String before) {
+        MeetingPage page = meetings.page(user.id(), q, status, limit, before);
+        var response = ResponseEntity.ok();
+        if (page.nextCursor() != null) response.header(NEXT_CURSOR, page.nextCursor().toString());
+        return response.body(page.items());
     }
+
+    public static final String NEXT_CURSOR = "X-Next-Cursor";
 
     @GetMapping("/{id}")
     public MeetingDetailResponse get(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
