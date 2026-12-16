@@ -12,6 +12,12 @@ export interface User { id: string; name: string | null; email: string; avatarUr
 export interface Auth { token: string; user: User }
 export interface Usage { minutesUsed: number; minutesLimit: number }
 
+/** Quanto falta da cota do mês, em ms, para a pílula avisar (#215). Limite 0 ou negativo = sem limite. */
+export function cotaRestanteMs(u: Usage | null | undefined): number | undefined {
+  if (!u || !Number.isFinite(u.minutesLimit) || u.minutesLimit <= 0) return undefined;
+  return Math.max(0, u.minutesLimit - u.minutesUsed) * 60_000;
+}
+
 export type RecStatus = "recording" | "paused" | "uploading" | "done" | "error";
 /** Estado da gravação, guardado em chrome.storage.local["rec"] e lido por popup, pílula e service worker. */
 export interface RecState {
@@ -39,6 +45,8 @@ export interface RecState {
   adiadoAte?: number;
   /** #185: endereço (blob:) da gravação guardada no documento offscreen, para baixar o arquivo. */
   downloadUrl?: string;
+  /** #215: minutos que faltavam no plano quando a gravação começou, em ms. Sem limite = ausente. */
+  cotaMs?: number;
 }
 
 export const elapsedMs = (s: RecState, now = Date.now()) =>

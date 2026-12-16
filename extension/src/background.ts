@@ -1,9 +1,9 @@
 // Service worker: guarda o estado da gravação e coordena o documento offscreen (MediaRecorder).
 import { ABRIR_CONSENT_MS, decidirAtalho, detectPlatform, tituloReuniao, type Avisado } from "./atalho";
-import { startEmailLogin } from "./api";
+import { getUsage, renovarSessao, startEmailLogin } from "./api";
 import { config } from "./config";
 import { CHAVE_MICROFONE } from "./microfone";
-import { elapsedMs, type LoginPendente, type Msg, type RecState } from "./types";
+import { cotaRestanteMs, elapsedMs, type LoginPendente, type Msg, type RecState } from "./types";
 
 const getRec = async () => (await chrome.storage.local.get("rec")).rec as RecState | undefined;
 const setRec = async (s: RecState | undefined) => {
@@ -34,6 +34,7 @@ async function iniciar(rec: RecState | undefined, m: Inicio): Promise<{ ok: bool
     return { ok: false, error: "Já existe uma gravação em andamento." };
   }
   await ensureOffscreen();
+  await renovarSessao(); // a gravação pode durar horas: começa com o token mais novo (#230)
   const token = ((await chrome.storage.local.get("auth")).auth as { token: string } | undefined)?.token ?? null;
   // O estado nasce antes do offscreen abrir a reunião ao vivo, para o "live-on" ter onde gravar.
   await setRec({
@@ -50,7 +51,16 @@ async function iniciar(rec: RecState | undefined, m: Inicio): Promise<{ ok: bool
   // O tempo conta a partir de quando o MediaRecorder começou (abrir a reunião ao vivo leva um instante).
   const atual = await getRec();
   if (atual?.status === "recording") await setRec({ ...atual, startedAt: Date.now() });
+  void lerCota();
   return { ok: true };
+}
+
+/** #215: lê o uso do mês para a pílula avisar perto do fim da cota. Só avisa: nunca bloqueia a gravação. */
+async function lerCota() {
+  const cotaMs = cotaRestanteMs(await getUsage().catch(() => null));
+  if (cotaMs === undefined) return;
+  const atual = await getRec();
+  if (atual && (atual.status === "recording" || atual.status === "paused")) await setRec({ ...atual, cotaMs });
 }
 
 async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unknown> {
