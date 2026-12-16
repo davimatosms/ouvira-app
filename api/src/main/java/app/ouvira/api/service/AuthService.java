@@ -97,6 +97,16 @@ public class AuthService {
         }));
     }
 
+    /**
+     * Renovação (#221): token novo para quem já está logado. Mantém a versão da sessão, então
+     * "sair de todos os dispositivos" e apagar a conta continuam derrubando o token renovado.
+     */
+    public AuthResponse refresh(long userId) {
+        AppUser user = users.findById(userId)
+                .orElseThrow(() -> new UnauthorizedException("Sessão inválida. Entre de novo."));
+        return new AuthResponse(jwt.issue(user), UserResponse.of(user));
+    }
+
     private AuthResponse finish(AppUser user) {
         user.setLastLoginAt(clock.instant());
         AppUser saved = users.save(user);
