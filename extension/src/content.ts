@@ -1,6 +1,7 @@
 // Pílula flutuante na página da reunião (Meet/Teams/Zoom web). Arquivo isolado: só importa
 // módulos que nenhum outro arquivo da extensão importa (o Vite os embute no content.js).
 import { estadoDaPilula } from "./pilula-estado";
+import { BARRAS, barrasAcesas } from "./pilula-medidor";
 import { avisoCota } from "./cota";
 import { AvisoAoSair, deveAvisarAoSair } from "./aviso-saida";
 import { Arraste, CHAVE_POSICOES, gravarPosicao, lerPosicao, limitar, plataformaDaPagina, type Ponto } from "./pilula-posicao";
@@ -15,6 +16,7 @@ let host: HTMLElement | null = null;
 let timeEl: HTMLElement | null = null;
 let labelEl: HTMLElement | null = null;
 let pausarEl: HTMLButtonElement | null = null;
+let barrasEl: HTMLElement[] = [];
 let cotaEl: HTMLElement | null = null;
 let timer: number | undefined;
 let pillEl: HTMLElement | null = null;
@@ -38,6 +40,11 @@ const PILL_CSS = `
 .pill.arrastando{cursor:grabbing;box-shadow:0 16px 32px rgba(0,0,0,.45);opacity:.92}
 .dot{width:10px;height:10px;border-radius:50%;background:#DC2626;box-shadow:0 0 0 4px rgba(220,38,38,.3);animation:p 1.4s infinite}
 .paused .dot{animation:none;background:#8FA0B5;box-shadow:none}
+.medidor{display:flex;align-items:flex-end;gap:2px;height:14px}
+.medidor i{width:3px;border-radius:1px;background:#2A3B55;transition:background .12s}
+.medidor i:nth-child(1){height:5px}.medidor i:nth-child(2){height:8px}.medidor i:nth-child(3){height:11px}.medidor i:nth-child(4){height:14px}
+.medidor i.on{background:#CFE0F2}
+.paused .medidor i{background:#2A3B55}
 .t{color:#C3CEDC;font-variant-numeric:tabular-nums}
 button{all:unset;cursor:pointer;width:28px;height:28px;border-radius:50%;background:#DC2626;display:grid;place-items:center}
 button:focus-visible{outline:2px solid #8FB1F7}
@@ -57,7 +64,7 @@ function mount() {
   const root = host.attachShadow({ mode: "closed" });
   root.innerHTML = `<style>${PILL_CSS}</style><div class="pill" role="status"
    title="Arraste para mudar de lugar. Duplo clique volta ao canto."><span class="dot"></span>
-   <span class="l">Ouvira gravando</span><span class="t">00:00</span>
+   <span class="l">Ouvira gravando</span><span class="medidor" aria-hidden="true">${"<i></i>".repeat(BARRAS)}</span><span class="t">00:00</span>
    <button class="pausar" title="Pausar" aria-label="Pausar"><i></i></button>
    <button class="parar" title="Parar" aria-label="Parar"><i></i></button></div>
    <div class="avisos"><div class="aviso som" role="alert" hidden>${MSG_SEM_SOM}</div>
@@ -71,6 +78,7 @@ function mount() {
   pausarEl!.addEventListener("click", () => {
     if (rec) chrome.runtime.sendMessage({ to: "background", type: estadoDaPilula(rec.status).acao });
   });
+  barrasEl = Array.from(root.querySelectorAll<HTMLElement>(".medidor i"));
   pillEl = root.querySelector(".pill");
   avisosEl = root.querySelector(".avisos");
   ligarArraste(pillEl!);
@@ -79,7 +87,17 @@ function mount() {
   (host as unknown as { _root: ShadowRoot })._root = root;
   aplicarPosicao();
 }
-function unmount() { host?.remove(); host = null; pillEl = null; pausarEl = null; avisosEl = null; window.clearInterval(timer); timer = undefined; }
+function unmount() { host?.remove(); host = null; pillEl = null; pausarEl = null; avisosEl = null; barrasEl = []; window.clearInterval(timer); timer = undefined; }
+
+// Medidor (#253): acende as barrinhas conforme o nível que o background repassa. Pausada, fica parada.
+function mostrarNivel(rms: number) {
+  if (rec?.status !== "recording") return;
+  const n = barrasAcesas(rms);
+  barrasEl.forEach((b, i) => b.classList.toggle("on", i < n));
+}
+chrome.runtime.onMessage.addListener((m: { to?: string; type?: string; nivel?: number }) => {
+  if (m?.to === "content" && m.type === "nivel" && typeof m.nivel === "number") mostrarNivel(m.nivel);
+});
 
 // --- Arraste (#211) ---
 const janela = () => ({ w: document.documentElement.clientWidth || window.innerWidth, h: window.innerHeight });

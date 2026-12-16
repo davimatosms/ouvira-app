@@ -127,6 +127,10 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
     case "live-on":
       if (rec && (rec.status === "recording" || rec.status === "paused")) await setRec({ ...rec, live: true, meetingId: m.meetingId });
       return;
+    case "nivel":
+      // Repassa o nível à pílula da aba gravada; com a gravação pausada, o medidor fica parado.
+      if (rec?.status === "recording") chrome.tabs.sendMessage(rec.tabId, { to: "content", type: "nivel", nivel: m.nivel }).catch(() => {});
+      return;
     case "sem-som":
       if (rec && (rec.status === "recording" || rec.status === "paused")) await setRec({ ...rec, semSom: m.semSom });
       return;
