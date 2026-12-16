@@ -2,6 +2,7 @@
 // módulos que nenhum outro arquivo da extensão importa (o Vite os embute no content.js).
 import { estadoDaPilula } from "./pilula-estado";
 import { avisoCota } from "./cota";
+import { AvisoAoSair, deveAvisarAoSair } from "./aviso-saida";
 import { Arraste, CHAVE_POSICOES, gravarPosicao, lerPosicao, limitar, plataformaDaPagina, type Ponto } from "./pilula-posicao";
 
 interface Rec { status: string; tabId: number; startedAt: number; accumulatedMs: number; semSom?: boolean; cotaMs?: number }
@@ -20,6 +21,8 @@ let pillEl: HTMLElement | null = null;
 let avisosEl: HTMLElement | null = null;
 let posicao: Ponto | null = null; // null = canto padrão (topo, à direita)
 const plataforma = plataformaDaPagina(location.hostname);
+// Fechar ou recarregar a aba gravando pede confirmação ao navegador (#270).
+const avisoAoSair = new AvisoAoSair(window);
 
 const fmt = (ms: number) => {
   const s = Math.floor(ms / 1000), p = (n: number) => String(n).padStart(2, "0");
@@ -154,7 +157,8 @@ function ligarArraste(el: HTMLElement) {
 window.addEventListener("resize", aplicarPosicao);
 
 function render() {
-  const live = rec && (rec.status === "recording" || rec.status === "paused") && rec.tabId === tabId;
+  const live = deveAvisarAoSair(rec?.status, rec?.tabId, tabId);
+  avisoAoSair.sincronizar(live);
   if (!live || !rec) return unmount();
   mount();
   const root = (host as unknown as { _root: ShadowRoot })._root;
