@@ -25,6 +25,10 @@ Logado, a tela de gravar lista as 3 reuniões mais novas da conta (`GET /api/mee
 - O Chrome só deixa a extensão abrir o popup sozinha a partir da versão 127. Em versões antigas, o ícone mostra "!" e o próximo clique nele cai direto na tela de aviso.
 - `commands` é uma chave do manifest, não uma permissão: o atalho usa o mesmo acesso de um clique no ícone (`activeTab`). Regras em `src/atalho.ts`.
 
+## Aviso de cota na pílula (#215)
+
+Ao começar a gravar, o service worker lê o uso do mês (`GET /api/me`) e guarda em `rec.cotaMs` quanto faltava. A pílula subtrai o tempo gravado: com 10 min ou menos mostra "Faltam X min do seu plano" e, quando acaba, "Os minutos do seu plano acabaram. A gravação continua." Só avisa, nunca para a gravação. Plano sem limite (limite 0) ou API fora: sem aviso. Lógica em `src/cota.ts` e `cotaRestanteMs` em `src/types.ts`, com testes em `test/cota.test.ts`.
+
 ## Testes
 ```bash
 npm test             # node --test, sem dependência nova (src/live.ts contra uma API falsa)
