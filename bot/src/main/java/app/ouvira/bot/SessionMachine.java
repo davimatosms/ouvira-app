@@ -26,6 +26,8 @@ public final class SessionMachine {
     /** O que aconteceu na reunião. */
     public enum Signal { IN_LOBBY, ADMITTED, DENIED, REMOVED, MEETING_ENDED, OPT_OUT_COMMAND, STOP_REQUESTED, ERROR, RECORDER_FAILED, SHUTDOWN,
         INVALID_LINK, SIGN_IN_REQUIRED,
+        /** O Meet pediu login e a conta Google do robô está sem login ou com o login vencido (#405). */
+        ACCOUNT_SIGNED_OUT,
         /** A tela não mostra a chamada nem um estado conhecido (sem botão de sair): provável tela de fim que o robô não reconhece. */
         OUT_OF_CALL,
         /** A aba do navegador fechou ou travou: não há mais reunião para ver nem para ouvir (#394). */
@@ -44,6 +46,8 @@ public final class SessionMachine {
     public static final String INVALID_LINK_DETAIL = "O link da reunião é inválido ou expirou. Confira o convite e agende de novo.";
     public static final String SIGN_IN_REQUIRED_DETAIL = "A reunião só aceita pessoas com login na organização. "
             + "Peça ao anfitrião para permitir convidados ou use a extensão nesta reunião.";
+    public static final String ACCOUNT_SIGNED_OUT_DETAIL = "O robô está sem login na conta Google dele, e o Meet não deixa ele "
+            + "entrar assim. Use a extensão nesta reunião enquanto o login do robô é refeito.";
 
     /** O navegador do robô caiu (#394). */
     public static final String BROWSER_GONE_RECORDING_DETAIL = "O navegador do robô fechou no meio da reunião; enviei o áudio "
@@ -130,6 +134,7 @@ public final class SessionMachine {
                     : finish("ERRO", Outcome.FAILED, "O robô não conseguiu entrar nesta reunião.");
             case INVALID_LINK -> phase == Phase.RECORDING ? Step.NONE : finish("ERRO", Outcome.FAILED, INVALID_LINK_DETAIL);
             case SIGN_IN_REQUIRED -> phase == Phase.RECORDING ? Step.NONE : finish("ERRO", Outcome.FAILED, SIGN_IN_REQUIRED_DETAIL);
+            case ACCOUNT_SIGNED_OUT -> phase == Phase.RECORDING ? Step.NONE : finish("ERRO", Outcome.FAILED, ACCOUNT_SIGNED_OUT_DETAIL);
             case RECORDER_FAILED -> phase == Phase.RECORDING
                     ? finish("ERRO", Outcome.UPLOAD, RECORDER_FAILED_DETAIL)
                     : Step.NONE;

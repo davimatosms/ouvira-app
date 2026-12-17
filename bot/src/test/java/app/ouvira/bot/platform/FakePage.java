@@ -57,6 +57,7 @@ final class FakePage {
         case "getByText" -> textLocator((Pattern) args[0]);
         case "evaluate" -> args.length > 1 ? evaluate((String) args[1]) : probe();
         case "isClosed" -> closed;
+        case "navigate" -> null;
         case "waitForTimeout" -> {
             waits++;
             Thread.sleep(1);

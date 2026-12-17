@@ -140,8 +140,11 @@ services:
       BOT_API_TOKEN: ${BOT_API_TOKEN:-}  # vazio: o próprio robô para na partida com erro claro (BotConfig)
       BOT_MAX_CONCURRENT: ${BOT_MAX_CONCURRENT:-2}
       BOT_HEADLESS: "false"
+      # Login da conta Google do robô (#405), feito uma vez com o comando login-google (docs/deploy.md). É um segredo.
+      BOT_GOOGLE_STATE: /data/bot/google/state.json
     volumes:
       - bot_debug:/data/bot/debug
+      - bot_google:/data/bot/google
     shm_size: 1gb
     mem_limit: ${BOT_MEM_LIMIT:-3g}
     cpus: ${BOT_CPUS:-1.5}
@@ -177,5 +180,6 @@ volumes:
   pgdata:
   audio:
   bot_debug:
+  bot_google:
   caddy_data:
   caddy_config:

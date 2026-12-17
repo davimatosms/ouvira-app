@@ -20,10 +20,11 @@ FROM mcr.microsoft.com/playwright/java:v1.65.2-noble
 # openjdk-21: garante o Java 21 mesmo que a imagem base mude de JDK. pulseaudio: sink virtual por sessão.
 # xvfb: tela virtual (o Chromium fora do modo headless é menos detectado). ffmpeg: grava o sink em Opus.
 # tini: init do contêiner (recolhe os filhos do Chromium e repassa o SIGTERM ao Java; ver #353).
+# x11vnc: só no comando login-google, para entrar uma vez na conta Google do robô (#405).
 RUN apt-get update \
- && apt-get install -y --no-install-recommends openjdk-21-jre-headless pulseaudio pulseaudio-utils ffmpeg xvfb xauth tini \
+ && apt-get install -y --no-install-recommends openjdk-21-jre-headless pulseaudio pulseaudio-utils ffmpeg xvfb xauth tini x11vnc \
  && rm -rf /var/lib/apt/lists/* \
- && mkdir -p /app /data/bot/work /data/bot/debug \
+ && mkdir -p /app /data/bot/work /data/bot/debug /data/bot/google \
  && chown -R pwuser:pwuser /app /data
 WORKDIR /app
 COPY --from=build /app/bot.jar bot.jar
@@ -35,7 +36,7 @@ ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 \
     BOT_WORK_DIR=/data/bot/work \
     BOT_DEBUG_DIR=/data/bot/debug \
     BOT_HEARTBEAT_FILE=/tmp/bot-heartbeat
-VOLUME ["/data/bot/debug"]
+VOLUME ["/data/bot/debug", "/data/bot/google"]
 # Saudável enquanto o laço do robô grava o sinal de vida (a API respondeu ou as vagas estão cheias) nos últimos 3 min.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
   CMD test -n "$(find /tmp/bot-heartbeat -mmin -3 2>/dev/null)" || exit 1

@@ -30,6 +30,17 @@ if [ ! -S "/tmp/.X11-unix/X${DISPLAY_NUM}" ]; then
   exit 1
 fi
 export DISPLAY=":${DISPLAY_NUM}"
+
+# Login da conta Google do robô (#405): mostra a tela virtual por VNC, com senha de uso único, e abre o navegador.
+# Rode com a porta presa ao 127.0.0.1 da VPS e abra por túnel SSH (passo a passo em docs/deploy.md).
+if [ "${1:-}" = "login-google" ]; then
+  VNC_PASS="$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 8)"
+  x11vnc -display "$DISPLAY" -rfbport 5900 -passwd "$VNC_PASS" -forever -shared -quiet >/tmp/x11vnc.log 2>&1 &
+  echo "Tela do robô no VNC, porta 5900. Senha desta vez: ${VNC_PASS}" >&2
+  # shellcheck disable=SC2086
+  exec java $JAVA_OPTS -jar /app/bot.jar login-google
+fi
+
 echo "Tela virtual pronta em ${DISPLAY}; iniciando o robô" >&2
 
 # shellcheck disable=SC2086
