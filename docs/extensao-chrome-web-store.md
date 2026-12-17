@@ -90,7 +90,7 @@ A loja pede uma frase por permissão. Use estas:
 | `storage` | Guardar a sessão da pessoa (token de acesso) e o estado da gravação em andamento, para a pílula e o popup mostrarem o tempo certo. |
 | `activeTab` | Saber qual aba a pessoa quer gravar no momento do clique, sem pedir acesso a todas as abas. |
 | `identity` | Entrar com a conta Google (`chrome.identity.launchWebAuthFlow`) e abrir a verificação anti-robô do cadastro, quando ligada. |
-| Content script em `meet.google.com`, `teams.microsoft.com`, `teams.live.com`, `app.zoom.us` | Mostrar, só nessas páginas, a pílula com o tempo de gravação e o botão de parar. O script não lê o conteúdo da reunião. |
+| Content script em `meet.google.com`, `teams.microsoft.com`, `teams.live.com`, `teams.cloud.microsoft`, `app.zoom.us` | Mostrar, só nessas páginas, a pílula com o tempo de gravação e o botão de parar. O script não lê o conteúdo da reunião. |
 
 Os atalhos de teclado (`commands` no manifest) não são permissão e não pedem justificativa: usam o mesmo acesso de um clique no ícone (`activeTab`).
 

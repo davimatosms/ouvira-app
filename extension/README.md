@@ -74,7 +74,7 @@ A extensão pede só o que usa. O `npm run build` roda `scripts/check-manifest.m
 | `activeTab` | Ler o endereço e o título só da aba em que a pessoa clicou no ícone, para saber se é Meet, Teams ou Zoom. Não mostra aviso na instalação. |
 | `identity` | `launchWebAuthFlow` para entrar com Google e para a verificação anti-robô do login por e-mail. |
 
-Sem `host_permissions` e sem `<all_urls>`: a extensão não lê páginas. A API responde por CORS (`chrome-extension://<id>` em `CORS_ORIGINS`). O content script (a pílula "Ouvira gravando") só roda em `meet.google.com`, `teams.microsoft.com`, `teams.live.com` e `app.zoom.us`.
+Sem `host_permissions` e sem `<all_urls>`: a extensão não lê páginas. A API responde por CORS (`chrome-extension://<id>` em `CORS_ORIGINS`). O content script (a pílula "Ouvira gravando") só roda em `meet.google.com`, `teams.microsoft.com`, `teams.live.com`, `teams.cloud.microsoft` (endereço novo do Teams, #397) e `app.zoom.us`.
 
 ## Quem fala com o service worker (#308)
 O `background.ts` confere o remetente antes de tratar uma mensagem (`src/remetente.ts`): precisa ser a própria extensão (`sender.id`). As mensagens do envio, do ao vivo e do som (`upload-*`, `live-*`, `sem-som`, `selo`, `nivel`, `microfone-padrao`) só valem vindas do `offscreen.html`. A pílula (content script) só pode mandar `whoami`, e `stop`, `pause` e `resume` só da aba que está gravando. O popup manda o que mandava antes. Mensagem recusada responde `{ ok: false, error: "Remetente não permitido." }` e não mexe no estado.
