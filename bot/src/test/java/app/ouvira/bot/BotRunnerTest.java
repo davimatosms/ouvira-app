@@ -674,4 +674,31 @@ class BotRunnerTest {
             left = true;
         }
     }
+
+    @Test
+    void oNavegadorRecebeOAmbienteDoRoboMaisOSinkDaSessao() {
+        var base = java.util.Map.of("DISPLAY", ":99", "XDG_RUNTIME_DIR", "/tmp/runtime-bot", "HOME", "/home/pwuser");
+
+        var env = BotRunner.browserEnv(base, "ouvira_7");
+
+        assertEquals(":99", env.get("DISPLAY"), "sem DISPLAY o Chromium com tela não abre (#355)");
+        assertEquals("/tmp/runtime-bot", env.get("XDG_RUNTIME_DIR"), "o PulseAudio do robô fica aqui");
+        assertEquals("/home/pwuser", env.get("HOME"));
+        assertEquals("ouvira_7", env.get("PULSE_SINK"));
+    }
+
+    @Test
+    void semSinkONavegadorRecebeSoOAmbienteDoRobo() {
+        var env = BotRunner.browserEnv(java.util.Map.of("DISPLAY", ":99"), null);
+
+        assertEquals(java.util.Map.of("DISPLAY", ":99"), env);
+    }
+
+    @Test
+    void asOpcoesDoNavegadorLevamOAmbienteInteiro() {
+        var options = BotRunner.launchOptions(false, java.util.Map.of("DISPLAY", ":99"), "ouvira_1");
+
+        assertEquals(java.util.Map.of("DISPLAY", ":99", "PULSE_SINK", "ouvira_1"), options.env);
+        assertEquals(Boolean.FALSE, options.headless);
+    }
 }
