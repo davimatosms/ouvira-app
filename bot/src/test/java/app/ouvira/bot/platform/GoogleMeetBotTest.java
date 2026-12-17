@@ -18,6 +18,11 @@ class GoogleMeetBotTest extends LeituraDaTelaTest {
     }
 
     @Override
+    String itensDePessoas() {
+        return Sel.PEOPLE_ITEMS;
+    }
+
+    @Override
     String textoDaSalaDeEspera() {
         return "Asking to be let in…";
     }

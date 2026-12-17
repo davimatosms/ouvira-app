@@ -6,6 +6,7 @@ import app.ouvira.bot.SessionMachine.Signal;
 import app.ouvira.bot.SessionMachine.Step;
 import app.ouvira.bot.platform.GoogleMeetBot;
 import app.ouvira.bot.platform.MeetingBot;
+import app.ouvira.bot.platform.Participants;
 import app.ouvira.bot.platform.TeamsBot;
 import app.ouvira.bot.platform.ZoomBot;
 import com.microsoft.playwright.Browser;
@@ -17,8 +18,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -47,6 +51,8 @@ public class BotRunner {
     /** Se o aviso no chat não sai, tenta de novo a cada {@code NOTICE_RETRY} por até {@code NOTICE_GIVE_UP}. */
     static final Duration NOTICE_RETRY = Duration.ofSeconds(10);
     static final Duration NOTICE_GIVE_UP = Duration.ofMinutes(1);
+    /** De quanto em quanto tempo o robô lê o painel de pessoas enquanto grava (quem saiu antes também participou). */
+    static final Duration PARTICIPANTS_EVERY = Duration.ofSeconds(60);
     static final String UPLOAD_FAILED_DETAIL = "O robô gravou, mas não conseguiu entregar o áudio.";
     private static final List<String> CHROMIUM_ARGS = List.of(
             "--no-sandbox", "--disable-dev-shm-usage", "--autoplay-policy=no-user-gesture-required",
@@ -133,16 +139,18 @@ public class BotRunner {
     /** Entra, grava e encerra numa página já aberta. Separado de {@link #run} para testar sem navegador. */
     Outcome session(ApiClient.Claim claim, SessionMachine machine, MeetingBot bot, Page page, AudioRecorder recorder)
             throws InterruptedException {
-        Step last = drive(claim, machine, bot, page, recorder);
+        PeopleSeen people = new PeopleSeen(claim, bot, page);
+        Step last = drive(claim, machine, bot, page, recorder, people);
         // Se a interrupção chegou depois de o laço já ter terminado, limpa o sinal aqui também: sair da chamada, fechar
         // o ffmpeg com "q" e enviar o áudio esperam, e falhariam na hora com a thread interrompida.
         Thread.interrupted();
-        finish(claim, last, bot, page, recorder);
+        finish(claim, last, bot, page, recorder, people);
         return last.outcome();
     }
 
     /** Laço principal: devolve o passo que encerrou a sessão. */
-    private Step drive(ApiClient.Claim claim, SessionMachine machine, MeetingBot bot, Page page, AudioRecorder recorder) {
+    private Step drive(ApiClient.Claim claim, SessionMachine machine, MeetingBot bot, Page page, AudioRecorder recorder,
+                       PeopleSeen people) {
         long id = claim.sessionId();
         Step failed = join(claim, machine, bot, page, recorder);
         if (failed != null) return failed;
@@ -181,7 +189,10 @@ public class BotRunner {
                 if (step.finished()) return step;
                 lastBeat = now;
             }
-            if (machine.phase() == Phase.RECORDING) notice.post(clock.get());   // o robô se anuncia antes de qualquer coisa
+            if (machine.phase() == Phase.RECORDING) {
+                notice.post(clock.get());   // o robô se anuncia antes de qualquer coisa
+                people.read(clock.get(), false);
+            }
             try {
                 sleeper.accept(LOOP);
             } catch (RuntimeException e) {
@@ -325,6 +336,54 @@ public class BotRunner {
         }
     }
 
+    /**
+     * Quem apareceu no painel de pessoas durante a gravação, juntando as leituras (quem saiu antes também participou).
+     * Só é enviado à API quando a reunião é guardada; se o painel nunca deu para ler, não manda nada.
+     */
+    private final class PeopleSeen {
+        private final long id;
+        private final String botName;
+        private final MeetingBot bot;
+        private final Page page;
+        private final Set<String> keys = new HashSet<>();
+        private final List<String> names = new ArrayList<>();
+        private Instant last;
+
+        PeopleSeen(ApiClient.Claim claim, MeetingBot bot, Page page) {
+            this.id = claim.sessionId();
+            this.botName = claim.botName();
+            this.bot = bot;
+            this.page = page;
+        }
+
+        void read(Instant now, boolean force) {
+            if (!force && last != null && Duration.between(last, now).compareTo(PARTICIPANTS_EVERY) < 0) return;
+            last = now;
+            List<String> found;
+            try {
+                found = bot.participantNames(page, botName);
+            } catch (RuntimeException e) {
+                found = List.of();
+            }
+            for (String name : found) {
+                if (names.size() < Participants.MAX_NAMES && keys.add(name.toLowerCase(Locale.ROOT))) names.add(name);
+            }
+        }
+
+        void send() {
+            if (names.isEmpty()) {
+                log.info("Sessão {}: não consegui ler o painel de pessoas; não envio participantes", id);
+                return;
+            }
+            try {
+                api.reportParticipants(id, List.copyOf(names));
+                log.info("Sessão {}: {} participante(s) enviados", id, names.size());
+            } catch (Exception e) {
+                log.warn("Sessão {}: a API não recebeu os participantes: {}", id, e.getMessage());
+            }
+        }
+    }
+
     /** Liga o ffmpeg, com uma segunda tentativa. Falso se ele não ficou rodando. */
     private boolean startRecorder(long id, AudioRecorder recorder) {
         for (int attempt = 1; attempt <= 2; attempt++) {
@@ -339,9 +398,14 @@ public class BotRunner {
         return false;
     }
 
-    private void finish(ApiClient.Claim claim, Step last, MeetingBot bot, Page page, AudioRecorder recorder) throws InterruptedException {
+    private void finish(ApiClient.Claim claim, Step last, MeetingBot bot, Page page, AudioRecorder recorder,
+                        PeopleSeen people) throws InterruptedException {
         long id = claim.sessionId();
         Outcome outcome = last.outcome();
+        if (outcome == Outcome.UPLOAD) {
+            people.read(clock.get(), true);   // quem ainda está na chamada, antes de sair
+            people.send();
+        }
         if (outcome == Outcome.OPT_OUT) {
             try {
                 bot.sendChat(page, "Tudo certo: o Ouvira saiu e apagou esta gravação.");

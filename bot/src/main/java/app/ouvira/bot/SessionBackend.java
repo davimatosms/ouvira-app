@@ -2,6 +2,7 @@ package app.ouvira.bot;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
 
 /**
  * Para onde a sessão manda o que acontece: a API de verdade ({@link ApiClient}) ou, no modo de ensaio, só o log
@@ -17,6 +18,12 @@ public interface SessionBackend {
 
     /** Alguém pediu para o robô sair e apagar tudo. */
     void optOut(long sessionId) throws IOException, InterruptedException;
+
+    /**
+     * Quem o robô viu na reunião (sem ele mesmo), para o e-mail da transcrição aos participantes (#317). A lista
+     * substitui a anterior. Sem implementação, não manda nada: sem lista, ninguém recebe o e-mail.
+     */
+    default void reportParticipants(long sessionId, List<String> names) throws IOException, InterruptedException {}
 
     /** {@code true} quando o áudio deve ficar na pasta de trabalho depois de "entregue" (modo de ensaio). */
     default boolean keepsAudio() { return false; }

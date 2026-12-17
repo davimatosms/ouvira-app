@@ -26,6 +26,12 @@ public interface MeetingBot {
     /** Pessoas na chamada além do robô, ou -1 se não deu para contar. */
     int othersCount(Page page);
 
+    /**
+     * Nomes de quem está na chamada agora, sem o robô, lidos do painel de pessoas. Lista vazia se o painel não deu
+     * para ler. Pode abrir e fechar painéis, mas deixa o chat aberto de novo. Nunca lança.
+     */
+    default List<String> participantNames(Page page, String botName) { return List.of(); }
+
     /** Posta uma mensagem no chat de todos. */
     void sendChat(Page page, String text);
 

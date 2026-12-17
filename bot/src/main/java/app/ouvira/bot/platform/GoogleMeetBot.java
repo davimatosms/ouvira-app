@@ -24,6 +24,8 @@ public class GoogleMeetBot implements MeetingBot {
         static final String LEAVE = "button[aria-label*='Leave call' i]";
         static final String PEOPLE = "button[aria-label*='Show everyone' i], button[aria-label*='People' i]";
         static final String CHAT_BUTTON = "button[aria-label*='Chat with everyone' i]";
+        /** Cada pessoa no painel de pessoas (aberto pelo botão {@link #PEOPLE}). */
+        static final String PEOPLE_ITEMS = "[role='list'][aria-label*='Participants' i] [role='listitem']";
         static final String CHAT_INPUT = "textarea[aria-label*='Send a message' i]";
         static final String CHAT_MESSAGES = "[data-message-text], div[jsname='dTKtvb']";
         static final Pattern LOBBY = Pattern.compile("Asking to be let in|Someone will let you in|Waiting for the host|let you in soon", Pattern.CASE_INSENSITIVE);
@@ -82,6 +84,23 @@ public class GoogleMeetBot implements MeetingBot {
             return total < 0 ? -1 : Math.max(0, total - 1);   // tira o próprio robô
         } catch (RuntimeException e) {
             return -1;
+        }
+    }
+
+    @Override
+    public List<String> participantNames(Page page, String botName) {
+        try {
+            if (!Dom.visible(page, Sel.PEOPLE_ITEMS)) Dom.clickAny(page, 2000, Sel.PEOPLE);
+            Dom.waitAny(page, 3000, "lista de pessoas do Meet", Sel.PEOPLE_ITEMS);
+            return Participants.names(page.locator(Sel.PEOPLE_ITEMS).allInnerTexts(), botName);
+        } catch (RuntimeException e) {
+            return List.of();
+        } finally {
+            try {
+                openChat(page);   // o Meet mostra um painel por vez: volta para o chat, onde chega o /sair-ouvira
+            } catch (RuntimeException ignored) {
+                // a próxima leitura do chat tenta abrir de novo
+            }
         }
     }
 

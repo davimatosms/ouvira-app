@@ -23,6 +23,8 @@ public class TeamsBot implements MeetingBot {
         static final String HANGUP = "button#hangup-button, [data-tid='hangup-button']";
         static final String ROSTER = "button#roster-button, [data-tid='roster-button']";
         static final String CHAT_BUTTON = "button#chat-button, [data-tid='chat-button']";
+        /** Cada pessoa no painel de participantes (aberto pelo botão {@link #ROSTER}). */
+        static final String PEOPLE_ITEMS = "[role='tree'][aria-label*='Participants' i] [role='treeitem'], [data-tid^='participantsInCall'] [role='treeitem']";
         static final String CHAT_INPUT = "[data-tid='ckeditor'] [contenteditable='true'], div[role='textbox'][aria-label*='message' i]";
         static final String CHAT_SEND = "button[data-tid='newMessageCommands-send'], button[aria-label*='Send' i]";
         static final String CHAT_MESSAGES = "[data-tid='chat-pane-message'], [data-tid='message-body']";
@@ -81,6 +83,23 @@ public class TeamsBot implements MeetingBot {
             return total < 0 ? -1 : Math.max(0, total - 1);
         } catch (RuntimeException e) {
             return -1;
+        }
+    }
+
+    @Override
+    public List<String> participantNames(Page page, String botName) {
+        try {
+            if (!Dom.visible(page, Sel.PEOPLE_ITEMS)) Dom.clickAny(page, 2000, Sel.ROSTER);
+            Dom.waitAny(page, 3000, "lista de participantes do Teams", Sel.PEOPLE_ITEMS);
+            return Participants.names(page.locator(Sel.PEOPLE_ITEMS).allInnerTexts(), botName);
+        } catch (RuntimeException e) {
+            return List.of();
+        } finally {
+            try {
+                openChat(page);   // volta para o chat, onde chega o /sair-ouvira
+            } catch (RuntimeException ignored) {
+                // a próxima leitura do chat tenta abrir de novo
+            }
         }
     }
 

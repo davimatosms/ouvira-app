@@ -564,6 +564,8 @@ class BotRunnerTest {
         final List<String> reports = new ArrayList<>();
         final List<Path> uploads = new ArrayList<>();
         final List<Long> optOuts = new ArrayList<>();
+        final List<List<String>> participants = new ArrayList<>();
+        IOException participantsError;
         boolean stopRequested;
         IOException uploadError;
         /** Quantas vezes o envio falha antes de funcionar (com {@code uploadError} nulo). */
@@ -600,6 +602,12 @@ class BotRunnerTest {
         public void optOut(long sessionId) {
             optOuts.add(sessionId);
         }
+
+        @Override
+        public void reportParticipants(long sessionId, List<String> names) throws IOException {
+            if (participantsError != null) throw participantsError;
+            participants.add(names);
+        }
     }
 
     /** Reunião falsa: a tela segue uma lista de estados (o último se repete). */
@@ -621,6 +629,9 @@ class BotRunnerTest {
         /** Quantas vezes o envio ao chat falha antes de funcionar (-1 = sempre falha). */
         int chatFailures;
         final List<Instant> chatAttempts = new ArrayList<>();
+        /** O que o painel de pessoas mostra a cada leitura (a última se repete). */
+        final Deque<List<String>> people = new ArrayDeque<>(List.of(List.<String>of()));
+        final List<Instant> peopleReads = new ArrayList<>();
         /** Relógio do teste, para registrar quando cada envio ao chat foi tentado. */
         java.util.function.Supplier<Instant> clock = () -> null;
 
@@ -664,6 +675,12 @@ class BotRunnerTest {
         }
 
         @Override
+        public List<String> participantNames(Page page, String botName) {
+            peopleReads.add(clock.get());
+            return people.size() > 1 ? people.poll() : people.peek();
+        }
+
+        @Override
         public List<String> newChatMessages(Page page) {
             return chat.isEmpty() ? List.of() : chat.poll();
         }
@@ -673,6 +690,83 @@ class BotRunnerTest {
             if (Thread.currentThread().isInterrupted()) throw new IllegalStateException("navegador com a thread interrompida");
             left = true;
         }
+    }
+
+    /** Em chamada por cerca de {@code seconds} segundos (o laço anda 2 s por volta) e depois a reunião acaba. */
+    private void inCallFor(int seconds) {
+        List<PageState> states = new ArrayList<>(java.util.Collections.nCopies(seconds / 2, PageState.IN_CALL));
+        states.add(PageState.ENDED);
+        meeting.states(states.toArray(PageState[]::new));
+    }
+
+    @Test
+    void enviaTodosQueApareceramNoPainelDuranteAGravacao() throws Exception {
+        inCallFor(150);
+        meeting.people.clear();
+        meeting.people.add(List.of("Ana Souza", "Bruno"));
+        meeting.people.add(List.of("ana souza", "Carla"));   // Bruno saiu, Carla entrou
+        meeting.people.add(List.of("Carla"));
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals(List.of(List.of("Ana Souza", "Bruno", "Carla")), api.participants,
+                "quem saiu antes também participou, e o mesmo nome não se repete");
+        assertEquals(List.of(recorder.output()), api.uploads);
+    }
+
+    @Test
+    void lePainelDePessoasNoMaximoUmaVezPorMinutoEUmaUltimaAoSair() throws Exception {
+        inCallFor(150);
+        meeting.people.clear();
+        meeting.people.add(List.of("Ana"));
+        FakeRecorder recorder = recorder(true);
+
+        run(recorder);
+
+        List<Instant> reads = meeting.peopleReads;
+        for (int i = 1; i < reads.size() - 1; i++) {
+            Duration gap = Duration.between(reads.get(i - 1), reads.get(i));
+            assertTrue(gap.compareTo(BotRunner.PARTICIPANTS_EVERY) >= 0, "abrir o painel tira o chat da tela; foi " + gap);
+        }
+        assertTrue(reads.size() >= 3, "lê ao começar, durante e na saída: " + reads);
+        assertEquals(now, reads.get(reads.size() - 1), "a última leitura é na saída");
+    }
+
+    @Test
+    void painelQueNuncaDeuParaLerNaoEnviaParticipantes() throws Exception {
+        inCallFor(20);
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertTrue(api.participants.isEmpty(), "sem lista, a API não manda o e-mail a ninguém");
+        assertEquals(List.of(recorder.output()), api.uploads);
+    }
+
+    @Test
+    void falhaAoEnviarParticipantesNaoAtrapalhaOEnvioDoAudio() throws Exception {
+        inCallFor(20);
+        meeting.people.clear();
+        meeting.people.add(List.of("Ana"));
+        api.participantsError = new IOException("API reiniciando");
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals(List.of(recorder.output()), api.uploads);
+    }
+
+    @Test
+    void quemPedeParaSairNaoTemParticipantesEnviados() throws Exception {
+        meeting.states(PageState.IN_CALL);
+        meeting.people.clear();
+        meeting.people.add(List.of("Ana"));
+        meeting.chat.add(List.of("/sair-ouvira"));
+
+        assertEquals(Outcome.OPT_OUT, run(recorder(true)));
+
+        assertTrue(api.participants.isEmpty());
     }
 
     @Test
