@@ -5,10 +5,10 @@ import { getUsage, renovarSessao, startEmailLogin } from "./api";
 import { config } from "./config";
 import { MSG_REMETENTE_RECUSADO, remetentePermitido } from "./remetente";
 import { CHAVE_ULTIMA_REUNIAO } from "./pronta";
-import { aoAtualizar, aoReabrir, apagarGuardada, lerMeta, temGuardada } from "./guardada";
+import { aoAtualizar, aoReabrir, apagarGuardada, capturaPerdidaOuGuardada, lerMeta, temGuardada } from "./guardada";
 import { textoDoSelo } from "./selo";
 import { CHAVE_MICROFONE } from "./microfone";
-import { aposPausaRecusada, capturaPerdida, reenvioNaoComecou, respondeuOk } from "./captura-perdida";
+import { aposPausaRecusada, reenvioNaoComecou, respondeuOk } from "./captura-perdida";
 import { outraConta } from "./dono";
 import { cotaRestanteMs, elapsedMs, type Auth, type LoginPendente, type Msg, type RecState } from "./types";
 
@@ -118,13 +118,13 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
       if (!rec || (rec.status !== "recording" && rec.status !== "paused")) return;
       const token = ((await chrome.storage.local.get("auth")).auth as { token: string } | undefined)?.token ?? null;
       // #373: sem o offscreen (ou sem resposta dele) não há o que enviar: erro, em vez de "enviando" para sempre.
-      if (!(await hasOffscreen())) { await setRec(capturaPerdida(rec)); return; }
+      if (!(await hasOffscreen())) { await setRec(await perdida(rec)); return; }
       await setRec({ ...rec, status: "uploading", accumulatedMs: elapsedMs(rec), progress: 0, semSom: false });
       const parou = await respondeuOk(toOffscreen({ to: "offscreen", type: "stop", token, title: rec.title, meetingType: rec.type, apiUrl: config.apiUrl }));
       if (!parou) {
         const atual = await getRec();
-        if (atual?.status === "uploading") await setRec(capturaPerdida(atual));
-        await closeOffscreen();
+        await closeOffscreen(); // antes de ler o IndexedDB: nenhum trecho chega depois
+        if (atual?.status === "uploading") await setRec(await perdida(atual));
       }
       return;
     }
@@ -204,10 +204,13 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
   }
 }
 
+/** #446: a captura se perdeu com o Chrome aberto. Com trechos guardados (#439), dá para enviar o que foi gravado. */
+const perdida = async (rec: RecState) => capturaPerdidaOuGuardada(rec, await temGuardada(), (await lerMeta())?.gravadoMs);
+
 /** #426: pausa ou retomada sem resposta. Sem o offscreen, a gravação se perdeu: avisa agora. */
 async function pausaRecusada(rec: RecState) {
-  const novo = aposPausaRecusada(rec, await hasOffscreen());
-  if (!novo) return { ok: false, error: "Não foi possível pausar ou retomar a gravação. Tente de novo." };
+  if (!aposPausaRecusada(rec, await hasOffscreen())) return { ok: false, error: "Não foi possível pausar ou retomar a gravação. Tente de novo." };
+  const novo = await perdida(rec);
   await setRec(novo);
   return { ok: false, error: novo.error };
 }

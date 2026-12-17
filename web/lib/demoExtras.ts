@@ -38,16 +38,26 @@ const ev = (id: string, title: string, start: number, len: number, platform: Cal
   id, provider: "google", title, startsAt: minutes(start), endsAt: minutes(start + len), platform,
   platformLabel: { MEET: "Google Meet", TEAMS: "Microsoft Teams", ZOOM: "Zoom" }[platform], meetingUrl: platform === "ZOOM" ? "https://us02web.zoom.us/j/81234567890" : platform === "TEAMS" ? "https://teams.microsoft.com/l/meetup-join/demo" : "https://meet.google.com/abc-defg-hij",
   organizerSelf, externalGuests, attendeeCount, autoJoin: null, willJoin: false, supported: platform !== "ZOOM",
-  sessionId: null, botStatus: null, botDetail: null, meetingId: null,
+  sessionId: null, botStatus: null, botDetail: null, meetingId: null, seriesId: null, seriesAutoJoin: null,
 });
+/** Hoje e os próximos dias úteis, em dias a partir de hoje (a primeira é hoje, mesmo se for fim de semana). */
+function proximosDiasUteis(n: number): number[] {
+  const out = [0];
+  for (let d = 1; out.length < n; d++) {
+    const dia = new Date(Date.now() + d * 86400000).getDay();
+    if (dia !== 0 && dia !== 6) out.push(d);
+  }
+  return out;
+}
 let agenda: DemoEvent[] = [
   ev("e1", "Revisão semanal do time", -12, 40, "MEET", false, false, 6),
-  ev("e2", "Daily · Time de Produto", 8, 15, "MEET", true, false, 4),
+  // Daily: uma série nos próximos dias úteis (#422), que a Agenda mostra numa linha só
+  ...proximosDiasUteis(5).map((dias, i) => ({ ...ev(`e2-${i}`, "Daily · Time de Produto", dias * 1440 + 8, 15, "MEET", true, false, 4), seriesId: "daily-produto" })),
   ev("e3", "Reunião com cliente · Marlin", 120, 60, "TEAMS", false, true, 3),
   ev("e4", "Planejamento do trimestre", 26 * 60, 60, "MEET", true, false, 5),
   ev("e5", "Workshop de produto", 30 * 60, 60, "ZOOM", true, true, 8),
 ];
-const WILL = (e: CalendarEvent, rule: AutoJoinRule) => e.supported && (e.autoJoin ?? (rule === "TODAS" || (rule === "ORGANIZO" && e.organizerSelf) || (rule === "EXTERNOS" && e.externalGuests)));
+const WILL = (e: CalendarEvent, rule: AutoJoinRule) => e.supported && (e.autoJoin ?? e.seriesAutoJoin ?? (rule === "TODAS" || (rule === "ORGANIZO" && e.organizerSelf) || (rule === "EXTERNOS" && e.externalGuests)));
 /** Estado do robô de cada evento: o que entra em até 15 min já está agendado; o que começou há pouco está gravando. */
 function refreshAgenda() {
   agenda = agenda.map((e) => {
@@ -283,6 +293,13 @@ export const demoExtras = {
   async setEventAutoJoin(eventId: string, autoJoin: boolean | null): Promise<CalendarEvent> {
     await delay(200);
     agenda = agenda.map((e) => (e.id === eventId ? { ...e, autoJoin } : e));
+    refreshAgenda();
+    return structuredClone(agenda.find((e) => e.id === eventId)!);
+  },
+  async setSeriesAutoJoin(eventId: string, autoJoin: boolean | null): Promise<CalendarEvent> {
+    await delay(200);
+    const sid = agenda.find((e) => e.id === eventId)?.seriesId;
+    agenda = agenda.map((e) => (e.id === eventId || (sid && e.seriesId === sid) ? { ...e, seriesAutoJoin: autoJoin } : e));
     refreshAgenda();
     return structuredClone(agenda.find((e) => e.id === eventId)!);
   },
