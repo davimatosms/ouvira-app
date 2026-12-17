@@ -31,5 +31,8 @@ extension/ouvira-extensao-*.zip
 !.claude/agents/
 !.claude/skills/
 .deploy.env
+.bot-pending
+.bot-update.lock
+bot-update.log
 spikes/diarizacao/longo/
 spikes/diarizacao/out-api/

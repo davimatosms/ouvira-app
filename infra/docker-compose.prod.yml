@@ -146,6 +146,8 @@ services:
       - bot_debug:/data/bot/debug
       - bot_google:/data/bot/google
     shm_size: 1gb
+    # Ao parar, o robô sai da reunião e envia o áudio gravado até ali (Main.SHUTDOWN_WAIT); o padrão de 10 s matava antes.
+    stop_grace_period: 90s
     mem_limit: ${BOT_MEM_LIMIT:-3g}
     cpus: ${BOT_CPUS:-1.5}
     logging: *logging

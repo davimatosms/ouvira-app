@@ -16,8 +16,8 @@ import org.slf4j.LoggerFactory;
 public final class Main {
 
     private static final Logger log = LoggerFactory.getLogger(Main.class);
-    /** Quanto o desligamento espera as sessões saírem da reunião e enviarem o áudio. */
-    static final Duration SHUTDOWN_WAIT = Duration.ofSeconds(25);
+    /** Quanto o desligamento espera as sessões saírem da reunião e enviarem o áudio (menos que o stop_grace_period). */
+    static final Duration SHUTDOWN_WAIT = Duration.ofSeconds(60);
 
     private Main() {}
 
