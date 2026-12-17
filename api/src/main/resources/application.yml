@@ -107,6 +107,11 @@ ouvira:
     estimate:
       tokens-per-audio-second: 5     # fala em PT-BR ~ 5 tokens por segundo (entrada + saída do resumo)
       overhead-tokens: 3000          # prompts fixos e resposta
+  deepgram:   # teste da Deepgram (crédito grátis): transcrição e falantes numa chamada só, no lugar da Groq e do sherpa
+    enabled: ${DEEPGRAM_ENABLED:false}       # só liga com true E a chave preenchida; desligada, nada muda
+    api-key: ${DEEPGRAM_API_KEY:}
+    model: ${DEEPGRAM_MODEL:nova-3}
+    language: ${DEEPGRAM_LANGUAGE:pt-BR}
   diarization:
     enabled: ${OUVIRA_DIARIZATION_ENABLED:false}
     models-dir: ${OUVIRA_DIARIZATION_MODELS_DIR:/opt/sherpa/models}
