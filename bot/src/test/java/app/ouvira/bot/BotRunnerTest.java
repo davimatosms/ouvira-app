@@ -66,8 +66,19 @@ class BotRunnerTest {
     }
 
     @Test
+    void primeiroNaSalaEsperaAlguemEntrarAntesDeContarSozinho() throws Exception {
+        meeting.states(PageState.IN_CALL);
+        meeting.others = 0;   // entrou antes de todo mundo e ninguém veio
+
+        assertEquals(Outcome.UPLOAD, run(recorder(true), Duration.ofMinutes(10)));
+
+        assertTrue(Duration.between(T0, now).compareTo(Duration.ofMinutes(10)) >= 0, "só saiu no tempo máximo, não pelos 30 s");
+    }
+
+    @Test
     void sozinhoNaChamadaSaiDepoisDoAloneGrace() throws Exception {
         meeting.states(PageState.IN_CALL);
+        meeting.othersFirst.add(2);   // alguém esteve na chamada e saiu
         meeting.others = 0;
         FakeRecorder recorder = recorder(true);
 
@@ -719,6 +730,8 @@ class BotRunnerTest {
         /** Interrompe a thread no meio da contagem de pessoas, como um desligamento durante uma chamada ao navegador. */
         boolean interruptInOthers;
         int others = 2;
+        /** Contagens lidas antes de {@code others} (uma por leitura), para simular quem entra e sai. */
+        final Deque<Integer> othersFirst = new ArrayDeque<>();
         boolean left;
         /** Quantas vezes o envio ao chat falha antes de funcionar (-1 = sempre falha). */
         int chatFailures;
@@ -758,6 +771,7 @@ class BotRunnerTest {
                 Thread.currentThread().interrupt();
                 throw new IllegalStateException("Target closed");
             }
+            if (!othersFirst.isEmpty()) return othersFirst.poll();
             return others;
         }
 

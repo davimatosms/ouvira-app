@@ -54,6 +54,16 @@ class SessionMachineTest {
     }
 
     @Test
+    void salaVaziaAntesDeAlguemEntrarNaoContaComoSozinho() {
+        m.on(Signal.ADMITTED, at(0));
+        assertFalse(m.tick(at(10), 0).changed(), "o robô chegou primeiro");
+        assertFalse(m.tick(at(600), 0).changed(), "ninguém entrou ainda: a reunião não começou");
+        m.tick(at(700), 1);                                     // alguém entrou
+        assertFalse(m.tick(at(800), 0).changed(), "saiu agora: começa a contar");
+        assertTrue(m.tick(at(920), 0).finished(), "sozinho pelo tempo de tolerância depois que alguém saiu");
+    }
+
+    @Test
     void naoSaiPorSozinhoQuandoNaoConsegueContar() {
         m.on(Signal.ADMITTED, at(0));
         assertFalse(m.tick(at(7000), -1).changed(), "contagem desconhecida (-1) nunca derruba o robô, só o tempo máximo");
