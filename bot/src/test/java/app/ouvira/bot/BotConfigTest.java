@@ -137,6 +137,57 @@ class BotConfigTest {
         assertEquals("BOT_DEBUG_KEEP_DAYS precisa ser um número inteiro (veio \"sete\").", e.getMessage());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"1", "4"})
+    void aceitaDe1A4RobosAoMesmoTempo(String n) {
+        assertEquals(Integer.parseInt(n), BotConfig.fromEnv(env("BOT_API_TOKEN", "t", "BOT_MAX_CONCURRENT", n)).maxConcurrent());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "5", "-1"})
+    void recusaRobosAoMesmoTempoForaDaFaixa(String n) {
+        var e = assertThrows(IllegalStateException.class,
+                () -> BotConfig.fromEnv(env("BOT_API_TOKEN", "t", "BOT_MAX_CONCURRENT", n)));
+        assertEquals("BOT_MAX_CONCURRENT precisa ficar entre 1 e 4 (veio " + n + ").", e.getMessage());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"1", "60"})
+    void aceitaIntervaloDaBuscaDe1A60Segundos(String s) {
+        assertEquals(Duration.ofSeconds(Long.parseLong(s)),
+                BotConfig.fromEnv(env("BOT_API_TOKEN", "t", "BOT_POLL_SECONDS", s)).pollEvery());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "61", "-5"})
+    void recusaIntervaloDaBuscaForaDaFaixa(String s) {
+        var e = assertThrows(IllegalStateException.class,
+                () -> BotConfig.fromEnv(env("BOT_API_TOKEN", "t", "BOT_POLL_SECONDS", s)));
+        assertEquals("BOT_POLL_SECONDS precisa ficar entre 1 e 60 (veio " + s + ").", e.getMessage());
+    }
+
+    @Test
+    void robosEIntervaloQueNaoSaoNumeroExplicamQualVariavel() {
+        var robos = assertThrows(IllegalStateException.class,
+                () -> BotConfig.fromEnv(env("BOT_API_TOKEN", "t", "BOT_MAX_CONCURRENT", "dois")));
+        assertEquals("BOT_MAX_CONCURRENT precisa ser um número inteiro (veio \"dois\").", robos.getMessage());
+        var intervalo = assertThrows(IllegalStateException.class,
+                () -> BotConfig.fromEnv(env("BOT_API_TOKEN", "t", "BOT_POLL_SECONDS", "5s")));
+        assertEquals("BOT_POLL_SECONDS precisa ser um número inteiro (veio \"5s\").", intervalo.getMessage());
+    }
+
+    @Test
+    void robosEIntervaloEmBrancoUsamOPadrao() {
+        BotConfig c = BotConfig.fromEnv(env("BOT_API_TOKEN", "t", "BOT_MAX_CONCURRENT", " ", "BOT_POLL_SECONDS", ""));
+        assertEquals(2, c.maxConcurrent());
+        assertEquals(Duration.ofSeconds(5), c.pollEvery());
+    }
+
+    @Test
+    void noEnsaioIgnoraOLimiteDeRobos() {
+        assertEquals(1, BotConfig.fromEnv(env("BOT_TRIAL_URL", MEET, "BOT_MAX_CONCURRENT", "dois")).maxConcurrent());
+    }
+
     private static Map<String, String> env(String... pairs) {
         Map<String, String> m = new HashMap<>();
         for (int i = 0; i < pairs.length; i += 2) m.put(pairs[i], pairs[i + 1]);

@@ -12,10 +12,16 @@ public interface MeetingBot {
     /** O que a página mostra agora. */
     enum PageState { LOBBY, IN_CALL, DENIED, REMOVED, ENDED, UNKNOWN }
 
+    /** Por que a entrada falhou, lido da tela depois da falha, para a pessoa saber o que fazer. */
+    enum JoinProblem { INVALID_LINK, SIGN_IN_REQUIRED, UNKNOWN }
+
     /** Abre o link, entra como convidado com o nome do robô, sem microfone nem câmera, e clica em entrar. */
     void join(Page page, String url, String botName);
 
     PageState state(Page page);
+
+    /** Depois de um {@link #join} que falhou: o motivo que a tela mostra, ou {@code UNKNOWN}. Nunca lança. */
+    default JoinProblem joinProblem(Page page) { return JoinProblem.UNKNOWN; }
 
     /** Pessoas na chamada além do robô, ou -1 se não deu para contar. */
     int othersCount(Page page);
