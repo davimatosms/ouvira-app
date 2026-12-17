@@ -335,6 +335,26 @@ public class BotService {
         });
     }
 
+    /** Quem o robô viu na reunião (#317): guarda os nomes sem repetir, para o e-mail aos participantes. */
+    @Transactional
+    public void reportParticipants(long sessionId, List<String> names) {
+        BotSession s = find(sessionId);
+        List<String> clean = names.stream()
+                .filter(java.util.Objects::nonNull)
+                .map(n -> n.strip().replaceAll("\\s+", " "))
+                .filter(n -> !n.isEmpty())
+                .distinct()
+                .limit(300)
+                .toList();
+        try {
+            s.setParticipantsJson(json.writeValueAsString(clean));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+        sessions.save(s);
+        log.info("Sessão {}: robô viu {} participante(s)", sessionId, clean.size());
+    }
+
     /** Alguém digitou o comando de saída no chat: apaga tudo desta reunião, como o read.ai. */
     @Transactional
     public void optOut(long sessionId) {

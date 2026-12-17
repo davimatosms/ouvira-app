@@ -65,6 +65,10 @@ public class BotSession {
     @Column(nullable = false)
     private boolean manual;
 
+    /** Nomes que o robô viu na reunião, em JSON (lista de textos). null = o robô não informou (#317). */
+    @Column(name = "participants_json")
+    private String participantsJson;
+
     @Column(name = "claimed_at")
     private OffsetDateTime claimedAt;
 
@@ -102,6 +106,8 @@ public class BotSession {
     public Long getCalendarEventId() { return calendarEventId; }
     public void setCalendarEventId(Long id) { this.calendarEventId = id; }
     public Long getMeetingId() { return meetingId; }
+    public String getParticipantsJson() { return participantsJson; }
+    public void setParticipantsJson(String json) { this.participantsJson = json; this.updatedAt = OffsetDateTime.now(); }
     public void setMeetingId(Long meetingId) { this.meetingId = meetingId; }
     public Long getHostSessionId() { return hostSessionId; }
     public void setHostSessionId(Long id) { this.hostSessionId = id; }
