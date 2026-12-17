@@ -3,7 +3,7 @@ import "./popup.css";
 import { chaveReuniao, PLATAFORMAS_DE_REUNIAO, teclaDoComando, tituloReuniao, type Avisado } from "./atalho";
 import * as api from "./api";
 import { barraEnvio, porcentagem } from "./barra-envio";
-import { ESPERA_REENVIO_MS, segundosParaReenviar, textoReenvio } from "./reenvio";
+import { acaoDoTique, ESPERA_REENVIO_MS, segundosParaReenviar, textoReenvio } from "./reenvio";
 import {
   aplicarChegadaDaLista, htmlBlocoRecentes, montarRecentes, podeEscreverPronto, type ItemRecente, type TelaRecentes,
 } from "./recentes";
@@ -539,5 +539,5 @@ function desenhar(): void | Promise<void> {
     if (c.sessaoExpirada) sessaoExpirada = !!c.sessaoExpirada.newValue;
     if (c.auth || c.sessaoExpirada) { auth = (c.auth ? c.auth.newValue : auth) ?? null; if (!auth) recentes = []; render(); }
   });
-  window.setInterval(() => { if (view === "codigo" && $("#reenviar")) { const s = segundosParaReenviar(resendAt); if (Date.now() - resendAt <= 1000) { const el = $("#reenviar")!; if (s > 0) el.textContent = textoReenvio(s); else if (!$("#reenvia")) render(); } } }, 1000);
+  window.setInterval(() => { if (view === "codigo" && $("#reenviar")) { const s = segundosParaReenviar(resendAt); const acao = acaoDoTique(s, !!$("#reenvia")); if (acao === "texto") $("#reenviar")!.textContent = textoReenvio(s); else if (acao === "botao") render(); } }, 1000);
 })();
