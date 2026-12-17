@@ -4,6 +4,7 @@ import app.ouvira.api.dto.BotSessionResponse;
 import app.ouvira.api.dto.CalendarConnectionResponse;
 import app.ouvira.api.dto.CalendarEventResponse;
 import app.ouvira.api.dto.ConnectUrlResponse;
+import app.ouvira.api.exception.BadRequestException;
 import app.ouvira.api.exception.IntegrationProviderException;
 import app.ouvira.api.exception.IntegrationProviderException.Kind;
 import app.ouvira.api.exception.IntegrationUnavailableException;
@@ -11,6 +12,7 @@ import app.ouvira.api.exception.NotFoundException;
 import app.ouvira.api.model.AutoJoinRule;
 import app.ouvira.api.model.CalendarConnection;
 import app.ouvira.api.model.CalendarEvent;
+import app.ouvira.api.model.CalendarSeriesChoice;
 import app.ouvira.api.model.CalendarType;
 import app.ouvira.api.model.MeetingPlatform;
 import app.ouvira.api.provider.CalendarProvider;
@@ -21,6 +23,7 @@ import app.ouvira.api.provider.CalendarProvider.Tokens;
 import app.ouvira.api.provider.CalendarProvider.Watch;
 import app.ouvira.api.repository.CalendarConnectionRepository;
 import app.ouvira.api.repository.CalendarEventRepository;
+import app.ouvira.api.repository.CalendarSeriesChoiceRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -33,6 +36,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -69,6 +73,7 @@ public class CalendarService {
     private final Map<CalendarType, CalendarProvider> providers = new EnumMap<>(CalendarType.class);
     private final CalendarConnectionRepository connections;
     private final CalendarEventRepository events;
+    private final CalendarSeriesChoiceRepository seriesChoices;
     private final BotService bots;
     private final TokenCipher cipher;
     private final OAuthStateService states;
@@ -81,7 +86,7 @@ public class CalendarService {
     private final TransactionTemplate tx;
 
     public CalendarService(List<CalendarProvider> providers, CalendarConnectionRepository connections, CalendarEventRepository events,
-                           BotService bots, TokenCipher cipher, OAuthStateService states, ObjectMapper json, Clock clock,
+                           CalendarSeriesChoiceRepository seriesChoices, BotService bots, TokenCipher cipher, OAuthStateService states, ObjectMapper json, Clock clock,
                            PlatformTransactionManager txManager,
                            @Value("${ouvira.auth.jwt-secret}") String secret,
                            @Value("${ouvira.app-url:http://localhost:3000}") String appUrl,
@@ -90,6 +95,7 @@ public class CalendarService {
         providers.forEach(p -> this.providers.put(p.type(), p));
         this.connections = connections;
         this.events = events;
+        this.seriesChoices = seriesChoices;
         this.bots = bots;
         this.cipher = cipher;
         this.states = states;
@@ -209,11 +215,13 @@ public class CalendarService {
             c.setTokens(c.getAccessTokenEnc(), null, c.getTokenExpiresAt(), null, result.accountEmail());
         }
         AutoJoinRule rule = bots.ruleOf(c.getOwnerId());
+        Map<String, Boolean> series = new HashMap<>();
+        for (CalendarSeriesChoice ch : seriesChoices.findByConnectionId(c.getId())) series.put(ch.getSeriesKey(), ch.isAutoJoin());
         Set<String> seen = new HashSet<>();
         int changed = 0;
         for (EventData data : result.events()) {
             seen.add(data.externalId());
-            if (apply(c, data, rule, now)) changed++;
+            if (apply(c, data, rule, series, now)) changed++;
         }
         if (result.fullSync()) {
             // lista completa: o que ainda está no futuro e não veio foi apagado na agenda
@@ -228,7 +236,7 @@ public class CalendarService {
         return changed;
     }
 
-    private boolean apply(CalendarConnection c, EventData data, AutoJoinRule rule, OffsetDateTime now) {
+    private boolean apply(CalendarConnection c, EventData data, AutoJoinRule rule, Map<String, Boolean> series, OffsetDateTime now) {
         Optional<CalendarEvent> existing = events.findByConnectionIdAndExternalId(c.getId(), data.externalId());
         MeetingLinks.Link link = data.cancelled() ? null : MeetingLinks.find(data.meetingUrl()).orElse(null);
         if (link == null) {
@@ -238,6 +246,9 @@ public class CalendarService {
         CalendarEvent ev = existing.orElseGet(() -> new CalendarEvent(c.getOwnerId(), c.getId(), data.externalId()));
         ev.update(data.title(), at(data.startsAt()), at(data.endsAt()), link.url(), link.platform(), data.organizerEmail(),
                 data.organizerSelf(), hasExternalGuests(c.getAccountEmail(), data), attendeesJson(data));
+        // reunião repetida (#422): a data nova já chega com a escolha feita para a série
+        ev.setSeriesKey(data.seriesKey());
+        ev.setSeriesAutoJoin(data.seriesKey() == null ? null : series.get(data.seriesKey()));
         ev = events.save(ev);
         bots.reconcile(ev, rule, now);
         return true;
@@ -385,6 +396,46 @@ public class CalendarService {
         return response(ev, rule);
     }
 
+    /**
+     * Escolha do robô para a série inteira (#422): {@code true}/{@code false} vale para todas as datas, inclusive as que
+     * ainda vão chegar; {@code null} volta à regra geral. A escolha feita numa data continua valendo mais que a da série.
+     */
+    @Transactional
+    public CalendarEventResponse toggleSeries(long userId, long eventId, Boolean autoJoin) {
+        CalendarEvent ev = events.findByIdAndOwnerId(eventId, userId).orElseThrow(() -> new NotFoundException("Reunião não encontrada."));
+        if (ev.getSeriesKey() == null) throw new BadRequestException("Esta reunião não se repete.");
+        CalendarSeriesChoice.Key key = new CalendarSeriesChoice.Key(ev.getConnectionId(), ev.getSeriesKey());
+        if (autoJoin == null) {
+            seriesChoices.findById(key).ifPresent(seriesChoices::delete);
+        } else {
+            CalendarSeriesChoice choice = seriesChoices.findById(key)
+                    .orElseGet(() -> new CalendarSeriesChoice(ev.getConnectionId(), ev.getSeriesKey(), autoJoin));
+            choice.setAutoJoin(autoJoin);
+            seriesChoices.save(choice);
+        }
+        AutoJoinRule rule = bots.ruleOf(userId);
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        ev.setSeriesAutoJoin(autoJoin);
+        for (CalendarEvent date : events.findByConnectionIdAndSeriesKey(ev.getConnectionId(), ev.getSeriesKey())) {
+            if (!date.getOwnerId().equals(userId)) continue;
+            date.setSeriesAutoJoin(autoJoin);
+            if (date.getEndsAt().isAfter(now)) bots.reconcile(date, rule, now);
+        }
+        return response(ev, rule);
+    }
+
+    /** Id da série que sai na API: o mesmo em todas as datas, sem revelar o id do fornecedor. */
+    static String seriesId(CalendarEvent ev) {
+        if (ev.getSeriesKey() == null) return null;
+        try {
+            byte[] h = MessageDigest.getInstance("SHA-256")
+                    .digest((ev.getConnectionId() + ":" + ev.getSeriesKey()).getBytes(StandardCharsets.UTF_8));
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(java.util.Arrays.copyOf(h, 12));
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private CalendarEventResponse response(CalendarEvent ev, AutoJoinRule rule) {
         MeetingPlatform p = ev.getPlatform();
         Optional<BotSessionResponse> session = bots.forEvent(ev.getId());
@@ -396,9 +447,10 @@ public class CalendarService {
         }
         return new CalendarEventResponse(ev.getPublicId(), providerOf(ev), ev.getTitle(), ev.getStartsAt(), ev.getEndsAt(), p.name(), p.label(),
                 ev.getMeetingUrl(), ev.isOrganizerSelf(), ev.isExternalGuests(), attendees, ev.getAutoJoin(),
-                AutoJoinPolicy.shouldJoin(rule, ev.getAutoJoin(), ev), p.supported(),
+                AutoJoinPolicy.shouldJoin(rule, ev.effectiveChoice(), ev), p.supported(),
                 session.map(BotSessionResponse::id).orElse(null), session.map(BotSessionResponse::status).orElse(null),
-                session.map(BotSessionResponse::detail).orElse(null), session.map(BotSessionResponse::meetingId).orElse(null));
+                session.map(BotSessionResponse::detail).orElse(null), session.map(BotSessionResponse::meetingId).orElse(null),
+                seriesId(ev), ev.getSeriesAutoJoin());
     }
 
     private String providerOf(CalendarEvent ev) {

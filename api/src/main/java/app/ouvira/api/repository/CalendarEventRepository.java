@@ -22,6 +22,8 @@ public interface CalendarEventRepository extends JpaRepository<CalendarEvent, Lo
 
     List<CalendarEvent> findByConnectionId(Long connectionId);
 
+    List<CalendarEvent> findByConnectionIdAndSeriesKey(Long connectionId, String seriesKey);
+
     /** Eventos que ainda não terminaram e começam até {@code until}: candidatos a ganhar uma sessão do robô. */
     List<CalendarEvent> findByEndsAtAfterAndStartsAtBefore(OffsetDateTime after, OffsetDateTime until);
 

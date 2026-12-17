@@ -25,7 +25,7 @@ class CalendarProvidersTest {
 
     static final String GOOGLE_EVENTS = """
             {"summary":"ana@empresa.com","nextSyncToken":"SYNC-2","items":[
-              {"id":"e1","status":"confirmed","summary":"Daily","start":{"dateTime":"2026-12-08T10:00:00-03:00"},
+              {"id":"e1","status":"confirmed","summary":"Daily","recurringEventId":"daily-serie","start":{"dateTime":"2026-12-08T10:00:00-03:00"},
                "end":{"dateTime":"2026-12-08T10:30:00-03:00"},"hangoutLink":"https://meet.google.com/abc-defg-hij",
                "organizer":{"email":"ana@empresa.com","self":true},
                "attendees":[{"email":"ana@empresa.com","self":true},{"email":"bia@empresa.com","displayName":"Bia"},
@@ -56,6 +56,8 @@ class CalendarProvidersTest {
         assertTrue(daily.organizerSelf());
         assertEquals(3, daily.attendees().size(), "a sala de reunião (resource) não é convidado");
         assertTrue(daily.attendees().get(0).self());
+        assertEquals("daily-serie", daily.seriesKey(), "data de uma reunião que se repete");
+        assertNull(out.get(2).seriesKey(), "reunião avulsa");
 
         assertNull(out.get(1).meetingUrl(), "evento sem link não tem robô");
         assertTrue(out.get(2).meetingUrl().startsWith("https://teams.microsoft.com/l/meetup-join/"), "Teams convidado pelo Google");
@@ -151,7 +153,7 @@ class CalendarProvidersTest {
 
     static final String GRAPH_DELTA = """
             {"@odata.deltaLink":"https://graph.test/v1.0/me/calendarView/delta?$deltatoken=D2","value":[
-              {"id":"m1","subject":"Reunião com cliente","isCancelled":false,"isAllDay":false,
+              {"id":"m1","subject":"Reunião com cliente","isCancelled":false,"isAllDay":false,"seriesMasterId":"serie-m",
                "start":{"dateTime":"2026-12-08T13:00:00.0000000","timeZone":"UTC"},
                "end":{"dateTime":"2026-12-08T14:00:00.0000000","timeZone":"UTC"},
                "onlineMeeting":{"joinUrl":"https://teams.microsoft.com/l/meetup-join/19%3ameeting_z%40thread.v2/0?context=%7b%7d"},
@@ -181,6 +183,8 @@ class CalendarProvidersTest {
         assertTrue(m1.organizerSelf(), "e-mail comparado sem diferenciar maiúsculas");
         assertEquals(2, m1.attendees().size(), "a sala (resource) não conta");
         assertTrue(m1.attendees().get(0).self());
+        assertEquals("serie-m", m1.seriesKey());
+        assertNull(out.get(3).seriesKey());
         assertNull(out.get(1).meetingUrl());
         assertTrue(out.get(2).cancelled(), "@removed do delta vira cancelado");
         assertEquals("https://meet.google.com/abc-defg-hij", out.get(3).meetingUrl(), "link do Meet no corpo do convite");

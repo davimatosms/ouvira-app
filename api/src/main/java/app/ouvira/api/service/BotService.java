@@ -186,7 +186,7 @@ public class BotService {
     /** Alinha a sessão de um evento com a regra e a escolha da pessoa (chamado ao sincronizar, ao alternar e no agendador). */
     @Transactional
     public void reconcile(CalendarEvent ev, AutoJoinRule rule, OffsetDateTime now) {
-        boolean should = ev.getEndsAt().isAfter(now) && AutoJoinPolicy.shouldJoin(rule, ev.getAutoJoin(), ev);
+        boolean should = ev.getEndsAt().isAfter(now) && AutoJoinPolicy.shouldJoin(rule, ev.effectiveChoice(), ev);
         Optional<BotSession> existing = sessions.findFirstByCalendarEventIdAndStatusNot(ev.getId(), BotStatus.CANCELADO);
         if (existing.isPresent()) {
             BotSession s = existing.get();
