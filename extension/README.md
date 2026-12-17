@@ -103,6 +103,9 @@ A pílula da página da reunião pode ser arrastada para não cobrir botões do 
 ## Pausar pela pílula (#212)
 A pílula tem um botão de pausar/retomar antes do de parar. Ele manda a mesma mensagem que o popup (`pause`/`resume`); o background atualiza o estado e popup e pílula se redesenham. Pausada, a pílula mostra ponto cinza, "Pausado" e o tempo parado. `title` e `aria-label` trocam entre "Pausar" e "Retomar".
 
+## Recolher a pílula (#310)
+A seta no fim da pílula ("Recolher") deixa só o ponto de gravação e o tempo à vista. Recolhida, um clique na pílula (sem arrastar) ou Enter/Espaço com o foco nela expande de novo. O arraste continua igual nos dois estados. O estado fica no `chrome.storage.local` (`pilulaRecolhida`), uma chave por plataforma, e volta na próxima gravação. Os avisos de sem som e de cota ficam fora da pílula e continuam aparecendo recolhida. Regras em `src/pilula-recolhida.ts`, que só o `content.ts` importa.
+
 ## Atalho de pausar (#309)
 **Alt+Shift+P** pausa a gravação em andamento e, pausada, retoma. Sem gravação, só pisca o selo. Dá para trocar a tecla em `chrome://extensions/shortcuts`; a tela "Gravando" do popup mostra a tecla atual. Usa as mesmas mensagens `pause`/`resume` do popup e da pílula. Regra em `decidirPausa` (`src/atalho.ts`).
 
