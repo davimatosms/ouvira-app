@@ -118,7 +118,7 @@ public class BotRunner {
         } catch (RuntimeException e) {
             log.warn("Sessão {}: não consegui entrar: {}", id, e.getMessage());
             screenshot(page, id, "entrada");
-            Step step = machine.on(stopRequested(id) ? Signal.SHUTDOWN : Signal.ERROR, clock.get());
+            Step step = machine.on(stopRequested(id) ? Signal.SHUTDOWN : joinFailure(id, bot, page), clock.get());
             apply(id, step, machine, bot, page, recorder);
             return step;
         }
@@ -162,6 +162,22 @@ public class BotRunner {
                 if (!Thread.currentThread().isInterrupted()) throw e;   // interrompida na espera: a próxima volta encerra a sessão
             }
         }
+    }
+
+    /** O sinal da falha de entrada: o motivo que a tela mostra, ou o erro genérico. */
+    private static Signal joinFailure(long id, MeetingBot bot, Page page) {
+        MeetingBot.JoinProblem problem;
+        try {
+            problem = bot.joinProblem(page);
+        } catch (RuntimeException e) {
+            problem = MeetingBot.JoinProblem.UNKNOWN;
+        }
+        if (problem != MeetingBot.JoinProblem.UNKNOWN) log.warn("Sessão {}: a tela diz o motivo: {}", id, problem);
+        return switch (problem) {
+            case INVALID_LINK -> Signal.INVALID_LINK;
+            case SIGN_IN_REQUIRED -> Signal.SIGN_IN_REQUIRED;
+            case UNKNOWN -> Signal.ERROR;
+        };
     }
 
     /**

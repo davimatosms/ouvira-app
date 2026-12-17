@@ -122,6 +122,36 @@ class BotRunnerTest {
     }
 
     @Test
+    void linkInvalidoNaEntradaDizOQueFazer() throws Exception {
+        meeting.joinError = new IllegalStateException("Não encontrei na tela: campo de nome do Meet");
+        meeting.joinProblem = MeetingBot.JoinProblem.INVALID_LINK;
+
+        assertEquals(Outcome.FAILED, run(recorder(true)));
+
+        assertEquals(List.of("ERRO: " + SessionMachine.INVALID_LINK_DETAIL), api.reports);
+    }
+
+    @Test
+    void reuniaoSoComLoginDizOQueFazer() throws Exception {
+        meeting.joinError = new IllegalStateException("Não encontrei na tela: campo de nome do Teams");
+        meeting.joinProblem = MeetingBot.JoinProblem.SIGN_IN_REQUIRED;
+
+        assertEquals(Outcome.FAILED, run(recorder(true)));
+
+        assertEquals(List.of("ERRO: " + SessionMachine.SIGN_IN_REQUIRED_DETAIL), api.reports);
+    }
+
+    @Test
+    void motivoQueNaoDaParaLerFicaNoErroDeHoje() throws Exception {
+        meeting.joinError = new IllegalStateException("Não encontrei na tela: campo de nome do Meet");
+        meeting.joinProblemError = new RuntimeException("Target closed");
+
+        assertEquals(Outcome.FAILED, run(recorder(true)));
+
+        assertEquals(List.of("ERRO: O robô não conseguiu entrar nesta reunião."), api.reports);
+    }
+
+    @Test
     void anfitriaoRecusaInformaNaoAdmitido() throws Exception {
         meeting.states(PageState.LOBBY, PageState.DENIED);
 
@@ -480,6 +510,8 @@ class BotRunnerTest {
         final Deque<List<String>> chat = new ArrayDeque<>();
         final List<String> sent = new ArrayList<>();
         RuntimeException joinError;
+        MeetingBot.JoinProblem joinProblem = MeetingBot.JoinProblem.UNKNOWN;
+        RuntimeException joinProblemError;
         RuntimeException othersError;
         /** Interrompe a thread no meio da contagem de pessoas, como um desligamento durante uma chamada ao navegador. */
         boolean interruptInOthers;
@@ -494,6 +526,12 @@ class BotRunnerTest {
         @Override
         public void join(Page page, String url, String botName) {
             if (joinError != null) throw joinError;
+        }
+
+        @Override
+        public MeetingBot.JoinProblem joinProblem(Page page) {
+            if (joinProblemError != null) throw joinProblemError;
+            return joinProblem;
         }
 
         @Override

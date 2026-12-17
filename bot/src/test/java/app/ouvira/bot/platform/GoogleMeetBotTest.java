@@ -3,6 +3,7 @@ package app.ouvira.bot.platform;
 import static org.junit.jupiter.api.Assertions.*;
 
 import app.ouvira.bot.platform.GoogleMeetBot.Sel;
+import app.ouvira.bot.platform.MeetingBot.JoinProblem;
 import app.ouvira.bot.platform.MeetingBot.PageState;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -47,5 +48,21 @@ class GoogleMeetBotTest extends LeituraDaTelaTest {
     void removidoValeMaisQueONaoPodeEntrarQueApareceJunto() {
         fake.texts.addAll(List.of("You've been removed from the meeting", "You can't join this call"));
         assertEquals(PageState.REMOVED, new GoogleMeetBot().state(fake.page));
+    }
+
+    @ParameterizedTest(name = "\"{0}\" -> {1}")
+    @CsvSource(delimiter = '|', textBlock = """
+            Check your meeting code                                 | INVALID_LINK
+            Invalid video call name.                                | INVALID_LINK
+            This meeting link has expired                           | INVALID_LINK
+            Sign in to join this call                               | SIGN_IN_REQUIRED
+            You can't join this video call                          | SIGN_IN_REQUIRED
+            Only people in acme.com can join this call              | SIGN_IN_REQUIRED
+            Asking to be let in…                                    | UNKNOWN
+            Ready to join?                                          | UNKNOWN
+            """)
+    void leOMotivoDaFalhaDeEntrada(String texto, JoinProblem esperado) {
+        fake.texts.add(texto);
+        assertEquals(esperado, new GoogleMeetBot().joinProblem(fake.page));
     }
 }
