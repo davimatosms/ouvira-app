@@ -31,4 +31,16 @@ public final class BotInternalDtos {
             @NotNull(message = "Informe a lista de participantes.")
             @Size(max = 300, message = "A lista pode ter até 300 participantes.")
             List<@Size(max = 200, message = "Cada nome pode ter até 200 caracteres.") String> names) {}
+
+    /** Um trecho em que o Meet mostrou alguém falando, em ms desde o início do áudio (#443). */
+    public record SpeakerTurn(
+            @NotNull(message = "Informe o nome.") @Size(max = 200, message = "Cada nome pode ter até 200 caracteres.") String name,
+            @jakarta.validation.constraints.PositiveOrZero long startMs,
+            @jakarta.validation.constraints.PositiveOrZero long endMs) {}
+
+    /** Linha do tempo de quem falou, lida das legendas do Meet. Substitui a anterior da sessão (#443). */
+    public record Speakers(
+            @NotNull(message = "Informe a lista de trechos.")
+            @Size(max = 20000, message = "A lista pode ter até 20000 trechos.")
+            List<@NotNull @jakarta.validation.Valid SpeakerTurn> turns) {}
 }
