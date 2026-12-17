@@ -17,6 +17,9 @@ public record BotConfig(String apiUrl, String apiToken, int maxConcurrent, Durat
     /** Dias que os screenshots de diagnóstico ficam em BOT_DEBUG_DIR (de 1 a 30). */
     static final long DEBUG_KEEP_DAYS_DEFAULT = 7, DEBUG_KEEP_DAYS_MAX = 30;
 
+    /** Robôs ao mesmo tempo (cada um é um Chromium e um ffmpeg; a VPS tem 2 vCPUs e é dividida) e intervalo da busca. */
+    static final long MAX_CONCURRENT_DEFAULT = 2, MAX_CONCURRENT_MAX = 4, POLL_SECONDS_DEFAULT = 5, POLL_SECONDS_MAX = 60;
+
     static final long TRIAL_SECONDS_DEFAULT = 60, TRIAL_SECONDS_MAX = 1800, TRIAL_ADMIT_MINUTES_DEFAULT = 5;
 
     /** Modo de ensaio: entra no link de {@code BOT_TRIAL_URL}, grava e guarda o áudio local, sem falar com a API. */
@@ -34,12 +37,17 @@ public record BotConfig(String apiUrl, String apiToken, int maxConcurrent, Durat
         long admitMinutes = parse(env, "BOT_TRIAL_ADMIT_MINUTES", TRIAL_ADMIT_MINUTES_DEFAULT);
         if (admitMinutes < 1 || admitMinutes > 30)
             throw new IllegalStateException("BOT_TRIAL_ADMIT_MINUTES precisa ficar entre 1 e 30 (veio " + admitMinutes + ").");
+        long maxConcurrent = trial ? 1 : parse(env, "BOT_MAX_CONCURRENT", MAX_CONCURRENT_DEFAULT);
+        if (maxConcurrent < 1 || maxConcurrent > MAX_CONCURRENT_MAX)
+            throw new IllegalStateException("BOT_MAX_CONCURRENT precisa ficar entre 1 e " + MAX_CONCURRENT_MAX + " (veio " + maxConcurrent + ").");
+        long pollSeconds = parse(env, "BOT_POLL_SECONDS", POLL_SECONDS_DEFAULT);
+        if (pollSeconds < 1 || pollSeconds > POLL_SECONDS_MAX)
+            throw new IllegalStateException("BOT_POLL_SECONDS precisa ficar entre 1 e " + POLL_SECONDS_MAX + " (veio " + pollSeconds + ").");
         long keepDays = parse(env, "BOT_DEBUG_KEEP_DAYS", DEBUG_KEEP_DAYS_DEFAULT);
         if (keepDays < 1 || keepDays > DEBUG_KEEP_DAYS_MAX)
             throw new IllegalStateException("BOT_DEBUG_KEEP_DAYS precisa ficar entre 1 e " + DEBUG_KEEP_DAYS_MAX + " (veio " + keepDays + ").");
         return new BotConfig(api, token,
-                trial ? 1 : Integer.parseInt(env.getOrDefault("BOT_MAX_CONCURRENT", "2")),
-                Duration.ofSeconds(Long.parseLong(env.getOrDefault("BOT_POLL_SECONDS", "5"))),
+                (int) maxConcurrent, Duration.ofSeconds(pollSeconds),
                 Path.of(env.getOrDefault("BOT_WORK_DIR", "/data/bot/work")),
                 Path.of(env.getOrDefault("BOT_DEBUG_DIR", "/data/bot/debug")),
                 // com tela virtual (Xvfb) o navegador "de verdade" é menos detectado que o modo headless
