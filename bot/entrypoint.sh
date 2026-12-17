@@ -1,5 +1,7 @@
 #!/bin/sh
-# Sobe o PulseAudio (os sinks virtuais de cada sessão nascem dentro dele) e roda o robô numa tela virtual.
+# Sobe o PulseAudio (os sinks virtuais de cada sessão nascem dentro dele), uma tela virtual (Xvfb) e o robô.
+# O init do contêiner é o tini (ver Dockerfile): ele recolhe os processos filhos e repassa os sinais.
+# Não usamos o xvfb-run: ele espera um sinal do Xvfb que se perdia no contêiner e o Java nunca subia (#353).
 set -e
 
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/runtime-bot}"
@@ -13,5 +15,22 @@ for i in 1 2 3 4 5 6 7 8 9 10; do
   sleep 1
 done
 
+# Tela virtual. Num reinício o /tmp do contêiner continua lá: apaga a trava e o socket que sobraram.
+DISPLAY_NUM="${BOT_DISPLAY_NUM:-99}"
+rm -f "/tmp/.X${DISPLAY_NUM}-lock" "/tmp/.X11-unix/X${DISPLAY_NUM}"
+# A saída do Xvfb (avisos do teclado virtual) vai para um arquivo, para não esconder os logs do robô.
+Xvfb ":${DISPLAY_NUM}" -screen 0 1280x720x24 -nolisten tcp >/tmp/xvfb.log 2>&1 &
+for i in $(seq 1 50); do
+  [ -S "/tmp/.X11-unix/X${DISPLAY_NUM}" ] && break
+  sleep 0.2
+done
+if [ ! -S "/tmp/.X11-unix/X${DISPLAY_NUM}" ]; then
+  echo "Xvfb não subiu em 10 s na tela :${DISPLAY_NUM}" >&2
+  cat /tmp/xvfb.log >&2 || true
+  exit 1
+fi
+export DISPLAY=":${DISPLAY_NUM}"
+echo "Tela virtual pronta em ${DISPLAY}; iniciando o robô" >&2
+
 # shellcheck disable=SC2086
-exec xvfb-run -a -s "-screen 0 1280x720x24" java $JAVA_OPTS -jar /app/bot.jar
+exec java $JAVA_OPTS -jar /app/bot.jar
