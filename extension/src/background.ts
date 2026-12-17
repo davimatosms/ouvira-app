@@ -8,7 +8,7 @@ import { CHAVE_ULTIMA_REUNIAO } from "./pronta";
 import { aoAtualizar, aoReabrir, apagarGuardada, temGuardada } from "./guardada";
 import { textoDoSelo } from "./selo";
 import { CHAVE_MICROFONE } from "./microfone";
-import { capturaPerdida, reenvioNaoComecou, respondeuOk } from "./captura-perdida";
+import { aposPausaRecusada, capturaPerdida, reenvioNaoComecou, respondeuOk } from "./captura-perdida";
 import { cotaRestanteMs, elapsedMs, type LoginPendente, type Msg, type RecState } from "./types";
 
 const getRec = async () => (await chrome.storage.local.get("rec")).rec as RecState | undefined;
@@ -100,13 +100,13 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
       return iniciar(rec, m);
     case "pause":
       if (rec?.status === "recording") {
-        await toOffscreen({ to: "offscreen", type: "pause" });
+        if (!(await respondeuOk(toOffscreen({ to: "offscreen", type: "pause" })))) return pausaRecusada(rec);
         await setRec({ ...rec, status: "paused", accumulatedMs: elapsedMs(rec) });
       }
       return;
     case "resume":
       if (rec?.status === "paused") {
-        await toOffscreen({ to: "offscreen", type: "resume" });
+        if (!(await respondeuOk(toOffscreen({ to: "offscreen", type: "resume" })))) return pausaRecusada(rec);
         await setRec({ ...rec, status: "recording", startedAt: Date.now() });
       }
       return;
@@ -196,6 +196,14 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
       await closeOffscreen(); // descarta a gravação que não subiu, se houver
       return;
   }
+}
+
+/** #426: pausa ou retomada sem resposta. Sem o offscreen, a gravação se perdeu: avisa agora. */
+async function pausaRecusada(rec: RecState) {
+  const novo = aposPausaRecusada(rec, await hasOffscreen());
+  if (!novo) return { ok: false, error: "Não foi possível pausar ou retomar a gravação. Tente de novo." };
+  await setRec(novo);
+  return { ok: false, error: novo.error };
 }
 
 async function closeOffscreen() {

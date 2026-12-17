@@ -182,6 +182,10 @@ Antes de enviar, a gravação fica guardada no IndexedDB da extensão, só neste
 
 Quando a extensão atualiza, o Chrome fecha o documento offscreen. No `onInstalled` da atualização, o que estava gravando, pausado ou enviando sem gravação guardada vira o erro da captura perdida, em vez de ficar preso. Com a gravação guardada (#417), o erro continua com "Tentar de novo", sem o "Baixar o arquivo" que morreu. Pronta, ou um erro sem "Tentar de novo", fica como está (`aoAtualizar` em `guardada.ts`, com teste).
 
+## Pausar sem a captura aberta (#426)
+
+Se a pausa ou a retomada não tiver o ok do documento offscreen e ele não existir mais, a gravação vai na hora para o erro da captura perdida, em vez de seguir com o cronômetro contando sem gravar até a pessoa parar. Com o offscreen ainda aberto, nada muda (`aposPausaRecusada` em `captura-perdida.ts`, com teste).
+
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`). Até lá, fora do demo, a tela Entrar mostra só o e-mail (#338, `mostrarGoogle` em `src/config.ts`).
 - Login por e-mail com o captcha ligado: falta testar de ponta a ponta com a site key real (o domínio do app precisa estar na lista de hostnames do Turnstile).

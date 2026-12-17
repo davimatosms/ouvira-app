@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { capturaPerdida, MSG_CAPTURA_PERDIDA, reenvioNaoComecou, respondeuOk } from "../src/captura-perdida";
+import { aposPausaRecusada, capturaPerdida, MSG_CAPTURA_PERDIDA, reenvioNaoComecou, respondeuOk } from "../src/captura-perdida";
 import type { RecState } from "../src/types";
 
 const base: RecState = {
@@ -54,4 +54,17 @@ test("#415: o offscreen não tem mais o áudio: vira captura perdida, sem tentar
   assert.equal(r.retryable, false);
   assert.equal(r.downloadUrl, undefined);
   assert.equal(r.accumulatedMs, 60_000); // o tempo gravado não muda
+});
+
+test("#426: pausa ou retomada sem o offscreen vira a captura perdida na hora", () => {
+  const r = aposPausaRecusada(base, false, 31_000)!;
+  assert.equal(r.status, "error");
+  assert.equal(r.error, MSG_CAPTURA_PERDIDA);
+  assert.equal(r.retryable, false);
+  assert.equal(r.accumulatedMs, 90_000);
+  assert.equal(aposPausaRecusada({ ...base, status: "paused" }, false, 31_000)!.accumulatedMs, 60_000);
+});
+
+test("#426: com o offscreen ainda aberto, nada muda", () => {
+  assert.equal(aposPausaRecusada(base, true), undefined);
 });
