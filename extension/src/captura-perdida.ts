@@ -17,3 +17,12 @@ export function capturaPerdida(rec: RecState, agora = Date.now()): RecState {
     progress: 0, adiadoAte: undefined, downloadUrl: undefined, semSom: false,
   };
 }
+
+/**
+ * #415: o "Tentar de novo" não começou. Sem resposta do offscreen (o Chrome o fechou ou ele não ouviu), volta
+ * ao erro de antes, com o arquivo para baixar e o "Tentar de novo". Se ele respondeu que não tem mais o áudio,
+ * não há o que reenviar: vira a captura perdida e o popup deixa fechar.
+ */
+export function reenvioNaoComecou(antes: RecState, resposta: { ok?: boolean } | undefined, agora = Date.now()): RecState {
+  return resposta ? capturaPerdida(antes, agora) : antes;
+}

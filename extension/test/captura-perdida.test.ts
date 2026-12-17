@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { capturaPerdida, MSG_CAPTURA_PERDIDA, respondeuOk } from "../src/captura-perdida";
+import { capturaPerdida, MSG_CAPTURA_PERDIDA, reenvioNaoComecou, respondeuOk } from "../src/captura-perdida";
 import type { RecState } from "../src/types";
 
 const base: RecState = {
@@ -36,4 +36,22 @@ test("limpa o que não vale mais: envio adiado, arquivo para baixar e aviso de s
   assert.equal(r.adiadoAte, undefined);
   assert.equal(r.downloadUrl, undefined);
   assert.equal(r.semSom, false);
+});
+
+const falhou: RecState = {
+  ...base, status: "error", error: "Sua sessão expirou.", retryable: true, downloadUrl: "blob:x", progress: 0,
+};
+
+test("#415: o reenvio não chegou ao offscreen: volta ao erro de antes, com o arquivo e o tentar de novo", () => {
+  const r = reenvioNaoComecou(falhou, undefined, 999_999);
+  assert.deepEqual(r, falhou);
+});
+
+test("#415: o offscreen não tem mais o áudio: vira captura perdida, sem tentar de novo nem arquivo", () => {
+  const r = reenvioNaoComecou(falhou, { ok: false }, 999_999);
+  assert.equal(r.status, "error");
+  assert.equal(r.error, MSG_CAPTURA_PERDIDA);
+  assert.equal(r.retryable, false);
+  assert.equal(r.downloadUrl, undefined);
+  assert.equal(r.accumulatedMs, 60_000); // o tempo gravado não muda
 });
