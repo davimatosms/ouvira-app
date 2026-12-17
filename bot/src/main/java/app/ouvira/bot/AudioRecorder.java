@@ -5,7 +5,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalDouble;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -18,6 +21,9 @@ import org.slf4j.LoggerFactory;
 public class AudioRecorder implements AutoCloseable {
 
     private static final Logger log = LoggerFactory.getLogger(AudioRecorder.class);
+    /** Abaixo disto, o arquivo inteiro é silêncio: o som da reunião não chegou ao gravador. */
+    static final double SILENCE_DB = -60.0;
+    private static final Pattern MAX_VOLUME = Pattern.compile("max_volume:\\s*(-?inf|-?\\d+(?:\\.\\d+)?) dB");
 
     private final String sinkName;
     private final Path output;
@@ -73,6 +79,36 @@ public class AudioRecorder implements AutoCloseable {
         } catch (IOException e) {
             return null;
         }
+    }
+
+    /**
+     * O volume mais alto do arquivo, em dB (o {@code volumedetect} do ffmpeg), ou vazio se não deu para medir. Serve
+     * para perceber a gravação que chegou em silêncio (Chromium tocando em outro lugar, PulseAudio caído).
+     */
+    public OptionalDouble maxVolume(Path audio) {
+        try {
+            OptionalDouble db = parseMaxVolume(run(volumeCommand(audio)));
+            if (db.isEmpty()) log.warn("O ffmpeg não informou o volume de {}", audio);
+            return db;
+        } catch (IOException e) {
+            log.warn("Não consegui medir o volume de {}: {}", audio, e.getMessage());
+            return OptionalDouble.empty();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return OptionalDouble.empty();
+        }
+    }
+
+    static List<String> volumeCommand(Path audio) {
+        return List.of("ffmpeg", "-hide_banner", "-nostats", "-i", audio.toString(), "-af", "volumedetect", "-f", "null", "-");
+    }
+
+    /** Lê o {@code max_volume} da saída do {@code volumedetect}; "-inf" (silêncio digital) vira menos infinito. */
+    static OptionalDouble parseMaxVolume(String ffmpegOutput) {
+        Matcher m = MAX_VOLUME.matcher(ffmpegOutput);
+        if (!m.find()) return OptionalDouble.empty();
+        String v = m.group(1);
+        return OptionalDouble.of(v.endsWith("inf") ? Double.NEGATIVE_INFINITY : Double.parseDouble(v));
     }
 
     /** Apaga o arquivo gravado (opt-out ou robô removido a pedido). */
