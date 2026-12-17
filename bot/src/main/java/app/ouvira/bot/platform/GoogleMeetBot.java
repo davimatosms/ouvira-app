@@ -13,29 +13,44 @@ import java.util.regex.Pattern;
  */
 public class GoogleMeetBot implements MeetingBot {
 
-    /** Seletores e textos do Meet (en-US). */
+    /** Seletores e textos do Meet (en-US; os em português servem de reserva se o {@code hl=en} não valer). */
     static final class Sel {
-        static final String NAME_INPUT = "input[aria-label*='Your name' i], input[placeholder*='Your name' i]";
-        static final String NO_MEDIA = "button:has-text('Continue without microphone and camera')";
-        static final String MIC_OFF = "[role=button][aria-label*='Turn off microphone' i], button[aria-label*='Turn off microphone' i]";
-        static final String CAM_OFF = "[role=button][aria-label*='Turn off camera' i], button[aria-label*='Turn off camera' i]";
-        static final String[] JOIN = {"button:has-text('Ask to join')", "button:has-text('Join now')", "button:has-text('Join')"};
-        static final String DISMISS = "button:has-text('Got it'), button:has-text('Dismiss')";
-        static final String LEAVE = "button[aria-label*='Leave call' i]";
-        static final String PEOPLE = "button[aria-label*='Show everyone' i], button[aria-label*='People' i]";
-        static final String CHAT_BUTTON = "button[aria-label*='Chat with everyone' i]";
+        static final String NAME_INPUT = "input[aria-label*='Your name' i], input[placeholder*='Your name' i], "
+                + "input[aria-label*='Seu nome' i], input[placeholder*='Seu nome' i]";
+        static final String NO_MEDIA = "button:has-text('Continue without microphone and camera'), "
+                + "button:has-text('Continuar sem microfone e câmera')";
+        static final String MIC_OFF = "[role=button][aria-label*='Turn off microphone' i], button[aria-label*='Turn off microphone' i], "
+                + "[role=button][aria-label*='Desativar microfone' i], button[aria-label*='Desativar microfone' i]";
+        static final String CAM_OFF = "[role=button][aria-label*='Turn off camera' i], button[aria-label*='Turn off camera' i], "
+                + "[role=button][aria-label*='Desativar câmera' i], button[aria-label*='Desativar câmera' i]";
+        /** Em inglês e, de reserva, em português: a conta do robô pode abrir o Meet na língua dela mesmo com hl=en. */
+        static final String[] JOIN = {"button:has-text('Ask to join')", "button:has-text('Join now')", "button:has-text('Join')",
+                "button:has-text('Pedir para participar')", "button:has-text('Participar agora')", "button:has-text('Participar')"};
+        static final String DISMISS = "button:has-text('Got it'), button:has-text('Dismiss'), button:has-text('Entendi'), "
+                + "button:has-text('Dispensar')";
+        /** Balão "Microphone not found" / "Microfone não encontrado" na prévia: a máquina do robô não tem microfone. */
+        static final String CLOSE_POPUP = "[role=dialog] button[aria-label='Close' i], [role=dialog] button[aria-label='Fechar' i], "
+                + "button[aria-label='Close' i], button[aria-label='Fechar' i]";
+        static final String LEAVE = "button[aria-label*='Leave call' i], button[aria-label*='Sair da chamada' i]";
+        static final String PEOPLE = "button[aria-label*='Show everyone' i], button[aria-label*='People' i], "
+                + "button[aria-label*='Mostrar todos' i], button[aria-label*='Pessoas' i]";
+        static final String CHAT_BUTTON = "button[aria-label*='Chat with everyone' i], button[aria-label*='Chat com todos' i]";
         /** Cada pessoa no painel de pessoas (aberto pelo botão {@link #PEOPLE}). */
-        static final String PEOPLE_ITEMS = "[role='list'][aria-label*='Participants' i] [role='listitem']";
-        static final String CHAT_INPUT = "textarea[aria-label*='Send a message' i]";
+        static final String PEOPLE_ITEMS = "[role='list'][aria-label*='Participants' i] [role='listitem'], "
+                + "[role='list'][aria-label*='Participantes' i] [role='listitem']";
+        static final String CHAT_INPUT = "textarea[aria-label*='Send a message' i], textarea[aria-label*='Enviar uma mensagem' i], "
+                + "textarea[aria-label*='Enviar mensagem' i]";
         static final String CHAT_MESSAGES = "[data-message-text], div[jsname='dTKtvb']";
-        static final Pattern LOBBY = Pattern.compile("Asking to be let in|Someone will let you in|Waiting for the host|let you in soon|brings you into the call|be able to join in just a moment", Pattern.CASE_INSENSITIVE);
-        static final Pattern DENIED = Pattern.compile("denied your request|You can't join this (video )?call|can't join", Pattern.CASE_INSENSITIVE);
-        static final Pattern REMOVED = Pattern.compile("removed (you )?from the (meeting|call)", Pattern.CASE_INSENSITIVE);
+        static final Pattern LOBBY = Pattern.compile("Asking to be let in|Someone will let you in|Waiting for the host|let you in soon|brings you into the call|be able to join in just a moment"
+                + "|Pedindo para participar|Pedindo para entrar|Alguém vai deixar você entrar|vai permitir sua entrada|Aguardando o organizador", Pattern.CASE_INSENSITIVE);
+        static final Pattern DENIED = Pattern.compile("denied your request|You can't join this (video )?call|can't join|recusou (o )?seu pedido|Não é possível participar", Pattern.CASE_INSENSITIVE);
+        static final Pattern REMOVED = Pattern.compile("removed (you )?from the (meeting|call)|removeu você d[ao] (reunião|chamada)", Pattern.CASE_INSENSITIVE);
         /** Na falha de entrada: link que não leva a uma reunião. */
         static final Pattern INVALID_LINK = Pattern.compile("Check your meeting code|Invalid video call name|meeting code (is )?(invalid|not valid)|(video call|meeting) (link )?(is invalid|has expired|isn't valid)", Pattern.CASE_INSENSITIVE);
         /** Na falha de entrada: reunião que só aceita quem tem login (convidado anônimo barrado). */
         static final Pattern SIGN_IN_REQUIRED = Pattern.compile("Sign in to join|sign in with your Google account|You can't join this video call|Only (people|users) (in|from) .+ can join", Pattern.CASE_INSENSITIVE);
-        static final Pattern ENDED = Pattern.compile("meeting has ended|You left the meeting|call has ended|Return to home screen", Pattern.CASE_INSENSITIVE);
+        static final Pattern ENDED = Pattern.compile("meeting has ended|You left the meeting|call has ended|Return to home screen|A reunião terminou|Você saiu da reunião|"
+                + "A chamada terminou|Voltar para a tela inicial", Pattern.CASE_INSENSITIVE);
 
         private Sel() {}
     }
@@ -44,15 +59,28 @@ public class GoogleMeetBot implements MeetingBot {
 
     @Override
     public void join(Page page, String url, String botName) {
-        page.navigate(url, new Page.NavigateOptions().setWaitUntil(WaitUntilState.DOMCONTENTLOADED).setTimeout(60_000));
+        page.navigate(englishUi(url), new Page.NavigateOptions().setWaitUntil(WaitUntilState.DOMCONTENTLOADED).setTimeout(60_000));
         Dom.clickAny(page, 3000, Sel.DISMISS);
-        Dom.clickAny(page, 4000, Sel.NO_MEDIA);   // "continuar sem microfone e câmera", quando o Meet pergunta
+        Dom.clickAny(page, 4000, Sel.NO_MEDIA);
+        Dom.clickAny(page, 2000, Sel.CLOSE_POPUP);   // balão de microfone ou câmera não encontrados   // "continuar sem microfone e câmera", quando o Meet pergunta
         // Convidado sem conta digita o nome; logado na conta do robô (#405) o Meet já mostra o botão de entrar.
         Dom.waitAny(page, 30_000, "campo de nome ou botão de entrar do Meet", joinScreen());
         if (Dom.visible(page, Sel.NAME_INPUT)) page.locator(Sel.NAME_INPUT).first().fill(botName);
         Dom.clickAny(page, 1500, Sel.MIC_OFF);
         Dom.clickAny(page, 1500, Sel.CAM_OFF);
         if (!Dom.clickAny(page, 15_000, Sel.JOIN)) throw new IllegalStateException("Não encontrei na tela: botão de entrar do Meet");
+    }
+
+    /**
+     * Pede o Meet em inglês ({@code hl=en}). Logado na conta do robô (#405), o Meet segue a língua da conta e não a
+     * do navegador, e todos os textos desta classe são em inglês.
+     */
+    static String englishUi(String url) {
+        int hash = url.indexOf('#');
+        String fragment = hash < 0 ? "" : url.substring(hash);
+        String base = hash < 0 ? url : url.substring(0, hash);
+        base = base.replaceAll("([?&])hl=[^&]*&?", "$1").replaceAll("[?&]$", "");
+        return base + (base.contains("?") ? "&" : "?") + "hl=en" + fragment;
     }
 
     /** O que aparece na tela de entrada: o campo de nome (sem conta) ou o botão de entrar (com conta). */
