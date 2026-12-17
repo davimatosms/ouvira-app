@@ -166,6 +166,29 @@ class BotRunnerTest {
     }
 
     @Test
+    void telaDesconhecidaAteOFimDaEsperaInformaErroSemCulparOAnfitriao() throws Exception {
+        meeting.states(PageState.UNKNOWN);
+
+        assertEquals(Outcome.FAILED, run(recorder(false)));
+
+        assertEquals("ERRO: " + SessionMachine.NO_LOBBY_DETAIL, api.reports.get(api.reports.size() - 1));
+        assertEquals(List.of("ENTRANDO", "ERRO"), api.statuses().stream().distinct().toList(), "sinal de vida e depois o erro");
+        assertTrue(Duration.between(T0, now).compareTo(ADMIT) >= 0, "esperou o tempo de admissão inteiro");
+        assertTrue(api.uploads.isEmpty());
+        assertTrue(meeting.sent.isEmpty(), "não se anuncia no chat sem estar gravando");
+    }
+
+    @Test
+    void salaDeEsperaAteOFimDaEsperaContinuaNaoAdmitido() throws Exception {
+        meeting.states(PageState.LOBBY);
+
+        assertEquals(Outcome.NOT_ADMITTED, run(recorder(false)));
+
+        assertEquals(List.of("SALA_DE_ESPERA", "NAO_ADMITIDO"), api.statuses().stream().distinct().toList());
+        assertTrue(api.reports.get(api.reports.size() - 1).contains("Ninguém admitiu"), api.reports.toString());
+    }
+
+    @Test
     void comandoDeSaidaNoChatApagaTudo() throws Exception {
         meeting.states(PageState.IN_CALL);
         meeting.chat.add(List.of("oi"));
