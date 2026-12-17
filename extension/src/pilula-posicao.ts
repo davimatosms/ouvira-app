@@ -15,7 +15,8 @@ export function plataformaDaPagina(hostname: string): string {
   const h = hostname.toLowerCase();
   if (h === "meet.google.com") return "meet";
   if (h === "teams.microsoft.com" || h === "teams.live.com" || h.endsWith(".teams.microsoft.com")) return "teams";
-  if (h === "zoom.us" || h.endsWith(".zoom.us") || h === "app.zoom.us") return "zoom";
+  if (h === "teams.cloud.microsoft" || h.endsWith(".teams.cloud.microsoft")) return "teams"; // endereço novo (#396)
+  if (h === "zoom.us" || h.endsWith(".zoom.us")) return "zoom";
   return h;
 }
 

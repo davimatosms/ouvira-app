@@ -6,6 +6,9 @@ test("plataforma pela página: uma chave para cada uma", () => {
   assert.equal(plataformaDaPagina("meet.google.com"), "meet");
   assert.equal(plataformaDaPagina("teams.microsoft.com"), "teams");
   assert.equal(plataformaDaPagina("teams.live.com"), "teams");
+  assert.equal(plataformaDaPagina("teams.cloud.microsoft"), "teams"); // endereço novo (#396)
+  assert.equal(plataformaDaPagina("Teams.Cloud.Microsoft"), "teams");
+  assert.equal(plataformaDaPagina("notzoom.us"), "notzoom.us");
   assert.equal(plataformaDaPagina("app.zoom.us"), "zoom");
   assert.equal(plataformaDaPagina("exemplo.com"), "exemplo.com");
 });
