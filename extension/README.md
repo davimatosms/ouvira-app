@@ -170,6 +170,10 @@ Sem o uso da API (carregando ou API fora), o bloco "Uso do mês" da tela de grav
 
 Se a sessão expira no meio do envio, a tela de entrar diz que a gravação "vai depois que você entrar". Agora vai mesmo: ao entrar, o popup manda o mesmo `retry-upload` do botão "Tentar de novo", e a tela passa para "Salvando na sua conta". Só para o erro de sessão expirada; os outros erros continuam esperando o botão (`reenviarAoEntrar` em `ao-entrar.ts`, com teste).
 
+## Gravação guardada quando o Chrome fecha (#417)
+
+Antes de enviar, a gravação fica guardada no IndexedDB da extensão, só neste computador. Ela sai de lá quando sobe, quando a pessoa dispensa o erro ou descarta, e quando começa outra gravação. Se o Chrome fechar (ou a extensão atualizar) antes do envio, ao reabrir a tela de erro continua com "Tentar de novo", que abre o offscreen e envia a gravação guardada. Se havia uma parcial ao vivo, o servidor já a fechou, e a reunião pode aparecer duas vezes.
+
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`). Até lá, fora do demo, a tela Entrar mostra só o e-mail (#338, `mostrarGoogle` em `src/config.ts`).
 - Login por e-mail com o captcha ligado: falta testar de ponta a ponta com a site key real (o domínio do app precisa estar na lista de hostnames do Turnstile).

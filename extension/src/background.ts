@@ -5,6 +5,7 @@ import { getUsage, renovarSessao, startEmailLogin } from "./api";
 import { config } from "./config";
 import { MSG_REMETENTE_RECUSADO, remetentePermitido } from "./remetente";
 import { CHAVE_ULTIMA_REUNIAO } from "./pronta";
+import { aoReabrir, apagarGuardada, temGuardada } from "./guardada";
 import { textoDoSelo } from "./selo";
 import { CHAVE_MICROFONE } from "./microfone";
 import { capturaPerdida, respondeuOk } from "./captura-perdida";
@@ -159,7 +160,12 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
       if (rec) await setRec({ ...rec, live: false, liveError: m.error });
       return;
     case "retry-upload": {
-      if (rec?.status !== "error" || !rec.retryable || !(await hasOffscreen())) return { ok: false };
+      if (rec?.status !== "error" || !rec.retryable) return { ok: false };
+      // #417: o Chrome reabriu (ou a extensão atualizou): o áudio vem do IndexedDB num offscreen novo.
+      if (!(await hasOffscreen())) {
+        if (!(await temGuardada())) return { ok: false };
+        await ensureOffscreen();
+      }
       const token = ((await chrome.storage.local.get("auth")).auth as { token: string } | undefined)?.token ?? null;
       await setRec({ ...rec, status: "uploading", progress: 0, uploadedBytes: 0, totalBytes: 0, error: undefined, retryable: false, downloadUrl: undefined });
       await toOffscreen({ to: "offscreen", type: "retry", token, apiUrl: config.apiUrl });
@@ -182,6 +188,7 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
     }
     case "dismiss":
       await setRec(undefined);
+      await apagarGuardada(); // #417
       await closeOffscreen(); // descarta a gravação que não subiu, se houver
       return;
   }
@@ -204,10 +211,11 @@ chrome.runtime.onMessage.addListener((m: Msg, sender, sendResponse) => {
   return true;
 });
 
-// Se o navegador reiniciar no meio de uma gravação, o estado fica órfão: limpa.
+// Se o navegador reiniciar no meio de uma gravação, o estado fica órfão: limpa. Uma gravação guardada que não
+// subiu continua com "Tentar de novo" (#417).
 chrome.runtime.onStartup.addListener(async () => {
   const rec = await getRec();
-  if (rec && !(await hasOffscreen())) await setRec(undefined);
+  if (rec && !(await hasOffscreen())) await setRec(aoReabrir(rec, await temGuardada()));
   await chrome.storage.local.remove("avisado"); // os ids das abas mudam quando o Chrome reinicia
 });
 

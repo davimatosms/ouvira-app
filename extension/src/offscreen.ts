@@ -11,6 +11,7 @@ import { LiveUploader, enviarInteira, type LiveLost } from "./live";
 import { SELO_A_CADA_MS } from "./selo";
 import { ENVIAR_NIVEL_A_CADA_MS, LimitadorNivel } from "./medidor";
 import { abrirMicrofone } from "./microfone";
+import { apagarGuardada, guardar, lerGuardada } from "./guardada";
 import { DetectorSilencio, MEDIR_A_CADA_MS, nivelRms } from "./silencio";
 import type { MeetingType, Msg } from "./types";
 
@@ -82,6 +83,7 @@ function pararBatida() {
 const agoraGravado = () => gravadoMs + (recorder?.state === "recording" ? Date.now() - desde : 0);
 
 async function start(p: Extract<Msg, { to: "offscreen"; type: "start" }>) {
+  void apagarGuardada(); // #417: uma gravação nova substitui a que não subiu
   const tab = await navigator.mediaDevices.getUserMedia({
     audio: { mandatory: { chromeMediaSource: "tab", chromeMediaSourceId: p.streamId } },
   } as MediaStreamConstraints);
@@ -175,6 +177,7 @@ async function enviar(blob: Blob, title: string, meetingType: MeetingType, token
   if (blob.size === 0) { send({ to: "background", type: "upload-error", error: "A gravação ficou vazia." }); return; }
   pendente = { blob, title, meetingType, parcial };
   soltarArquivo();
+  await guardar({ blob, title, meetingType }).catch(() => {}); // #417: sobrevive ao Chrome fechar
   try {
     // 429 (limite de envios): espera o Retry-After e tenta de novo, no máximo 3 vezes (#185).
     // Depois que a inteira sobe, a reunião ao vivo parcial (se houver) é apagada (#180).
@@ -187,6 +190,7 @@ async function enviar(blob: Blob, title: string, meetingType: MeetingType, token
     ), parcial, token);
     pararBatida();
     pendente = null;
+    await apagarGuardada();
     send({ to: "background", type: "upload-done", meetingId: id });
   } catch (e) {
     // A gravação continua aqui: "Tentar de novo" reenvia, e o endereço deixa a pessoa baixar o arquivo.
@@ -247,11 +251,25 @@ async function descartar(token: string | null): Promise<ResultadoDescarte> {
   pararBatida();
   soltarArquivo();
   pendente = null;
+  await apagarGuardada();
   const l = live;
   live = null;
   if (!l) return { ok: true, aoVivo: false, apagouAoVivo: false };
   l.onLost = () => {};
   return { ok: true, aoVivo: true, apagouAoVivo: await l.discard(token) };
+}
+
+// "Tentar de novo". Num offscreen novo (o Chrome reabriu), a gravação vem do IndexedDB, sem a parcial ao vivo,
+// que o servidor já fechou sozinho (#417).
+async function reenviar(token: string | null, apiUrl: string): Promise<boolean> {
+  if (!pendente) {
+    const g = await lerGuardada().catch(() => undefined);
+    if (!g) return false;
+    pendente = { ...g, parcial: null };
+  }
+  pendente.parcial?.trocarToken(token); // os próximos pings usam o login novo (#202)
+  void enviar(pendente.blob, pendente.title, pendente.meetingType, token, apiUrl, pendente.parcial);
+  return true;
 }
 
 chrome.runtime.onMessage.addListener((m: Msg, _s, respond) => {
@@ -267,11 +285,8 @@ chrome.runtime.onMessage.addListener((m: Msg, _s, respond) => {
       descartar(m.token).then(respond, () => respond({ ok: false, aoVivo: false, apagouAoVivo: false }));
       return true;
     case "retry":
-      if (!pendente) { respond({ ok: false }); return false; }
-      pendente.parcial?.trocarToken(m.token); // os próximos pings usam o login novo (#202)
-      void enviar(pendente.blob, pendente.title, pendente.meetingType, m.token, m.apiUrl, pendente.parcial);
-      respond({ ok: true });
-      return false;
+      reenviar(m.token, m.apiUrl).then((ok) => respond({ ok }), () => respond({ ok: false }));
+      return true;
   }
   return false;
 });
