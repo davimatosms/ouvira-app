@@ -356,6 +356,20 @@ class BotServiceTest {
         verifyNoInteractions(uploads);
     }
 
+    @Test
+    void removidoDaChamadaNaoGuardaNadaERecusaOAudio() {
+        BotSession s = session(5, 7, BotStatus.GRAVANDO, Duration.ofMinutes(-10));
+        when(sessions.findById(5L)).thenReturn(Optional.of(s));
+
+        assertTrue(bots.report(5, "REMOVIDO", "O Ouvira foi removido da chamada.").stop());
+        assertEquals(BotStatus.REMOVIDO, s.getStatus());
+        assertEquals(BotService.REMOVED_NOTICE, s.getDetail());
+
+        assertThrows(app.ouvira.api.exception.ConflictException.class,
+                () -> bots.receiveAudio(5, new MockMultipartFile("file", "a.webm", "audio/webm", new byte[] {1})));
+        verifyNoInteractions(uploads);
+    }
+
     // ---- opt-out ----
 
     @Test
