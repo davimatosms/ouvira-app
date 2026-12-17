@@ -1,4 +1,5 @@
 // Service worker: guarda o estado da gravação e coordena o documento offscreen (MediaRecorder).
+import type { ResultadoDescarte } from "./descartar";
 import { ABRIR_CONSENT_MS, decidirAtalho, decidirPausa, detectPlatform, tituloReuniao, type Avisado } from "./atalho";
 import { getUsage, renovarSessao, startEmailLogin } from "./api";
 import { config } from "./config";
@@ -154,6 +155,21 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
       await setRec({ ...rec, status: "uploading", progress: 0, uploadedBytes: 0, totalBytes: 0, error: undefined, retryable: false, downloadUrl: undefined });
       await toOffscreen({ to: "offscreen", type: "retry", token, apiUrl: config.apiUrl });
       return { ok: true };
+    }
+    case "discard": {
+      // #357: só gravando ou pausada, e só pelo popup (o remetente.ts recusa a aba).
+      if (!rec || (rec.status !== "recording" && rec.status !== "paused")) return { ok: false, aoVivo: false, apagouAoVivo: false };
+      const token = ((await chrome.storage.local.get("auth")).auth as { token: string } | undefined)?.token ?? null;
+      // Sem o offscreen não há o que parar; só a parcial ao vivo, se houver, fica sem confirmação.
+      const r: ResultadoDescarte = !(await hasOffscreen())
+        ? { ok: true, aoVivo: !!rec.live, apagouAoVivo: false }
+        : ((await toOffscreen({ to: "offscreen", type: "discard", token }).catch(() => undefined)) as ResultadoDescarte | undefined)
+          ?? { ok: false, aoVivo: false, apagouAoVivo: false };
+      if (r.ok) {
+        await setRec(undefined);
+        await closeOffscreen();
+      }
+      return r;
     }
     case "dismiss":
       await setRec(undefined);

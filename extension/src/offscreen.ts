@@ -4,6 +4,7 @@
 // Nos dois casos a gravação inteira fica aqui também: se o envio ao vivo falhar, ela vai inteira no fim.
 // Pausa (#180): um ping a cada minuto sem trecho segura a reunião ao vivo aberta; se ela vai inteira no fim,
 // a reunião parcial é apagada depois, para não ficarem duas.
+import type { ResultadoDescarte } from "./descartar";
 import { uploadMeeting } from "./api";
 import { enviarComEspera } from "./adiado";
 import { LiveUploader, enviarInteira, type LiveLost } from "./live";
@@ -233,6 +234,26 @@ function stop(p: Extract<Msg, { to: "offscreen"; type: "stop" }>) {
   if (r.state !== "inactive") r.stop(); else r.onstop(new Event("stop"));
 }
 
+// Descartar (#357): para sem enviar nada, solta o áudio e apaga a parcial ao vivo no servidor.
+async function descartar(token: string | null): Promise<ResultadoDescarte> {
+  const r = recorder;
+  if (r) {
+    r.ondataavailable = null; // o último trecho não vai para a fila nem para o ao vivo
+    r.onstop = null;
+    if (r.state !== "inactive") r.stop();
+  }
+  chunks = [];
+  cleanup();
+  pararBatida();
+  soltarArquivo();
+  pendente = null;
+  const l = live;
+  live = null;
+  if (!l) return { ok: true, aoVivo: false, apagouAoVivo: false };
+  l.onLost = () => {};
+  return { ok: true, aoVivo: true, apagouAoVivo: await l.discard(token) };
+}
+
 chrome.runtime.onMessage.addListener((m: Msg, _s, respond) => {
   if (m?.to !== "offscreen") return false;
   switch (m.type) {
@@ -242,6 +263,9 @@ chrome.runtime.onMessage.addListener((m: Msg, _s, respond) => {
     case "pause": pause(); respond({ ok: true }); return false;
     case "resume": resume(); respond({ ok: true }); return false;
     case "stop": stop(m); respond({ ok: true }); return false;
+    case "discard":
+      descartar(m.token).then(respond, () => respond({ ok: false, aoVivo: false, apagouAoVivo: false }));
+      return true;
     case "retry":
       if (!pendente) { respond({ ok: false }); return false; }
       pendente.parcial?.trocarToken(m.token); // os próximos pings usam o login novo (#202)

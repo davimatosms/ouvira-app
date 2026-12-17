@@ -64,9 +64,10 @@ export const LOGIN_PENDENTE_MS = 10 * 60_000;
 // Mensagens
 export type Msg =
   | { to: "background"; type: "start"; streamId: string; tabId: number; platform: string; title: string; meetingType: MeetingType; mic: boolean }
-  | { to: "background"; type: "pause" | "resume" | "stop" | "dismiss" | "retry-upload" }
+  | { to: "background"; type: "pause" | "resume" | "stop" | "dismiss" | "retry-upload" | "discard" }
   | { to: "offscreen"; type: "start"; streamId: string; mic: boolean; micId?: string; token: string | null; apiUrl: string; title: string; meetingType: MeetingType }
   | { to: "offscreen"; type: "pause" | "resume" }
+  | { to: "offscreen"; type: "discard"; token: string | null }
   | { to: "offscreen"; type: "retry"; token: string | null; apiUrl: string }
   | { to: "offscreen"; type: "stop"; token: string | null; title: string; meetingType: MeetingType; apiUrl: string }
   | { to: "background"; type: "whoami" }
