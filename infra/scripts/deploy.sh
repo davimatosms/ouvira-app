@@ -43,9 +43,33 @@ deploy_bot() { # $1 = tag da API
     bot_tag=latest
     docker pull "$bot_image:$bot_tag" > /dev/null 2>&1 || { log "robô não iniciado: não achei $bot_image"; return 0; }
   fi
-  log "subindo o robô $bot_image:$bot_tag"
-  BOT_IMAGE="$bot_image" BOT_TAG="$bot_tag" API_TAG="$1" dc up -d --no-deps bot \
-    || log "o robô não subiu; veja: docker compose logs bot"
+  # Recriar o robô corta a reunião que ele estiver gravando. Então:
+  # - imagem igual à que está no ar (mesmas camadas; só a etiqueta da versão muda): não mexe no robô;
+  # - imagem nova: a troca fica com o bot-update.sh, em segundo plano, que espera o robô ficar livre.
+  local cid running
+  cid="$(dc ps -q bot 2>/dev/null || true)"
+  if [[ -z "$cid" ]]; then
+    log "subindo o robô $bot_image:$bot_tag"
+    BOT_IMAGE="$bot_image" BOT_TAG="$bot_tag" API_TAG="$1" dc up -d --no-deps bot \
+      || log "o robô não subiu; veja: docker compose logs bot"
+    return 0
+  fi
+  running="$(docker inspect -f '{{.Image}}' "$cid" 2>/dev/null || true)"
+  if [[ -n "$running" ]] && same_layers "$running" "$bot_image:$bot_tag"; then
+    log "robô sem mudança: o contêiner continua como está"
+    return 0
+  fi
+  log "robô com imagem nova ($bot_tag): troco quando ele não estiver em reunião (log em bot-update.log)"
+  setsid nohup "$(dirname "$0")/bot-update.sh" "$bot_image" "$bot_tag" \
+    >> "$OUVIRA_DIR/bot-update.log" 2>&1 < /dev/null &
+}
+
+# As duas imagens têm as mesmas camadas (o código do robô não mudou entre as versões).
+same_layers() {
+  local a b
+  a="$(docker image inspect -f '{{json .RootFS.Layers}}' "$1" 2>/dev/null)" || return 1
+  b="$(docker image inspect -f '{{json .RootFS.Layers}}' "$2" 2>/dev/null)" || return 1
+  [[ -n "$a" && "$a" == "$b" ]]
 }
 
 write_state() { # $1 = tag ativa, $2 = tag anterior
