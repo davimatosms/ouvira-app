@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -75,6 +76,14 @@ public class ApiClient implements SessionBackend {
     @Override
     public void optOut(long sessionId) throws IOException, InterruptedException {
         ensureOk(send(post("/api/internal/bot/sessions/" + sessionId + "/opt-out").POST(HttpRequest.BodyPublishers.noBody()).build()));
+    }
+
+    /** Quem o robô viu na reunião (#317). A API substitui a lista anterior da sessão e responde 204. */
+    @Override
+    public void reportParticipants(long sessionId, List<String> names) throws IOException, InterruptedException {
+        String body = json.writeValueAsString(Map.of("names", names));
+        ensureOk(send(post("/api/internal/bot/sessions/" + sessionId + "/participants")
+                .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build()));
     }
 
     private HttpRequest.Builder post(String path) {

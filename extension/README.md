@@ -121,6 +121,9 @@ Gravando ou pausada, "Descartar gravação" abre uma confirmação ("Apagar esta
 ## Termos e privacidade (#359)
 Na tela Entrar (e na de sessão expirada), "Termos de uso" e "Política de privacidade" abrem `{VITE_OUVIRA_APP_URL}/termos/` e `/privacidade/` numa aba nova. Regras em `src/legal.ts`.
 
+## Foco do teclado no popup (#366)
+O popup recria a tela a cada mudança de estado. Antes do render ele guarda o `id` do controle com foco e, depois, devolve o foco a ele se o controle ainda existe e o foco caiu no corpo da página. Assim "Pausar" vira "Retomar" sem tirar o foco do botão, e avisos que chegam do storage não jogam o teclado para o topo. As confirmações de sair e de descartar continuam com a regra delas. Regra em `src/foco.ts`.
+
 ## Pílula depois de atualizar a extensão (#368)
 Ao atualizar ou recarregar a extensão, o content script antigo fica na aba sem ligação com ela (`chrome.runtime.id` some) e a gravação já parou. A pílula confere a ligação a cada segundo: perdida, ela sai da tela e o aviso ao fechar a aba (#270) é desligado. Os botões Parar e Pausar também conferem antes de mandar a mensagem, sem erro no console da página. Regra em `src/pilula-orfa.ts`.
 
