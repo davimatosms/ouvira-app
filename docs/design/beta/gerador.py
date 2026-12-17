@@ -518,12 +518,6 @@ def email_convite(w):
 
 
 # ---------------------------------------------------------------- termos e privacidade
-def marcador(x, y, t, id):
-    w = round(ui.larg_texto(t, 14, 800) + 24)
-    return ui.grupo(id, ui.retangulo(x, y - 18, w, 28, 8, "#FEF3C7", "#B45309", 2, id=id + "-fundo"),
-                    ui.txt(x + 12, y + 1, t, 14, 800, A_DEFINIR, id=id + "-texto")), w
-
-
 def tela_legal():
     for larg in (W, MW):
         ui.reiniciar_ids()
@@ -536,36 +530,24 @@ def tela_legal():
         if not mob:
             p.append(ui.botao(larg - 60 - ui.botao_larg("Entrar na lista", "md"), 16, "Entrar na lista", "primario", "md", id="nav-cta"))
         y = 120 if mob else 150
-        rw = round(ui.larg_texto("Rascunho — revisar com um advogado antes de publicar", 13, 700) + 32)
-        p += [ui.retangulo(mx, y, min(rw, tw), 34, 17, C["primaria_suave"], C["ceu"], 1.5, id="rascunho-fundo"),
-              ui.txt(mx + 16, y + 22, "Rascunho — revisar com um advogado" + ("" if mob else " antes de publicar"), 13, 700, C["primaria_escura"], id="rascunho-texto")]
-        y += 34 + 56
         tam = 36 if mob else 52
         p.append(ui.txt(mx, y, "Política de privacidade", tam, 800, C["texto"], ls=-1.5, id="titulo-legal"))
         y += 30
-        p.append(ui.txt(mx, y, "Última atualização: 2 de dezembro de 2026", 14, 400, C["texto_sec"], id="atualizado"))
+        p.append(ui.txt(mx, y, "Última atualização: 17 de dezembro de 2026", 14, 400, C["texto_sec"], id="atualizado"))
         y += 44
-        secs = [("Quem cuida dos seus dados", ["A Ouvira é operada por", "@controlador", "Encarregado de dados (DPO):", "@dpo"]),
-                ("O áudio fica guardado por 1 ano", ["O áudio fica na conta de quem gravou por 1 ano, para ouvir de novo. Você pode apagar quando quiser. Uso para treino de IA só com o seu aceite, desligado por padrão."]),
-                ("Seus direitos (LGPD)", ["Acesso, exportação, correção e exclusão a qualquer momento. Para pedir, escreva para", "@email"]),
-                ("Nos Termos de uso", ["Os mesmos marcadores em “Quem oferece o serviço” e “Mudanças e contato”, e o foro:", "@foro"])]
-        marc = {"@controlador": "[A DEFINIR PELO DONO: razão social e CNPJ]", "@dpo": "[A DEFINIR PELO DONO: DPO]",
-                "@email": "[A DEFINIR PELO DONO: e-mail de contato]", "@foro": "[A DEFINIR PELO DONO: foro]"}
+        secs = [("Quem cuida dos seus dados", ["A Ouvira é operada por Davi Matos Marques Silva, pessoa física, em São José dos Campos/SP. Encarregado de dados (DPO): o próprio Davi, em ajuda@ouvira.app."]),
+                ("Por quanto tempo o áudio fica guardado", ["7 dias no Grátis e 1 ano nos planos pagos. Você pode apagar quando quiser. Uso para treino de IA só com o seu aceite, desligado por padrão."]),
+                ("Dados da sua agenda", ["Só leitura dos eventos para os quais você foi convidado, dentro do Uso Limitado do Google. Ao desconectar, apagamos o que lemos."]),
+                ("Quem participa da reunião", ["Nas reuniões agendadas, quem participou recebe a transcrição por e-mail, sem o áudio, com link para descadastrar."]),
+                ("Seus direitos (LGPD)", ["Acesso, exportação, correção e exclusão a qualquer momento, por ajuda@ouvira.app."])]
         for k, (t, linhas) in enumerate(secs):
             p.append(ui.txt(mx, y, t, 22 if mob else 26, 800, C["texto"], ls=-0.6, id=f"secao-{k + 1}-titulo"))
             y += 34
             for j, l in enumerate(linhas):
-                if l.startswith("@"):
-                    m, _ = marcador(mx, y + 2, marc[l] if not mob else marc[l].replace("A DEFINIR PELO DONO", "DEFINIR"), f"secao-{k + 1}-marcador-{j}")
-                    p.append(m)
-                    y += 40
-                else:
-                    ls = ui.quebrar(l, 17, tw)
-                    p.append(ui.txt(mx, y, "\n".join(ls), 17, 400, C["texto_sec"], lh=1.6, id=f"secao-{k + 1}-p{j}"))
-                    y += 17 * 1.6 * len(ls) + 8
+                ls = ui.quebrar(l, 17, tw)
+                p.append(ui.txt(mx, y, "\n".join(ls), 17, 400, C["texto_sec"], lh=1.6, id=f"secao-{k + 1}-p{j}"))
+                y += 17 * 1.6 * len(ls) + 8
             y += 22
-        nota_txt = "Marcadores em âmbar ficam visíveis no site até o dono preencher (componente <Pendente>)."
-        p.append(ui.txt(mx, y + 10, "\n".join(ui.quebrar(nota_txt, 13, tw)), 13, 600, A_DEFINIR, lh=1.5, id="nota-pendente"))
         salvar(f"10-privacidade-{'b-390' if mob else 'a-1440'}.svg", max(MH if mob else H, round(y + 80)), p, larg)
 
 
