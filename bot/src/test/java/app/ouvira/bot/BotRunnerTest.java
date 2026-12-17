@@ -339,6 +339,41 @@ class BotRunnerTest {
     }
 
     @Test
+    void gravacaoEmSilencioEnviaOAudioEInformaPorQue() throws Exception {
+        meeting.states(PageState.IN_CALL, PageState.ENDED);
+        FakeRecorder recorder = recorder(true);
+        recorder.volume = java.util.OptionalDouble.of(-91.0);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals("ERRO: " + BotRunner.SILENT_DETAIL, api.reports.get(api.reports.size() - 1));
+        assertEquals(List.of(recorder.output()), api.uploads, "envia mesmo assim");
+    }
+
+    @Test
+    void gravacaoComSomSegueNormal() throws Exception {
+        meeting.states(PageState.IN_CALL, PageState.ENDED);
+        FakeRecorder recorder = recorder(true);
+        recorder.volume = java.util.OptionalDouble.of(-12.3);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals(List.of("GRAVANDO"), api.statuses());
+        assertEquals(List.of(recorder.output()), api.uploads);
+    }
+
+    @Test
+    void semConseguirMedirOVolumeSegueNormal() throws Exception {
+        meeting.states(PageState.IN_CALL, PageState.ENDED);
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals(List.of("GRAVANDO"), api.statuses());
+        assertEquals(List.of(recorder.output()), api.uploads);
+    }
+
+    @Test
     void escolheAPlataformaPeloNome() {
         assertInstanceOf(GoogleMeetBot.class, BotRunner.platform("MEET"));
         assertInstanceOf(TeamsBot.class, BotRunner.platform("TEAMS"));
@@ -394,6 +429,8 @@ class BotRunnerTest {
         int checks;
         boolean running;
         boolean discarded;
+        /** O que a medição de volume devolve (vazio = não deu para medir, como sem ffmpeg). */
+        java.util.OptionalDouble volume = java.util.OptionalDouble.empty();
 
         FakeRecorder(Path workDir, boolean recordsAudio) {
             super(1, workDir);
@@ -419,6 +456,11 @@ class BotRunnerTest {
             if (Thread.currentThread().isInterrupted()) throw new InterruptedException("waitFor com a thread interrompida");
             running = false;
             return Files.exists(output()) ? output() : null;
+        }
+
+        @Override
+        public java.util.OptionalDouble maxVolume(Path audio) {
+            return volume;
         }
 
         @Override
