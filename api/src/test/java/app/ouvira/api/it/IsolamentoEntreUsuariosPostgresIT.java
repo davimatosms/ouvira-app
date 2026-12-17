@@ -108,6 +108,8 @@ class IsolamentoEntreUsuariosPostgresIT extends PostgresIT {
                 caso("DELETE", "/api/meetings/{id}/audio", "/api/meetings/" + reuniao + "/audio", null),
                 caso("GET", "/api/meetings/{id}/events", "/api/meetings/" + reuniao + "/events", null),
                 caso("POST", "/api/meetings/{id}/reprocess", "/api/meetings/" + reuniao + "/reprocess", null),
+                caso("POST", "/api/meetings/{id}/summary/retry", "/api/meetings/" + reuniao + "/summary/retry", null),
+                caso("GET", "/api/meetings/{id}/summary/retry", "/api/meetings/" + reuniao + "/summary/retry", null),
                 caso("POST", "/api/meetings/{id}/tasks", "/api/meetings/" + reuniao + "/tasks", "{\"text\":\"invadido\"}"),
                 caso("GET", "/api/meetings/{id}/coach", "/api/meetings/" + reuniao + "/coach", null),
                 caso("GET", "/api/meetings/{id}/engajamento", "/api/meetings/" + reuniao + "/engajamento", null),
