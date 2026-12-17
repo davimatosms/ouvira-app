@@ -662,14 +662,26 @@ def pronto_microfone(sumiu=False):
         popup("02c-microfone.svg", 490, "Ouvira · Escolher o microfone", montar)
 
 
-def erro_envio(h):
+def erro_envio(h, outra_conta=False):
     cx = W / 2
-    return [
+    topo = [
         circulo(cx, 118, 76, "url(#gHalo)", id="envio-erro-halo"),
         ui.simbolo(cx - 34, 84, 68, "envio-erro-simbolo"),
         circulo(cx + 42, 140, 16, COR["aviso"], "#FFFFFF", 3, id="envio-erro-selo"),
         ui.icone("alerta", cx + 34, 132, 16, "#FFFFFF", 2.2, "envio-erro-selo-icone"),
         txt(cx, 214, "A gravação ainda não foi salva", 19, 800, COR["texto"], "middle", ls=-0.3, id="envio-erro-titulo"),
+    ]
+    if outra_conta:
+        # #432: outra conta logada não reenvia o áudio; baixar e descartar continuam.
+        return topo + [
+            txt(cx, 246, "\n".join(ui.quebrar("Daily · 00:41:08. O áudio continua guardado aqui enquanto o Chrome estiver aberto.", 13, 300)),
+                13, 400, COR["texto_sec"], "middle", lh=1.45, id="envio-erro-sub"),
+            txt(cx, 300, "\n".join(ui.quebrar("Esta gravação é da conta ana@empresa.com. Entre nessa conta para enviar.", 13, 300)),
+                13, 500, COR["erro"], "middle", lh=1.45, id="envio-erro-outra-conta"),
+            ui.botao(16, 352, "Baixar o arquivo", "fantasma", "md", None, w=328, id="envio-erro-baixar"),
+            ui.botao(16, 404, "Descartar gravação", "fantasma", "md", None, w=328, id="envio-erro-descartar"),
+        ]
+    return topo + [
         txt(cx, 246, "\n".join(ui.quebrar("Não conseguimos falar com a Ouvira agora. Tente de novo em instantes.", 13, 300)),
             13, 500, COR["erro"], "middle", lh=1.45, id="envio-erro-msg"),
         txt(cx, 300, "\n".join(ui.quebrar("Daily · 00:41:08. O áudio continua guardado aqui enquanto o Chrome estiver aberto.", 13, 300)),
@@ -725,6 +737,7 @@ if __name__ == "__main__":
     popup("06c-enviado-falhou.svg", 480, "Ouvira · Reunião falhou", enviado("falhou"))
     popup("07-erro.svg", 560, "Ouvira · Erro de permissão", erro)
     popup("07b-erro-envio.svg", 530, "Ouvira · Envio não concluído", erro_envio)
+    popup("07c-erro-envio-outra-conta.svg", 470, "Ouvira · Gravação de outra conta", lambda h: erro_envio(h, outra_conta=True))
     pilula()
     pilula(arrastando=True)
     pilula(pausado=True)

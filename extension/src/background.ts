@@ -9,7 +9,8 @@ import { aoAtualizar, aoReabrir, apagarGuardada, temGuardada } from "./guardada"
 import { textoDoSelo } from "./selo";
 import { CHAVE_MICROFONE } from "./microfone";
 import { aposPausaRecusada, capturaPerdida, reenvioNaoComecou, respondeuOk } from "./captura-perdida";
-import { cotaRestanteMs, elapsedMs, type LoginPendente, type Msg, type RecState } from "./types";
+import { outraConta } from "./dono";
+import { cotaRestanteMs, elapsedMs, type Auth, type LoginPendente, type Msg, type RecState } from "./types";
 
 const getRec = async () => (await chrome.storage.local.get("rec")).rec as RecState | undefined;
 const setRec = async (s: RecState | undefined) => {
@@ -45,11 +46,13 @@ async function iniciar(rec: RecState | undefined, m: Inicio): Promise<{ ok: bool
   }
   await ensureOffscreen();
   await renovarSessao(); // a gravação pode durar horas: começa com o token mais novo (#230)
-  const token = ((await chrome.storage.local.get("auth")).auth as { token: string } | undefined)?.token ?? null;
+  const auth = (await chrome.storage.local.get("auth")).auth as Auth | undefined;
+  const token = auth?.token ?? null;
   // O estado nasce antes do offscreen abrir a reunião ao vivo, para o "live-on" ter onde gravar.
   await setRec({
     status: "recording", tabId: m.tabId, platform: m.platform, title: m.title, type: m.meetingType,
     startedAt: Date.now(), accumulatedMs: 0, progress: 0, uploadedBytes: 0, totalBytes: 0,
+    conta: auth?.user?.email,
   });
   // Microfone escolhido no popup (#251); vale também para o atalho de teclado.
   const micId = m.mic ? ((await chrome.storage.local.get(CHAVE_MICROFONE))[CHAVE_MICROFONE] as string | undefined) || undefined : undefined;
@@ -162,6 +165,8 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
       return;
     case "retry-upload": {
       if (rec?.status !== "error" || !rec.retryable) return { ok: false };
+      // #432: com outra conta logada, o áudio iria para o perfil errado.
+      if (outraConta(rec, (await chrome.storage.local.get("auth")).auth as Auth | undefined)) return { ok: false };
       // #417: o Chrome reabriu (ou a extensão atualizou): o áudio vem do IndexedDB num offscreen novo.
       if (!(await hasOffscreen())) {
         if (!(await temGuardada())) return { ok: false };
