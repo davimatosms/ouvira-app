@@ -56,10 +56,32 @@ public class EmailComposer {
                         + "\n\nEquipe Ouvira");
     }
 
+    /** Chamada para o grupo do beta no WhatsApp, no convite (texto e HTML). */
+    static final String GRUPO_CHAMADA = "Fale direto com o Davi, que está criando a Ouvira: no grupo do beta no WhatsApp "
+            + "você tira dúvidas, conta o que achou e manda ideias.";
+
+    /**
+     * Botão "Entrar no grupo" no mesmo estilo do "Aceitar convite e entrar" (tabela, cor de ação), com o ícone do
+     * WhatsApp em PNG branco servido pelo site ({@code /email-whatsapp.png}), porque muitos clientes de e-mail não
+     * mostram SVG.
+     */
+    private String groupButtonHtml() {
+        String href = EmailTemplate.escapeHtml(groupUrl);
+        return "<p style=\"margin:0 0 14px 0;font-size:15px;line-height:1.55;color:#0E1A2B;\">"
+                + EmailTemplate.escapeHtml(GRUPO_CHAMADA) + "</p>"
+                + "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:0 0 28px 0;\"><tr>"
+                + "<td style=\"border-radius:26px;background:#2459E8;\">"
+                + "<a href=\"" + href + "\" style=\"display:inline-block;padding:13px 28px 13px 22px;font-size:16px;"
+                + "font-weight:700;line-height:22px;color:#FFFFFF;text-decoration:none;border-radius:26px;\">"
+                + "<img src=\"" + appUrl + "/email-whatsapp.png\" width=\"22\" height=\"22\" alt=\"\" "
+                + "style=\"display:inline-block;vertical-align:middle;border:0;margin-right:10px;\">"
+                + "<span style=\"vertical-align:middle;\">Entrar no grupo</span></a>"
+                + "</td></tr></table>";
+    }
+
     /** Convite do beta: modelos {@code convite-beta.html} e {@code convite-beta.txt}. */
     public EmailMessage invite(String to, String code, String link, Instant expiresAt) {
         boolean grupo = !groupUrl.isEmpty();
-        String grupoLinha = "Entre no grupo do beta no WhatsApp para falar direto com o desenvolvedor:";
         Map<String, String> vars = Map.of(
                 "nome", "",   // ainda não guardamos nome; com nome seria ", Ana"
                 "codigo", code,
@@ -67,10 +89,8 @@ public class EmailComposer {
                 "validade", DateTimeFormatter.ofPattern("d 'de' MMMM", PT_BR).withZone(zone).format(expiresAt),
                 "contato", contact,
                 "assetsBase", appUrl,
-                "grupoTxt", grupo ? grupoLinha + "\n" + groupUrl + "\n\n" : "",
-                "grupoHtml", grupo ? "<p style=\"margin:0 0 24px 0;font-size:14px;line-height:1.5;color:#4A5A70;\">"
-                        + grupoLinha + " <a href=\"" + EmailTemplate.escapeHtml(groupUrl)
-                        + "\" style=\"color:#1D4ED0;font-weight:600;\">Entrar no grupo do WhatsApp</a></p>" : "");
+                "grupoTxt", grupo ? GRUPO_CHAMADA + "\nEntrar no grupo: " + groupUrl + "\n\n" : "",
+                "grupoHtml", grupo ? groupButtonHtml() : "");
         return new EmailMessage(to, "Seu convite para o beta da Ouvira chegou",
                 EmailTemplate.text("convite-beta", vars), EmailTemplate.html("convite-beta", vars));
     }
