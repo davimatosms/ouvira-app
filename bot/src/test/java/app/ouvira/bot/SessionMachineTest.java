@@ -83,6 +83,19 @@ class SessionMachineTest {
     }
 
     @Test
+    void esperaOuRecusaDuranteAGravacaoContamComoForaDaChamada() {
+        m.on(Signal.ADMITTED, at(0));
+        assertFalse(m.on(Signal.IN_LOBBY, at(100)).changed(), "não volta a informar SALA_DE_ESPERA");
+        assertFalse(m.on(Signal.DENIED, at(160)).changed(), "nem vira NAO_ADMITIDO depois de gravar");
+        assertEquals(Phase.RECORDING, m.phase());
+
+        Step s = m.on(Signal.IN_LOBBY, at(220));
+
+        assertEquals(Outcome.UPLOAD, s.outcome(), "2 minutos sem a chamada: encerra como fim da reunião");
+        assertEquals(SessionMachine.OUT_OF_CALL_DETAIL, s.detail());
+    }
+
+    @Test
     void foraDaChamadaAntesDeGravarNaoContaNada() {
         assertFalse(m.on(Signal.OUT_OF_CALL, at(10)).changed());
         assertFalse(m.on(Signal.OUT_OF_CALL, at(500)).changed(), "antes de entrar, quem decide é o tempo de admissão");
