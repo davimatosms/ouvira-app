@@ -34,6 +34,6 @@ public class TrialBackend implements SessionBackend {
 
     @Override
     public void reportParticipants(long sessionId, java.util.List<String> names) {
-        log.info("[ensaio] sessão {} viu {} participante(s): {}", sessionId, names.size(), names);
+        log.info("Ensaio: {} participante(s) vistos: {}", names.size(), names);
     }
 }
