@@ -157,6 +157,9 @@ ouvira:
     admit-timeout-minutes: ${BOT_ADMIT_TIMEOUT_MINUTES:10}
   share:
     rate-limit-per-minute: ${SHARE_RATE_LIMIT_PER_MINUTE:30}   # GET /api/public/share/{token}, por IP
+  participant-email:                       # #317: transcrição a quem participou de reunião agendada
+    enabled: ${PARTICIPANT_EMAIL_ENABLED:true}
+    daily-cap: ${PARTICIPANT_EMAIL_DAILY_CAP:200}   # por dia, no fuso do app (o SMTP grátis é dividido com os códigos de login)
   upload:                                  # POST /api/meetings, por usuário (429 com Retry-After)
     rate-limit-per-minute: ${UPLOAD_RATE_LIMIT_PER_MINUTE:5}
     rate-limit-per-hour: ${UPLOAD_RATE_LIMIT_PER_HOUR:30}

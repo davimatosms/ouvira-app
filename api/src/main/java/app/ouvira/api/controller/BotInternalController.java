@@ -50,6 +50,15 @@ public class BotInternalController {
         return bots.receiveAudio(id, file);
     }
 
+    /** Quem o robô viu na reunião, no fim da gravação (#317). Substitui a lista anterior da sessão. */
+    @PostMapping("/sessions/{id}/participants")
+    public ResponseEntity<Void> participants(@RequestHeader(value = "X-Bot-Token", required = false) String given,
+                                             @PathVariable long id, @Valid @RequestBody BotInternalDtos.Participants body) {
+        authorize(given);
+        bots.reportParticipants(id, body.names());
+        return ResponseEntity.noContent().build();
+    }
+
     /** Alguém pediu para o robô sair: apaga tudo desta reunião. */
     @PostMapping("/sessions/{id}/opt-out")
     public ResponseEntity<Void> optOut(@RequestHeader(value = "X-Bot-Token", required = false) String given, @PathVariable long id) {

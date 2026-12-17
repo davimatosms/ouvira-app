@@ -115,7 +115,7 @@ public class CalendarService {
             if (t == CalendarType.DEMO && !available && c == null) continue;   // a demonstração só aparece onde está ligada
             out.add(new CalendarConnectionResponse(t.path(), t.label(), available, c != null,
                     c == null ? null : c.getAccountEmail(), c == null ? null : c.getLastSyncedAt(),
-                    c != null && c.getLastError() != null));
+                    c != null && "RECONNECT".equals(c.getLastError())));   // falha passageira (FAILED) não pede reconexão
         }
         return out;
     }

@@ -193,3 +193,14 @@ Rotas em `/api/admin/**` exigem o JWT de um usuário cujo e-mail está em `ADMIN
 | PUT | `/api/me/training-consent` | `{ accepted: boolean, version?: string }` | Mesmo formato do GET. Aceitar exige `version` igual a `currentVersion` (senão `400`); a data e a versão ficam gravadas, e cada aceite e revogação vai para um histórico. Aceitar de novo a mesma versão não muda nada. Revogar (`accepted: false`) limpa o aceite e marca as reuniões da pessoa como fora do treino |
 
 O áudio fica guardado por `AUDIO_RETENTION_DAYS` (padrão 365) e um job diário apaga os vencidos. Excluir a conta (`DELETE /api/me`) apaga todos os áudios.
+
+- **Descadastro** (sem login), link no rodapé de cada e-mail e no cabeçalho `List-Unsubscribe`:
+  - `GET /api/public/descadastro?token=` → página HTML com o botão "Não quero mais receber" (não descadastra, porque antivírus de e-mail abrem os links sozinhos).
+  - `POST /api/public/descadastro?token=` → descadastra e responde a página "Pronto, descadastrado". É o que o botão envia e o clique único do Gmail e do Outlook (`List-Unsubscribe-Post: List-Unsubscribe=One-Click`, RFC 8058).
+  - Token inválido → `400` com página "Link inválido". O token é `<e-mail>.<HMAC>` com propósito próprio, não vale como token do resumo da semana.
+  - Guarda só o SHA-256 do e-mail normalizado (tabela `email_suppression`). Quem está lá nunca recebe esse e-mail.
+- **Envio** (sem ação do dono, sem opção de desligar por reunião): quando o processamento acaba, a API manda o e-mail `transcricao-participante` a cada convidado do evento da agenda que o robô viu na reunião.
+  - O robô informa quem viu em **`POST /api/internal/bot/sessions/{id}/participants`** (`X-Bot-Token`, id numérico), corpo `{"names": ["Ana Souza", ...]}` (até 300 nomes de até 200 caracteres), resposta `204`. A lista substitui a anterior. Sem essa chamada, ninguém recebe.
+  - Cruzamento: o nome visto tem de bater com o nome do convidado na agenda, ou com a parte antes do @ (`ana.souza@` vira "ana souza"), ignorando maiúsculas, acentos e parênteses no fim. Nome que bate com dois convidados não manda para nenhum.
+  - Ficam de fora: reunião sem evento da agenda, o dono, o convidado marcado como "você" na agenda, quem se descadastrou e quem já recebeu essa reunião (tabela `participant_email_log`, só com o hash do e-mail).
+  - Limite por dia (fuso do app): `PARTICIPANT_EMAIL_DAILY_CAP` (padrão 200). Desligar tudo: `PARTICIPANT_EMAIL_ENABLED=false`.

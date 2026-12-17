@@ -33,8 +33,17 @@ public final class Main {
         Runtime.getRuntime().addShutdownHook(new Thread(() -> stopSessions(pool, SHUTDOWN_WAIT), "desligamento"));
         startDebugCleanup(new DebugCleaner(config));
         startPendingUploads(new PendingUploads(config.debugDir(), api));
+        try {
+            BotRunner.checkBrowser(config.headless(), System.getenv());
+            log.info("Navegador conferido: o Chromium abre nesta máquina (DISPLAY={})", System.getenv("DISPLAY"));
+        } catch (RuntimeException e) {
+            log.error("O Chromium não abre nesta máquina; o robô não vai pegar sessões. Veja o erro abaixo.", e);
+            System.exit(1);
+            return;
+        }
         log.info("Ouvira Notetaker no ar: API {}, até {} robôs ao mesmo tempo", config.apiUrl(), config.maxConcurrent());
-        new ClaimLoop(api::claim, runner::run, config.maxConcurrent(), config.pollEvery(), pool, Main::sleep).run();
+        new ClaimLoop(api::claim, runner::run, config.maxConcurrent(), config.pollEvery(), pool, Main::sleep,
+                Heartbeat.fromEnv(System.getenv())).run();
     }
 
     /**

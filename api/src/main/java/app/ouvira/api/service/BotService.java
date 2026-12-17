@@ -59,7 +59,9 @@ public class BotService {
             BotStatus.NAO_ADMITIDO, BotStatus.REMOVIDO, BotStatus.ERRO);
     /** Sessões que ainda aceitam o áudio do robô. */
     private static final Set<BotStatus> ACCEPTS_AUDIO = EnumSet.of(BotStatus.ENTRANDO, BotStatus.SALA_DE_ESPERA,
-            BotStatus.GRAVANDO, BotStatus.REMOVIDO, BotStatus.ERRO);
+            BotStatus.GRAVANDO, BotStatus.ERRO);
+    /** Tirar o robô da chamada vale como pedir para ele sair: nada da reunião é guardado (#349). */
+    static final String REMOVED_NOTICE = "O Ouvira foi removido da chamada. Nada desta reunião foi guardado.";
     private static final Set<BotStatus> MIRRORED = EnumSet.of(BotStatus.ENTRANDO, BotStatus.SALA_DE_ESPERA, BotStatus.GRAVANDO,
             BotStatus.NAO_ADMITIDO, BotStatus.REMOVIDO, BotStatus.ERRO, BotStatus.LIMITE, BotStatus.OPT_OUT);
 
@@ -298,7 +300,9 @@ public class BotService {
             s.heartbeat(now);
             return new BotInternalDtos.Ack(false);
         }
-        move(s, status, detail != null && !detail.isBlank() ? detail : defaultDetail(status), now);
+        String text = status == BotStatus.REMOVIDO ? REMOVED_NOTICE
+                : detail != null && !detail.isBlank() ? detail : defaultDetail(status);
+        move(s, status, text, now);
         mirror(s, now);
         return new BotInternalDtos.Ack(!s.getStatus().open());
     }
@@ -306,7 +310,6 @@ public class BotService {
     private static String defaultDetail(BotStatus status) {
         return switch (status) {
             case NAO_ADMITIDO -> "Ninguém admitiu o Ouvira Notetaker a tempo. Peça ao anfitrião para admitir o robô ou use a extensão nesta reunião.";
-            case REMOVIDO -> "O Ouvira foi removido da chamada.";
             case ERRO -> "O robô não conseguiu entrar nesta reunião.";
             default -> null;
         };
@@ -325,12 +328,31 @@ public class BotService {
             BotSession fresh = sessions.findById(sessionId).orElseThrow();
             OffsetDateTime now = now();
             fresh.setMeetingId(meetingId);
-            String detail = fresh.getStatus() == BotStatus.REMOVIDO ? "O Ouvira foi removido da chamada; usei o áudio gravado até ali." : null;
-            move(fresh, BotStatus.PROCESSANDO, detail, now);
+            move(fresh, BotStatus.PROCESSANDO, null, now);
             mirror(fresh, now);
             shareWithFollowers(fresh);
             return new BotInternalDtos.AudioReceipt(meetingId);
         });
+    }
+
+    /** Quem o robô viu na reunião (#317): guarda os nomes sem repetir, para o e-mail aos participantes. */
+    @Transactional
+    public void reportParticipants(long sessionId, List<String> names) {
+        BotSession s = find(sessionId);
+        List<String> clean = names.stream()
+                .filter(java.util.Objects::nonNull)
+                .map(n -> n.strip().replaceAll("\\s+", " "))
+                .filter(n -> !n.isEmpty())
+                .distinct()
+                .limit(300)
+                .toList();
+        try {
+            s.setParticipantsJson(json.writeValueAsString(clean));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+        sessions.save(s);
+        log.info("Sessão {}: robô viu {} participante(s)", sessionId, clean.size());
     }
 
     /** Alguém digitou o comando de saída no chat: apaga tudo desta reunião, como o read.ai. */

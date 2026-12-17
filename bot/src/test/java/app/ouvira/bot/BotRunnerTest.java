@@ -113,6 +113,18 @@ class BotRunnerTest {
     }
 
     @Test
+    void removidoDaChamadaApagaOAudioSemEnviar() throws Exception {
+        meeting.states(PageState.IN_CALL, PageState.IN_CALL, PageState.REMOVED);
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.DISCARD, run(recorder));
+
+        assertTrue(api.uploads.isEmpty(), "nada sobe para a API");
+        assertTrue(recorder.discarded, "o áudio local é apagado");
+        assertTrue(api.statuses().contains("REMOVIDO"), "a API fica sabendo: " + api.statuses());
+    }
+
+    @Test
     void falhaNaEntradaInformaErroENaoGrava() throws Exception {
         meeting.joinError = new IllegalStateException("Não encontrei na tela: campo de nome do Meet");
         FakeRecorder recorder = recorder(true);
@@ -120,6 +132,8 @@ class BotRunnerTest {
         assertEquals(Outcome.FAILED, run(recorder));
 
         assertEquals(List.of("ERRO: O robô não conseguiu entrar nesta reunião."), api.reports);
+        assertEquals(BotRunner.JOIN_ATTEMPTS, meeting.joinAttempts, "tentou de novo antes de desistir");
+        assertEquals(List.of(BotRunner.JOIN_RETRY_WAIT), sleeps, "esperou entre as tentativas");
         assertEquals(0, recorder.starts);
         assertTrue(api.uploads.isEmpty());
         assertTrue(recorder.discarded);
@@ -133,6 +147,7 @@ class BotRunnerTest {
         assertEquals(Outcome.FAILED, run(recorder(true)));
 
         assertEquals(List.of("ERRO: " + SessionMachine.INVALID_LINK_DETAIL), api.reports);
+        assertEquals(1, meeting.joinAttempts, "link inválido não muda numa segunda tentativa");
     }
 
     @Test
@@ -143,6 +158,7 @@ class BotRunnerTest {
         assertEquals(Outcome.FAILED, run(recorder(true)));
 
         assertEquals(List.of("ERRO: " + SessionMachine.SIGN_IN_REQUIRED_DETAIL), api.reports);
+        assertEquals(1, meeting.joinAttempts);
     }
 
     @Test
@@ -153,6 +169,32 @@ class BotRunnerTest {
         assertEquals(Outcome.FAILED, run(recorder(true)));
 
         assertEquals(List.of("ERRO: O robô não conseguiu entrar nesta reunião."), api.reports);
+    }
+
+    @Test
+    void entradaQueFalhaUmaVezEDepoisFuncionaGravaNormal() throws Exception {
+        meeting.joinError = new IllegalStateException("Timeout 60000ms exceeded");
+        meeting.joinErrorTimes = 1;
+        meeting.states(PageState.IN_CALL, PageState.ENDED);
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals(2, meeting.joinAttempts);
+        assertEquals(BotRunner.JOIN_RETRY_WAIT, sleeps.get(0));
+        assertFalse(api.statuses().contains("ERRO"), api.reports.toString());
+        assertEquals(List.of(recorder.output()), api.uploads);
+    }
+
+    @Test
+    void desligamentoNaEsperaEntreTentativasDeEntradaNaoTentaDeNovo() throws Exception {
+        meeting.joinError = new IllegalStateException("Timeout 60000ms exceeded");
+        interruptAtLoop = 1;
+
+        assertEquals(Outcome.FAILED, run(recorder(true)));
+
+        assertEquals(1, meeting.joinAttempts);
+        assertEquals(List.of("ERRO: " + SessionMachine.SHUTDOWN_BEFORE_DETAIL), api.reports);
     }
 
     @Test
@@ -610,6 +652,9 @@ class BotRunnerTest {
         RuntimeException joinError;
         MeetingBot.JoinProblem joinProblem = MeetingBot.JoinProblem.UNKNOWN;
         RuntimeException joinProblemError;
+        /** Quantas entradas falham com {@code joinError} antes de uma dar certo (-1 = todas). */
+        int joinErrorTimes = -1;
+        int joinAttempts;
         RuntimeException othersError;
         /** Interrompe a thread no meio da contagem de pessoas, como um desligamento durante uma chamada ao navegador. */
         boolean interruptInOthers;
@@ -628,7 +673,8 @@ class BotRunnerTest {
 
         @Override
         public void join(Page page, String url, String botName) {
-            if (joinError != null) throw joinError;
+            joinAttempts++;
+            if (joinError != null && (joinErrorTimes < 0 || joinAttempts <= joinErrorTimes)) throw joinError;
         }
 
         @Override
@@ -669,5 +715,32 @@ class BotRunnerTest {
             if (Thread.currentThread().isInterrupted()) throw new IllegalStateException("navegador com a thread interrompida");
             left = true;
         }
+    }
+
+    @Test
+    void oNavegadorRecebeOAmbienteDoRoboMaisOSinkDaSessao() {
+        var base = java.util.Map.of("DISPLAY", ":99", "XDG_RUNTIME_DIR", "/tmp/runtime-bot", "HOME", "/home/pwuser");
+
+        var env = BotRunner.browserEnv(base, "ouvira_7");
+
+        assertEquals(":99", env.get("DISPLAY"), "sem DISPLAY o Chromium com tela não abre (#355)");
+        assertEquals("/tmp/runtime-bot", env.get("XDG_RUNTIME_DIR"), "o PulseAudio do robô fica aqui");
+        assertEquals("/home/pwuser", env.get("HOME"));
+        assertEquals("ouvira_7", env.get("PULSE_SINK"));
+    }
+
+    @Test
+    void semSinkONavegadorRecebeSoOAmbienteDoRobo() {
+        var env = BotRunner.browserEnv(java.util.Map.of("DISPLAY", ":99"), null);
+
+        assertEquals(java.util.Map.of("DISPLAY", ":99"), env);
+    }
+
+    @Test
+    void asOpcoesDoNavegadorLevamOAmbienteInteiro() {
+        var options = BotRunner.launchOptions(false, java.util.Map.of("DISPLAY", ":99"), "ouvira_1");
+
+        assertEquals(java.util.Map.of("DISPLAY", ":99", "PULSE_SINK", "ouvira_1"), options.env);
+        assertEquals(Boolean.FALSE, options.headless);
     }
 }

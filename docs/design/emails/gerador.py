@@ -209,5 +209,31 @@ e.y += 20
 e.rodape("Você recebeu este e-mail porque enviou uma reunião para a Ouvira.")
 out.append((e.arq, e.salvar()))
 
+# 06 ------------------------------------------------------------
+# Transcrição para quem participou de uma reunião agendada (#317). Vai para quem não tem conta: tem chamada
+# para a lista de espera e descadastro com um clique.
+e = Email("06-transcricao-participante.svg", "Transcrição pronta: Planejamento do Projeto X",
+          "Leia quem falou o quê em Planejamento do Projeto X.")
+e.topo()
+e.add(ui.txt(X0, e.y + 12, "TRANSCRIÇÃO PRONTA", 12, 700, C["primaria_escura"], ls=1.4, id="etiqueta"))
+e.y += 12 + 14
+e.titulo("Planejamento do Projeto X")
+e.par("Você participou desta reunião em 1 de dezembro, e ela foi gravada com a Ouvira. A transcrição completa, com quem falou o quê, já está pronta para você ler.", gap=24)
+e.botao("Ler a transcrição", "botao-transcricao")
+e.y += 20
+e.par("Ou abra: ouvira.app/t/#k3Jd9...", 13, 500, C["primaria_escura"], gap=24)
+ch = 150
+caixa(e, ch, C["texto"], "chamada-fundo")
+e.add(ui.txt(X0 + 24, e.y + 38, "Quer isso nas suas reuniões?", 18, 800, "#FFFFFF", id="chamada-titulo"))
+e.add(ui.txt(X0 + 24, e.y + 64, "\n".join(ui.quebrar("A Ouvira transcreve em português, separa quem falou e entrega resumo, decisões e tarefas.", 14, TW - 48)), 14, 400, C["ceu"] if "ceu" in C else "#CFE0F2", lh=1.5, id="chamada-texto"))
+bt = "Entrar na lista de espera"
+bw = round(ui.larg_texto(bt, 14, 700) + 44)
+e.add(ui.grupo("chamada-botao",
+    ui.retangulo(X0 + 24, e.y + ch - 24 - 40, bw, 40, 20, "#FFFFFF", id="chamada-botao-fundo"),
+    ui.txt(X0 + 24 + bw / 2, e.y + ch - 24 - 14, bt, 14, 700, C["texto"], ancora="middle", id="chamada-botao-texto")))
+e.y += ch + 12
+e.rodape("Você recebeu este e-mail porque participou desta reunião. Não quer mais receber transcrições de reuniões? Use o link abaixo, com um clique.")
+out.append((e.arq, e.salvar()))
+
 for a, h in out:
     print(a, W, h)

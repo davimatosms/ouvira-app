@@ -51,7 +51,7 @@ class RotasProtegidasTest {
             // lista de espera e catálogo de planos
             "POST /api/waitlist", "GET /api/waitlist/confirm", "GET /api/plans",
             // links públicos: o token do link ou do e-mail é a chave
-            "GET /api/public/share/{token}", "GET /api/public/unsubscribe", "GET /api/public/transcricao/{token}",
+            "GET /api/public/share/{token}", "GET /api/public/unsubscribe", "GET /api/public/transcricao/{token}", "GET /api/public/descadastro", "POST /api/public/descadastro",
             // avisos do Google e da Microsoft sobre a agenda (validados pelo canal registrado)
             "POST /api/public/calendar/google/push", "POST /api/public/calendar/microsoft/push",
             // volta do OAuth: o usuário vai no state assinado
@@ -61,6 +61,7 @@ class RotasProtegidasTest {
             // robô: header X-Bot-Token
             "POST /api/internal/bot/claim", "POST /api/internal/bot/sessions/{id}/status",
             "POST /api/internal/bot/sessions/{id}/audio", "POST /api/internal/bot/sessions/{id}/opt-out",
+            "POST /api/internal/bot/sessions/{id}/participants",
             // servidor MCP: token pessoal (ouv_...), checado no McpController
             "GET /mcp", "POST /mcp", "DELETE /mcp");
 

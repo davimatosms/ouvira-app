@@ -8,6 +8,7 @@ import { useLoad } from "@/lib/useLoad";
 import { cx } from "@/components/ui/primitives";
 import { INTEGRATION_NAMES } from "./ExportModal";
 import { Button, Notice, Skeleton, Spinner, buttonClass } from "./ui";
+import { GoogleUnverifiedNote } from "./GoogleUnverifiedNote";
 
 /** Marca no navegador que a pessoa saiu das boas-vindas para conectar algo (OAuth). Vale por 1 hora. */
 const KEY = "ouvira.boas-vindas.conexoes";
@@ -117,6 +118,7 @@ export function OnboardingConnections() {
   return (
     <div className="mt-6 flex flex-col gap-5">
       <Group title="Agendas" loading={cals.loading && !cals.data} failed={!!cals.error} rows={calendarRows} busy={busy} onConnect={connect} />
+      {calendarRows.some((r) => r.key === "cal-google" && r.available && !r.connected) && <GoogleUnverifiedNote className="-mt-3" />}
       <Group title="Para onde mandar o resumo" loading={ints.loading && !ints.data} failed={!!ints.error} rows={integrationRows} busy={busy} onConnect={connect} />
       {error && <Notice tone="error">{error}</Notice>}
     </div>

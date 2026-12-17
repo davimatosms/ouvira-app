@@ -51,6 +51,8 @@ class SmtpEmailSenderTest {
         assertThat(html.getContentType()).startsWith("text/html").containsIgnoringCase("utf-8");
         assertThat((String) text.getContent()).contains("Seu código de convite: ABCD-2345").doesNotContain("<");
         assertThat((String) html.getContent()).contains(">ABCD-2345<").contains("16 de dezembro");
+        assertThat((String) text.getContent()).contains("O Google não verificou este app").contains("Acessar ouvira.app");
+        assertThat((String) html.getContent()).contains("O Google não verificou este app").contains("Acessar ouvira.app");
 
         // Nada de anexo inline: nenhuma parte com Content-ID ou multipart/related.
         ByteArrayOutputStream raw = new ByteArrayOutputStream();
@@ -70,5 +72,35 @@ class SmtpEmailSenderTest {
         assertThat(m.getTo()).containsExactly("ana@x.com");
         assertThat(m.getSubject()).isEqualTo("Sua reunião está pronta: Daily");
         assertThat(m.getText()).contains("https://ouvira.app/app/reuniao?id=1");
+    }
+
+    @Test
+    void transcricaoParaParticipanteLevaDescadastroComUmClique() throws Exception {
+        String unsub = "https://api.ouvira.app/api/public/descadastro?token=abc.def";
+        sender.sendParticipantTranscript("bia@cliente.com", "Kickoff <Acme>", Instant.parse("2026-12-16T15:00:00Z"),
+                "https://ouvira.app/t/#tok", unsub);
+
+        ArgumentCaptor<MimeMessage> captor = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mail).send(captor.capture());
+        MimeMessage m = captor.getValue();
+
+        assertThat(m.getSubject()).isEqualTo("Transcrição pronta: Kickoff <Acme>");
+        assertThat(m.getHeader("List-Unsubscribe")).containsExactly("<" + unsub + ">");
+        assertThat(m.getHeader("List-Unsubscribe-Post")).containsExactly("List-Unsubscribe=One-Click");
+        MimeMultipart mp = (MimeMultipart) m.getContent();
+        String text = (String) mp.getBodyPart(0).getContent();
+        String html = (String) mp.getBodyPart(1).getContent();
+        assertThat(text).contains("https://ouvira.app/t/#tok").contains(unsub).contains("16 de dezembro").doesNotContain("<a ");
+        assertThat(html).contains("Kickoff &lt;Acme&gt;").doesNotContain("Kickoff <Acme>").contains("utm_campaign=participantes");
+    }
+
+    @Test
+    void emailSoTextoComDescadastroTambemLevaOCabecalho() throws Exception {
+        sender.send(new EmailMessage("bia@x.com", "Oi", "Texto", null, "https://api.ouvira.app/u"));
+        ArgumentCaptor<MimeMessage> captor = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mail).send(captor.capture());
+        verify(mail, never()).send(any(SimpleMailMessage.class));
+        assertThat(captor.getValue().getHeader("List-Unsubscribe")).containsExactly("<https://api.ouvira.app/u>");
+        assertThat((String) captor.getValue().getContent()).isEqualTo("Texto");
     }
 }

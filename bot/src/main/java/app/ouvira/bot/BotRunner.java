@@ -17,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -41,6 +42,9 @@ public class BotRunner {
     /** Esperas antes da 2ª e da 3ª tentativa de enviar o áudio (a API pode estar reiniciando num deploy). */
     static final List<Duration> UPLOAD_RETRY_WAITS = List.of(Duration.ofSeconds(10), Duration.ofSeconds(30));
     static final String SILENT_DETAIL = "O robô gravou, mas não chegou som da reunião. Use a extensão nesta reunião.";
+    /** Quantas vezes o robô tenta entrar quando a falha não tem motivo na tela (rede, página lenta) e quanto espera. */
+    static final int JOIN_ATTEMPTS = 2;
+    static final Duration JOIN_RETRY_WAIT = Duration.ofSeconds(10);
     /** Se o aviso no chat não sai, tenta de novo a cada {@code NOTICE_RETRY} por até {@code NOTICE_GIVE_UP}. */
     static final Duration NOTICE_RETRY = Duration.ofSeconds(10);
     static final Duration NOTICE_GIVE_UP = Duration.ofMinutes(1);
@@ -67,6 +71,33 @@ public class BotRunner {
         this.sleeper = sleeper;
     }
 
+    /**
+     * Opções do Chromium. O {@code env} do Playwright SUBSTITUI o ambiente inteiro do navegador, então ele recebe o
+     * ambiente do robô (DISPLAY do Xvfb, XDG_RUNTIME_DIR do PulseAudio, HOME) mais o {@code PULSE_SINK} da sessão.
+     * Só com o PULSE_SINK o Chromium abria sem tela e caía com "Missing X server or $DISPLAY" (#355).
+     */
+    static BrowserType.LaunchOptions launchOptions(boolean headless, Map<String, String> baseEnv, String sink) {
+        return new BrowserType.LaunchOptions().setHeadless(headless).setArgs(CHROMIUM_ARGS).setEnv(browserEnv(baseEnv, sink));
+    }
+
+    /**
+     * Abre e fecha o Chromium com as mesmas opções de uma sessão, sem entrar em reunião. O robô roda isso na partida:
+     * se o navegador não abre (sem tela, sem biblioteca, sem memória), ele para com o erro no log em vez de pegar
+     * sessões e marcar cada uma como ERRO (#355).
+     */
+    static void checkBrowser(boolean headless, Map<String, String> baseEnv) {
+        try (Playwright pw = Playwright.create(); Browser browser = pw.chromium().launch(launchOptions(headless, baseEnv, null))) {
+            browser.newPage().close();
+        }
+    }
+
+    /** Ambiente do navegador: o do robô, com o sink da sessão quando houver. */
+    static Map<String, String> browserEnv(Map<String, String> baseEnv, String sink) {
+        Map<String, String> env = new HashMap<>(baseEnv);
+        if (sink != null && !sink.isBlank()) env.put("PULSE_SINK", sink);
+        return env;
+    }
+
     static MeetingBot platform(String name) {
         return switch (name) {
             case "MEET" -> new GoogleMeetBot();
@@ -88,9 +119,7 @@ public class BotRunner {
         MeetingBot bot = platform(claim.platform());
         try (AudioRecorder recorder = new AudioRecorder(id, config.workDir()); Playwright pw = Playwright.create()) {
             String sink = recorder.createSink();
-            BrowserType.LaunchOptions options = new BrowserType.LaunchOptions().setHeadless(config.headless())
-                    .setArgs(CHROMIUM_ARGS).setEnv(Map.of("PULSE_SINK", sink));
-            try (Browser browser = pw.chromium().launch(options)) {
+            try (Browser browser = pw.chromium().launch(launchOptions(config.headless(), System.getenv(), sink))) {
                 BrowserContext context = browser.newContext(new Browser.NewContextOptions().setLocale("en-US")
                         .setViewportSize(1280, 720));
                 Page page = context.newPage();
@@ -116,16 +145,8 @@ public class BotRunner {
     /** Laço principal: devolve o passo que encerrou a sessão. */
     private Step drive(ApiClient.Claim claim, SessionMachine machine, MeetingBot bot, Page page, AudioRecorder recorder) {
         long id = claim.sessionId();
-        try {
-            bot.join(page, claim.meetingUrl(), claim.botName());
-            if (config.trial()) screenshot(page, id, "entrando");
-        } catch (RuntimeException e) {
-            log.warn("Sessão {}: não consegui entrar: {}", id, e.getMessage());
-            screenshot(page, id, "entrada");
-            Step step = machine.on(stopRequested(id) ? Signal.SHUTDOWN : joinFailure(id, bot, page), clock.get());
-            apply(id, step, machine, bot, page, recorder);
-            return step;
-        }
+        Step failed = join(claim, machine, bot, page, recorder);
+        if (failed != null) return failed;
         Instant lastBeat = clock.get();
         ChatNotice notice = new ChatNotice(id, bot, page);
         while (true) {
@@ -184,6 +205,45 @@ public class BotRunner {
             case SIGN_IN_REQUIRED -> Signal.SIGN_IN_REQUIRED;
             case UNKNOWN -> Signal.ERROR;
         };
+    }
+
+    /**
+     * Entra na reunião. Se a falha não tem motivo na tela (rede da VPS piscou, página lenta), tenta de novo depois de
+     * {@link #JOIN_RETRY_WAIT}, até {@link #JOIN_ATTEMPTS} vezes; link inválido ou reunião só com login não mudam
+     * numa segunda tentativa. Devolve null se entrou, ou o passo que encerrou a sessão.
+     */
+    private Step join(ApiClient.Claim claim, SessionMachine machine, MeetingBot bot, Page page, AudioRecorder recorder) {
+        long id = claim.sessionId();
+        for (int attempt = 1; ; attempt++) {
+            Signal signal;
+            if (attempt > 1 && stopRequested(id)) {
+                signal = Signal.SHUTDOWN;
+            } else {
+                try {
+                    bot.join(page, claim.meetingUrl(), claim.botName());
+                    if (attempt > 1) log.info("Sessão {}: entrei na tentativa {}", id, attempt);
+                    if (config.trial()) screenshot(page, id, "entrando");
+                    return null;
+                } catch (RuntimeException e) {
+                    signal = stopRequested(id) ? Signal.SHUTDOWN : joinFailure(id, bot, page);
+                    if (signal == Signal.ERROR && attempt < JOIN_ATTEMPTS) {
+                        log.warn("Sessão {}: não consegui entrar na tentativa {} ({}); tento de novo em {} s",
+                                id, attempt, e.getMessage(), JOIN_RETRY_WAIT.toSeconds());
+                        try {
+                            sleeper.accept(JOIN_RETRY_WAIT);
+                        } catch (RuntimeException ie) {
+                            if (!Thread.currentThread().isInterrupted()) throw ie;   // a próxima volta vira desligamento
+                        }
+                        continue;
+                    }
+                    log.warn("Sessão {}: não consegui entrar: {}", id, e.getMessage());
+                    screenshot(page, id, "entrada");
+                }
+            }
+            Step step = machine.on(signal, clock.get());
+            apply(id, step, machine, bot, page, recorder);
+            return step;
+        }
     }
 
     /**

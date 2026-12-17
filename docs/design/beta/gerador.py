@@ -504,11 +504,13 @@ def email_convite(w):
     col.texto("O convite vale até 16 de dezembro e é só seu: ele cria uma conta para este e-mail.", 14, C["texto_sec"], False)
     col.esp(14)
     col.aviso("O áudio fica guardado na sua conta por 1 ano e você pode apagar quando quiser. Transcrições e resumos ficam só no seu perfil, e nada é usado para treinar IA sem o seu aceite.", "info", "Seus dados, sob seu controle")
+    col.esp(6)
+    col.texto("Um aviso sobre o Google Agenda: ao conectar sua agenda, o Google pode mostrar “O Google não verificou este app”. É porque a verificação do Ouvira no Google ainda está em andamento. Pode seguir com segurança: clique em Avançado e depois em Acessar ouvira.app.", 14, C["texto_sec"], False)
     col.esp(10)
     col.p.append(ui.divisor(col.x, col.y, col.w, "email-linha-rodape"))
     col.esp(24)
     col.texto("Você recebeu este e-mail porque entrou na lista de espera em ouvira.app. Não quer mais convites? Responda “sair”.", 12, C["texto_sec"], False)
-    col.p.append(ui.txt(col.x, col.y + 12, "[A DEFINIR PELO DONO: e-mail de contato]", 12, 800, A_DEFINIR, id="email-a-definir"))
+    col.p.append(ui.txt(col.x, col.y + 12, "Contato: ajuda@ouvira.app", 12, 400, C["texto_sec"], id="email-contato"))
     col.esp(36)
     ch = col.y
     p.append(ui.txt(16 if mob else 40, 26, "Assunto: Sua vaga no beta da Ouvira chegou", 12, 600, C["texto_sec"], id="assunto"))
@@ -518,12 +520,6 @@ def email_convite(w):
 
 
 # ---------------------------------------------------------------- termos e privacidade
-def marcador(x, y, t, id):
-    w = round(ui.larg_texto(t, 14, 800) + 24)
-    return ui.grupo(id, ui.retangulo(x, y - 18, w, 28, 8, "#FEF3C7", "#B45309", 2, id=id + "-fundo"),
-                    ui.txt(x + 12, y + 1, t, 14, 800, A_DEFINIR, id=id + "-texto")), w
-
-
 def tela_legal():
     for larg in (W, MW):
         ui.reiniciar_ids()
@@ -536,36 +532,24 @@ def tela_legal():
         if not mob:
             p.append(ui.botao(larg - 60 - ui.botao_larg("Entrar na lista", "md"), 16, "Entrar na lista", "primario", "md", id="nav-cta"))
         y = 120 if mob else 150
-        rw = round(ui.larg_texto("Rascunho — revisar com um advogado antes de publicar", 13, 700) + 32)
-        p += [ui.retangulo(mx, y, min(rw, tw), 34, 17, C["primaria_suave"], C["ceu"], 1.5, id="rascunho-fundo"),
-              ui.txt(mx + 16, y + 22, "Rascunho — revisar com um advogado" + ("" if mob else " antes de publicar"), 13, 700, C["primaria_escura"], id="rascunho-texto")]
-        y += 34 + 56
         tam = 36 if mob else 52
         p.append(ui.txt(mx, y, "Política de privacidade", tam, 800, C["texto"], ls=-1.5, id="titulo-legal"))
         y += 30
-        p.append(ui.txt(mx, y, "Última atualização: 2 de dezembro de 2026", 14, 400, C["texto_sec"], id="atualizado"))
+        p.append(ui.txt(mx, y, "Última atualização: 17 de dezembro de 2026", 14, 400, C["texto_sec"], id="atualizado"))
         y += 44
-        secs = [("Quem cuida dos seus dados", ["A Ouvira é operada por", "@controlador", "Encarregado de dados (DPO):", "@dpo"]),
-                ("O áudio fica guardado por 1 ano", ["O áudio fica na conta de quem gravou por 1 ano, para ouvir de novo. Você pode apagar quando quiser. Uso para treino de IA só com o seu aceite, desligado por padrão."]),
-                ("Seus direitos (LGPD)", ["Acesso, exportação, correção e exclusão a qualquer momento. Para pedir, escreva para", "@email"]),
-                ("Nos Termos de uso", ["Os mesmos marcadores em “Quem oferece o serviço” e “Mudanças e contato”, e o foro:", "@foro"])]
-        marc = {"@controlador": "[A DEFINIR PELO DONO: razão social e CNPJ]", "@dpo": "[A DEFINIR PELO DONO: DPO]",
-                "@email": "[A DEFINIR PELO DONO: e-mail de contato]", "@foro": "[A DEFINIR PELO DONO: foro]"}
+        secs = [("Quem cuida dos seus dados", ["A Ouvira é operada por Davi Matos Marques Silva, pessoa física, em São José dos Campos/SP. Encarregado de dados (DPO): o próprio Davi, em ajuda@ouvira.app."]),
+                ("Por quanto tempo o áudio fica guardado", ["7 dias no Grátis e 1 ano nos planos pagos. Você pode apagar quando quiser. Uso para treino de IA só com o seu aceite, desligado por padrão."]),
+                ("Dados da sua agenda", ["Só leitura dos eventos para os quais você foi convidado, dentro do Uso Limitado do Google. Ao desconectar, apagamos o que lemos."]),
+                ("Quem participa da reunião", ["Nas reuniões agendadas, quem participou recebe a transcrição por e-mail, sem o áudio, com link para descadastrar."]),
+                ("Seus direitos (LGPD)", ["Acesso, exportação, correção e exclusão a qualquer momento, por ajuda@ouvira.app."])]
         for k, (t, linhas) in enumerate(secs):
             p.append(ui.txt(mx, y, t, 22 if mob else 26, 800, C["texto"], ls=-0.6, id=f"secao-{k + 1}-titulo"))
             y += 34
             for j, l in enumerate(linhas):
-                if l.startswith("@"):
-                    m, _ = marcador(mx, y + 2, marc[l] if not mob else marc[l].replace("A DEFINIR PELO DONO", "DEFINIR"), f"secao-{k + 1}-marcador-{j}")
-                    p.append(m)
-                    y += 40
-                else:
-                    ls = ui.quebrar(l, 17, tw)
-                    p.append(ui.txt(mx, y, "\n".join(ls), 17, 400, C["texto_sec"], lh=1.6, id=f"secao-{k + 1}-p{j}"))
-                    y += 17 * 1.6 * len(ls) + 8
+                ls = ui.quebrar(l, 17, tw)
+                p.append(ui.txt(mx, y, "\n".join(ls), 17, 400, C["texto_sec"], lh=1.6, id=f"secao-{k + 1}-p{j}"))
+                y += 17 * 1.6 * len(ls) + 8
             y += 22
-        nota_txt = "Marcadores em âmbar ficam visíveis no site até o dono preencher (componente <Pendente>)."
-        p.append(ui.txt(mx, y + 10, "\n".join(ui.quebrar(nota_txt, 13, tw)), 13, 600, A_DEFINIR, lh=1.5, id="nota-pendente"))
         salvar(f"10-privacidade-{'b-390' if mob else 'a-1440'}.svg", max(MH if mob else H, round(y + 80)), p, larg)
 
 
