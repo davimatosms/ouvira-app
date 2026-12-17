@@ -16,6 +16,9 @@ public interface EmailSender {
     /** Convite do beta fechado: código de uso único, link e até quando vale. */
     void sendInvite(String to, String code, String link, java.time.Instant expiresAt);
 
+    /** Transcrição para quem participou de uma reunião agendada (#317), com link de descadastro. */
+    void sendParticipantTranscript(String to, String title, java.time.Instant meetingAt, String link, String unsubscribeUrl);
+
     /** Alerta operacional para o admin (falha de job, cota da Groq). */
     void sendAdminAlert(String to, String subject, String body);
 

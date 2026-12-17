@@ -55,6 +55,13 @@ public class LoggingEmailSender implements EmailSender {
     }
 
     @Override
+    public void sendParticipantTranscript(String to, String title, java.time.Instant meetingAt, String link, String unsubscribeUrl) {
+        EmailMessage msg = composer.participantTranscript(to, title, meetingAt, link, unsubscribeUrl);
+        log.info("[e-mail simulado] transcrição para participante {}: {} ({}), descadastro {}{}",
+                to, title, link, unsubscribeUrl, htmlNote(msg));
+    }
+
+    @Override
     public void sendAdminAlert(String to, String subject, String body) {
         log.warn("[e-mail simulado] alerta para {}: {} | {}", to, subject, body);
     }
