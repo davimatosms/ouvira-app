@@ -81,7 +81,7 @@ O `background.ts` confere o remetente antes de tratar uma mensagem (`src/remeten
 
 ## Login expirado e API fora (#169)
 - **401 com login:** a extensão sai da conta, marca `sessaoExpirada` e o popup volta para a tela de entrar com "Sua sessão expirou. Entre de novo.". Sair pelo avatar não mostra esse aviso.
-- **API fora** (sem resposta ou 5xx): "Não conseguimos falar com o Ouvira agora. Tente de novo em instantes.". Na tela de gravar, o aviso aparece e dá para gravar mesmo assim.
+- **API fora** (sem resposta ou 5xx): "Não conseguimos falar com a Ouvira agora. Tente de novo em instantes.". Na tela de gravar, o aviso aparece e dá para gravar mesmo assim.
 - **Gravação em andamento não se perde:** a tela de gravando aparece mesmo se a sessão expirar no meio. Se o envio no fim falhar, o áudio fica no documento offscreen e o popup mostra "Tentar de novo" e "Descartar gravação" (descartar pede um segundo toque). O botão "Baixar o arquivo" salva a gravação em `.webm`.
 
 ## Limite de envios (#185)

@@ -11,7 +11,7 @@ test("os três estados em PT-BR; só Pronta e Falhou são finais", () => {
   }
 });
 
-test("botão Abrir no Ouvira leva para /app/reuniao/?id= da reunião", () => {
+test("botão Abrir na Ouvira leva para /app/reuniao/?id= da reunião", () => {
   assert.equal(linkDaReuniao("https://ouvira.app/", "a1b2-c3"), "https://ouvira.app/app/reuniao/?id=a1b2-c3");
   assert.equal(linkDaReuniao("https://ouvira.app", "x y"), "https://ouvira.app/app/reuniao/?id=x%20y");
 });

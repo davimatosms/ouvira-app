@@ -46,7 +46,7 @@ test("no máximo 3 reenvios: depois disso para e oferece baixar o arquivo", asyn
 test("outros erros (API fora, sessão expirada) não esperam nem reenviam", async () => {
   const { r, deps } = relogio();
   let chamadas = 0;
-  await assert.rejects(enviarComEspera(async () => { chamadas++; throw new ApiError("Não conseguimos falar com o Ouvira agora."); }, deps));
+  await assert.rejects(enviarComEspera(async () => { chamadas++; throw new ApiError("Não conseguimos falar com a Ouvira agora."); }, deps));
   assert.equal(chamadas, 1);
   assert.equal(r.esperas.length, 0);
 });

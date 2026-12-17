@@ -382,7 +382,7 @@ def enviando(h):
 FASES_ENVIADA = {
     "processando": ("Processando…", COR["neutro_bg"], COR["texto_sec"], "A Ouvira está transcrevendo. Fica pronta em alguns minutos."),
     "pronta": ("Pronta", "#DCFCE7", COR["sucesso"], "A transcrição e o resumo estão prontos."),
-    "falhou": ("Falhou", "#FEE2E2", COR["erro"], "Não conseguimos processar esta reunião. Veja os detalhes no Ouvira."),
+    "falhou": ("Falhou", "#FEE2E2", COR["erro"], "Não conseguimos processar esta reunião. Veja os detalhes na Ouvira."),
 }
 
 
@@ -402,7 +402,7 @@ def enviado(fase="processando"):
         ]
         y = 370
         if fase == "pronta":
-            p.append(ui.botao(16, y, "Abrir no Ouvira", "primario", "lg", None, w=328, id=pref + "-abrir"))
+            p.append(ui.botao(16, y, "Abrir na Ouvira", "primario", "lg", None, w=328, id=pref + "-abrir"))
             y += 56
         p += [ui.botao(16, y, "Gravar outra reunião", "fantasma", "md", None, w=328, id=pref + "-outra"),
               rodape(h, "Áudio guardado por 1 ano · você pode apagar quando quiser")]
@@ -607,7 +607,7 @@ def entrar_expirada(h):
 
 
 def pronto_api_fora(h):
-    faixa, fh = aviso(16, 148, 328, "Não conseguimos falar com o Ouvira agora. Tente de novo em instantes. Dá para gravar: o áudio fica guardado e vai quando a conexão voltar.", "aviso", "api-fora")
+    faixa, fh = aviso(16, 148, 328, "Não conseguimos falar com a Ouvira agora. Tente de novo em instantes. Dá para gravar: o áudio fica guardado e vai quando a conexão voltar.", "aviso", "api-fora")
     y = 148 + fh + 16
     return [
         ui.card(16, 68, 328, 64, 16, "p", id="fora-aba-card"),
@@ -670,7 +670,7 @@ def erro_envio(h):
         circulo(cx + 42, 140, 16, COR["aviso"], "#FFFFFF", 3, id="envio-erro-selo"),
         ui.icone("alerta", cx + 34, 132, 16, "#FFFFFF", 2.2, "envio-erro-selo-icone"),
         txt(cx, 214, "A gravação ainda não foi salva", 19, 800, COR["texto"], "middle", ls=-0.3, id="envio-erro-titulo"),
-        txt(cx, 246, "\n".join(ui.quebrar("Não conseguimos falar com o Ouvira agora. Tente de novo em instantes.", 13, 300)),
+        txt(cx, 246, "\n".join(ui.quebrar("Não conseguimos falar com a Ouvira agora. Tente de novo em instantes.", 13, 300)),
             13, 500, COR["erro"], "middle", lh=1.45, id="envio-erro-msg"),
         txt(cx, 300, "\n".join(ui.quebrar("Daily · 00:41:08. O áudio continua guardado aqui enquanto o Chrome estiver aberto.", 13, 300)),
             13, 400, COR["texto_sec"], "middle", lh=1.45, id="envio-erro-sub"),
