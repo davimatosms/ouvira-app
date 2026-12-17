@@ -86,6 +86,16 @@ public class ApiClient implements SessionBackend {
                 .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build()));
     }
 
+    @Override
+    public void reportSpeakers(long sessionId, List<SpeakerTimeline.Turn> turns) throws IOException, InterruptedException {
+        List<Map<String, Object>> items = turns.stream()
+                .map(t -> Map.<String, Object>of("name", t.name(), "startMs", t.startMs(), "endMs", t.endMs()))
+                .toList();
+        String body = json.writeValueAsString(Map.of("turns", items));
+        ensureOk(send(post("/api/internal/bot/sessions/" + sessionId + "/speakers")
+                .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build()));
+    }
+
     private HttpRequest.Builder post(String path) {
         return HttpRequest.newBuilder(URI.create(base + path)).timeout(Duration.ofSeconds(30)).header("X-Bot-Token", token);
     }
