@@ -180,4 +180,22 @@ class SessionMachineTest {
         assertFalse(m.on(Signal.RECORDER_FAILED, at(1)).changed());
         assertEquals(Phase.JOINING, m.phase());
     }
+
+    @Test
+    void desligamentoGravandoEnviaOQueTiver() {
+        m.on(Signal.ADMITTED, at(0));
+        Step step = m.on(Signal.SHUTDOWN, at(30));
+        assertEquals("ERRO", step.report());
+        assertEquals(SessionMachine.SHUTDOWN_RECORDING_DETAIL, step.detail());
+        assertEquals(Outcome.UPLOAD, step.outcome());
+    }
+
+    @Test
+    void desligamentoAntesDeGravarSoSai() {
+        m.on(Signal.IN_LOBBY, at(5));
+        Step step = m.on(Signal.SHUTDOWN, at(30));
+        assertEquals("ERRO", step.report());
+        assertEquals(SessionMachine.SHUTDOWN_BEFORE_DETAIL, step.detail());
+        assertEquals(Outcome.FAILED, step.outcome());
+    }
 }

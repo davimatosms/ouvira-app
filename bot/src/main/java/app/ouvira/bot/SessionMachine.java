@@ -13,6 +13,7 @@ import java.time.Instant;
  *    +-----------(recusado | tempo de admissão esgotado)--> FINISHED(NOT_ADMITTED)
  *    qualquer fase: /sair-ouvira --> FINISHED(OPT_OUT)    pessoa tirou o robô --> FINISHED(DISCARD)    erro --> FINISHED(FAILED|UPLOAD)
  *    RECORDING: gravador falhou --> FINISHED(UPLOAD do que já foi gravado, se houver)
+ *    qualquer fase: robô desligando (deploy, reinício) --> FINISHED(UPLOAD gravando | FAILED antes)
  * </pre>
  */
 public final class SessionMachine {
@@ -20,10 +21,14 @@ public final class SessionMachine {
     public enum Phase { JOINING, WAITING, RECORDING, FINISHED }
 
     /** O que aconteceu na reunião. */
-    public enum Signal { IN_LOBBY, ADMITTED, DENIED, REMOVED, MEETING_ENDED, OPT_OUT_COMMAND, STOP_REQUESTED, ERROR, RECORDER_FAILED }
+    public enum Signal { IN_LOBBY, ADMITTED, DENIED, REMOVED, MEETING_ENDED, OPT_OUT_COMMAND, STOP_REQUESTED, ERROR, RECORDER_FAILED, SHUTDOWN }
 
     /** O que a pessoa lê quando o ffmpeg não inicia ou para no meio da reunião. */
     public static final String RECORDER_FAILED_DETAIL = "O gravador de áudio do robô falhou. Use a extensão nesta reunião.";
+
+    /** O processo do robô foi parado (deploy, reinício da máquina) com a sessão em andamento. */
+    public static final String SHUTDOWN_RECORDING_DETAIL = "O robô foi reiniciado no meio da reunião; enviei o áudio gravado até ali.";
+    public static final String SHUTDOWN_BEFORE_DETAIL = "O robô foi reiniciado antes de ser admitido na reunião. Use a extensão nesta reunião.";
 
     /** Como a sessão termina: o que fazer com o áudio. */
     public enum Outcome {
@@ -88,6 +93,9 @@ public final class SessionMachine {
             case RECORDER_FAILED -> phase == Phase.RECORDING
                     ? finish("ERRO", Outcome.UPLOAD, RECORDER_FAILED_DETAIL)
                     : Step.NONE;
+            case SHUTDOWN -> phase == Phase.RECORDING
+                    ? finish("ERRO", Outcome.UPLOAD, SHUTDOWN_RECORDING_DETAIL)
+                    : finish("ERRO", Outcome.FAILED, SHUTDOWN_BEFORE_DETAIL);
         };
     }
 
