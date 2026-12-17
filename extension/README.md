@@ -210,6 +210,10 @@ A tela de erro de envio dizia que o áudio ficava guardado só "enquanto o Chrom
 
 Sem o ao vivo (plano Grátis), ou depois que ele caiu, o offscreen guarda no IndexedDB, a cada 30 s, só os trechos novos da gravação (chaves `gravando-000001`...) e, em `gravando`, o título, o tipo e o tempo gravado. Se o Chrome fechar, travar ou a extensão atualizar no meio, ao reabrir a gravação vira o erro de envio com "Tentar de novo", "Baixar o arquivo" e "Descartar", com o tempo do último trecho salvo. Perde-se no máximo os últimos 30 s. Os trechos saem quando a gravação para (a inteira toma o lugar deles), quando sobe, quando a pessoa descarta e quando começa outra. Com o ao vivo de pé nada muda: o servidor já tem o áudio. A tela é a mesma de `docs/design/extensao/07b-erro-envio.svg`, só com outra mensagem.
 
+## Captura que cai com o Chrome aberto (#446)
+
+Se o documento offscreen fecha no meio da gravação e a pessoa pausa, retoma ou para, a extensão olha os trechos guardados (#439). Com eles, a gravação vira o erro de envio com "Tentar de novo", "Baixar o arquivo" e "Descartar", com a mensagem "O Chrome fechou a captura do áudio no meio da gravação. O que foi gravado até ali ficou guardado e dá para enviar." Sem trechos (ao vivo de pé, ou menos de 30 s gravados), continua a captura perdida de antes. A tela é a mesma de `docs/design/extensao/07b-erro-envio.svg`.
+
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`). Até lá, fora do demo, a tela Entrar mostra só o e-mail (#338, `mostrarGoogle` em `src/config.ts`).
 - Login por e-mail com o captcha ligado: falta testar de ponta a ponta com a site key real (o domínio do app precisa estar na lista de hostnames do Turnstile).

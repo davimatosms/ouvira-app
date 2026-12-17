@@ -2,7 +2,7 @@
 // não some se o Chrome fechar (ou a extensão atualizar) antes do envio. Sai daqui quando sobe, quando a pessoa
 // dispensa o erro ou descarta, e quando começa uma gravação nova.
 import { capturaPerdida } from "./captura-perdida";
-import type { MeetingType, RecState } from "./types";
+import { elapsedMs, type MeetingType, type RecState } from "./types";
 
 export interface Guardada { blob: Blob; title: string; meetingType: MeetingType }
 
@@ -106,6 +106,19 @@ export function aoAtualizar(rec: RecState | undefined, guardada: boolean, agora 
   if (rec.status === "done" || (rec.status === "error" && !rec.retryable)) return rec;
   if ((rec.status === "recording" || rec.status === "paused") && !guardada) return capturaPerdida(rec, agora);
   return aoReabrir(rec, guardada, gravadoMs) ?? capturaPerdida(rec, agora);
+}
+
+export const MSG_CAPTURA_PAROU_GUARDADA =
+  "O Chrome fechou a captura do áudio no meio da gravação. O que foi gravado até ali ficou guardado e dá para enviar.";
+
+/**
+ * #446: a captura parou com o Chrome aberto (pausar, retomar ou parar sem o documento offscreen). Com trechos
+ * guardados (#439), vira o erro com "Tentar de novo" em vez da captura perdida.
+ */
+export function capturaPerdidaOuGuardada(rec: RecState, guardada: boolean, gravadoMs?: number, agora = Date.now()): RecState {
+  const ativa = rec.status === "recording" || rec.status === "paused" || rec.status === "uploading";
+  if (!guardada || !ativa) return capturaPerdida(rec, agora);
+  return { ...aoReabrir({ ...rec, status: "recording" }, true, gravadoMs ?? elapsedMs(rec, agora))!, error: MSG_CAPTURA_PAROU_GUARDADA };
 }
 
 /**
