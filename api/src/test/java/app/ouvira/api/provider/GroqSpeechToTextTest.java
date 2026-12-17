@@ -127,6 +127,22 @@ class GroqSpeechToTextTest {
     }
 
     @Test
+    void tiraFrasesInventadasNoSilencio() {
+        String silencio = "{\"id\":3,\"start\":72.0,\"end\":80.0,\"text\":\" Tchau.\",\"no_speech_prob\":0.95,\"avg_logprob\":-1.4}";
+        server.expect(requestTo(URL)).andRespond(withSuccess(
+                json(seg(0, 5, "Bom dia, pessoal."), seg(80, 84, "Legenda por Sônia Ruberti"), silencio),
+                MediaType.APPLICATION_JSON));
+        server.expect(requestTo(URL)).andRespond(withSuccess(
+                json(seg(1, 3, "Legenda por Sônia Ruberti")), MediaType.APPLICATION_JSON));
+
+        Transcript t = stt.transcribe(Path.of("/tmp/a.mp3"), "pt");
+
+        assertEquals(List.of(new Transcript.Segment(0, 5000, "Bom dia, pessoal.")), t.segments());
+        assertEquals("Bom dia, pessoal.", t.text());
+        server.verify();
+    }
+
+    @Test
     void em429EsperaORetryAfterETentaDeNovo() {
         server.expect(requestTo(URL)).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).header("retry-after", "7"));
         server.expect(requestTo(URL)).andRespond(withSuccess(json(seg(0, 1, "a")), MediaType.APPLICATION_JSON));
