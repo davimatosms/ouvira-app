@@ -26,3 +26,11 @@ export function capturaPerdida(rec: RecState, agora = Date.now()): RecState {
 export function reenvioNaoComecou(antes: RecState, resposta: { ok?: boolean } | undefined, agora = Date.now()): RecState {
   return resposta ? capturaPerdida(antes, agora) : antes;
 }
+
+/**
+ * #426: pausar ou retomar sem o ok do offscreen. Se o documento não existe mais, a gravação já se perdeu e a
+ * pessoa precisa saber agora, não só quando parar. Se ele ainda existe, nada muda (undefined).
+ */
+export function aposPausaRecusada(rec: RecState, offscreenExiste: boolean, agora = Date.now()): RecState | undefined {
+  return offscreenExiste ? undefined : capturaPerdida(rec, agora);
+}
