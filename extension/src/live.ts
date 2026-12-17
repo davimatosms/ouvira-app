@@ -15,14 +15,24 @@ export interface LiveDeps {
   now?: () => number;
 }
 
-/** Por que o envio ao vivo parou: o servidor encerrou a reunião, ou um erro que reenviar não resolve. */
-export type LiveLost = { reason: "encerrada" | "erro"; message: string };
+/**
+ * Por que o envio ao vivo parou: a reunião foi encerrada (no app), o servidor a fechou por abandono depois de
+ * muito tempo sem sinal (#430), ou um erro que reenviar não resolve. Só "encerrada" para a gravação daqui.
+ */
+export type LiveLost = { reason: "encerrada" | "abandonada" | "erro"; message: string };
 
 interface Pending { seq: number; blob: Blob; startMs: number }
 
 const ESPERA_MAX_MS = 15_000;
 /** Sem contato com o servidor há este tempo, keepAlive() manda um ping (o servidor fecha em 15 min). */
 export const PING_APOS_MS = 60_000;
+/**
+ * #430: o servidor fecha a reunião depois de 15 min sem sinal e não diz por quê. Se o último contato foi há
+ * tanto tempo assim, quem fechou foi o abandono (a internet caiu), não a pessoa no app.
+ */
+export const SEM_CONTATO_ABANDONO_MS = 10 * 60_000;
+export const MSG_ABANDONADA =
+  "Ficamos muito tempo sem internet e a reunião ao vivo foi fechada. A gravação continua aqui e vai inteira no fim.";
 
 export class LiveUploader {
   /** Próximo seq que o servidor espera (tudo abaixo dele já está salvo). */
@@ -189,6 +199,10 @@ export class LiveUploader {
 
   private fail(reason: LiveLost["reason"], message: string) {
     if (this.lost) return;
+    if (reason === "encerrada" && this.now() - this.contato >= SEM_CONTATO_ABANDONO_MS) {
+      reason = "abandonada"; // #430: não foi a pessoa: a gravação segue aqui e vai inteira no fim
+      message = MSG_ABANDONADA;
+    }
     this.lost = { reason, message };
     this.queue = [];
     this.onLost(this.lost);

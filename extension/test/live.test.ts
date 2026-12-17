@@ -2,7 +2,7 @@
 // Rodar: npm test (node --test com remoção de tipos, sem dependência nova).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LiveUploader, enviarInteira } from "../src/live.ts";
+import { LiveUploader, MSG_ABANDONADA, enviarInteira } from "../src/live.ts";
 
 interface Opts { plano?: "pago" | "gratis"; cair?: (n: number, url: string) => boolean }
 
@@ -169,8 +169,33 @@ test("sem o ping, a mesma pausa fecharia a reunião (o problema do #180)", async
   await pausa(s, null, 20 * 60_000);
   up.push(new Blob(["t1"]), 5000);
   await assert.rejects(up.finish(5_000));
-  assert.equal(up.lost?.reason, "encerrada");
+  assert.equal(up.lost?.reason, "abandonada"); // #430: fechada por abandono, não no app
   assert.equal(s.pings, 0);
+});
+
+test("#430: internet fora por 16 min: o servidor fecha por abandono e a gravação segue aqui", async () => {
+  const { s, deps } = api();
+  const up = (await LiveUploader.start(deps, "Daily"))!;
+  let perdido = "";
+  up.onLost = (l) => { perdido = l.reason; };
+  up.push(new Blob(["t0"]), 0);
+  await andar();
+  s.agora += 16 * 60_000; // internet fora: nenhum trecho nem ping chegou nesse tempo
+  up.push(new Blob(["t1"]), 5000);
+  await assert.rejects(up.finish(5_000), new RegExp(MSG_ABANDONADA.slice(0, 30)));
+  assert.equal(perdido, "abandonada");
+  assert.equal(up.lost?.message, MSG_ABANDONADA);
+});
+
+test("#430: parada no app logo depois de um trecho continua 'encerrada'", async () => {
+  const { s, deps } = api();
+  const up = (await LiveUploader.start(deps, "Daily"))!;
+  s.agora += 9 * 60_000; // sem contato por menos que o limite do abandono
+  s.contato = s.agora;
+  s.status = "QUEUED";
+  up.push(new Blob(["t0"]), 0);
+  await assert.rejects(up.finish(5_000));
+  assert.equal(up.lost?.reason, "encerrada");
 });
 
 test("keepAlive não pinga quando um trecho chegou há menos de um minuto", async () => {

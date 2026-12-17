@@ -190,6 +190,10 @@ Se a pausa ou a retomada não tiver o ok do documento offscreen e ele não exist
 
 A janela do captcha fecha o popup, e o pedido do código segue no service worker. O popup que abre depois lê `loginPendente`: com o pedido andando (até 2 min), o "Enviar código" fica desligado; quando o código chega, ele passa sozinho para a tela do código; se o pedido falhou, mostra o erro que o service worker guardou e limpa (`faseDoLogin` em `login-pendente.ts`, com teste).
 
+## Internet fora por muito tempo no ao vivo (#430)
+
+O servidor fecha a reunião ao vivo depois de 15 min sem sinal e não diz se foi abandono ou se a pessoa parou no app. Se o último contato com o servidor foi há 10 min ou mais, o `LiveUploader` trata o fechamento como `abandonada`: a gravação continua aqui e vai inteira no fim, em vez de parar e jogar fora o que veio depois da queda. A parcial fechada pelo servidor vira uma reunião e a inteira outra (`SEM_CONTATO_ABANDONO_MS` em `live.ts`, com teste).
+
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`). Até lá, fora do demo, a tela Entrar mostra só o e-mail (#338, `mostrarGoogle` em `src/config.ts`).
 - Login por e-mail com o captcha ligado: falta testar de ponta a ponta com a site key real (o domínio do app precisa estar na lista de hostnames do Turnstile).
