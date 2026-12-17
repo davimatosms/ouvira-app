@@ -37,6 +37,10 @@ final class FakePage {
     final Map<String, Object> evaluateResults = new HashMap<>();
     /** Se não nulo, o {@code evaluate} lança este erro. */
     RuntimeException evaluateError;
+    /** A aba foi fechada ({@code isClosed()}). */
+    boolean closed;
+    /** Se não nulo, a consulta mínima à página ({@code evaluate} sem argumento) lança este erro: aba travada, por exemplo. */
+    RuntimeException probeError;
     /** Textos devolvidos por {@code allInnerTexts()}, pelo seletor. */
     final Map<String, List<String>> innerTexts = new HashMap<>();
     /** Seletores cujo {@code allInnerTexts()} lança. */
@@ -51,7 +55,8 @@ final class FakePage {
     final Page page = proxy(Page.class, (p, m, args) -> switch (m.getName()) {
         case "locator" -> locator((String) args[0]);
         case "getByText" -> textLocator((Pattern) args[0]);
-        case "evaluate" -> evaluate((String) args[1]);
+        case "evaluate" -> args.length > 1 ? evaluate((String) args[1]) : probe();
+        case "isClosed" -> closed;
         case "waitForTimeout" -> {
             waits++;
             Thread.sleep(1);
@@ -73,6 +78,11 @@ final class FakePage {
     private Object evaluate(String arg) {
         if (evaluateError != null) throw evaluateError;
         return evaluateResults.getOrDefault(arg, -1);
+    }
+
+    private Object probe() {
+        if (probeError != null) throw probeError;
+        return 1;
     }
 
     private Locator locator(String selector) {

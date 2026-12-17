@@ -83,6 +83,19 @@ class SessionMachineTest {
     }
 
     @Test
+    void esperaOuRecusaDuranteAGravacaoContamComoForaDaChamada() {
+        m.on(Signal.ADMITTED, at(0));
+        assertFalse(m.on(Signal.IN_LOBBY, at(100)).changed(), "não volta a informar SALA_DE_ESPERA");
+        assertFalse(m.on(Signal.DENIED, at(160)).changed(), "nem vira NAO_ADMITIDO depois de gravar");
+        assertEquals(Phase.RECORDING, m.phase());
+
+        Step s = m.on(Signal.IN_LOBBY, at(220));
+
+        assertEquals(Outcome.UPLOAD, s.outcome(), "2 minutos sem a chamada: encerra como fim da reunião");
+        assertEquals(SessionMachine.OUT_OF_CALL_DETAIL, s.detail());
+    }
+
+    @Test
     void foraDaChamadaAntesDeGravarNaoContaNada() {
         assertFalse(m.on(Signal.OUT_OF_CALL, at(10)).changed());
         assertFalse(m.on(Signal.OUT_OF_CALL, at(500)).changed(), "antes de entrar, quem decide é o tempo de admissão");
@@ -257,5 +270,23 @@ class SessionMachineTest {
         assertEquals("ERRO", step.report());
         assertEquals(SessionMachine.SHUTDOWN_BEFORE_DETAIL, step.detail());
         assertEquals(Outcome.FAILED, step.outcome());
+    }
+
+    @Test
+    void navegadorQueCaiGravandoEncerraNaHoraEEnviaOQueTiver() {
+        m.on(Signal.ADMITTED, at(0));
+        Step step = m.on(Signal.BROWSER_GONE, at(600));
+        assertEquals("ERRO", step.report());
+        assertEquals(SessionMachine.BROWSER_GONE_RECORDING_DETAIL, step.detail());
+        assertEquals(Outcome.UPLOAD, step.outcome(), "sem esperar os 2 minutos de fora da chamada");
+    }
+
+    @Test
+    void navegadorQueCaiAntesDeGravarFalhaNaHora() {
+        m.on(Signal.IN_LOBBY, at(5));
+        Step step = m.on(Signal.BROWSER_GONE, at(30));
+        assertEquals("ERRO", step.report());
+        assertEquals(SessionMachine.BROWSER_GONE_BEFORE_DETAIL, step.detail());
+        assertEquals(Outcome.FAILED, step.outcome(), "sem esperar o tempo de admissão");
     }
 }

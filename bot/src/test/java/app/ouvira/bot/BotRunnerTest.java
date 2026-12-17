@@ -224,6 +224,30 @@ class BotRunnerTest {
     }
 
     @Test
+    void navegadorQueCaiGravandoEncerraNaHoraEEnviaOAudioComOMotivo() throws Exception {
+        meeting.states(PageState.IN_CALL, PageState.IN_CALL, PageState.GONE);   // a aba travou no meio da reunião
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertTrue(Duration.between(T0, now).compareTo(Duration.ofSeconds(30)) < 0,
+                "não grava 2 minutos de silêncio antes de encerrar; foi " + Duration.between(T0, now));
+        assertEquals("ERRO: " + SessionMachine.BROWSER_GONE_RECORDING_DETAIL, api.reports.get(api.reports.size() - 1));
+        assertEquals(List.of(recorder.output()), api.uploads, "o que foi gravado até a queda é enviado");
+    }
+
+    @Test
+    void navegadorQueCaiNaSalaDeEsperaFalhaSemEsperarATolerancia() throws Exception {
+        meeting.states(PageState.LOBBY, PageState.GONE);
+
+        assertEquals(Outcome.FAILED, run(recorder(false)));
+
+        assertEquals("ERRO: " + SessionMachine.BROWSER_GONE_BEFORE_DETAIL, api.reports.get(api.reports.size() - 1));
+        assertTrue(Duration.between(T0, now).compareTo(ADMIT) < 0, "não espera o tempo de admissão inteiro");
+        assertTrue(api.uploads.isEmpty());
+    }
+
+    @Test
     void telaDesconhecidaAteOFimDaEsperaInformaErroSemCulparOAnfitriao() throws Exception {
         meeting.states(PageState.UNKNOWN);
 
@@ -837,6 +861,8 @@ class BotRunnerTest {
         assertEquals("/tmp/runtime-bot", env.get("XDG_RUNTIME_DIR"), "o PulseAudio do robô fica aqui");
         assertEquals("/home/pwuser", env.get("HOME"));
         assertEquals("ouvira_7", env.get("PULSE_SINK"));
+        assertEquals("ouvira_7_mudo.monitor", env.get("PULSE_SOURCE"),
+                "o microfone do robô é um sink mudo, nunca o som da própria reunião");
     }
 
     @Test
@@ -850,7 +876,7 @@ class BotRunnerTest {
     void asOpcoesDoNavegadorLevamOAmbienteInteiro() {
         var options = BotRunner.launchOptions(false, java.util.Map.of("DISPLAY", ":99"), "ouvira_1");
 
-        assertEquals(java.util.Map.of("DISPLAY", ":99", "PULSE_SINK", "ouvira_1"), options.env);
+        assertEquals(java.util.Map.of("DISPLAY", ":99", "PULSE_SINK", "ouvira_1", "PULSE_SOURCE", "ouvira_1_mudo.monitor"), options.env);
         assertEquals(Boolean.FALSE, options.headless);
     }
 }

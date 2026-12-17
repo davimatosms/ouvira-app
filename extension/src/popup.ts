@@ -4,7 +4,7 @@ import { chaveReuniao, PLATAFORMAS_DE_REUNIAO, teclaDoComando, tituloReuniao, ty
 import * as api from "./api";
 import { barraEnvio, porcentagem } from "./barra-envio";
 import { DIGITOS_CODIGO, distribuirDigitos } from "./codigo";
-import { acaoDoTique, ESPERA_REENVIO_MS, segundosParaReenviar, textoReenvio } from "./reenvio";
+import { acaoDoTique, ESPERA_REENVIO_MS, htmlDoReenvio, segundosParaReenviar } from "./reenvio";
 import {
   aplicarChegadaDaLista, htmlBlocoRecentes, montarRecentes, podeEscreverPronto, type ItemRecente, type TelaRecentes,
 } from "./recentes";
@@ -156,16 +156,18 @@ function telaCodigo() {
   boxes[0]!.focus();
   on("#verificar", () => submit());
   on("#trocar", () => { view = "auto"; formError = ""; void chrome.storage.local.remove("loginPendente"); render(); });
-  const upd = () => {
-    const el = $("#reenviar"); if (!el) return;
-    const s = segundosParaReenviar(resendAt);
-    el.innerHTML = s > 0 ? esc(textoReenvio(s)) : `<button type="button" class="link" id="reenvia">Reenviar código</button>`;
-    $("#reenvia")?.addEventListener("click", async () => {
-      try { await pedirCodigo(); resendAt = Date.now() + ESPERA_REENVIO_MS; formError = ""; } catch (err) { formError = (err as Error).message; }
-      render();
-    });
-  };
-  upd();
+  atualizarReenvio();
+}
+
+// Troca só o texto ou o botão de reenviar, sem redesenhar a tela: as caixas do código e o foco ficam (#381).
+function atualizarReenvio() {
+  const el = $("#reenviar"); if (!el) return;
+  const s = segundosParaReenviar(resendAt);
+  el.innerHTML = htmlDoReenvio(s, esc);
+  $("#reenvia")?.addEventListener("click", async () => {
+    try { await pedirCodigo(); resendAt = Date.now() + ESPERA_REENVIO_MS; formError = ""; } catch (err) { formError = (err as Error).message; }
+    render();
+  });
 }
 
 function telaRecentes(): TelaRecentes {
@@ -543,5 +545,5 @@ function desenhar(): void | Promise<void> {
     if (c.sessaoExpirada) sessaoExpirada = !!c.sessaoExpirada.newValue;
     if (c.auth || c.sessaoExpirada) { auth = (c.auth ? c.auth.newValue : auth) ?? null; if (!auth) recentes = []; render(); }
   });
-  window.setInterval(() => { if (view === "codigo" && $("#reenviar")) { const s = segundosParaReenviar(resendAt); const acao = acaoDoTique(s, !!$("#reenvia")); if (acao === "texto") $("#reenviar")!.textContent = textoReenvio(s); else if (acao === "botao") render(); } }, 1000);
+  window.setInterval(() => { if (view === "codigo" && $("#reenviar")) { const s = segundosParaReenviar(resendAt); const acao = acaoDoTique(s, !!$("#reenvia")); if (acao !== "nada") atualizarReenvio(); } }, 1000);
 })();

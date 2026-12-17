@@ -90,6 +90,18 @@ abstract class LeituraDaTelaTest {
     }
 
     @Test
+    void abaQueTravouOuFechouSumiuEmVezDeFicarDesconhecida() {
+        fake.broken.add(sair);   // com a aba travada, toda leitura da tela falha
+        fake.brokenText = true;
+        fake.probeError = new com.microsoft.playwright.PlaywrightException("Target crashed");
+        assertEquals(PageState.GONE, bot.state(fake.page));
+
+        fake.probeError = null;
+        fake.closed = true;
+        assertEquals(PageState.GONE, bot.state(fake.page));
+    }
+
+    @Test
     void semMotivoNaTelaAFalhaDeEntradaFicaDesconhecida() {
         assertEquals(MeetingBot.JoinProblem.UNKNOWN, bot.joinProblem(fake.page));
         fake.texts.add("This meeting link is invalid");
