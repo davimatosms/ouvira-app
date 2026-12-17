@@ -4,7 +4,7 @@ import { chaveReuniao, PLATAFORMAS_DE_REUNIAO, teclaDoComando, tituloReuniao, ty
 import * as api from "./api";
 import { barraEnvio, porcentagem } from "./barra-envio";
 import { htmlDoUso } from "./uso";
-import { DIGITOS_CODIGO, distribuirDigitos } from "./codigo";
+import { DIGITOS_CODIGO, distribuirDigitos, UmaPorVez } from "./codigo";
 import { acaoDoTique, ESPERA_REENVIO_MS, htmlDoReenvio, segundosParaReenviar } from "./reenvio";
 import {
   aplicarChegadaDaLista, htmlBlocoRecentes, montarRecentes, podeEscreverPronto, type ItemRecente, type TelaRecentes,
@@ -115,10 +115,13 @@ async function pedirCodigo() {
 
 async function doLogin(fn: () => Promise<Auth>) {
   formError = ""; busy = true;
-  try { auth = await fn(); await api.saveAuth(auth); await chrome.storage.local.remove("loginPendente"); view = "auto"; loadUsage(); loadRecentes(); }
+  try { auth = await fn(); await api.saveAuth(auth); await chrome.storage.local.remove("loginPendente"); formError = ""; view = "auto"; loadUsage(); loadRecentes(); }
   catch (err) { formError = (err as Error).message; }
   busy = false; render();
 }
+
+// Uma verificação do código por vez (#399): fica fora da tela, que é redesenhada a cada render().
+const verificacao = new UmaPorVez((codigo: string) => doLogin(() => api.verifyEmailCode(email, codigo)));
 
 function telaCodigo() {
   app.innerHTML = shell(`
@@ -131,7 +134,7 @@ function telaCodigo() {
     <button class="btn gho md" id="trocar">Trocar e-mail</button>`, "", false);
   const boxes = [...document.querySelectorAll<HTMLInputElement>("#caixas input")];
   const code = () => boxes.map((b) => b.value).join("");
-  const sync = () => { ($("#verificar") as HTMLButtonElement).disabled = code().length !== 6; };
+  const sync = () => { ($("#verificar") as HTMLButtonElement).disabled = code().length !== 6 || verificacao.ocupado; };
   const fill = (digits: string, inicio = 0) => {
     const { valores, foco } = distribuirDigitos(boxes.map((b) => b.value), inicio, digits);
     valores.forEach((v, i) => (boxes[i]!.value = v));
@@ -139,9 +142,13 @@ function telaCodigo() {
     sync();
     if (code().length === DIGITOS_CODIGO) submit();
   };
-  const submit = () => doLogin(() => api.verifyEmailCode(email, code())).then(() => {
-    if (formError) { boxes.forEach((b) => (b.value = "")); boxes[0]?.focus(); }
-  });
+  const submit = () => {
+    const vai = verificacao.rodar(code());
+    ($("#verificar") as HTMLButtonElement).disabled = true; // volta com a tela redesenhada no fim do doLogin
+    return vai.then(() => {
+      if (formError) { boxes.forEach((b) => (b.value = "")); boxes[0]?.focus(); }
+    });
+  };
   boxes.forEach((b, i) => {
     b.addEventListener("input", () => {
       const digitos = b.value.replace(/\D/g, "");
