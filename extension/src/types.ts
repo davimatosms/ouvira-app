@@ -56,7 +56,14 @@ export const elapsedMs = (s: RecState, now = Date.now()) =>
  * Login por e-mail em andamento, em chrome.storage.local["loginPendente"]. O pedido do código roda no
  * service worker (a verificação anti-robô abre uma janela e fecha o popup); sentAt 0 = ainda pedindo.
  */
-export interface LoginPendente { email: string; sentAt: number }
+export interface LoginPendente {
+  email: string;
+  sentAt: number;
+  /** #428: quando o pedido começou, para o popup reaberto segurar o botão enquanto ele anda. */
+  pedidoEm?: number;
+  /** #428: o pedido falhou com esta mensagem; o popup reaberto mostra uma vez e limpa. */
+  erro?: string;
+}
 export const MSG_SEM_SOM = "Não estamos ouvindo nada. Confira se o som da reunião está ligado.";
 
 export const LOGIN_PENDENTE_MS = 10 * 60_000;

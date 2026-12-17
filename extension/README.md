@@ -186,6 +186,10 @@ Quando a extensão atualiza, o Chrome fecha o documento offscreen. No `onInstall
 
 Se a pausa ou a retomada não tiver o ok do documento offscreen e ele não existir mais, a gravação vai na hora para o erro da captura perdida, em vez de seguir com o cronômetro contando sem gravar até a pessoa parar. Com o offscreen ainda aberto, nada muda (`aposPausaRecusada` em `captura-perdida.ts`, com teste).
 
+## Popup reaberto depois do captcha (#428)
+
+A janela do captcha fecha o popup, e o pedido do código segue no service worker. O popup que abre depois lê `loginPendente`: com o pedido andando (até 2 min), o "Enviar código" fica desligado; quando o código chega, ele passa sozinho para a tela do código; se o pedido falhou, mostra o erro que o service worker guardou e limpa (`faseDoLogin` em `login-pendente.ts`, com teste).
+
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`). Até lá, fora do demo, a tela Entrar mostra só o e-mail (#338, `mostrarGoogle` em `src/config.ts`).
 - Login por e-mail com o captcha ligado: falta testar de ponta a ponta com a site key real (o domínio do app precisa estar na lista de hostnames do Turnstile).

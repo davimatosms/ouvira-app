@@ -5,6 +5,7 @@ import * as api from "./api";
 import { barraEnvio, porcentagem } from "./barra-envio";
 import { htmlDoUso } from "./uso";
 import { reenviarAoEntrar } from "./ao-entrar";
+import { faseDoLogin } from "./login-pendente";
 import { DIGITOS_CODIGO, distribuirDigitos, UmaPorVez } from "./codigo";
 import { acaoDoTique, ESPERA_REENVIO_MS, htmlDoReenvio, segundosParaReenviar } from "./reenvio";
 import {
@@ -21,7 +22,7 @@ import { avatarSair, botaoComFoco, mostrarConfirmacao, perguntaSair, saidaBloque
 import { PERGUNTA_DESCARTAR, avisoContinua, avisoDoDescarte, focoDoDescarte, podeDescartar, type AvisoDescarte, type ResultadoDescarte } from "./descartar";
 import { TITULO_MAX, normalizarTitulo, tituloSugerido } from "./titulo";
 import { detectPlatform, fmtTime } from "./util";
-import { elapsedMs, LOGIN_PENDENTE_MS, MEETING_TYPES, MSG_SEM_SOM, type Auth, type LoginPendente, type MeetingType, type Msg, type RecState, type Usage } from "./types";
+import { elapsedMs, MEETING_TYPES, MSG_SEM_SOM, type Auth, type LoginPendente, type MeetingType, type Msg, type RecState, type Usage } from "./types";
 
 const app = document.getElementById("app")!;
 const MSG_CONSENT = "Oi! Vou gravar o áudio desta reunião com a Ouvira para gerar o resumo. Tudo bem?";
@@ -181,6 +182,20 @@ function atualizarReenvio() {
     try { await pedirCodigo(); resendAt = Date.now() + ESPERA_REENVIO_MS; formError = ""; } catch (err) { formError = (err as Error).message; }
     render();
   });
+}
+
+// #428: o popup aberto depois do captcha acompanha o pedido do código, que roda no service worker.
+function acompanharPedido(lp: LoginPendente | undefined) {
+  if (view === "codigo") return; // a tela do código cuida do próprio reenvio
+  const fase = faseDoLogin(lp);
+  if (fase === "codigo") {
+    email = lp!.email; view = "codigo"; resendAt = lp!.sentAt + ESPERA_REENVIO_MS; busy = false; formError = "";
+    render();
+  } else if (fase === "falhou") {
+    busy = false; formError = lp!.erro!;
+    void chrome.storage.local.remove("loginPendente");
+    render();
+  }
 }
 
 function telaRecentes(): TelaRecentes {
@@ -537,7 +552,10 @@ function desenhar(): void | Promise<void> {
   const lp = (await chrome.storage.local.get("loginPendente")).loginPendente as LoginPendente | undefined;
   if (!auth && lp) {
     email = lp.email;
-    if (lp.sentAt && Date.now() - lp.sentAt < LOGIN_PENDENTE_MS) { view = "codigo"; resendAt = lp.sentAt + ESPERA_REENVIO_MS; }
+    const fase = faseDoLogin(lp);
+    if (fase === "codigo") { view = "codigo"; resendAt = lp.sentAt + ESPERA_REENVIO_MS; }
+    if (fase === "pedindo") busy = true; // #428: o código ainda está sendo pedido; não pede de novo
+    if (fase === "falhou") { formError = lp.erro!; await chrome.storage.local.remove("loginPendente"); }
   }
   // O atalho de teclado pediu o consentimento (#194): abre direto em "Avise os participantes".
   const { abrirConsent } = await chrome.storage.local.get("abrirConsent");
@@ -551,6 +569,7 @@ function desenhar(): void | Promise<void> {
   chrome.storage.onChanged.addListener((c, area) => {
     if (area !== "local") return;
     if (c.rec) { rec = c.rec.newValue; render(); }
+    if (c.loginPendente && !auth) acompanharPedido(c.loginPendente.newValue as LoginPendente | undefined);
     if (c.sessaoExpirada) sessaoExpirada = !!c.sessaoExpirada.newValue;
     if (c.auth || c.sessaoExpirada) { auth = (c.auth ? c.auth.newValue : auth) ?? null; if (!auth) recentes = []; render(); }
   });
