@@ -50,8 +50,13 @@ class ClaimLoopTest {
      * {@code parar} vira verdade e dá 1 ms para as sessões andarem. Falha se o laço girar demais.
      */
     private static ClaimLoop.Sleeper espera(AtomicInteger voltas, Runnable aCadaVolta, BooleanSupplier parar) {
+        return espera(voltas, aCadaVolta, parar, new ArrayList<>());
+    }
+
+    /** Como a de cima, guardando cada intervalo pedido em {@code intervalos}. */
+    private static ClaimLoop.Sleeper espera(AtomicInteger voltas, Runnable aCadaVolta, BooleanSupplier parar, List<Duration> intervalos) {
         return d -> {
-            assertEquals(INTERVALO, d);
+            intervalos.add(d);
             if (voltas.incrementAndGet() > 5_000) throw new AssertionError("o laço não chegou ao fim esperado");
             aCadaVolta.run();
             if (parar.getAsBoolean()) throw new InterruptedException("fim do teste");
@@ -157,6 +162,64 @@ class ClaimLoopTest {
 
     private ClaimLoop umaVaga(Callable<Optional<ApiClient.Claim>> fonte, Consumer<ApiClient.Claim> sessao, BooleanSupplier parar) {
         return new ClaimLoop(fonte, sessao, 1, INTERVALO, pool, espera(new AtomicInteger(), () -> {}, parar));
+    }
+
+    @Test
+    void comAApiForaEsperaODobroACadaFalhaAteOTeto() throws Exception {
+        List<Duration> intervalos = new ArrayList<>();
+        var perguntas = new AtomicInteger();
+        var loop = new ClaimLoop(() -> {
+            perguntas.incrementAndGet();
+            throw new IOException("API fora do ar");
+        }, c -> {}, 1, Duration.ofSeconds(5), pool, espera(new AtomicInteger(), () -> {}, () -> perguntas.get() == 7, intervalos));
+
+        assertThrows(InterruptedException.class, loop::run);
+
+        assertEquals(List.of(10L, 20L, 40L, 60L, 60L, 60L, 60L), intervalos.stream().map(Duration::toSeconds).toList());
+        assertEquals(7, loop.failures());
+    }
+
+    @Test
+    void umaRespostaDaApiVoltaAoIntervaloNormal() throws Exception {
+        List<Duration> intervalos = new ArrayList<>();
+        var perguntas = new AtomicInteger();
+        var loop = new ClaimLoop(() -> {
+            if (perguntas.incrementAndGet() <= 3) throw new IOException("API fora do ar");
+            return Optional.empty();
+        }, c -> {}, 1, Duration.ofSeconds(5), pool, espera(new AtomicInteger(), () -> {}, () -> perguntas.get() == 5, intervalos));
+
+        assertThrows(InterruptedException.class, loop::run);
+
+        assertEquals(List.of(10L, 20L, 40L, 5L, 5L), intervalos.stream().map(Duration::toSeconds).toList());
+        assertEquals(0, loop.failures());
+    }
+
+    @Test
+    void semReuniaoNaoAumentaOIntervalo() throws Exception {
+        List<Duration> intervalos = new ArrayList<>();
+        var perguntas = new AtomicInteger();
+        var loop = new ClaimLoop(() -> {
+            perguntas.incrementAndGet();
+            return Optional.empty();
+        }, c -> {}, 1, INTERVALO, pool, espera(new AtomicInteger(), () -> {}, () -> perguntas.get() == 5, intervalos));
+
+        assertThrows(InterruptedException.class, loop::run);
+
+        assertEquals(List.of(INTERVALO, INTERVALO, INTERVALO, INTERVALO, INTERVALO), intervalos);
+    }
+
+    @Test
+    void intervaloMaiorQueOTetoNaoDiminuiComFalhas() throws Exception {
+        List<Duration> intervalos = new ArrayList<>();
+        var perguntas = new AtomicInteger();
+        var loop = new ClaimLoop(() -> {
+            perguntas.incrementAndGet();
+            throw new IOException("API fora do ar");
+        }, c -> {}, 1, Duration.ofSeconds(90), pool, espera(new AtomicInteger(), () -> {}, () -> perguntas.get() == 2, intervalos));
+
+        assertThrows(InterruptedException.class, loop::run);
+
+        assertEquals(List.of(Duration.ofSeconds(90), Duration.ofSeconds(90)), intervalos);
     }
 
     @Test
