@@ -173,4 +173,13 @@ class GroqSpeechToTextTest {
         assertEquals(900, ex.getRetryAfterSec());
         assertTrue(sleeps.isEmpty());
     }
+
+    @Test
+    void mensagemDo429DizQualLimiteEstourou() {
+        String body = "{\"error\":{\"message\":\"Rate limit reached for model `whisper-large-v3` on seconds of audio per hour (ASH):\\n Limit 7200, Used 6900, Requested 600. Please try again in 1m30s.\",\"type\":\"seconds\",\"code\":\"rate_limit_exceeded\"}}";
+        assertEquals("Rate limit reached for model `whisper-large-v3` on seconds of audio per hour (ASH): Limit 7200, Used 6900, "
+                + "Requested 600. Please try again in 1m30s.", GroqSpeechToText.limitMessage(body));
+        assertEquals("sem mensagem", GroqSpeechToText.limitMessage(""));
+        assertEquals("sem mensagem", GroqSpeechToText.limitMessage("<html>"));
+    }
 }

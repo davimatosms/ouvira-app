@@ -2,6 +2,7 @@ package app.ouvira.api.provider;
 
 import app.ouvira.api.exception.RateLimitedException;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -152,6 +153,8 @@ public class GroqSpeechToText implements SpeechToText {
             } catch (HttpClientErrorException e) {
                 if (!e.getStatusCode().isSameCodeAs(HttpStatusCode.valueOf(429))) throw e;
                 long wait = retryAfterSec(e);
+                // A mensagem da Groq diz qual limite estourou (ex.: segundos de áudio por hora, com limite e uso).
+                log.warn("Groq recusou a transcrição (429, tentar em {} s): {}", wait, limitMessage(e.getResponseBodyAsString()));
                 if (attempt >= MAX_ATTEMPTS || wait > MAX_INLINE_WAIT_SEC) {
                     throw new RateLimitedException("Cota da Groq esgotada; tentar de novo em " + wait + " s.", wait);
                 }
@@ -172,6 +175,20 @@ public class GroqSpeechToText implements SpeechToText {
         if (r.duration() != null) return (int) Math.ceil(r.duration());
         if (r.segments() == null || r.segments().isEmpty()) return 0;
         return (int) Math.ceil(r.segments().get(r.segments().size() - 1).end());
+    }
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    /** O {@code error.message} da resposta 429 da Groq, curto e numa linha (não traz nada da reunião). */
+    static String limitMessage(String body) {
+        if (body == null || body.isBlank()) return "sem mensagem";
+        try {
+            String m = MAPPER.readTree(body).path("error").path("message").asText("").replaceAll("\\s+", " ").strip();
+            if (m.isEmpty()) return "sem mensagem";
+            return m.length() <= 300 ? m : m.substring(0, 300) + "…";
+        } catch (Exception ex) {
+            return "sem mensagem";
+        }
     }
 
     private static long retryAfterSec(HttpClientErrorException e) {
