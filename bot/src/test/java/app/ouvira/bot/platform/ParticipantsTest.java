@@ -37,4 +37,21 @@ class ParticipantsTest {
         assertEquals(Participants.MAX_NAMES, names.size());
         assertEquals("Pessoa 0", names.get(0));
     }
+
+    @Test
+    void oItemMarcadoComoVoceEOProprioRoboMesmoComOutroNome() {
+        // logado na conta Google (#405), o Meet mostra o nome da conta, não o nome das configurações do robô
+        var names = Participants.names(List.of("Ouvira Notetaker (You)", "Ana Souza", "Notas da Ana (Você)\nHost",
+                "Bruno (Eu) (Apresentando)", "Carla (Presenting)"), "Notas da Ana");
+        assertEquals(List.of("Ana Souza", "Carla"), names);
+    }
+
+    @Test
+    void soAMarcaNoFimDaPrimeiraLinhaContaComoVoce() {
+        assertFalse(Participants.self("Você Silva"));
+        assertFalse(Participants.self("Ana\n(You)"), "a marca precisa estar na linha do nome");
+        assertFalse(Participants.self("Eu (Convidado)"));
+        assertTrue(Participants.self("Ana (you)"));
+        assertTrue(Participants.self("Ana (Voce)"));
+    }
 }

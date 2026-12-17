@@ -18,15 +18,21 @@ public final class Participants {
     public static final int MAX_LENGTH = 200;
     private static final Pattern TRAILING_PARENS = Pattern.compile("(\\s*\\([^()]*\\))+\\s*$");
     private static final Pattern SPACES = Pattern.compile("\\s+");
+    /**
+     * Marca do próprio item no painel ("(You)", "(Você)"). No painel do robô é sempre ele mesmo, até quando entra
+     * com um nome diferente do {@code botName}, como o nome da conta Google no Meet (#411).
+     */
+    private static final Pattern SELF = Pattern.compile("\\((you|voc[eê]|eu)\\)\\s*(\\([^()]*\\)\\s*)*$", Pattern.CASE_INSENSITIVE);
 
     private Participants() {}
 
-    /** Nomes limpos, na ordem em que apareceram, sem o robô ({@code botName}). */
+    /** Nomes limpos, na ordem em que apareceram, sem o robô ({@code botName} ou o item marcado como "você"). */
     public static List<String> names(List<String> rawItems, String botName) {
         String bot = key(botName);
         Set<String> seen = new LinkedHashSet<>();
         List<String> out = new ArrayList<>();
         for (String raw : rawItems) {
+            if (self(raw)) continue;
             String name = clean(raw);
             if (name.isEmpty() || key(name).equals(bot) || !seen.add(key(name))) continue;
             out.add(name);
@@ -35,10 +41,18 @@ public final class Participants {
         return out;
     }
 
+    /** O item é o do próprio robô: a primeira linha termina com "(You)" ou "(Você)", antes de outros parênteses. */
+    static boolean self(String raw) {
+        return SELF.matcher(firstLine(raw)).find();
+    }
+
+    private static String firstLine(String raw) {
+        return raw == null ? "" : raw.lines().map(String::strip).filter(l -> !l.isEmpty()).findFirst().orElse("");
+    }
+
     /** Primeira linha não vazia, sem os parênteses do fim, com espaços normalizados e cortada no limite. */
     static String clean(String raw) {
-        if (raw == null) return "";
-        String first = raw.lines().map(String::strip).filter(l -> !l.isEmpty()).findFirst().orElse("");
+        String first = firstLine(raw);
         String name = SPACES.matcher(TRAILING_PARENS.matcher(first).replaceAll("")).replaceAll(" ").strip();
         return name.length() > MAX_LENGTH ? name.substring(0, MAX_LENGTH).strip() : name;
     }
