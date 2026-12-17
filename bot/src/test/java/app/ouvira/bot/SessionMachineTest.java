@@ -182,6 +182,25 @@ class SessionMachineTest {
     }
 
     @Test
+    void motivoDeEntradaEncerraComErroEOTextoDoQueFazer() {
+        Step link = m.on(Signal.INVALID_LINK, at(5));
+        assertEquals("ERRO", link.report());
+        assertEquals(SessionMachine.INVALID_LINK_DETAIL, link.detail());
+        assertEquals(Outcome.FAILED, link.outcome());
+
+        SessionMachine outra = new SessionMachine(T0, Duration.ofHours(2), Duration.ofMinutes(10), Duration.ofSeconds(120));
+        assertEquals(SessionMachine.SIGN_IN_REQUIRED_DETAIL, outra.on(Signal.SIGN_IN_REQUIRED, at(5)).detail());
+    }
+
+    @Test
+    void motivoDeEntradaNaoValeDepoisDeAdmitido() {
+        m.on(Signal.ADMITTED, at(0));
+        assertFalse(m.on(Signal.INVALID_LINK, at(5)).changed());
+        assertFalse(m.on(Signal.SIGN_IN_REQUIRED, at(5)).changed());
+        assertEquals(Phase.RECORDING, m.phase());
+    }
+
+    @Test
     void desligamentoGravandoEnviaOQueTiver() {
         m.on(Signal.ADMITTED, at(0));
         Step step = m.on(Signal.SHUTDOWN, at(30));

@@ -57,6 +57,12 @@ Sem `VITE_OUVIRA_API_URL` o build roda em modo demo, sem rede:
 - `VITE_GOOGLE_CLIENT_ID`: client id OAuth (tipo "Web application") com o redirect `chrome.identity.getRedirectURL()`.
 - `VITE_OUVIRA_TURNSTILE=1`: use quando a API tiver `TURNSTILE_SECRET`. Antes de pedir o código por e-mail, o service worker abre `{VITE_OUVIRA_APP_URL}/extensao/captcha/` com `launchWebAuthFlow`; a página mostra o Turnstile e devolve o token no fragmento do endereço de volta (`https://<id>.chromiumapp.org/#turnstile=...`). A página só aceita endereço de volta de extensão. Sem a variável, a extensão manda o token vazio (serve só enquanto a API não exige o captcha).
 
+## Pacote para a Chrome Web Store (#337)
+```bash
+VITE_OUVIRA_API_URL=https://api.ouvira.app VITE_OUVIRA_APP_URL=https://ouvira.app npm run pack
+```
+O `npm run pack` faz o build e gera `ouvira-extensao-<versão>.zip`. Antes, confere que `VITE_OUVIRA_API_URL` e `VITE_OUVIRA_APP_URL` estão definidas (no ambiente ou num `.env` da pasta, como o Vite lê) e começam com `https://`, fora de `localhost`. Sem isso, para sem gerar o zip, porque o pacote sairia em modo demo. Para empacotar o demo de propósito: `OUVIRA_PACK_DEMO=1 npm run pack`. Regra em `scripts/conferir-pacote.mjs`.
+
 ## Permissões (manifest.json)
 A extensão pede só o que usa. O `npm run build` roda `scripts/check-manifest.mjs`, que falha se aparecer permissão fora desta lista, permissão sem uso no código, `host_permissions` ou content script fora dos sites de reunião. Permissão nova: abrir antes uma issue `precisa-do-davi`.
 
@@ -110,7 +116,7 @@ A seta no fim da pílula ("Recolher") deixa só o ponto de gravação e o tempo 
 **Alt+Shift+P** pausa a gravação em andamento e, pausada, retoma. Sem gravação, só pisca o selo. Dá para trocar a tecla em `chrome://extensions/shortcuts`; a tela "Gravando" do popup mostra a tecla atual. Usa as mesmas mensagens `pause`/`resume` do popup e da pílula. Regra em `decidirPausa` (`src/atalho.ts`).
 
 ## Pendências
-- Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`).
+- Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`). Até lá, fora do demo, a tela Entrar mostra só o e-mail (#338, `mostrarGoogle` em `src/config.ts`).
 - Login por e-mail com o captcha ligado: falta testar de ponta a ponta com a site key real (o domínio do app precisa estar na lista de hostnames do Turnstile).
 - "Abrir na Ouvira" usa a rota real do app web, `/app/reuniao/?id={id}` (export estático do Next).
 - Permissão do microfone: o Chrome pode fechar o popup ao pedir; marque de novo depois de permitir.

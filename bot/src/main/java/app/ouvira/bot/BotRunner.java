@@ -41,6 +41,9 @@ public class BotRunner {
     /** Esperas antes da 2ª e da 3ª tentativa de enviar o áudio (a API pode estar reiniciando num deploy). */
     static final List<Duration> UPLOAD_RETRY_WAITS = List.of(Duration.ofSeconds(10), Duration.ofSeconds(30));
     static final String SILENT_DETAIL = "O robô gravou, mas não chegou som da reunião. Use a extensão nesta reunião.";
+    /** Se o aviso no chat não sai, tenta de novo a cada {@code NOTICE_RETRY} por até {@code NOTICE_GIVE_UP}. */
+    static final Duration NOTICE_RETRY = Duration.ofSeconds(10);
+    static final Duration NOTICE_GIVE_UP = Duration.ofMinutes(1);
     static final String UPLOAD_FAILED_DETAIL = "O robô gravou, mas não conseguiu entregar o áudio.";
     private static final List<String> CHROMIUM_ARGS = List.of(
             "--no-sandbox", "--disable-dev-shm-usage", "--autoplay-policy=no-user-gesture-required",
@@ -119,11 +122,12 @@ public class BotRunner {
         } catch (RuntimeException e) {
             log.warn("Sessão {}: não consegui entrar: {}", id, e.getMessage());
             screenshot(page, id, "entrada");
-            Step step = machine.on(stopRequested(id) ? Signal.SHUTDOWN : Signal.ERROR, clock.get());
+            Step step = machine.on(stopRequested(id) ? Signal.SHUTDOWN : joinFailure(id, bot, page), clock.get());
             apply(id, step, machine, bot, page, recorder);
             return step;
         }
         Instant lastBeat = clock.get();
+        ChatNotice notice = new ChatNotice(id, bot, page);
         while (true) {
             Instant now = clock.get();
             Step step = Step.NONE;
@@ -157,12 +161,29 @@ public class BotRunner {
                 if (step.finished()) return step;
                 lastBeat = now;
             }
+            if (machine.phase() == Phase.RECORDING) notice.post(clock.get());   // o robô se anuncia antes de qualquer coisa
             try {
                 sleeper.accept(LOOP);
             } catch (RuntimeException e) {
                 if (!Thread.currentThread().isInterrupted()) throw e;   // interrompida na espera: a próxima volta encerra a sessão
             }
         }
+    }
+
+    /** O sinal da falha de entrada: o motivo que a tela mostra, ou o erro genérico. */
+    private static Signal joinFailure(long id, MeetingBot bot, Page page) {
+        MeetingBot.JoinProblem problem;
+        try {
+            problem = bot.joinProblem(page);
+        } catch (RuntimeException e) {
+            problem = MeetingBot.JoinProblem.UNKNOWN;
+        }
+        if (problem != MeetingBot.JoinProblem.UNKNOWN) log.warn("Sessão {}: a tela diz o motivo: {}", id, problem);
+        return switch (problem) {
+            case INVALID_LINK -> Signal.INVALID_LINK;
+            case SIGN_IN_REQUIRED -> Signal.SIGN_IN_REQUIRED;
+            case UNKNOWN -> Signal.ERROR;
+        };
     }
 
     /**
@@ -190,7 +211,8 @@ public class BotRunner {
 
     /**
      * Executa o passo. Ao começar a gravar, liga o gravador antes de informar GRAVANDO; se ele não liga nem na
-     * segunda tentativa, devolve o passo de erro do gravador no lugar (e o robô não se anuncia no chat).
+     * segunda tentativa, devolve o passo de erro do gravador no lugar (e o robô não se anuncia no chat). O aviso no
+     * chat sai logo depois, no laço, pelo {@link ChatNotice}.
      */
     private Step apply(long id, Step step, SessionMachine machine, MeetingBot bot, Page page, AudioRecorder recorder) {
         if (step.phase() == Phase.RECORDING && !startRecorder(id, recorder)) {
@@ -198,15 +220,46 @@ public class BotRunner {
         }
         if (step.report() != null && REPORTABLE.contains(step.report())) safeReport(id, step.report(), step.detail());
         if (config.trial() && step.report() != null) screenshot(page, id, step.report().toLowerCase().replace('_', '-'));
-        if (step.phase() == Phase.RECORDING) {
+        return step;
+    }
+
+    /**
+     * O aviso de que o robô está gravando. Se o chat falha (ainda carregando, painel fechado, Teams demorando), tenta
+     * de novo a cada {@link #NOTICE_RETRY} por até {@link #NOTICE_GIVE_UP}, sem segurar a gravação. Se nunca sai,
+     * guarda um screenshot e registra um erro: a reunião está sendo gravada sem aviso.
+     */
+    private final class ChatNotice {
+        private final long id;
+        private final MeetingBot bot;
+        private final Page page;
+        private Instant first;
+        private Instant last;
+        private boolean done;
+
+        ChatNotice(long id, MeetingBot bot, Page page) {
+            this.id = id;
+            this.bot = bot;
+            this.page = page;
+        }
+
+        void post(Instant now) {
+            if (done || (last != null && Duration.between(last, now).compareTo(NOTICE_RETRY) < 0)) return;
+            if (first == null) first = now;
+            last = now;
             try {
-                bot.sendChat(page, config.chatNotice());   // o robô se anuncia antes de qualquer coisa
+                bot.sendChat(page, config.chatNotice());
+                done = true;
+                if (!first.equals(now)) log.info("Sessão {}: o aviso no chat saiu na nova tentativa", id);
             } catch (RuntimeException e) {
                 log.warn("Sessão {}: não consegui postar o aviso no chat: {}", id, e.getMessage());
-                screenshot(page, id, "aviso-chat");
+                if (Duration.between(first, now).compareTo(NOTICE_GIVE_UP) >= 0) {
+                    done = true;
+                    screenshot(page, id, "aviso-chat");
+                    log.error("Sessão {}: o aviso no chat não saiu em {} s; a reunião está sendo gravada SEM AVISO",
+                            id, NOTICE_GIVE_UP.toSeconds());
+                }
             }
         }
-        return step;
     }
 
     /** Liga o ffmpeg, com uma segunda tentativa. Falso se ele não ficou rodando. */

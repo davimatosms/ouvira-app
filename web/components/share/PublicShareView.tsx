@@ -107,7 +107,7 @@ function Loading() {
   );
 }
 
-function ErrorCard({ icon, tone, title, text, rid, retry, busy }: { icon: React.ReactNode; tone: "warn" | "info"; title: string; text: string; rid?: string; retry?: () => void; busy?: boolean }) {
+export function ErrorCard({ icon, tone, title, text, rid, retry, busy }: { icon: React.ReactNode; tone: "warn" | "info"; title: string; text: string; rid?: string; retry?: () => void; busy?: boolean }) {
   return (
     <main className="mx-auto flex max-w-[520px] flex-col items-center px-4 py-16 sm:py-24">
       <div className={`${card} w-full p-7 sm:p-8`}>

@@ -1,5 +1,5 @@
 // Cliente da API da Ouvira (docs/api-contrato.md). Sem apiUrl, roda em modo demo.
-import { config, isDemo } from "./config";
+import { config, googleConfigurado, isDemo } from "./config";
 import { QUANTAS_RECENTES, recentesDemo, type ReuniaoResumo } from "./recentes";
 import type { Auth, MeetingType, Usage, User } from "./types";
 import { precisaRenovar } from "./sessao";
@@ -116,7 +116,7 @@ export async function verifyEmailCode(email: string, code: string): Promise<Auth
 /** Login com Google via chrome.identity.launchWebAuthFlow (fluxo implícito com id_token). */
 export async function loginWithGoogle(): Promise<Auth> {
   if (isDemo()) { await wait(600); return { token: "demo-token", user: DEMO_USER }; }
-  if (config.googleClientId.startsWith("SEU_CLIENT_ID")) {
+  if (!googleConfigurado(config.googleClientId)) {
     throw new ApiError("Login com Google ainda não configurado. Use o e-mail.");
   }
   const redirect = chrome.identity.getRedirectURL();
