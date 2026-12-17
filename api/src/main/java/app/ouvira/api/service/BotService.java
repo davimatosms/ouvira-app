@@ -92,6 +92,7 @@ public class BotService {
     private final int maxMinutes;
     private final int admitTimeoutMinutes;
     private final int monthlyMinutes;
+    private final String inviteEmail;
 
     public BotService(BotSessionRepository sessions, BotSettingsRepository settings, CalendarEventRepository events,
                       MeetingRepository meetings, MeetingService meetingService, UploadService uploads, UsageService usage,
@@ -104,7 +105,8 @@ public class BotService {
                       @Value("${ouvira.bot.stale-minutes:5}") long staleMinutes,
                       @Value("${ouvira.bot.max-duration-minutes:240}") int maxMinutes,
                       @Value("${ouvira.bot.admit-timeout-minutes:10}") int admitTimeoutMinutes,
-                      @Value("${ouvira.limits.monthly-minutes:600}") int monthlyMinutes) {
+                      @Value("${ouvira.limits.monthly-minutes:600}") int monthlyMinutes,
+                      @Value("${ouvira.bot.invite-email:}") String inviteEmail) {
         this.sessions = sessions;
         this.settings = settings;
         this.events = events;
@@ -125,6 +127,7 @@ public class BotService {
         this.maxMinutes = maxMinutes;
         this.admitTimeoutMinutes = admitTimeoutMinutes;
         this.monthlyMinutes = monthlyMinutes;
+        this.inviteEmail = inviteEmail == null || inviteEmail.isBlank() ? null : inviteEmail.trim();
     }
 
     // ---- configurações ----
@@ -132,7 +135,7 @@ public class BotService {
     @Transactional(readOnly = true)
     public BotSettingsResponse settings(long userId) {
         BotSettings s = settings.findById(userId).orElseGet(() -> new BotSettings(userId));
-        return new BotSettingsResponse(s.getRule().name(), s.getBotName(), maxConcurrent);
+        return new BotSettingsResponse(s.getRule().name(), s.getBotName(), maxConcurrent, inviteEmail);
     }
 
     @Transactional
@@ -151,7 +154,7 @@ public class BotService {
         // a regra mudou: o que já está agendado precisa refletir
         OffsetDateTime now = now();
         for (CalendarEvent ev : events.findByOwnerIdAndEndsAtAfterOrderByStartsAtAsc(userId, now)) reconcile(ev, s.getRule(), now);
-        return new BotSettingsResponse(s.getRule().name(), s.getBotName(), maxConcurrent);
+        return new BotSettingsResponse(s.getRule().name(), s.getBotName(), maxConcurrent, inviteEmail);
     }
 
     AutoJoinRule ruleOf(long userId) {

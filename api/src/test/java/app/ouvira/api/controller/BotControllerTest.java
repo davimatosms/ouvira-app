@@ -73,10 +73,11 @@ class BotControllerTest {
 
     @Test
     void configuracoesLeemEGravamARegra() throws Exception {
-        when(bots.settings(1L)).thenReturn(new BotSettingsResponse("TODAS", "Ouvira Notetaker", 2));
+        when(bots.settings(1L)).thenReturn(new BotSettingsResponse("TODAS", "Ouvira Notetaker", 2, "robo@exemplo.com"));
         mvc.perform(get("/api/bot/settings").with(ana()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.rule").value("TODAS")).andExpect(jsonPath("$.maxConcurrent").value(2));
-        when(bots.updateSettings(1L, new BotSettingsRequest("EXTERNOS", null))).thenReturn(new BotSettingsResponse("EXTERNOS", "Ouvira Notetaker", 2));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.rule").value("TODAS")).andExpect(jsonPath("$.maxConcurrent").value(2))
+                .andExpect(jsonPath("$.inviteEmail").value("robo@exemplo.com"));
+        when(bots.updateSettings(1L, new BotSettingsRequest("EXTERNOS", null))).thenReturn(new BotSettingsResponse("EXTERNOS", "Ouvira Notetaker", 2, null));
         mvc.perform(put("/api/bot/settings").with(ana()).contentType(MediaType.APPLICATION_JSON).content("{\"rule\":\"EXTERNOS\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.rule").value("EXTERNOS"));
     }

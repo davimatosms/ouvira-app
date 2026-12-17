@@ -62,7 +62,7 @@ export type CalendarId = "google" | "outlook" | "demo";
 export type CalendarConnection = { tipo: CalendarId; label: string; available: boolean; connected: boolean; accountEmail: string | null; lastSyncedAt: string | null; needsReconnect: boolean };
 /** Quando o robô entra sozinho (`GET/PUT /api/bot/settings`). */
 export type AutoJoinRule = "TODAS" | "ORGANIZO" | "EXTERNOS" | "NENHUMA";
-export type BotSettings = { rule: AutoJoinRule; botName: string; maxConcurrent: number };
+export type BotSettings = { rule: AutoJoinRule; botName: string; maxConcurrent: number; inviteEmail: string | null };
 export type MeetingPlatform = "MEET" | "TEAMS" | "ZOOM";
 /** Linha do tempo do robô numa reunião. */
 export type BotStatus = "AGENDADO" | "ENTRANDO" | "SALA_DE_ESPERA" | "GRAVANDO" | "PROCESSANDO" | "CONCLUIDO" | "NAO_ADMITIDO" | "REMOVIDO" | "OPT_OUT" | "CANCELADO" | "LIMITE" | "ERRO";

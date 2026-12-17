@@ -142,7 +142,7 @@ def card_agendas(y, conectada):
     return [cartao(y, h)] + p, h
 
 
-def card_regra(y, atual="TODAS", max_robos=2):
+def card_regra(y, atual="TODAS", max_robos=2, convite=None):
     p, hh = cabeca(y, "Quando o robô entra sozinho")
     yy = y + hh + 12
     for rid, label, dica in REGRAS:
@@ -158,7 +158,19 @@ def card_regra(y, atual="TODAS", max_robos=2):
            f"Até {max_robos} robôs entram ao mesmo tempo; se todos estiverem ocupados, você recebe um aviso e pode usar a extensão.")
     t, n = linhas(X0 + 20, yy + 30, txt, CW - 40)
     p.append(t)
-    h = yy - y + 18 + n * 18 + 12
+    yy += 18 + n * 18 + 12
+    if convite:  # robô como convidado (#466): InviteEmailTip em AgendaView.tsx
+        p.append(LN(X0 + 1, yy, CW - 2))
+        p.append(T(X0 + 20, yy + 28, "Para o robô entrar sem esperar", 13, 500))
+        t, n = linhas(X0 + 20, yy + 48, "Nas reuniões que você organiza, adicione este e-mail como convidado. Assim o robô entra direto, "
+                      "sem ninguém precisar admitir. Sem ele no convite, o robô pede para entrar, como sempre.", CW - 40)
+        p.append(t)
+        yc = yy + 48 + n * 18
+        cw = round(ui.larg_texto(convite, 12.5, 400) + 16)
+        p.append(R(X0 + 20, yc - 4, cw, 26, 6, C["fundo"]) + T(X0 + 28, yc + 13, convite, 12.5, 400, C["texto_sec"]))
+        p.append(botao_sm(X0 + 20 + cw + 8, yc - 5, "Copiar", fim=False)[0])
+        yy = yc + 34
+    h = yy - y
     return [cartao(y, h)] + p, h
 
 
@@ -338,8 +350,14 @@ def tela_estados():
     return p, 900
 
 
+def tela_robo_convidado():
+    return pagina([lambda y: card_agendas(y, True), lambda y: card_regra(y, convite="robo@exemplo.com"), lambda y: card_enviar(y)],
+                  toast_txt="E-mail do robô copiado.")
+
+
 TELAS = [("01-agenda-conectada", tela_conectada), ("02-agenda-sem-agenda", tela_sem_agenda),
-         ("03-agenda-robo-enviado", tela_robo_enviado), ("04-estados-do-robo", tela_estados)]
+         ("03-agenda-robo-enviado", tela_robo_enviado), ("04-estados-do-robo", tela_estados),
+         ("05-agenda-robo-convidado", tela_robo_convidado)]
 
 if __name__ == "__main__":
     for nome, fn in TELAS:
