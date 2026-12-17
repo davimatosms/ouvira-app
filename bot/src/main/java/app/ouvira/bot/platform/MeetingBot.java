@@ -29,6 +29,9 @@ public interface MeetingBot {
     /** Pessoas na chamada além do robô, ou -1 se não deu para contar. */
     int othersCount(Page page);
 
+    /** Uma linha para o log quando a contagem falha (os botões que a tela mostra). Nunca lança. */
+    default String peopleDebug(Page page) { return ""; }
+
     /**
      * Nomes de quem está na chamada agora, sem o robô, lidos do painel de pessoas. Lista vazia se o painel não deu
      * para ler. Pode abrir e fechar painéis, mas deixa o chat aberto de novo. Nunca lança.
