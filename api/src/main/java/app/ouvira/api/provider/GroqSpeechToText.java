@@ -9,6 +9,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.LongSupplier;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,6 +49,19 @@ public class GroqSpeechToText implements SpeechToText {
      * em trechos de silêncio ou áudio ruim. O teste {@code promptEmPortuguesSoTemEstilo} guarda isso.
      */
     static final String PROMPT_PT = "Transcrição de uma reunião em português do Brasil, com acentuação e pontuação corretas.";
+
+    /**
+     * Pedaços já transcritos ficam na memória por este tempo. Assim, quando a Groq recusa um pedaço no meio e o job
+     * volta para a fila, a nova tentativa continua de onde parou e não paga de novo os pedaços que já deram certo.
+     * Sem isso, uma reunião maior que a cota de uma hora (1.800 s) nunca terminava.
+     */
+    static final long CACHE_TTL_MS = 3 * 60 * 60 * 1000L;
+    static final int CACHE_MAX = 300;
+
+    record CachedChunk(List<Transcript.Segment> segments, long at) {}
+
+    private final Map<String, CachedChunk> done = new ConcurrentHashMap<>();
+    LongSupplier now = System::currentTimeMillis;
 
     @FunctionalInterface
     interface Sleeper {
@@ -91,8 +107,23 @@ public class GroqSpeechToText implements SpeechToText {
             tmp = Files.createTempDirectory("ouvira-stt-");
             List<AudioConverter.Chunk> chunks = converter.splitForTranscription(audio, tmp);
             List<List<Transcript.Segment>> parts = new ArrayList<>();
-            for (AudioConverter.Chunk chunk : chunks) {
-                parts.add(transcribeChunk(chunk, language));
+            String base = cacheBase(audio, language);
+            int reused = 0;
+            for (int i = 0; i < chunks.size(); i++) {
+                AudioConverter.Chunk chunk = chunks.get(i);
+                String key = base == null ? null : base + "|" + i + "|" + chunk.offsetMs();
+                List<Transcript.Segment> cached = cached(key);
+                if (cached != null) {
+                    parts.add(cached);
+                    reused++;
+                    continue;
+                }
+                List<Transcript.Segment> part = transcribeChunk(chunk, language);
+                remember(key, part);
+                parts.add(part);
+            }
+            if (reused > 0) {
+                log.info("Reaproveitei {} de {} pedaço(s) já transcritos numa tentativa anterior", reused, chunks.size());
             }
             List<Transcript.Segment> merged = merge(chunks, parts);
             String text = String.join(" ", merged.stream().map(Transcript.Segment::text).toList());
@@ -102,6 +133,42 @@ public class GroqSpeechToText implements SpeechToText {
         } finally {
             deleteTree(tmp);
         }
+    }
+
+    /** Identifica o áudio (caminho, tamanho e data) e o pedido. Sem conseguir ler o arquivo, não guarda nada. */
+    private String cacheBase(Path audio, String language) {
+        try {
+            return audio.toAbsolutePath() + "|" + Files.size(audio) + "|" + Files.getLastModifiedTime(audio).toMillis()
+                    + "|" + model + "|" + language;
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    private List<Transcript.Segment> cached(String key) {
+        if (key == null) return null;
+        CachedChunk c = done.get(key);
+        if (c == null) return null;
+        if (now.getAsLong() - c.at() > CACHE_TTL_MS) {
+            done.remove(key);
+            return null;
+        }
+        return c.segments();
+    }
+
+    private void remember(String key, List<Transcript.Segment> segments) {
+        if (key == null) return;
+        long t = now.getAsLong();
+        done.entrySet().removeIf(e -> t - e.getValue().at() > CACHE_TTL_MS);
+        while (done.size() >= CACHE_MAX) {
+            done.entrySet().stream().min(Comparator.comparingLong(e -> e.getValue().at()))
+                    .ifPresent(e -> done.remove(e.getKey()));
+        }
+        done.put(key, new CachedChunk(List.copyOf(segments), t));
+    }
+
+    int cachedChunks() {
+        return done.size();
     }
 
     /**

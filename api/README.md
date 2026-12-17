@@ -40,7 +40,7 @@ As migrações Flyway (`src/main/resources/db/migration`) rodam na subida. Stack
 | `DAILY_MINUTES_PER_USER` | `120` | teto diário de áudio por usuário (403 ao passar), para ninguém consumir a cota de todos |
 | `APP_URL` | `http://localhost:3000` | base do link do e-mail "reunião pronta" (`/app/reuniao?id=`) |
 | `OUVIRA_TIMEZONE` | `America/Sao_Paulo` | fuso do "dia" do usuário, do reset mensal e dos textos da previsão |
-| `GROQ_STT_AUDIO_PER_HOUR` / `GROQ_STT_AUDIO_PER_DAY` | `7200` / `28800` | cota de áudio do Whisper (segundos) |
+| `GROQ_STT_AUDIO_PER_HOUR` / `GROQ_STT_AUDIO_PER_DAY` | `1800` / `28800` | cota de áudio do Whisper (segundos). A Groq mede a hora em janela móvel |
 | `GROQ_LLM_TPD` (e `_TPM`, `_RPM`, `_RPD`) | `200000` (`8000`, `30`, `1000`) | cota do LLM; todos os limites ficam em `ouvira.groq.limits.*` |
 | `OUVIRA_AUDIO_FFMPEG_ENABLED` | `false` | `true` usa ffmpeg/ffprobe (`FFMPEG_PATH`, `FFPROBE_PATH`); `false` usa conversor falso |
 | `GROQ_API_KEY` | vazio | com chave: transcrição real (Whisper na Groq); vazio: `SpeechToText` falso |
