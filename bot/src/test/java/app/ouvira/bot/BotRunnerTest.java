@@ -837,6 +837,8 @@ class BotRunnerTest {
         assertEquals("/tmp/runtime-bot", env.get("XDG_RUNTIME_DIR"), "o PulseAudio do robô fica aqui");
         assertEquals("/home/pwuser", env.get("HOME"));
         assertEquals("ouvira_7", env.get("PULSE_SINK"));
+        assertEquals("ouvira_7_mudo.monitor", env.get("PULSE_SOURCE"),
+                "o microfone do robô é um sink mudo, nunca o som da própria reunião");
     }
 
     @Test
@@ -850,7 +852,7 @@ class BotRunnerTest {
     void asOpcoesDoNavegadorLevamOAmbienteInteiro() {
         var options = BotRunner.launchOptions(false, java.util.Map.of("DISPLAY", ":99"), "ouvira_1");
 
-        assertEquals(java.util.Map.of("DISPLAY", ":99", "PULSE_SINK", "ouvira_1"), options.env);
+        assertEquals(java.util.Map.of("DISPLAY", ":99", "PULSE_SINK", "ouvira_1", "PULSE_SOURCE", "ouvira_1_mudo.monitor"), options.env);
         assertEquals(Boolean.FALSE, options.headless);
     }
 }

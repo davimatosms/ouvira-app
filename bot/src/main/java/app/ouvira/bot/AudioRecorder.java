@@ -28,6 +28,7 @@ public class AudioRecorder implements AutoCloseable {
     private final String sinkName;
     private final Path output;
     private String moduleId;
+    private String micModuleId;
     private Process ffmpeg;
 
     public AudioRecorder(long sessionId, Path workDir) {
@@ -39,11 +40,29 @@ public class AudioRecorder implements AutoCloseable {
 
     public Path output() { return output; }
 
-    /** Cria o sink e devolve o nome para o Chromium (PULSE_SINK). Chamar antes de abrir o navegador. */
+    /**
+     * Cria o sink e devolve o nome para o Chromium (PULSE_SINK). Chamar antes de abrir o navegador. Cria também o
+     * microfone mudo da sessão ({@link #micSinkName}), para o Chromium nunca captar o próprio som da reunião.
+     */
     public String createSink() throws IOException, InterruptedException {
         Files.createDirectories(output.getParent());
         moduleId = run(createSinkCommand(sinkName)).trim();
+        try {
+            micModuleId = run(createSinkCommand(micSinkName(sinkName))).trim();
+        } catch (IOException e) {
+            // sem ele o PULSE_SOURCE aponta para uma fonte que não existe e o Chromium fica sem microfone: também serve
+            log.warn("Não consegui criar o microfone mudo da sessão: {}", e.getMessage());
+        }
         return sinkName;
+    }
+
+    /**
+     * Sink nulo que ninguém toca: o monitor dele é o microfone do Chromium ({@code PULSE_SOURCE}). Sem isso, a fonte
+     * padrão do PulseAudio tende a ser o monitor do sink da sessão, e um microfone que ficou ligado na reunião
+     * devolveria o som dela para todos, com eco.
+     */
+    public static String micSinkName(String sinkName) {
+        return sinkName + "_mudo";
     }
 
     /** Começa a gravar (quando o robô é admitido, para não guardar o silêncio da sala de espera). */
@@ -128,7 +147,13 @@ public class AudioRecorder implements AutoCloseable {
         } catch (IOException | InterruptedException e) {
             log.warn("Falha ao desfazer o sink {}: {}", sinkName, e.getMessage());
         }
+        try {
+            if (micModuleId != null && !micModuleId.isBlank()) run(List.of("pactl", "unload-module", micModuleId.trim()));
+        } catch (IOException | InterruptedException e) {
+            log.warn("Falha ao desfazer o microfone mudo {}: {}", micSinkName(sinkName), e.getMessage());
+        }
         moduleId = null;
+        micModuleId = null;
     }
 
     static List<String> createSinkCommand(String sinkName) {

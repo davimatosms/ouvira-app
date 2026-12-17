@@ -97,10 +97,16 @@ public class BotRunner {
         }
     }
 
-    /** Ambiente do navegador: o do robô, com o sink da sessão quando houver. */
+    /**
+     * Ambiente do navegador: o do robô, com o sink da sessão quando houver. O som da reunião sai no sink
+     * ({@code PULSE_SINK}) e o microfone é o monitor do sink mudo da sessão ({@code PULSE_SOURCE}): só silêncio.
+     */
     static Map<String, String> browserEnv(Map<String, String> baseEnv, String sink) {
         Map<String, String> env = new HashMap<>(baseEnv);
-        if (sink != null && !sink.isBlank()) env.put("PULSE_SINK", sink);
+        if (sink != null && !sink.isBlank()) {
+            env.put("PULSE_SINK", sink);
+            env.put("PULSE_SOURCE", AudioRecorder.micSinkName(sink) + ".monitor");
+        }
         return env;
     }
 
