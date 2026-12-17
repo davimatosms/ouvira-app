@@ -3,6 +3,7 @@ import "./popup.css";
 import { chaveReuniao, PLATAFORMAS_DE_REUNIAO, teclaDoComando, tituloReuniao, type Avisado } from "./atalho";
 import * as api from "./api";
 import { barraEnvio, porcentagem } from "./barra-envio";
+import { DIGITOS_CODIGO, distribuirDigitos } from "./codigo";
 import { acaoDoTique, ESPERA_REENVIO_MS, htmlDoReenvio, segundosParaReenviar } from "./reenvio";
 import {
   aplicarChegadaDaLista, htmlBlocoRecentes, montarRecentes, podeEscreverPronto, type ItemRecente, type TelaRecentes,
@@ -130,18 +131,21 @@ function telaCodigo() {
   const boxes = [...document.querySelectorAll<HTMLInputElement>("#caixas input")];
   const code = () => boxes.map((b) => b.value).join("");
   const sync = () => { ($("#verificar") as HTMLButtonElement).disabled = code().length !== 6; };
-  const fill = (digits: string) => {
-    digits.split("").slice(0, 6).forEach((d, i) => (boxes[i]!.value = d));
-    boxes[Math.min(digits.length, 5)]!.focus();
+  const fill = (digits: string, inicio = 0) => {
+    const { valores, foco } = distribuirDigitos(boxes.map((b) => b.value), inicio, digits);
+    valores.forEach((v, i) => (boxes[i]!.value = v));
+    boxes[foco]!.focus();
     sync();
-    if (digits.length >= 6) submit();
+    if (code().length === DIGITOS_CODIGO) submit();
   };
   const submit = () => doLogin(() => api.verifyEmailCode(email, code())).then(() => {
     if (formError) { boxes.forEach((b) => (b.value = "")); boxes[0]?.focus(); }
   });
   boxes.forEach((b, i) => {
     b.addEventListener("input", () => {
-      b.value = b.value.replace(/\D/g, "").slice(-1);
+      const digitos = b.value.replace(/\D/g, "");
+      if (digitos.length > 1) return fill(digitos, i); // código inteiro numa caixa só (#382)
+      b.value = digitos;
       if (b.value && i < 5) boxes[i + 1]!.focus();
       sync();
       if (code().length === 6) submit();
