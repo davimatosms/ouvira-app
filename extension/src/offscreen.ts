@@ -11,7 +11,7 @@ import { LiveUploader, enviarInteira, type LiveLost } from "./live";
 import { SELO_A_CADA_MS } from "./selo";
 import { ENVIAR_NIVEL_A_CADA_MS, LimitadorNivel } from "./medidor";
 import { abrirMicrofone } from "./microfone";
-import { apagarGuardada, guardar, lerGuardada } from "./guardada";
+import { apagarGuardada, guardar, guardarTrecho, guardaTrechos, GUARDAR_TRECHOS_MS, lerGuardada } from "./guardada";
 import { DetectorSilencio, MEDIR_A_CADA_MS, nivelRms } from "./silencio";
 import type { MeetingType, Msg } from "./types";
 
@@ -146,6 +146,27 @@ async function start(p: Extract<Msg, { to: "offscreen"; type: "start" }>) {
   pararSelo();
   selo = setInterval(() => send({ to: "background", type: "selo" }), SELO_A_CADA_MS);
   medirVolume(analisador);
+  guardarAosPoucos(p.title, p.meetingType);
+}
+
+// #439: a cada 30 s, os trechos novos vão para o IndexedDB. Se o Chrome fechar no meio, o que foi gravado volta.
+let guardando: ReturnType<typeof setInterval> | null = null;
+let salvos = 0;
+let proximoTrecho = 0;
+function guardarAosPoucos(title: string, meetingType: MeetingType) {
+  pararDeGuardar();
+  salvos = 0; proximoTrecho = 0;
+  guardando = setInterval(() => {
+    if (!guardaTrechos(live) || chunks.length <= salvos) return;
+    const novos = chunks.slice(salvos);
+    salvos = chunks.length;
+    const meta = { title, meetingType, gravadoMs: agoraGravado() };
+    void guardarTrecho(proximoTrecho++, new Blob(novos, { type: "audio/webm" }), meta).catch(() => {});
+  }, GUARDAR_TRECHOS_MS);
+}
+function pararDeGuardar() {
+  if (guardando) clearInterval(guardando);
+  guardando = null;
 }
 
 function pause() {
@@ -158,6 +179,7 @@ function resume() {
 }
 
 function cleanup() {
+  pararDeGuardar();
   pararMedidor();
   pararSelo();
   streams.forEach((s) => s.getTracks().forEach((t) => t.stop()));

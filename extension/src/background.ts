@@ -5,7 +5,7 @@ import { getUsage, renovarSessao, startEmailLogin } from "./api";
 import { config } from "./config";
 import { MSG_REMETENTE_RECUSADO, remetentePermitido } from "./remetente";
 import { CHAVE_ULTIMA_REUNIAO } from "./pronta";
-import { aoAtualizar, aoReabrir, apagarGuardada, temGuardada } from "./guardada";
+import { aoAtualizar, aoReabrir, apagarGuardada, lerMeta, temGuardada } from "./guardada";
 import { textoDoSelo } from "./selo";
 import { CHAVE_MICROFONE } from "./microfone";
 import { aposPausaRecusada, capturaPerdida, reenvioNaoComecou, respondeuOk } from "./captura-perdida";
@@ -233,7 +233,7 @@ chrome.runtime.onMessage.addListener((m: Msg, sender, sendResponse) => {
 // subiu continua com "Tentar de novo" (#417).
 chrome.runtime.onStartup.addListener(async () => {
   const rec = await getRec();
-  if (rec && !(await hasOffscreen())) await setRec(aoReabrir(rec, await temGuardada()));
+  if (rec && !(await hasOffscreen())) await setRec(aoReabrir(rec, await temGuardada(), (await lerMeta())?.gravadoMs));
   await chrome.storage.local.remove("avisado"); // os ids das abas mudam quando o Chrome reinicia
 });
 
@@ -241,7 +241,7 @@ chrome.runtime.onStartup.addListener(async () => {
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (reason !== "update") return;
   const rec = await getRec();
-  if (rec && !(await hasOffscreen())) await setRec(aoAtualizar(rec, await temGuardada()));
+  if (rec && !(await hasOffscreen())) await setRec(aoAtualizar(rec, await temGuardada(), Date.now(), (await lerMeta())?.gravadoMs));
 });
 
 // Atalho de teclado (#194, padrão Alt+Shift+O): começa ou para a gravação sem abrir o popup.
