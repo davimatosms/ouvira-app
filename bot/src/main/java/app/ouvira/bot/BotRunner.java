@@ -102,6 +102,9 @@ public class BotRunner {
     Outcome session(ApiClient.Claim claim, SessionMachine machine, MeetingBot bot, Page page, AudioRecorder recorder)
             throws InterruptedException {
         Step last = drive(claim, machine, bot, page, recorder);
+        // Se a interrupção chegou depois de o laço já ter terminado, limpa o sinal aqui também: sair da chamada, fechar
+        // o ffmpeg com "q" e enviar o áudio esperam, e falhariam na hora com a thread interrompida.
+        Thread.interrupted();
         finish(claim, last, bot, page, recorder);
         return last.outcome();
     }
@@ -115,7 +118,7 @@ public class BotRunner {
         } catch (RuntimeException e) {
             log.warn("Sessão {}: não consegui entrar: {}", id, e.getMessage());
             screenshot(page, id, "entrada");
-            Step step = machine.on(joinFailure(id, bot, page), clock.get());
+            Step step = machine.on(stopRequested(id) ? Signal.SHUTDOWN : joinFailure(id, bot, page), clock.get());
             apply(id, step, machine, bot, page, recorder);
             return step;
         }
@@ -124,7 +127,8 @@ public class BotRunner {
             Instant now = clock.get();
             Step step = Step.NONE;
             try {
-                step = poll(machine, bot, page, now);
+                if (stopRequested(id)) step = machine.on(Signal.SHUTDOWN, now);
+                if (!step.changed()) step = poll(machine, bot, page, now);
                 if (!step.changed() && Duration.between(lastBeat, now).compareTo(HEARTBEAT) >= 0) {
                     lastBeat = now;
                     if (heartbeat(id, machine.phase())) step = machine.on(Signal.STOP_REQUESTED, now);
@@ -139,16 +143,24 @@ public class BotRunner {
                 }
                 if (!step.changed()) step = machine.tick(now, machine.phase() == Phase.RECORDING ? bot.othersCount(page) : -1);
             } catch (RuntimeException e) {
-                log.warn("Sessão {}: erro no navegador: {}", id, e.getMessage());
-                screenshot(page, id, "erro");
-                step = machine.on(Signal.ERROR, now);
+                if (stopRequested(id)) {
+                    step = machine.on(Signal.SHUTDOWN, now);   // a interrupção derrubou a chamada ao navegador
+                } else {
+                    log.warn("Sessão {}: erro no navegador: {}", id, e.getMessage());
+                    screenshot(page, id, "erro");
+                    step = machine.on(Signal.ERROR, now);
+                }
             }
             if (step.changed()) {
                 step = apply(id, step, machine, bot, page, recorder);
                 if (step.finished()) return step;
                 lastBeat = now;
             }
-            sleeper.accept(LOOP);
+            try {
+                sleeper.accept(LOOP);
+            } catch (RuntimeException e) {
+                if (!Thread.currentThread().isInterrupted()) throw e;   // interrompida na espera: a próxima volta encerra a sessão
+            }
         }
     }
 
@@ -166,6 +178,17 @@ public class BotRunner {
             case SIGN_IN_REQUIRED -> Signal.SIGN_IN_REQUIRED;
             case UNKNOWN -> Signal.ERROR;
         };
+    }
+
+    /**
+     * O processo está desligando: o pool interrompeu a thread da sessão. Limpa o sinal ao ver, porque informar a API,
+     * sair da chamada, fechar o ffmpeg e enviar o áudio falhariam na hora com a thread interrompida; a thread termina
+     * logo depois e o pool já está parando, então o sinal não faz falta a mais ninguém.
+     */
+    private static boolean stopRequested(long id) {
+        if (!Thread.interrupted()) return false;
+        log.info("Sessão {}: o robô está desligando; encerrando a sessão", id);
+        return true;
     }
 
     /** Lê a tela e a traduz em sinal para a máquina. */

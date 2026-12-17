@@ -18,6 +18,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
@@ -38,6 +39,8 @@ class BotRunnerTest {
 
     private Instant now = T0;
     private int loops;
+    /** Volta do laço em que o "pool" interrompe a thread da sessão, como no desligamento (-1 = nunca). */
+    private int interruptAtLoop = -1;
     private final List<Duration> sleeps = new ArrayList<>();
     private final FakeBackend api = new FakeBackend();
     private final FakeMeeting meeting = new FakeMeeting();
@@ -316,6 +319,55 @@ class BotRunnerTest {
         assertTrue(meeting.left);
     }
 
+    @AfterEach
+    void limpaInterrupcao() {
+        Thread.interrupted();   // não deixa um teste que falhou interromper o próximo
+    }
+
+    @Test
+    void desligamentoGravandoSaiEnviaOAudioParcialEInformaOMotivo() throws Exception {
+        meeting.states(PageState.IN_CALL);
+        meeting.others = 3;
+        interruptAtLoop = 5;
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals(List.of("GRAVANDO", "ERRO: " + SessionMachine.SHUTDOWN_RECORDING_DETAIL), api.reports);
+        assertTrue(meeting.left, "sai da chamada");
+        assertFalse(recorder.isRecording(), "fecha o gravador");
+        assertEquals(List.of(recorder.output()), api.uploads, "envia o áudio parcial");
+        assertEquals(5, loops, "encerra na volta seguinte à interrupção");
+        assertFalse(Thread.currentThread().isInterrupted());
+    }
+
+    @Test
+    void desligamentoNaSalaDeEsperaSoSaiSemAudio() throws Exception {
+        meeting.states(PageState.LOBBY);
+        interruptAtLoop = 3;
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.FAILED, run(recorder));
+
+        assertEquals(List.of("SALA_DE_ESPERA", "ERRO: " + SessionMachine.SHUTDOWN_BEFORE_DETAIL), api.reports);
+        assertEquals(0, recorder.starts);
+        assertTrue(api.uploads.isEmpty());
+        assertTrue(meeting.left);
+    }
+
+    @Test
+    void desligamentoNoMeioDeUmaChamadaAoNavegadorNaoViraErroDoNavegador() throws Exception {
+        meeting.states(PageState.IN_CALL);
+        meeting.interruptInOthers = true;
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals("ERRO: " + SessionMachine.SHUTDOWN_RECORDING_DETAIL, api.reports.get(api.reports.size() - 1));
+        assertEquals(List.of(recorder.output()), api.uploads);
+        assertTrue(meeting.left);
+    }
+
     @Test
     void escolheAPlataformaPeloNome() {
         assertInstanceOf(GoogleMeetBot.class, BotRunner.platform("MEET"));
@@ -340,6 +392,11 @@ class BotRunnerTest {
                 dir.resolve("debug"), true, BotConfig.DEFAULT_NOTICE, null, Duration.ofSeconds(60), ADMIT, 7);
         BotRunner runner = new BotRunner(config, api, () -> now, d -> {
             if (++loops > 10_000) throw new AssertionError("o laço não terminou");
+            if (loops == interruptAtLoop) {
+                // o que o BotRunner.sleep de verdade faz ao ser interrompido
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Interrompido");
+            }
             sleeps.add(d);
             now = now.plus(d);
         });
@@ -388,7 +445,8 @@ class BotRunnerTest {
         }
 
         @Override
-        public Path stop() {
+        public Path stop() throws InterruptedException {
+            if (Thread.currentThread().isInterrupted()) throw new InterruptedException("waitFor com a thread interrompida");
             running = false;
             return Files.exists(output()) ? output() : null;
         }
@@ -414,18 +472,25 @@ class BotRunnerTest {
         int uploadFailures;
         int uploadAttempts;
 
+        /** O HttpClient da ApiClient lança na hora se a thread está interrompida. */
+        private static void interruptedLikeHttpClient() throws InterruptedException {
+            if (Thread.currentThread().isInterrupted()) throw new InterruptedException("HttpClient.send com a thread interrompida");
+        }
+
         List<String> statuses() {
             return reports.stream().map(r -> r.split(":", 2)[0]).toList();
         }
 
         @Override
-        public boolean report(long sessionId, String status, String detail) {
+        public boolean report(long sessionId, String status, String detail) throws InterruptedException {
+            interruptedLikeHttpClient();
             reports.add(detail == null ? status : status + ": " + detail);
             return stopRequested;
         }
 
         @Override
-        public long uploadAudio(long sessionId, Path audio) throws IOException {
+        public long uploadAudio(long sessionId, Path audio) throws IOException, InterruptedException {
+            interruptedLikeHttpClient();
             uploadAttempts++;
             if (uploadError != null) throw uploadError;
             if (uploadAttempts <= uploadFailures) throw new IOException("API reiniciando (tentativa " + uploadAttempts + ")");
@@ -448,6 +513,8 @@ class BotRunnerTest {
         MeetingBot.JoinProblem joinProblem = MeetingBot.JoinProblem.UNKNOWN;
         RuntimeException joinProblemError;
         RuntimeException othersError;
+        /** Interrompe a thread no meio da contagem de pessoas, como um desligamento durante uma chamada ao navegador. */
+        boolean interruptInOthers;
         int others = 2;
         boolean left;
 
@@ -475,6 +542,10 @@ class BotRunnerTest {
         @Override
         public int othersCount(Page page) {
             if (othersError != null) throw othersError;
+            if (interruptInOthers) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Target closed");
+            }
             return others;
         }
 
@@ -490,6 +561,7 @@ class BotRunnerTest {
 
         @Override
         public void leave(Page page) {
+            if (Thread.currentThread().isInterrupted()) throw new IllegalStateException("navegador com a thread interrompida");
             left = true;
         }
     }
