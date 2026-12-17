@@ -127,4 +127,23 @@ class GoogleMeetBotTest extends LeituraDaTelaTest {
         fake.evaluateResults.put(GoogleMeetBot.Sel.PEOPLE, 3);
         assertEquals(2, bot.othersCount(fake.page));
     }
+
+    @Test
+    void trechosDeFalaDaPaginaViramSpeakerTurn() {
+        List<SpeakerTurn> turns = GoogleMeetBot.parseTurns(List.of(
+                List.of("Ana Souza", "1700000000000", "1700000004000"),
+                List.of("quebrado", "x", "1"),
+                List.of("curto"),
+                "lixo"));
+        assertEquals(List.of(new SpeakerTurn("Ana Souza", 1_700_000_000_000L, 1_700_000_004_000L)), turns);
+        assertEquals(List.of(), GoogleMeetBot.parseTurns(null));
+    }
+
+    @Test
+    void observadorLeLegendasEBlocosDeVideoSemDuplicarInstalacao() {
+        assertTrue(GoogleMeetBot.WATCH_SCRIPT.contains("if (window.__ouvSpk) return true"));
+        assertTrue(GoogleMeetBot.WATCH_SCRIPT.contains("data-participant-id"));
+        assertTrue(GoogleMeetBot.WATCH_SCRIPT.contains("aria-label*=\"aption\" i"));
+        assertTrue(Sel.CAPTIONS_ON.contains("Turn on captions"));
+    }
 }

@@ -34,6 +34,8 @@ public class GoogleMeetBot implements MeetingBot {
         static final String LEAVE = "button[aria-label*='Leave call' i], button[aria-label*='Sair da chamada' i]";
         static final String PEOPLE = "button[aria-label*='Show everyone' i], button[aria-label*='People' i], "
                 + "button[aria-label*='Mostrar todos' i], button[aria-label*='Pessoas' i]";
+        static final String CAPTIONS_ON = "button[aria-label*='Turn on captions' i], button[aria-label*='Ativar legendas' i]";
+        static final String CAPTIONS_OFF = "button[aria-label*='Turn off captions' i], button[aria-label*='Desativar legendas' i]";
         static final String CHAT_BUTTON = "button[aria-label*='Chat with everyone' i], button[aria-label*='Chat com todos' i]";
         /** Cada pessoa no painel de pessoas (aberto pelo botão {@link #PEOPLE}). */
         static final String PEOPLE_ITEMS = "[role='list'][aria-label*='Participants' i] [role='listitem'], "
@@ -187,6 +189,137 @@ public class GoogleMeetBot implements MeetingBot {
                 // a próxima leitura do chat tenta abrir de novo
             }
         }
+    }
+
+    /**
+     * Observa quem fala, num laço de 250 ms dentro da página. Duas fontes, porque o Meet muda as classes com frequência:
+     * a legenda (cada bloco começa com o nome de quem fala; o bloco cujo texto cresceu é de quem está falando) e os
+     * blocos de vídeo ({@code data-participant-id}) com o indicador de fala ligado. Um nome que some por mais de 1 s
+     * fecha o trecho. Os trechos ficam em {@code window.__ouvSpk} até o Java ler.
+     */
+    static final String WATCH_SCRIPT = """
+            (botName) => {
+              if (window.__ouvSpk) return true;
+              const st = { open: {}, done: [], seen: 0, captions: false, tiles: 0, lens: new WeakMap() };
+              window.__ouvSpk = st;
+              const SPEAKING = '.Oaajhc, .HX2H7, .wEsLMd, .OgVli, [data-is-speaking="true"]';
+              const me = (botName || '').trim().toLowerCase();
+              const firstLine = (el) => ((el && el.innerText) || '').split('\\n').map(x => x.trim()).find(x => x) || '';
+              const ok = (n) => n && n.length <= 200 && n.toLowerCase() !== me && !/^(you|você|voce)$/i.test(n);
+              const fromCaptions = () => {
+                const region = document.querySelector('[role="region"][aria-label*="aption" i], [role="region"][aria-label*="egenda" i]');
+                st.captions = !!region;
+                if (!region) return [];
+                const out = [];
+                region.querySelectorAll('img').forEach(img => {
+                  let block = img.parentElement;
+                  while (block && block !== region && block.parentElement !== region
+                         && !(block.innerText || '').includes('\\n')) block = block.parentElement;
+                  if (!block || block === region) return;
+                  const text = block.innerText || '';
+                  const before = st.lens.get(block) || 0;
+                  st.lens.set(block, text.length);
+                  if (text.length > before) out.push(firstLine(block));
+                });
+                return out;
+              };
+              const fromTiles = () => {
+                const tiles = document.querySelectorAll('[data-participant-id]');
+                st.tiles = tiles.length;
+                const out = [];
+                tiles.forEach(t => {
+                  if (!t.querySelector(SPEAKING)) return;
+                  const named = t.querySelector('[data-self-name]');
+                  out.push(named ? named.getAttribute('data-self-name') : firstLine(t));
+                });
+                return out;
+              };
+              const tick = () => {
+                const now = Date.now();
+                let names = [];
+                try { names = fromCaptions().concat(fromTiles()); } catch (e) { names = []; }
+                new Set(names.map(n => (n || '').replace(/\\s*\\((you|você|voce)\\)$/i, '').trim()).filter(ok)).forEach(n => {
+                  st.seen++;
+                  const o = st.open[n];
+                  if (o) o.e = now; else st.open[n] = { s: now, e: now };
+                });
+                for (const [n, o] of Object.entries(st.open)) {
+                  if (now - o.e > 1000) { st.done.push({ n, s: o.s, e: o.e }); delete st.open[n]; }
+                }
+                if (st.done.length > 5000) st.done.splice(0, st.done.length - 5000);
+              };
+              st.timer = setInterval(tick, 250);
+              return true;
+            }""";
+
+    static final String DRAIN_SCRIPT = """
+            (flush) => {
+              const st = window.__ouvSpk;
+              if (!st) return [];
+              if (flush) {
+                for (const [n, o] of Object.entries(st.open)) st.done.push({ n, s: o.s, e: Math.max(o.e, o.s + 250) });
+                st.open = {};
+              }
+              const out = st.done.map(t => [t.n, String(t.s), String(t.e)]);
+              st.done = [];
+              return out;
+            }""";
+
+    static final String SPEAKERS_DEBUG_SCRIPT = """
+            () => {
+              const st = window.__ouvSpk;
+              if (!st) return 'observador não instalado';
+              return 'legendas=' + (st.captions ? 'sim' : 'não') + ' blocosDeVideo=' + st.tiles + ' leiturasComNome=' + st.seen;
+            }""";
+
+    @Override
+    public void watchSpeakers(Page page, String botName) {
+        try {
+            if (!Dom.visible(page, Sel.CAPTIONS_OFF)) Dom.clickAny(page, 2000, Sel.CAPTIONS_ON);
+        } catch (RuntimeException ignored) {
+            // sem legendas ainda dá para ler os blocos de vídeo
+        }
+        try {
+            page.evaluate(WATCH_SCRIPT, botName);
+        } catch (RuntimeException ignored) {
+            // a próxima leitura devolve vazio e o log mostra que o observador não está instalado
+        }
+    }
+
+    @Override
+    public List<SpeakerTurn> speakerTurns(Page page, boolean flush) {
+        try {
+            return parseTurns(page.evaluate(DRAIN_SCRIPT, flush));
+        } catch (RuntimeException e) {
+            return List.of();
+        }
+    }
+
+    @Override
+    public String speakersDebug(Page page) {
+        try {
+            return String.valueOf(page.evaluate(SPEAKERS_DEBUG_SCRIPT));
+        } catch (RuntimeException e) {
+            return "não consegui ler: " + e.getMessage();
+        }
+    }
+
+    /** Converte o que o {@link #DRAIN_SCRIPT} devolve ({@code [[nome, início, fim], ...]}). Ignora itens malformados. */
+    static List<SpeakerTurn> parseTurns(Object raw) {
+        if (!(raw instanceof List<?> items)) return List.of();
+        List<SpeakerTurn> out = new java.util.ArrayList<>();
+        for (Object item : items) {
+            if (!(item instanceof List<?> t) || t.size() < 3) continue;
+            try {
+                String name = String.valueOf(t.get(0));
+                long start = Long.parseLong(String.valueOf(t.get(1)));
+                long end = Long.parseLong(String.valueOf(t.get(2)));
+                out.add(new SpeakerTurn(name, start, end));
+            } catch (NumberFormatException ignored) {
+                // item malformado: fica de fora
+            }
+        }
+        return out;
     }
 
     @Override
