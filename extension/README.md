@@ -124,6 +124,10 @@ Na tela Entrar (e na de sessão expirada), "Termos de uso" e "Política de priva
 ## Foco do teclado no popup (#366)
 O popup recria a tela a cada mudança de estado. Antes do render ele guarda o `id` do controle com foco e, depois, devolve o foco a ele se o controle ainda existe e o foco caiu no corpo da página. Assim "Pausar" vira "Retomar" sem tirar o foco do botão, e avisos que chegam do storage não jogam o teclado para o topo. As confirmações de sair e de descartar continuam com a regra delas. Regra em `src/foco.ts`.
 
+## Captura que não responde (#373)
+
+O service worker fala com o documento offscreen por mensagem. Se a mensagem de começar falhar, vale como "não foi possível capturar o áudio": o estado é limpo e o offscreen fecha. Se não houver offscreen ao parar, ou ele não responder, a gravação vai para erro sem "Tentar de novo" (não há áudio guardado), com a mensagem de que se perdeu, em vez de ficar "Salvando na sua conta" para sempre. O popup deixa fechar e uma nova gravação pode começar. A decisão está em `src/captura-perdida.ts`, com teste.
+
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`). Até lá, fora do demo, a tela Entrar mostra só o e-mail (#338, `mostrarGoogle` em `src/config.ts`).
 - Login por e-mail com o captcha ligado: falta testar de ponta a ponta com a site key real (o domínio do app precisa estar na lista de hostnames do Turnstile).
