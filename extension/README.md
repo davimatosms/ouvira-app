@@ -202,6 +202,10 @@ A gravação guarda o e-mail da conta logada quando começou. Se o envio falhou 
 
 O link "Baixar o arquivo" usa o endereço do documento offscreen, que some quando o Chrome fecha ou a extensão atualiza. Sem ele, a tela de erro de envio confere se há gravação guardada no IndexedDB (#418) e mostra o botão mesmo assim. No clique, o popup lê o áudio guardado e baixa com o mesmo nome. A tela não muda: o botão é o mesmo de `docs/design/extensao/07b-erro-envio.svg`.
 
+## Texto da gravação guardada (#436)
+
+A tela de erro de envio dizia que o áudio ficava guardado só "enquanto o Chrome estiver aberto". Desde o #418 ele sobrevive ao Chrome fechar, então o texto agora é "O áudio fica guardado neste computador até ser enviado ou descartado." Telas: `docs/design/extensao/07b-erro-envio.svg` e `07c-erro-envio-outra-conta.svg`.
+
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`). Até lá, fora do demo, a tela Entrar mostra só o e-mail (#338, `mostrarGoogle` em `src/config.ts`).
 - Login por e-mail com o captcha ligado: falta testar de ponta a ponta com a site key real (o domínio do app precisa estar na lista de hostnames do Turnstile).

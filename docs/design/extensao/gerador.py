@@ -674,7 +674,7 @@ def erro_envio(h, outra_conta=False):
     if outra_conta:
         # #432: outra conta logada não reenvia o áudio; baixar e descartar continuam.
         return topo + [
-            txt(cx, 246, "\n".join(ui.quebrar("Daily · 00:41:08. O áudio continua guardado aqui enquanto o Chrome estiver aberto.", 13, 300)),
+            txt(cx, 246, "\n".join(ui.quebrar("Daily · 00:41:08. O áudio fica guardado neste computador até ser enviado ou descartado.", 13, 300)),
                 13, 400, COR["texto_sec"], "middle", lh=1.45, id="envio-erro-sub"),
             txt(cx, 300, "\n".join(ui.quebrar("Esta gravação é da conta ana@empresa.com. Entre nessa conta para enviar.", 13, 300)),
                 13, 500, COR["erro"], "middle", lh=1.45, id="envio-erro-outra-conta"),
@@ -684,7 +684,7 @@ def erro_envio(h, outra_conta=False):
     return topo + [
         txt(cx, 246, "\n".join(ui.quebrar("Não conseguimos falar com a Ouvira agora. Tente de novo em instantes.", 13, 300)),
             13, 500, COR["erro"], "middle", lh=1.45, id="envio-erro-msg"),
-        txt(cx, 300, "\n".join(ui.quebrar("Daily · 00:41:08. O áudio continua guardado aqui enquanto o Chrome estiver aberto.", 13, 300)),
+        txt(cx, 300, "\n".join(ui.quebrar("Daily · 00:41:08. O áudio fica guardado neste computador até ser enviado ou descartado.", 13, 300)),
             13, 400, COR["texto_sec"], "middle", lh=1.45, id="envio-erro-sub"),
         ui.botao(16, 352, "Tentar de novo", "primario", "lg", None, w=328, id="envio-erro-tentar"),
         ui.botao(16, 416, "Baixar o arquivo", "fantasma", "md", None, w=328, id="envio-erro-baixar"),
