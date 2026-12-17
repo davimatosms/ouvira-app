@@ -44,12 +44,15 @@ class EmailTemplateTest {
         EmailMessage m = comGrupo.invite("ana@x.com", "ABCD-2345", "https://ouvira.app/entrar?convite=ABCD-2345", expires);
 
         assertThat(m.text())
-                .contains("Entre no grupo do beta no WhatsApp para falar direto com o desenvolvedor:")
-                .contains("https://chat.whatsapp.com/abc?x=1&y=2")
+                .contains("Fale direto com o Davi")
+                .contains("Entrar no grupo: https://chat.whatsapp.com/abc?x=1&y=2")
                 .doesNotContain("{{");
         assertThat(m.html())
+                .contains("Fale direto com o Davi")
                 .contains("href=\"https://chat.whatsapp.com/abc?x=1&amp;y=2\"")
-                .contains("Entrar no grupo do WhatsApp")
+                .contains(">Entrar no grupo</span></a>")
+                .contains("src=\"https://ouvira.app/email-whatsapp.png\"")
+                .contains("background:#2459E8")
                 .doesNotContain("{{");
     }
 
