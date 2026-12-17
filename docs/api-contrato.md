@@ -193,3 +193,9 @@ Rotas em `/api/admin/**` exigem o JWT de um usuário cujo e-mail está em `ADMIN
 | PUT | `/api/me/training-consent` | `{ accepted: boolean, version?: string }` | Mesmo formato do GET. Aceitar exige `version` igual a `currentVersion` (senão `400`); a data e a versão ficam gravadas, e cada aceite e revogação vai para um histórico. Aceitar de novo a mesma versão não muda nada. Revogar (`accepted: false`) limpa o aceite e marca as reuniões da pessoa como fora do treino |
 
 O áudio fica guardado por `AUDIO_RETENTION_DAYS` (padrão 365) e um job diário apaga os vencidos. Excluir a conta (`DELETE /api/me`) apaga todos os áudios.
+
+- **Descadastro** (sem login), link no rodapé de cada e-mail e no cabeçalho `List-Unsubscribe`:
+  - `GET /api/public/descadastro?token=` → página HTML com o botão "Não quero mais receber" (não descadastra, porque antivírus de e-mail abrem os links sozinhos).
+  - `POST /api/public/descadastro?token=` → descadastra e responde a página "Pronto, descadastrado". É o que o botão envia e o clique único do Gmail e do Outlook (`List-Unsubscribe-Post: List-Unsubscribe=One-Click`, RFC 8058).
+  - Token inválido → `400` com página "Link inválido". O token é `<e-mail>.<HMAC>` com propósito próprio, não vale como token do resumo da semana.
+  - Guarda só o SHA-256 do e-mail normalizado (tabela `email_suppression`). Quem está lá nunca recebe esse e-mail.
