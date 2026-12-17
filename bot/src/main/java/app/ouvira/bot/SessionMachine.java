@@ -94,6 +94,8 @@ public final class SessionMachine {
     private final Duration maxDuration;
     private final Duration admitTimeout;
     private final Duration aloneGrace;
+    /** Contagem ilegível por este tempo, depois que alguém já esteve na chamada, conta como sala vazia. */
+    static final Duration UNKNOWN_AS_ALONE = Duration.ofMinutes(3);
     private final Instant startedAt;
 
     private Phase phase = Phase.JOINING;
@@ -101,6 +103,8 @@ public final class SessionMachine {
     private Instant aloneSince;
     /** Alguém além do robô já esteve na chamada. Antes disso, sala vazia é só a reunião que ainda não começou. */
     private boolean sawOthers;
+    /** Desde quando a contagem está ilegível (-1), depois que alguém já esteve na chamada. */
+    private Instant unknownSince;
     private Instant outOfCallSince;
 
     public SessionMachine(Instant startedAt, Duration maxDuration, Duration admitTimeout, Duration aloneGrace) {
@@ -153,6 +157,18 @@ public final class SessionMachine {
      * Relógio da sessão. {@code others}: pessoas na chamada além do robô, ou -1 se não deu para contar
      * (nesse caso o robô não sai por "ficou sozinho").
      */
+    /**
+     * O painel de pessoas mostrou alguém além do robô agora. Vale como contagem positiva: a sala vazia passa a valer
+     * e os relógios de "sozinho" e "não sei contar" recomeçam. Como o painel é lido a cada minuto, uma contagem
+     * quebrada nunca chega a UNKNOWN_AS_ALONE enquanto ainda há gente na chamada.
+     */
+    public void othersSeen() {
+        if (phase != Phase.RECORDING) return;
+        sawOthers = true;
+        aloneSince = null;
+        unknownSince = null;
+    }
+
     public Step tick(Instant now, int others) {
         switch (phase) {
             case FINISHED:
@@ -169,7 +185,15 @@ public final class SessionMachine {
                 if (Duration.between(recordingSince, now).compareTo(maxDuration) >= 0) {
                     return finish(null, Outcome.UPLOAD, "A reunião passou do tempo máximo do robô.");
                 }
-                if (others < 0) return Step.NONE;
+                if (others < 0) {
+                    // Já teve gente e a contagem sumiu de vez: o Meet costuma esconder tudo quando só sobra o robô.
+                    // Ilegível por UNKNOWN_AS_ALONE seguidos conta como sala vazia; antes disso, não decide nada.
+                    if (!sawOthers) return Step.NONE;
+                    if (unknownSince == null) unknownSince = now;
+                    if (Duration.between(unknownSince, now).compareTo(UNKNOWN_AS_ALONE) < 0) return Step.NONE;
+                } else {
+                    unknownSince = null;
+                }
                 if (others > 0) {
                     sawOthers = true;
                     aloneSince = null;

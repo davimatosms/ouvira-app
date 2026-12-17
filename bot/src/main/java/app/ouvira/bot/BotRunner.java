@@ -212,6 +212,7 @@ public class BotRunner {
         long id = claim.sessionId();
         Step failed = join(claim, machine, bot, page, recorder);
         if (failed != null) return failed;
+        CountLog counts = new CountLog(id, bot, page);
         Instant lastBeat = clock.get();
         ChatNotice notice = new ChatNotice(id, bot, page);
         while (true) {
@@ -232,7 +233,10 @@ public class BotRunner {
                     log.error("Sessão {}: o ffmpeg parou no meio da gravação", id);
                     step = machine.on(Signal.RECORDER_FAILED, now);
                 }
-                if (!step.changed()) step = machine.tick(now, machine.phase() == Phase.RECORDING ? bot.othersCount(page) : -1);
+                if (!step.changed()) {
+                    int others = machine.phase() == Phase.RECORDING ? counts.read(now) : -1;
+                    step = machine.tick(now, others);
+                }
             } catch (RuntimeException e) {
                 if (stopRequested(id)) {
                     step = machine.on(Signal.SHUTDOWN, now);   // a interrupção derrubou a chamada ao navegador
@@ -249,7 +253,7 @@ public class BotRunner {
             }
             if (machine.phase() == Phase.RECORDING) {
                 notice.post(clock.get());   // o robô se anuncia antes de qualquer coisa
-                people.read(clock.get(), false);
+                if (people.read(clock.get(), false)) machine.othersSeen();   // o painel mostrou alguém além do robô
             }
             try {
                 sleeper.accept(LOOP);
@@ -417,6 +421,41 @@ public class BotRunner {
      * Quem apareceu no painel de pessoas durante a gravação, juntando as leituras (quem saiu antes também participou).
      * Só é enviado à API quando a reunião é guardada; se o painel nunca deu para ler, não manda nada.
      */
+    /**
+     * Lê quantas pessoas há na chamada além do robô e deixa rastro no log: o número uma vez por minuto (ou quando muda)
+     * e, na primeira vez que não dá para contar, os botões da tela e uma captura, para ajustar os seletores do Meet.
+     */
+    private final class CountLog {
+        private final long id;
+        private final MeetingBot bot;
+        private final Page page;
+        private Integer lastLogged;
+        private Instant lastLog;
+        private boolean debugged;
+
+        CountLog(long id, MeetingBot bot, Page page) {
+            this.id = id;
+            this.bot = bot;
+            this.page = page;
+        }
+
+        int read(Instant now) {
+            int others = bot.othersCount(page);
+            boolean changed = lastLogged == null || lastLogged != others;
+            if (changed || Duration.between(lastLog, now).compareTo(PARTICIPANTS_EVERY) >= 0) {
+                log.info("Sessão {}: pessoas na chamada além do robô = {}", id, others < 0 ? "não sei contar" : others);
+                lastLogged = others;
+                lastLog = now;
+            }
+            if (others < 0 && !debugged) {
+                debugged = true;
+                log.info("Sessão {}: botões na tela quando a contagem falhou: {}", id, bot.peopleDebug(page));
+                screenshot(page, id, "contagem-desconhecida");
+            }
+            return others;
+        }
+    }
+
     private final class PeopleSeen {
         private final long id;
         private final String botName;
@@ -433,8 +472,9 @@ public class BotRunner {
             this.page = page;
         }
 
-        void read(Instant now, boolean force) {
-            if (!force && last != null && Duration.between(last, now).compareTo(PARTICIPANTS_EVERY) < 0) return;
+        /** Lê o painel de pessoas (no máximo uma vez por minuto). Verdadeiro se nesta leitura apareceu alguém além do robô. */
+        boolean read(Instant now, boolean force) {
+            if (!force && last != null && Duration.between(last, now).compareTo(PARTICIPANTS_EVERY) < 0) return false;
             last = now;
             List<String> found;
             try {
@@ -445,6 +485,7 @@ public class BotRunner {
             for (String name : found) {
                 if (names.size() < Participants.MAX_NAMES && keys.add(name.toLowerCase(Locale.ROOT))) names.add(name);
             }
+            return !found.isEmpty();
         }
 
         void send() {

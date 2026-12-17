@@ -70,6 +70,45 @@ class SessionMachineTest {
     }
 
     @Test
+    void contagemIlegivelDepoisQueAlguemEsteveNaSalaViraSalaVazia() {
+        m.on(Signal.ADMITTED, at(0));
+        m.tick(at(10), 2);                                      // contou gente
+        assertFalse(m.tick(at(100), -1).changed(), "a contagem sumiu: começa a contar o tempo ilegível");
+        assertFalse(m.tick(at(270), -1).changed(), "menos de 3 min ilegível: não decide nada");
+        assertFalse(m.tick(at(280), -1).changed(), "3 min ilegível: passa a valer como sozinho, com a tolerância");
+        assertFalse(m.tick(at(390), -1).changed(), "ainda dentro da tolerância de sala vazia (120 s neste teste)");
+        assertTrue(m.tick(at(400), -1).finished(), "3 min ilegível e mais a tolerância: sala vazia");
+    }
+
+    @Test
+    void contagemQueVoltaZeraOTempoIlegivel() {
+        m.on(Signal.ADMITTED, at(0));
+        m.tick(at(10), 2);
+        m.tick(at(100), -1);
+        m.tick(at(250), 1);                                     // voltou a contar
+        assertFalse(m.tick(at(300), -1).changed());
+        assertFalse(m.tick(at(470), -1).changed(), "o relógio recomeçou em 300");
+    }
+
+    @Test
+    void painelDePessoasValeComoGenteNaSala() {
+        m.on(Signal.ADMITTED, at(0));
+        m.othersSeen();                                         // a contagem nunca funcionou, mas o painel mostrou alguém
+        assertFalse(m.tick(at(60), -1).changed());
+        m.othersSeen();                                         // ainda há gente: o relógio ilegível recomeça
+        assertFalse(m.tick(at(240), -1).changed(), "visto no painel há pouco: não sai");
+        assertFalse(m.tick(at(420), -1).changed(), "3 min sem ninguém no painel: começa a tolerância");
+        assertTrue(m.tick(at(540), -1).finished(), "3 min ilegível e mais a tolerância: sala vazia");
+    }
+
+    @Test
+    void painelAntesDeGravarNaoConta() {
+        m.othersSeen();
+        m.on(Signal.ADMITTED, at(0));
+        assertFalse(m.tick(at(7000), -1).changed(), "ninguém visto durante a gravação: só o tempo máximo");
+    }
+
+    @Test
     void foraDaChamadaPorDoisMinutosEncerraComoFimDaReuniao() {
         m.on(Signal.ADMITTED, at(0));
         assertFalse(m.on(Signal.OUT_OF_CALL, at(100)).changed(), "uma tela recarregando não derruba a gravação");

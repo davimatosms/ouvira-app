@@ -116,25 +116,54 @@ public class GoogleMeetBot implements MeetingBot {
      * selo quando só tem uma pessoa na sala, então sem número contamos os quadros de vídeo (um por pessoa, o do
      * robô incluído) e, por fim, o aviso "você é o único aqui". -1 quando nada disso dá para ler.
      */
+    /**
+     * Total de pessoas na chamada (o robô incluído), ou -1. Na ordem: o número no botão "Pessoas" (ou em qualquer
+     * botão de pessoas/participantes, no texto, no aria-label ou no selo ao lado), os itens do painel de pessoas
+     * aberto, e os quadros com id de participante.
+     */
+    static final String COUNT_SCRIPT = """
+            (sel) => {
+              const num = (t) => { const m = (t || '').match(/\\d+/); return m ? parseInt(m[0], 10) : null; };
+              const people = /people|everyone|participant|pessoas|todos|participantes/i;
+              const buttons = [...document.querySelectorAll(sel)];
+              document.querySelectorAll('button[aria-label]').forEach(b => {
+                if (people.test(b.getAttribute('aria-label')) && !buttons.includes(b)) buttons.push(b);
+              });
+              for (const b of buttons) {
+                let n = num(b.getAttribute('aria-label'));
+                if (n === null) n = num(b.innerText);
+                const box = b.parentElement;
+                if (n === null && box && (box.innerText || '').length <= 12) n = num(box.innerText);
+                if (n !== null && n > 0 && n < 1000) return n;
+              }
+              const items = document.querySelectorAll("[role='list'][aria-label*='Participant' i] [role='listitem'], [role='list'][aria-label*='Participante' i] [role='listitem']");
+              if (items.length > 0) return items.length;
+              const ids = new Set();
+              document.querySelectorAll('[data-participant-id],[data-requested-participant-id]').forEach(e =>
+                ids.add(e.getAttribute('data-participant-id') || e.getAttribute('data-requested-participant-id')));
+              return ids.size > 0 ? ids.size : -1;
+            }""";
+
+    /** Para o log quando a contagem falha: os rótulos dos botões da tela (sem os textos da reunião). */
+    @Override
+    public String peopleDebug(Page page) {
+        try {
+            Object labels = page.evaluate("""
+                    () => [...document.querySelectorAll('button[aria-label]')].map(b => {
+                      const t = (b.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 20);
+                      return b.getAttribute('aria-label').slice(0, 40) + (t ? ' [' + t + ']' : '');
+                    }).slice(0, 40).join(' | ')""");
+            return String.valueOf(labels);
+        } catch (RuntimeException e) {
+            return "sem leitura: " + e.getMessage();
+        }
+    }
+
     @Override
     public int othersCount(Page page) {
         int total;
         try {
-            Object n = page.evaluate("""
-                    (sel) => {
-                      const num = (t) => { const m = (t || '').match(/\\d+/); return m ? parseInt(m[0], 10) : null; };
-                      const b = document.querySelector(sel);
-                      if (b) {
-                        let n = num(b.innerText);
-                        if (n === null) n = num(b.getAttribute('aria-label'));
-                        const box = b.parentElement;
-                        if (n === null && box && (box.innerText || '').length <= 12) n = num(box.innerText);
-                        if (n !== null) return n;
-                      }
-                      const ids = new Set();
-                      document.querySelectorAll('[data-participant-id]').forEach(e => ids.add(e.getAttribute('data-participant-id')));
-                      return ids.size > 0 ? ids.size : -1;
-                    }""", Sel.PEOPLE);
+            Object n = page.evaluate(COUNT_SCRIPT, Sel.PEOPLE);
             total = ((Number) n).intValue();
         } catch (RuntimeException e) {
             total = -1;
