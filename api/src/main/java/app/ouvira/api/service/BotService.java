@@ -15,6 +15,7 @@ import app.ouvira.api.model.CalendarEvent;
 import app.ouvira.api.model.Meeting;
 import app.ouvira.api.model.MeetingTeam;
 import app.ouvira.api.model.TeamMember;
+import app.ouvira.api.provider.CalendarProvider;
 import app.ouvira.api.repository.BotSessionRepository;
 import app.ouvira.api.repository.BotSettingsRepository;
 import app.ouvira.api.repository.CalendarEventRepository;
@@ -163,6 +164,12 @@ public class BotService {
     /** "Enviar robô agora": link colado, sem agenda. */
     @Transactional
     public BotSessionResponse join(long userId, String url) {
+        return join(userId, url, null);
+    }
+
+    /** participantEmails: opcional, quem a pessoa quer que receba a transcrição se o robô a vir na reunião (#317). */
+    @Transactional
+    public BotSessionResponse join(long userId, String url, List<String> participantEmails) {
         MeetingLinks.Link link = MeetingLinks.parse(url)
                 .orElseThrow(() -> new BadRequestException("Cole um link de reunião do Google Meet ou do Microsoft Teams."));
         if (!link.platform().supported()) throw new BadRequestException(ZOOM_NOTICE);
@@ -177,7 +184,40 @@ public class BotService {
                 .filter(id -> sessions.findFirstByCalendarEventIdAndStatusNot(id, BotStatus.CANCELADO).isEmpty())
                 .orElse(null);
         BotSession s = create(userId, eventId, link, title, now, null, true, now);
+        if (s.getOwnerId() == userId && s.getCalendarEventId() == null) {
+            // sem evento ligado: guarda quem pode receber. Numa nova tentativa, os convidados do evento entram também.
+            String fromEvent = eventId == null ? ev.map(CalendarEvent::getAttendeesJson).orElse(null) : null;
+            s.setInvitedJson(invited(fromEvent, participantEmails, s.getInvitedJson()));
+        }
         return view(s);
+    }
+
+    /** Junta convidados (sem repetir e-mail): os que já estavam, os do evento e os digitados. null quando fica vazio. */
+    private String invited(String eventAttendeesJson, List<String> typed, String current) {
+        java.util.LinkedHashMap<String, CalendarProvider.Attendee> all = new java.util.LinkedHashMap<>();
+        for (String raw : new String[] {current, eventAttendeesJson}) {
+            if (raw == null || raw.isBlank()) continue;
+            try {
+                for (CalendarProvider.Attendee a : json.readValue(raw, new com.fasterxml.jackson.core.type.TypeReference<List<CalendarProvider.Attendee>>() {})) {
+                    if (a != null && a.email() != null && !a.email().isBlank()) all.putIfAbsent(ParticipantEmailTokens.normalize(a.email()), a);
+                }
+            } catch (Exception e) {
+                log.warn("Convidados ilegíveis ignorados: {}", e.toString());
+            }
+        }
+        if (typed != null) {
+            for (String e : typed) {
+                if (e == null || e.isBlank()) continue;
+                String to = ParticipantEmailTokens.normalize(e);
+                all.putIfAbsent(to, new CalendarProvider.Attendee(to, null, false));
+            }
+        }
+        if (all.isEmpty()) return null;
+        try {
+            return json.writeValueAsString(List.copyOf(all.values()));
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     /**
