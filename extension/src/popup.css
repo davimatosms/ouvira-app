@@ -61,7 +61,8 @@ input[type=email],input[type=text],select{height:44px;border:1.5px solid var(--b
 .etapas{display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--sec)}
 .num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--pri-suave);border:1px solid var(--pri-borda);color:var(--pri-esc);font-size:12px;font-weight:700;margin-right:8px;flex:none}
 ol{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}li{display:flex;font-size:13px}
-a.link{color:var(--pri-esc);font-weight:600}
+a.link,button.link{color:var(--pri-esc);font-weight:600}
+button.link{background:none;border:0;padding:0;font:inherit;cursor:pointer}
 footer{text-align:center;color:var(--mudo);font-size:12px;padding:0 16px 16px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 .recentes ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}
