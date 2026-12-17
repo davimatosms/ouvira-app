@@ -131,6 +131,9 @@ Aberta, a pílula é um grupo com o nome "Gravação da Ouvira", sem região viv
 
 O service worker fala com o documento offscreen por mensagem. Se a mensagem de começar falhar, vale como "não foi possível capturar o áudio": o estado é limpo e o offscreen fecha. Se não houver offscreen ao parar, ou ele não responder, a gravação vai para erro sem "Tentar de novo" (não há áudio guardado), com a mensagem de que se perdeu, em vez de ficar "Salvando na sua conta" para sempre. O popup deixa fechar e uma nova gravação pode começar. A decisão está em `src/captura-perdida.ts`, com teste.
 
+## Pílula depois de atualizar a extensão (#368)
+Ao atualizar ou recarregar a extensão, o content script antigo fica na aba sem ligação com ela (`chrome.runtime.id` some) e a gravação já parou. A pílula confere a ligação a cada segundo: perdida, ela sai da tela e o aviso ao fechar a aba (#270) é desligado. Os botões Parar e Pausar também conferem antes de mandar a mensagem, sem erro no console da página. Regra em `src/pilula-orfa.ts`.
+
 ## Barra de envio com nome (#374)
 
 Na tela "Salvando na sua conta", a barra de envio agora tem nome ("Envio da gravação") e valor em texto ("40%"), então o leitor de tela diz do que é a barra. A porcentagem fica sempre entre 0 e 100. O HTML sai de `src/barra-envio.ts`, com teste. Nada muda no visual.
