@@ -446,6 +446,47 @@ class BotServiceTest {
     }
 
     @Test
+    void enviarRoboAgoraLigaAoEventoDaAgendaComOMesmoLink() {
+        CalendarEvent longe = event(40, 7, MeetingPlatform.MEET, MEET, Duration.ofHours(3), true, false);
+        CalendarEvent outraSala = event(41, 7, MeetingPlatform.MEET, "https://meet.google.com/zzz-zzzz-zzz", Duration.ofMinutes(-5), true, false);
+        CalendarEvent agora = event(42, 7, MeetingPlatform.MEET, MEET + "?authuser=1", Duration.ofMinutes(-10), true, false);
+        when(events.findByOwnerIdAndEndsAtAfterOrderByStartsAtAsc(7L, T0.minusMinutes(15))).thenReturn(List.of(agora, outraSala, longe));
+
+        bots.join(7, MEET);
+
+        BotSession s = saved();
+        assertEquals(42L, s.getCalendarEventId());
+        assertEquals("Daily", s.getTitle());
+        assertTrue(s.isManual());
+        assertEquals(T0, s.getRunAt());
+    }
+
+    @Test
+    void enviarRoboAgoraSemEventoParecidoFicaSemAgenda() {
+        CalendarEvent longe = event(40, 7, MeetingPlatform.MEET, MEET, Duration.ofHours(3), true, false);
+        when(events.findByOwnerIdAndEndsAtAfterOrderByStartsAtAsc(7L, T0.minusMinutes(15))).thenReturn(List.of(longe));
+
+        bots.join(7, MEET);
+
+        BotSession s = saved();
+        assertNull(s.getCalendarEventId());
+        assertEquals("Reunião no Google Meet", s.getTitle());
+    }
+
+    @Test
+    void agendaNaoCancelaRoboEnviadoAgora() {
+        CalendarEvent ev = event(42, 7, MeetingPlatform.MEET, MEET, Duration.ofMinutes(5), false, false);
+        BotSession manual = new BotSession(7L, MeetingPlatform.MEET, MEET, "MEET:abc-defg-hij", "Daily", T0, null, T0, true);
+        manual.moveTo(BotStatus.AGENDADO, null, "[]", T0);
+        manual.setCalendarEventId(42L);
+        when(sessions.findFirstByCalendarEventIdAndStatusNot(eq(42L), any())).thenReturn(Optional.of(manual));
+
+        bots.reconcile(ev, AutoJoinRule.NENHUMA, T0);
+
+        assertEquals(BotStatus.AGENDADO, manual.getStatus());
+    }
+
+    @Test
     void enviarRoboAgoraRecusaZoomELinkQueNaoEReuniao() {
         BadRequestException zoom = assertThrows(BadRequestException.class, () -> bots.join(7, "https://us02web.zoom.us/j/81234567890"));
         assertTrue(zoom.getMessage().contains("Zoom"));

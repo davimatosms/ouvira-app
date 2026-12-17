@@ -167,8 +167,24 @@ public class BotService {
                 .orElseThrow(() -> new BadRequestException("Cole um link de reunião do Google Meet ou do Microsoft Teams."));
         if (!link.platform().supported()) throw new BadRequestException(ZOOM_NOTICE);
         OffsetDateTime now = now();
-        BotSession s = create(userId, null, link, "Reunião no " + link.platform().label(), now, null, true, now);
+        // se a reunião está na agenda da pessoa, a sessão fica ligada ao evento: título certo e transcrição aos participantes (#317)
+        Optional<CalendarEvent> ev = eventFor(userId, link, now);
+        String title = ev.map(CalendarEvent::getTitle).filter(t -> t != null && !t.isBlank())
+                .orElse("Reunião no " + link.platform().label());
+        BotSession s = create(userId, ev.map(CalendarEvent::getId).orElse(null), link, title, now, null, true, now);
         return view(s);
+    }
+
+    /**
+     * Evento da agenda da pessoa com o mesmo link e em andamento ou perto de começar (até 30 min antes, até 15 min depois
+     * do fim). Com mais de um, fica o que começa mais perto de agora.
+     */
+    private Optional<CalendarEvent> eventFor(long userId, MeetingLinks.Link link, OffsetDateTime now) {
+        OffsetDateTime latestStart = now.plusMinutes(30);
+        return events.findByOwnerIdAndEndsAtAfterOrderByStartsAtAsc(userId, now.minusMinutes(15)).stream()
+                .filter(e -> !e.getStartsAt().isAfter(latestStart))
+                .filter(e -> MeetingLinks.find(e.getMeetingUrl()).map(l -> l.key().equals(link.key())).orElse(false))
+                .min(java.util.Comparator.comparing(e -> Duration.between(e.getStartsAt(), now).abs()));
     }
 
     /** Roda a cada 30 s: cria as sessões das reuniões que começam em breve e limpa o que ficou para trás. */
@@ -190,7 +206,7 @@ public class BotService {
         Optional<BotSession> existing = sessions.findFirstByCalendarEventIdAndStatusNot(ev.getId(), BotStatus.CANCELADO);
         if (existing.isPresent()) {
             BotSession s = existing.get();
-            if (s.getStatus() != BotStatus.AGENDADO) return;
+            if (s.getStatus() != BotStatus.AGENDADO || s.isManual()) return;   // "Enviar robô agora" não segue a regra da agenda
             if (!should) {
                 cancelSession(s, "O robô não vai entrar nesta reunião.", now);
             } else if (!s.getStartsAt().equals(ev.getStartsAt()) || !s.getEndsAt().equals(ev.getEndsAt())) {
