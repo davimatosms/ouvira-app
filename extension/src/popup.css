@@ -22,7 +22,7 @@ p{margin:0}
 .marca{display:block;margin:8px auto 0;height:72px;width:72px;color:var(--pri)}
 .btn{appearance:none;border:1px solid transparent;border-radius:12px;height:48px;padding:0 16px;font:inherit;font-weight:600;
  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;text-decoration:none}
-.btn.md{height:40px}
+.btn.md{height:40px}.btn[hidden]{display:none}
 .btn.pri{background:var(--pri);color:#fff;box-shadow:0 4px 12px rgba(36,89,232,.22)}.btn.pri:hover{background:var(--pri-esc)}
 .btn.sec{background:var(--sup);color:var(--texto);border-color:var(--borda)}.btn.sec:hover{background:#EEF3F9}
 .btn.gho{background:transparent;color:var(--sec)}.btn.gho:hover{background:#EEF3F9}

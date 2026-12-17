@@ -67,3 +67,12 @@ export function aoAtualizar(rec: RecState | undefined, guardada: boolean, agora 
   if (rec.status === "recording" || rec.status === "paused") return capturaPerdida(rec, agora);
   return aoReabrir(rec, guardada) ?? capturaPerdida(rec, agora);
 }
+
+/**
+ * #434: como oferecer "Baixar o arquivo" na tela de erro de envio. Com o endereço do offscreen, o link de sempre.
+ * Sem ele (o Chrome reabriu ou a extensão atualizou), o popup lê a gravação guardada no IndexedDB.
+ */
+export function comoBaixar(rec: Pick<RecState, "downloadUrl">, guardada: boolean): "link" | "guardada" | "nada" {
+  if (rec.downloadUrl) return "link";
+  return guardada ? "guardada" : "nada";
+}
