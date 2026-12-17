@@ -4,6 +4,7 @@ import { chaveReuniao, PLATAFORMAS_DE_REUNIAO, teclaDoComando, tituloReuniao, ty
 import * as api from "./api";
 import { barraEnvio, porcentagem } from "./barra-envio";
 import { htmlDoUso } from "./uso";
+import { reenviarAoEntrar } from "./ao-entrar";
 import { DIGITOS_CODIGO, distribuirDigitos, UmaPorVez } from "./codigo";
 import { acaoDoTique, ESPERA_REENVIO_MS, htmlDoReenvio, segundosParaReenviar } from "./reenvio";
 import {
@@ -115,7 +116,11 @@ async function pedirCodigo() {
 
 async function doLogin(fn: () => Promise<Auth>) {
   formError = ""; busy = true;
-  try { auth = await fn(); await api.saveAuth(auth); await chrome.storage.local.remove("loginPendente"); formError = ""; view = "auto"; loadUsage(); loadRecentes(); }
+  try {
+    auth = await fn(); await api.saveAuth(auth); await chrome.storage.local.remove("loginPendente"); formError = ""; view = "auto"; loadUsage(); loadRecentes();
+    // A gravação que parou por sessão expirada vai sozinha agora, como a tela de entrar promete (#403).
+    if (reenviarAoEntrar(rec, api.MSG_SESSAO_EXPIRADA)) void send({ to: "background", type: "retry-upload" });
+  }
   catch (err) { formError = (err as Error).message; }
   busy = false; render();
 }
