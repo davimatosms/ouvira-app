@@ -7,7 +7,7 @@ import { MSG_REMETENTE_RECUSADO, remetentePermitido } from "./remetente";
 import { CHAVE_ULTIMA_REUNIAO } from "./pronta";
 import { textoDoSelo } from "./selo";
 import { CHAVE_MICROFONE } from "./microfone";
-import { capturaPerdida, respondeuOk } from "./captura-perdida";
+import { capturaPerdida, reenvioNaoComecou, respondeuOk } from "./captura-perdida";
 import { cotaRestanteMs, elapsedMs, type LoginPendente, type Msg, type RecState } from "./types";
 
 const getRec = async () => (await chrome.storage.local.get("rec")).rec as RecState | undefined;
@@ -162,8 +162,12 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
       if (rec?.status !== "error" || !rec.retryable || !(await hasOffscreen())) return { ok: false };
       const token = ((await chrome.storage.local.get("auth")).auth as { token: string } | undefined)?.token ?? null;
       await setRec({ ...rec, status: "uploading", progress: 0, uploadedBytes: 0, totalBytes: 0, error: undefined, retryable: false, downloadUrl: undefined });
-      await toOffscreen({ to: "offscreen", type: "retry", token, apiUrl: config.apiUrl });
-      return { ok: true };
+      // #415: sem o ok do offscreen, o envio não começou e a tela "Salvando" não pode ficar presa.
+      const resposta = await toOffscreen({ to: "offscreen", type: "retry", token, apiUrl: config.apiUrl }).catch(() => undefined);
+      if (resposta?.ok) return { ok: true };
+      const atual = await getRec();
+      if (atual?.status === "uploading") await setRec(reenvioNaoComecou(rec, resposta));
+      return { ok: false };
     }
     case "discard": {
       // #357: só gravando ou pausada, e só pelo popup (o remetente.ts recusa a aba).
