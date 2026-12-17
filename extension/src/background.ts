@@ -86,11 +86,12 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
     case "email-start": {
       // Pede o código aqui, não no popup: a janela da verificação anti-robô fecha o popup.
       const set = (p: LoginPendente) => chrome.storage.local.set({ loginPendente: p });
-      await set({ email: m.email, sentAt: 0 });
+      await set({ email: m.email, sentAt: 0, pedidoEm: Date.now() });
       try {
         await startEmailLogin(m.email);
       } catch (e) {
-        await chrome.storage.local.remove("loginPendente");
+        // #428: o erro fica guardado para o popup que abrir depois do captcha (o que pediu já fechou).
+        await set({ email: m.email, sentAt: 0, erro: (e as Error).message });
         return { ok: false, error: (e as Error).message };
       }
       await set({ email: m.email, sentAt: Date.now() });
