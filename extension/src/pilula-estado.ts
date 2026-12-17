@@ -15,3 +15,10 @@ export function estadoDaPilula(status: string): EstadoPilula {
     ? { pausado, texto: "Pausado", acao: "resume", rotulo: "Retomar" }
     : { pausado, texto: "Ouvira gravando", acao: "pause", rotulo: "Pausar" };
 }
+
+/**
+ * #367: o que anunciar ao leitor de tela quando o estado muda. Só a troca é anunciada
+ * (o tempo nunca fica em região viva). Mesmo texto de antes: nada.
+ */
+export const anuncioDoEstado = (anterior: string | null, texto: string): string | null =>
+  anterior === texto ? null : texto;
