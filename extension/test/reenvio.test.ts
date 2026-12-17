@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { acaoDoTique, ESPERA_REENVIO_MS, segundosParaReenviar, textoReenvio } from "../src/reenvio";
+import { acaoDoTique, ESPERA_REENVIO_MS, htmlDoReenvio, segundosParaReenviar, textoReenvio } from "../src/reenvio";
 
 test("logo depois de pedir o código mostra 1:00, não 0:60", () => {
   const agora = 1_000_000;
@@ -38,4 +38,12 @@ test("um tique atrasado ainda mostra o botão, mesmo segundos depois do fim", ()
 
 test("com o botão já na tela, o relógio não desenha de novo", () => {
   assert.equal(acaoDoTique(0, true), "nada");
+});
+
+test("o trecho de reenvio é o texto do contador ou o botão, sem mexer no resto da tela", () => {
+  const esc = (t: string) => t.replace(/</g, "&lt;");
+  assert.equal(htmlDoReenvio(42, esc), "Reenviar em 0:42");
+  const botao = htmlDoReenvio(0, esc);
+  assert.match(botao, /^<button type="button" class="link" id="reenvia">Reenviar código<\/button>$/);
+  assert.doesNotMatch(botao, /caixas|input/);
 });

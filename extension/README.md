@@ -146,6 +146,10 @@ Na tela "Salvando na sua conta", a barra de envio agora tem nome ("Envio da grav
 
 Na tela "Digite o código", o contador começa em "Reenviar em 1:00" (antes mostrava "0:60") e conta em minutos e segundos (`src/reenvio.ts`, com teste). Quando o tempo acaba, "Reenviar código" é um botão com a aparência do link de antes, então o leitor de tela anuncia "botão" e Espaço ou Enter reenviam.
 
+## Fim do contador sem apagar o código (#381)
+
+Quando o contador do reenvio acaba, o popup troca só o trecho "Reenviar em ..." pelo botão "Reenviar código" (`atualizarReenvio` no `popup.ts`, conteúdo em `htmlDoReenvio`, com teste). A tela não é redesenhada, então os dígitos que a pessoa já digitou e o foco ficam onde estavam.
+
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`). Até lá, fora do demo, a tela Entrar mostra só o e-mail (#338, `mostrarGoogle` em `src/config.ts`).
 - Login por e-mail com o captcha ligado: falta testar de ponta a ponta com a site key real (o domínio do app precisa estar na lista de hostnames do Turnstile).
