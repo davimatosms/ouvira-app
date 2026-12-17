@@ -200,7 +200,7 @@ def lista_reunioes(y0):
     p = []
     p.append(ui.retangulo(CX, y0, CW, 48, 14, C["aviso_bg"], "#B45309", 1.5, id="aviso-fila-fundo"))
     p.append(ui.icone("relogio", CX + 18, y0 + 14, 20, C["aviso"], 2, "aviso-fila-icone"))
-    p.append(ui.txt(CX + 50, y0 + 30, "1 reunião na fila: a cota gratuita de transcrição de hoje acabou. Ela será processada amanhã cedo.", 14, 600, "#B45309", id="aviso-fila-texto"))
+    p.append(ui.txt(CX + 50, y0 + 30, "1 reunião na fila. Ela sai sozinha, sem reenviar nada; abra a reunião para ver a previsão.", 14, 600, "#B45309", id="aviso-fila-texto"))
     p.append(ui.txt(CX + CW - 18, y0 + 30, "Entender a cota", 14, 600, C["primaria_escura"], "end", id="aviso-fila-link", deco="underline"))
     fy = y0 + 64
     x = CX

@@ -206,7 +206,7 @@ export function MeetingsView() {
 
       {queued > 0 && (
         <Notice tone="warn" className="mb-3">
-          {plural(queued, "reunião na fila", "reuniões na fila")}: a cota gratuita de transcrição de hoje acabou. Ela será processada amanhã cedo.
+          {plural(queued, "reunião na fila", "reuniões na fila")}. {queued === 1 ? "Ela sai sozinha" : "Elas saem sozinhas"}, sem reenviar nada; abra a reunião para ver a previsão.
         </Notice>
       )}
       {error && !data && <Notice tone="error" className="mb-3">Não foi possível carregar suas reuniões. <button className="font-semibold underline" onClick={reload}>Tentar de novo</button></Notice>}
