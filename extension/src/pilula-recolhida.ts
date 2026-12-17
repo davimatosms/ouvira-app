@@ -32,3 +32,15 @@ export const rotuloRecolher = (recolhida: boolean) => (recolhida ? "Expandir" : 
 export function cliqueExpande(recolhida: boolean, arrastou: boolean, emBotao: boolean): boolean {
   return recolhida && !arrastou && !emBotao;
 }
+
+export interface AtributosPilula { role: "button" | "group"; label: string; tabIndex: number | null; title: string }
+
+/**
+ * #367: aberta, a pílula é um grupo com nome (não uma região viva: o tempo mudaria a cada segundo
+ * no leitor de tela). Recolhida, é o botão de expandir.
+ */
+export function atributosDaPilula(recolhida: boolean): AtributosPilula {
+  return recolhida
+    ? { role: "button", label: `${rotuloRecolher(true)} a pílula da gravação`, tabIndex: 0, title: "Clique para expandir. Arraste para mudar de lugar." }
+    : { role: "group", label: "Gravação da Ouvira", tabIndex: null, title: "Arraste para mudar de lugar. Duplo clique volta ao canto." };
+}
