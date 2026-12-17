@@ -178,6 +178,10 @@ Se o pedido de reenvio não chega ao documento offscreen, a gravação volta ao 
 
 Antes de enviar, a gravação fica guardada no IndexedDB da extensão, só neste computador. Ela sai de lá quando sobe, quando a pessoa dispensa o erro ou descarta, e quando começa outra gravação. Se o Chrome fechar (ou a extensão atualizar) antes do envio, ao reabrir a tela de erro continua com "Tentar de novo", que abre o offscreen e envia a gravação guardada. Se havia uma parcial ao vivo, o servidor já a fechou, e a reunião pode aparecer duas vezes.
 
+## Atualização no meio de uma gravação (#423)
+
+Quando a extensão atualiza, o Chrome fecha o documento offscreen. No `onInstalled` da atualização, o que estava gravando, pausado ou enviando sem gravação guardada vira o erro da captura perdida, em vez de ficar preso. Com a gravação guardada (#417), o erro continua com "Tentar de novo", sem o "Baixar o arquivo" que morreu. Pronta, ou um erro sem "Tentar de novo", fica como está (`aoAtualizar` em `guardada.ts`, com teste).
+
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`). Até lá, fora do demo, a tela Entrar mostra só o e-mail (#338, `mostrarGoogle` em `src/config.ts`).
 - Login por e-mail com o captcha ligado: falta testar de ponta a ponta com a site key real (o domínio do app precisa estar na lista de hostnames do Turnstile).

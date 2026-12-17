@@ -1,6 +1,7 @@
 // #417: a gravação que ainda não subiu fica guardada no IndexedDB da extensão, só neste computador. Assim ela
 // não some se o Chrome fechar (ou a extensão atualizar) antes do envio. Sai daqui quando sobe, quando a pessoa
 // dispensa o erro ou descarta, e quando começa uma gravação nova.
+import { capturaPerdida } from "./captura-perdida";
 import type { MeetingType, RecState } from "./types";
 
 export interface Guardada { blob: Blob; title: string; meetingType: MeetingType }
@@ -53,4 +54,16 @@ export function aoReabrir(rec: RecState | undefined, guardada: boolean): RecStat
   if (rec.status === "error" && rec.retryable) return erro;
   if (rec.status === "uploading") return { ...erro, error: MSG_CHROME_FECHOU, progress: 0, uploadedBytes: 0, totalBytes: 0 };
   return undefined;
+}
+
+/**
+ * #423: a extensão foi atualizada e o Chrome fechou o offscreen. O que estava gravando parou de verdade, e um
+ * envio sem gravação guardada não tem o que reenviar: os dois viram a captura perdida. Pronta, ou um erro sem
+ * "Tentar de novo", fica como está, para a pessoa ainda ver. O resto segue a regra de reabrir o Chrome.
+ */
+export function aoAtualizar(rec: RecState | undefined, guardada: boolean, agora = Date.now()): RecState | undefined {
+  if (!rec) return undefined;
+  if (rec.status === "done" || (rec.status === "error" && !rec.retryable)) return rec;
+  if (rec.status === "recording" || rec.status === "paused") return capturaPerdida(rec, agora);
+  return aoReabrir(rec, guardada) ?? capturaPerdida(rec, agora);
 }
