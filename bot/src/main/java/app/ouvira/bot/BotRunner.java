@@ -17,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -69,6 +70,33 @@ public class BotRunner {
         this.sleeper = sleeper;
     }
 
+    /**
+     * Opções do Chromium. O {@code env} do Playwright SUBSTITUI o ambiente inteiro do navegador, então ele recebe o
+     * ambiente do robô (DISPLAY do Xvfb, XDG_RUNTIME_DIR do PulseAudio, HOME) mais o {@code PULSE_SINK} da sessão.
+     * Só com o PULSE_SINK o Chromium abria sem tela e caía com "Missing X server or $DISPLAY" (#355).
+     */
+    static BrowserType.LaunchOptions launchOptions(boolean headless, Map<String, String> baseEnv, String sink) {
+        return new BrowserType.LaunchOptions().setHeadless(headless).setArgs(CHROMIUM_ARGS).setEnv(browserEnv(baseEnv, sink));
+    }
+
+    /**
+     * Abre e fecha o Chromium com as mesmas opções de uma sessão, sem entrar em reunião. O robô roda isso na partida:
+     * se o navegador não abre (sem tela, sem biblioteca, sem memória), ele para com o erro no log em vez de pegar
+     * sessões e marcar cada uma como ERRO (#355).
+     */
+    static void checkBrowser(boolean headless, Map<String, String> baseEnv) {
+        try (Playwright pw = Playwright.create(); Browser browser = pw.chromium().launch(launchOptions(headless, baseEnv, null))) {
+            browser.newPage().close();
+        }
+    }
+
+    /** Ambiente do navegador: o do robô, com o sink da sessão quando houver. */
+    static Map<String, String> browserEnv(Map<String, String> baseEnv, String sink) {
+        Map<String, String> env = new HashMap<>(baseEnv);
+        if (sink != null && !sink.isBlank()) env.put("PULSE_SINK", sink);
+        return env;
+    }
+
     static MeetingBot platform(String name) {
         return switch (name) {
             case "MEET" -> new GoogleMeetBot();
@@ -90,9 +118,7 @@ public class BotRunner {
         MeetingBot bot = platform(claim.platform());
         try (AudioRecorder recorder = new AudioRecorder(id, config.workDir()); Playwright pw = Playwright.create()) {
             String sink = recorder.createSink();
-            BrowserType.LaunchOptions options = new BrowserType.LaunchOptions().setHeadless(config.headless())
-                    .setArgs(CHROMIUM_ARGS).setEnv(Map.of("PULSE_SINK", sink));
-            try (Browser browser = pw.chromium().launch(options)) {
+            try (Browser browser = pw.chromium().launch(launchOptions(config.headless(), System.getenv(), sink))) {
                 BrowserContext context = browser.newContext(new Browser.NewContextOptions().setLocale("en-US")
                         .setViewportSize(1280, 720));
                 Page page = context.newPage();
