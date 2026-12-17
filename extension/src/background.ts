@@ -7,6 +7,7 @@ import { MSG_REMETENTE_RECUSADO, remetentePermitido } from "./remetente";
 import { CHAVE_ULTIMA_REUNIAO } from "./pronta";
 import { textoDoSelo } from "./selo";
 import { CHAVE_MICROFONE } from "./microfone";
+import { capturaPerdida, respondeuOk } from "./captura-perdida";
 import { cotaRestanteMs, elapsedMs, type LoginPendente, type Msg, type RecState } from "./types";
 
 const getRec = async () => (await chrome.storage.local.get("rec")).rec as RecState | undefined;
@@ -51,10 +52,11 @@ async function iniciar(rec: RecState | undefined, m: Inicio): Promise<{ ok: bool
   });
   // Microfone escolhido no popup (#251); vale também para o atalho de teclado.
   const micId = m.mic ? ((await chrome.storage.local.get(CHAVE_MICROFONE))[CHAVE_MICROFONE] as string | undefined) || undefined : undefined;
+  // #373: se a mensagem falhar, vale como "não deu para capturar" e o estado não fica preso em "gravando".
   const r = await toOffscreen({
     to: "offscreen", type: "start", streamId: m.streamId, mic: m.mic, micId, token, apiUrl: config.apiUrl,
     title: m.title, meetingType: m.meetingType,
-  });
+  }).catch(() => undefined);
   if (!r?.ok) { await setRec(undefined); await closeOffscreen(); return { ok: false, error: r?.error ?? "Não foi possível capturar o áudio." }; }
   // O tempo conta a partir de quando o MediaRecorder começou (abrir a reunião ao vivo leva um instante).
   const atual = await getRec();
@@ -110,8 +112,15 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
     case "stop": {
       if (!rec || (rec.status !== "recording" && rec.status !== "paused")) return;
       const token = ((await chrome.storage.local.get("auth")).auth as { token: string } | undefined)?.token ?? null;
+      // #373: sem o offscreen (ou sem resposta dele) não há o que enviar: erro, em vez de "enviando" para sempre.
+      if (!(await hasOffscreen())) { await setRec(capturaPerdida(rec)); return; }
       await setRec({ ...rec, status: "uploading", accumulatedMs: elapsedMs(rec), progress: 0, semSom: false });
-      await toOffscreen({ to: "offscreen", type: "stop", token, title: rec.title, meetingType: rec.type, apiUrl: config.apiUrl });
+      const parou = await respondeuOk(toOffscreen({ to: "offscreen", type: "stop", token, title: rec.title, meetingType: rec.type, apiUrl: config.apiUrl }));
+      if (!parou) {
+        const atual = await getRec();
+        if (atual?.status === "uploading") await setRec(capturaPerdida(atual));
+        await closeOffscreen();
+      }
       return;
     }
     case "upload-progress":

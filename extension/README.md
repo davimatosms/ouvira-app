@@ -127,6 +127,10 @@ O popup recria a tela a cada mudança de estado. Antes do render ele guarda o `i
 ## Pílula e leitor de tela (#367)
 Aberta, a pílula é um grupo com o nome "Gravação da Ouvira", sem região viva: o tempo muda a cada segundo e não pode ser anunciado. A troca de estado ("Ouvira gravando" / "Pausado") vai para uma região viva escondida, uma vez por troca. Recolhida, a pílula é o botão de expandir (#310). Os avisos de sem som e de cota continuam como estão. Regras em `atributosDaPilula` (`src/pilula-recolhida.ts`) e `anuncioDoEstado` (`src/pilula-estado.ts`).
 
+## Captura que não responde (#373)
+
+O service worker fala com o documento offscreen por mensagem. Se a mensagem de começar falhar, vale como "não foi possível capturar o áudio": o estado é limpo e o offscreen fecha. Se não houver offscreen ao parar, ou ele não responder, a gravação vai para erro sem "Tentar de novo" (não há áudio guardado), com a mensagem de que se perdeu, em vez de ficar "Salvando na sua conta" para sempre. O popup deixa fechar e uma nova gravação pode começar. A decisão está em `src/captura-perdida.ts`, com teste.
+
 ## Testes do medidor da pílula (#375)
 
 `test/pilula-medidor.test.ts` cobre `barrasAcesas`: silêncio e valores que não são número apagam tudo, o limiar acende uma barra, voz alta acende as quatro sem passar de `BARRAS`, e o número de barras sobe uma de cada vez ao longo da faixa de -46 a -16 dBFS.
