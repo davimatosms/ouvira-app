@@ -6,8 +6,10 @@ import java.util.UUID;
 /**
  * Reunião da agenda com o estado do robô. {@code autoJoin} é a escolha feita neste evento (null = vale a regra);
  * {@code willJoin} é o resultado final. {@code botStatus} é o status da sessão (AGENDADO, ENTRANDO, ...), null sem sessão.
+ * {@code botInvited}: o robô está entre os convidados; null quando não dá para pôr o robô no convite deste evento (#472).
  */
 public record CalendarEventResponse(UUID id, String provider, String title, OffsetDateTime startsAt, OffsetDateTime endsAt,
                                     String platform, String platformLabel, String meetingUrl, boolean organizerSelf,
                                     boolean externalGuests, int attendeeCount, Boolean autoJoin, boolean willJoin,
-                                    boolean supported, UUID sessionId, String botStatus, String botDetail, UUID meetingId) {}
+                                    boolean supported, UUID sessionId, String botStatus, String botDetail, UUID meetingId,
+                                    Boolean botInvited) {}

@@ -2,6 +2,7 @@ package app.ouvira.api.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
 
@@ -41,6 +42,7 @@ class CalendarServiceTest {
     CalendarConnectionRepository connections = mock(CalendarConnectionRepository.class);
     CalendarEventRepository events = mock(CalendarEventRepository.class);
     BotService bots = mock(BotService.class);
+    BotInvitePolicy invites = mock(BotInvitePolicy.class);
     TokenCipher cipher = new TokenCipher(Base64.getEncoder().encodeToString(new byte[32]));
     OAuthStateService states = new OAuthStateService("segredo-de-teste-com-mais-de-32-caracteres", Clock.fixed(NOW, ZoneOffset.UTC));
     CalendarService service;
@@ -50,7 +52,7 @@ class CalendarServiceTest {
     void setUp() {
         when(provider.type()).thenReturn(CalendarType.GOOGLE);
         when(provider.available()).thenReturn(true);
-        service = new CalendarService(List.of(provider), connections, events, bots, cipher, states, new ObjectMapper(),
+        service = new CalendarService(List.of(provider), connections, events, bots, invites, cipher, states, new ObjectMapper(),
                 Clock.fixed(NOW, ZoneOffset.UTC), mock(PlatformTransactionManager.class),
                 "segredo-de-teste-com-mais-de-32-caracteres", "https://app.test", "https://api.test", 5);
         conn = new CalendarConnection(7L, CalendarType.GOOGLE);
@@ -182,6 +184,84 @@ class CalendarServiceTest {
         verify(bots).reconcile(eq(ev), eq(AutoJoinRule.TODAS), any());
     }
 
+    CalendarEvent eventoDaAna(boolean organizerSelf) {
+        CalendarEvent ev = new CalendarEvent(7L, 3L, "e1");
+        ev.update("Daily", OffsetDateTime.ofInstant(NOW.plusSeconds(600), ZoneOffset.UTC), OffsetDateTime.ofInstant(NOW.plusSeconds(2400), ZoneOffset.UTC),
+                MEET, MeetingPlatform.MEET, "ana@empresa.com", organizerSelf, false, "[]");
+        ReflectionTestUtils.setField(ev, "id", 9L);
+        when(events.findByIdAndOwnerId(9L, 7L)).thenReturn(Optional.of(ev));
+        when(bots.forEvent(9L)).thenReturn(Optional.empty());
+        when(connections.findById(3L)).thenReturn(Optional.of(conn));
+        return ev;
+    }
+
+    void roboNoConviteLigado(boolean permissao) {
+        when(invites.availableFor(7L)).thenReturn(true);
+        when(invites.email()).thenReturn("robo@exemplo.com");
+        when(invites.isBot(any())).thenAnswer(inv -> "robo@exemplo.com".equalsIgnoreCase(inv.getArgument(0)));
+        when(provider.canEditEvents(any())).thenReturn(permissao);
+    }
+
+    @Test
+    void porORoboNoConviteMudaAAgendaELigaORoboNoEvento() {
+        roboNoConviteLigado(true);
+        CalendarEvent ev = eventoDaAna(true);
+
+        var response = service.inviteBot(7L, 9L, true);
+
+        verify(provider).setGuest("access", "e1", "robo@exemplo.com", true);
+        assertTrue(ev.isBotInvited());
+        assertEquals(Boolean.TRUE, ev.getAutoJoin());
+        assertEquals(Boolean.TRUE, response.botInvited());
+        verify(bots).reconcile(eq(ev), eq(AutoJoinRule.TODAS), any());
+
+        service.inviteBot(7L, 9L, false);
+        verify(provider).setGuest("access", "e1", "robo@exemplo.com", false);
+        assertFalse(ev.isBotInvited());
+        assertEquals(Boolean.TRUE, ev.getAutoJoin());   // tirar do convite não desliga o robô
+    }
+
+    @Test
+    void roboNoConviteSoParaQuemTemAFuncaoNoEventoQueOrganizaComPermissao() {
+        eventoDaAna(true);
+        assertThrows(app.ouvira.api.exception.NotFoundException.class, () -> service.inviteBot(7L, 9L, true));   // função desligada
+
+        roboNoConviteLigado(false);
+        assertThrows(app.ouvira.api.exception.ConflictException.class, () -> service.inviteBot(7L, 9L, true));   // sem a permissão
+        assertNull(service.toggle(7L, 9L, null).botInvited());
+
+        eventoDaAna(false);
+        when(provider.canEditEvents(any())).thenReturn(true);
+        assertThrows(app.ouvira.api.exception.ConflictException.class, () -> service.inviteBot(7L, 9L, true));   // não organiza
+        verify(provider, never()).setGuest(any(), any(), any(), anyBoolean());
+    }
+
+    @Test
+    void roboNaListaDeConvidadosNaoContaComoParticipante() {
+        roboNoConviteLigado(true);
+        when(connections.findById(3L)).thenReturn(Optional.of(conn));
+        providerReturns(true, data("e1", MEET, false, new Attendee("ana@empresa.com", "Ana", true),
+                new Attendee("robo@exemplo.com", null, false)));
+        ArgumentCaptor<CalendarEvent> saved = ArgumentCaptor.forClass(CalendarEvent.class);
+
+        service.sync(conn);
+
+        verify(events).save(saved.capture());
+        assertTrue(saved.getValue().isBotInvited());
+        assertFalse(saved.getValue().isExternalGuests());
+        assertFalse(saved.getValue().getAttendeesJson().contains("robo@"));
+    }
+
+    @Test
+    void agendaPedeReconexaoSoParaQuemPodePorORoboEAindaNaoDeuAPermissao() {
+        when(connections.findByOwnerId(7L)).thenReturn(List.of(conn));
+        assertFalse(service.list(7L).get(0).needsEditScope());
+        roboNoConviteLigado(false);
+        assertTrue(service.list(7L).get(0).needsEditScope());
+        when(provider.canEditEvents(any())).thenReturn(true);
+        assertFalse(service.list(7L).get(0).needsEditScope());
+    }
+
     @Test
     void avisoDoGoogleSoVaiComOTokenDoCanal() {
         conn.setWatch("canal-1", "res", OffsetDateTime.ofInstant(NOW.plusSeconds(86400 * 3), ZoneOffset.UTC));
@@ -208,7 +288,7 @@ class CalendarServiceTest {
         when(provider.available()).thenReturn(false);
         assertThrows(app.ouvira.api.exception.IntegrationUnavailableException.class, () -> service.connectUrl(7L, "google"));
         when(provider.available()).thenReturn(true);
-        when(provider.authorizationUrl(any(), any())).thenReturn("https://accounts.google.com/auth");
+        when(provider.authorizationUrl(any(), any(), anyBoolean())).thenReturn("https://accounts.google.com/auth");
         assertEquals("https://accounts.google.com/auth", service.connectUrl(7L, "google").url());
     }
 
@@ -270,7 +350,7 @@ class CalendarServiceTest {
         assertTrue(service.unavailableReason(CalendarType.GOOGLE).contains("GOOGLE_OAUTH_CLIENT_ID"));
 
         when(provider.available()).thenReturn(true);
-        CalendarService semChave = new CalendarService(List.of(provider), connections, events, bots, new TokenCipher("abc123"),
+        CalendarService semChave = new CalendarService(List.of(provider), connections, events, bots, invites, new TokenCipher("abc123"),
                 states, new ObjectMapper(), Clock.fixed(NOW, ZoneOffset.UTC), mock(PlatformTransactionManager.class),
                 "segredo-de-teste-com-mais-de-32-caracteres", "https://app.test", "https://api.test", 5);
         assertTrue(semChave.unavailableReason(CalendarType.GOOGLE).contains("INTEGRATIONS_ENC_KEY"));

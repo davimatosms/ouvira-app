@@ -5,6 +5,7 @@ Telas desktop (1440 de largura), tiradas de web/components/app/AgendaView.tsx:
   02  sem agenda conectada: os dois "Conectar" e os estados vazios
   03  robô enviado agora: link colado, robô aguardando admissão com "Tirar o robô" e o aviso de sucesso
   04  estados do robô: os 12 selos de status e os avisos de erro do "Enviar robô"
+  06  robô no convite pelo Ouvira (#472): "Dar permissão" na agenda e a chave "No convite" nas reuniões que você organiza
 
 Reaproveita os helpers de docs/design/app-web-pro/gerador.py. O menu lateral segue o do app
 (web/components/app/Shell.tsx), com Agenda e Planos.
@@ -119,7 +120,7 @@ def aviso_erro(x, y, w, texto):
 
 
 # ------------------------------------------------------------ cards
-def card_agendas(y, conectada):
+def card_agendas(y, conectada, permissao=False):
     p, hh = cabeca(y, "Agendas conectadas", "Atualizar agora" if conectada else None)
     t, _ = linhas(X0 + 20, y + hh + 30, "O Ouvira só lê os eventos (nunca cria nem altera nada) e guarda o acesso cifrado. "
                   "Você pode desconectar quando quiser.", CW - 40)
@@ -136,7 +137,13 @@ def card_agendas(y, conectada):
         if i:
             p.append(LN(X0 + 20, yy, CW - 40))
         p.append(T(X0 + 20, yy + 28, nome, 13, 500) + T(X0 + 20, yy + 46, est, 12, 400, C["texto_mudo"]))
-        p.append(botao_sm(X0 + CW - 20, yy + 18, "Desconectar" if on else "Conectar", "sec" if on else "pri")[0])
+        b, bw = botao_sm(X0 + CW - 20, yy + 18, "Desconectar" if on else "Conectar", "sec" if on else "pri")
+        p.append(b)
+        if on and permissao:  # #472: falta a permissão de mudar convidados
+            p.append(botao_sm(X0 + CW - 20 - bw - 8, yy + 18, "Dar permissão", "pri")[0])
+            p.append(T(X0 + 20, yy + 64, "Para pôr o robô no convite das suas reuniões, conecte de novo e aceite a permissão de mudar convidados.",
+                       12, 400, C["texto_sec"]))
+            yy += 18
         yy += 64
     h = yy - y + 6
     return [cartao(y, h)] + p, h
@@ -212,7 +219,7 @@ def card_proximas(y, eventos, conectada=True):
     for i, ev in enumerate(eventos):
         if i:
             p.append(LN(X0 + 1, yy, CW - 2))
-        titulo, quando, plat, extras, status, abrir, entra, so_esta, aviso = ev
+        titulo, quando, plat, extras, status, abrir, entra, so_esta, aviso = ev[:9]
         p.append(T(X0 + 20, yy + 28, titulo, 14, 500))
         meta = f"{quando} · {plat}" + "".join(f" · {e}" for e in extras)
         p.append(T(X0 + 20, yy + 47, meta, 12, 400, C["texto_mudo"]))
@@ -234,6 +241,15 @@ def card_proximas(y, eventos, conectada=True):
         if aviso:
             p.append(T(X0 + 20, yy + 66, aviso, 12, 400, C["texto_mudo"]))
             yh += 18
+        convite = ev[9] if len(ev) > 9 else None
+        if convite is not None:  # #472: chave "No convite" em reunião que você organiza
+            p.append(R(X0 + 20, yy + yh - 12, CW - 40, 36, 6, C["fundo"]))
+            txt = ("O robô está no convite e entra direto, sem sala de espera." if convite else
+                   "Pôr o robô no convite: ele entra direto, sem ninguém precisar admitir. Os convidados não recebem aviso.")
+            p.append(T(X0 + 32, yy + yh + 10.5, txt, 12, 400, C["texto_sec"]))
+            p.append(switch(X0 + CW - 32 - 36, yy + yh - 2, convite))
+            p.append(T(X0 + CW - 32 - 36 - 8, yy + yh + 10.5, "No convite", 12, 400, C["texto_sec"], "end"))
+            yh += 44
         if so_esta:
             p.append(T(X0 + 20, yy + yh, "Escolha feita só nesta reunião.", 12, 400, C["texto_mudo"]) +
                      T(X0 + 20 + ui.larg_texto("Escolha feita só nesta reunião. ", 12), yy + yh, "Voltar à regra geral", 12, 500, C["primaria_escura"]))
@@ -355,9 +371,19 @@ def tela_robo_convidado():
                   toast_txt="E-mail do robô copiado.")
 
 
+def tela_robo_no_convite():
+    eventos = [
+        ("Daily · Time de Produto", "Hoje, 15:08", "Google Meet", ["você organiza"], "AGENDADO", False, True, True, None, True),
+        ("Reunião com cliente · Marlin", "Hoje, 17:00", "Google Meet", ["convidados de fora"], None, False, False, False, None),
+        ("Planejamento do trimestre", "Amanhã, 17:00", "Google Meet", ["você organiza"], None, False, True, False, None, False),
+    ]
+    return pagina([lambda y: card_agendas(y, True, permissao=True), lambda y: card_proximas(y, eventos)],
+                  toast_txt="Robô adicionado ao convite. Ninguém foi avisado.")
+
+
 TELAS = [("01-agenda-conectada", tela_conectada), ("02-agenda-sem-agenda", tela_sem_agenda),
          ("03-agenda-robo-enviado", tela_robo_enviado), ("04-estados-do-robo", tela_estados),
-         ("05-agenda-robo-convidado", tela_robo_convidado)]
+         ("05-agenda-robo-convidado", tela_robo_convidado), ("06-agenda-robo-no-convite", tela_robo_no_convite)]
 
 if __name__ == "__main__":
     for nome, fn in TELAS:

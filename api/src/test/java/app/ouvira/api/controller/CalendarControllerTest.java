@@ -46,7 +46,7 @@ class CalendarControllerTest {
     private static CalendarEventResponse event(boolean willJoin, String status) {
         return new CalendarEventResponse(java.util.UUID.fromString(EVENTO), "google", "Daily", OffsetDateTime.parse("2026-12-08T10:00:00Z"),
                 OffsetDateTime.parse("2026-12-08T10:30:00Z"), "MEET", "Google Meet", "https://meet.google.com/abc-defg-hij",
-                true, false, 3, null, willJoin, true, java.util.UUID.fromString("00000000-0000-4000-8000-000000000009"), status, null, null);
+                true, false, 3, null, willJoin, true, java.util.UUID.fromString("00000000-0000-4000-8000-000000000009"), status, null, null, null);
     }
 
     @Test
@@ -64,7 +64,7 @@ class CalendarControllerTest {
 
     @Test
     void listaAsAgendasEDevolveAUrlDeConexao() throws Exception {
-        when(calendars.list(1L)).thenReturn(List.of(new CalendarConnectionResponse("google", "Google Calendar", true, true, "ana@x.com", null, false)));
+        when(calendars.list(1L)).thenReturn(List.of(new CalendarConnectionResponse("google", "Google Calendar", true, true, "ana@x.com", null, false, false)));
         mvc.perform(get("/api/calendar/connections").with(ana()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].accountEmail").value("ana@x.com"));
         when(calendars.connectUrl(1L, "google")).thenReturn(new ConnectUrlResponse("https://accounts.google.com/x"));
