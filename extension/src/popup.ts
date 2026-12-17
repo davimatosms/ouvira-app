@@ -372,11 +372,11 @@ let idEnviada = "";
 function htmlEnviada(id: string) {
   const e = estadoEnviada;
   const explica = e.fase === "pronta" ? "A transcrição e o resumo estão prontos."
-    : e.fase === "falhou" ? "Não conseguimos processar esta reunião. Veja os detalhes no Ouvira."
+    : e.fase === "falhou" ? "Não conseguimos processar esta reunião. Veja os detalhes na Ouvira."
     : "A Ouvira está transcrevendo. Fica pronta em alguns minutos.";
   return `<p class="c"><span class="status-reuniao ${e.fase}" role="status">${esc(e.texto)}</span></p>
     <p class="c sec">${explica}</p>
-    ${e.fase === "pronta" && id ? `<button class="btn pri" id="abrir">Abrir no Ouvira</button>` : ""}`;
+    ${e.fase === "pronta" && id ? `<button class="btn pri" id="abrir">Abrir na Ouvira</button>` : ""}`;
 }
 
 function atualizarEnviada() {

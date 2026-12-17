@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Ouvira",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Grave a aba da reunião (Meet, Teams, Zoom web) e receba transcrição, resumo e tarefas.",
   "minimum_chrome_version": "116",
   "icons": { "16": "icons/icon-16.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },

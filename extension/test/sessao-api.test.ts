@@ -54,13 +54,13 @@ test("código errado no login (401 sem token) não vira 'sessão expirada'", asy
 
 test("API fora (sem resposta): mensagem de API fora, login continua", async () => {
   resposta = async () => { throw new TypeError("Failed to fetch"); };
-  await assert.rejects(api.getUsage(), { message: "Não conseguimos falar com o Ouvira agora. Tente de novo em instantes." });
+  await assert.rejects(api.getUsage(), { message: "Não conseguimos falar com a Ouvira agora. Tente de novo em instantes." });
   assert.ok(store.auth);
 });
 
 test("API fora (502 do proxy): mesma mensagem, login continua", async () => {
   resposta = async () => new Response("<html>Bad Gateway</html>", { status: 502 });
-  await assert.rejects(api.getUsage(), { message: "Não conseguimos falar com o Ouvira agora. Tente de novo em instantes." });
+  await assert.rejects(api.getUsage(), { message: "Não conseguimos falar com a Ouvira agora. Tente de novo em instantes." });
   assert.ok(store.auth);
 });
 

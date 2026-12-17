@@ -48,7 +48,7 @@ export async function clearAuth() { await chrome.storage.local.remove("auth"); }
 
 /** Frases do popup para os dois casos da #169. */
 export const MSG_SESSAO_EXPIRADA = "Sua sessão expirou. Entre de novo.";
-export const MSG_API_FORA = "Não conseguimos falar com o Ouvira agora. Tente de novo em instantes.";
+export const MSG_API_FORA = "Não conseguimos falar com a Ouvira agora. Tente de novo em instantes.";
 
 /** 401: o token não vale mais. Sai da conta e marca, para a tela de entrar explicar o porquê. */
 async function sessaoExpirou() {

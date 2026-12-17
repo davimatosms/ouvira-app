@@ -242,7 +242,7 @@ test("envio inteiro falha, parcial segue viva; no 'Tentar de novo' a inteira sob
   trechos(2).forEach((b, i) => up.push(b, i * 5000));
   await assert.rejects(up.finish(5_000));
   let envios = 0;
-  const subir = async () => { envios++; if (envios === 1) throw new Error("Não conseguimos falar com o Ouvira agora."); return { id: "99" }; };
+  const subir = async () => { envios++; if (envios === 1) throw new Error("Não conseguimos falar com a Ouvira agora."); return { id: "99" }; };
   // 1ª tentativa: API fora. A parcial não pode sumir nem virar reunião sozinha enquanto a gravação espera.
   await assert.rejects(enviarInteira(subir, up, "t"));
   assert.equal(s.apagada, false);
