@@ -2,6 +2,7 @@ import "@fontsource-variable/inter";
 import "./popup.css";
 import { chaveReuniao, PLATAFORMAS_DE_REUNIAO, teclaDoComando, tituloReuniao, type Avisado } from "./atalho";
 import * as api from "./api";
+import { barraEnvio, porcentagem } from "./barra-envio";
 import {
   aplicarChegadaDaLista, htmlBlocoRecentes, montarRecentes, podeEscreverPronto, type ItemRecente, type TelaRecentes,
 } from "./recentes";
@@ -336,12 +337,12 @@ function telaAdiado(r: RecState) {
 function telaEnviando(r: RecState) {
   if (r.adiadoAte && r.adiadoAte > Date.now()) return telaAdiado(r);
   const mb = (b: number) => (b / 1048576).toFixed(0);
-  const pct = Math.round(r.progress * 100);
+  const pct = porcentagem(r.progress);
   app.innerHTML = shell(`
     <h1 style="margin-top:8px">Salvando na sua conta</h1>
     <p class="sec" style="font-size:13px;font-weight:500">${esc(r.title)} · ${fmtTime(r.accumulatedMs)}</p>
     <div class="card"><div class="sec" style="font-weight:600;font-size:13px;margin-bottom:8px">${r.live ? "Enviando o fim da gravação…" : `Salvando na sua conta…${r.totalBytes ? ` · ${mb(r.uploadedBytes)} de ${mb(r.totalBytes)} MB` : ""}`} · ${pct}%</div>
-      <div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+      ${barraEnvio(pct)}
       <p class="mudo" style="margin-top:8px">Mantenha a internet ligada até terminar.</p></div>
     <div class="etapas"><b>Próximas etapas</b><span>1. Salvando · 2. Transcrevendo · 3. Resumo pronto</span></div>
     <p class="nota"><span>Quando terminar de salvar, a Ouvira começa a transcrever sozinha. Você pode fechar este popup.</span></p>`);
