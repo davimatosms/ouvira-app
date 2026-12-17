@@ -52,7 +52,9 @@ public class GroqSpeechToText implements SpeechToText {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record GroqSegment(double start, double end, String text) {}
+    record GroqSegment(double start, double end, String text,
+                       @com.fasterxml.jackson.annotation.JsonProperty("no_speech_prob") Double noSpeechProb,
+                       @com.fasterxml.jackson.annotation.JsonProperty("avg_logprob") Double avgLogprob) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record GroqResponse(String text, Double duration, List<GroqSegment> segments) {}
@@ -138,8 +140,13 @@ public class GroqSpeechToText implements SpeechToText {
                 GroqResponse response = entity.getBody();
                 quota.recordAudio(seconds(response), entity.getHeaders());
                 if (response == null || response.segments() == null) return List.of();
-                return response.segments().stream()
-                        .filter(s -> s.text() != null && !s.text().isBlank())
+                List<GroqSegment> kept = response.segments().stream()
+                        .filter(s -> !WhisperHallucinations.isHallucination(s.text(), s.noSpeechProb(), s.avgLogprob()))
+                        .toList();
+                if (kept.size() < response.segments().size()) {
+                    log.info("Tirei {} trecho(s) inventado(s) pelo Whisper em silêncio", response.segments().size() - kept.size());
+                }
+                return kept.stream()
                         .map(s -> new Transcript.Segment(Math.round(s.start() * 1000), Math.round(s.end() * 1000), s.text()))
                         .toList();
             } catch (HttpClientErrorException e) {
