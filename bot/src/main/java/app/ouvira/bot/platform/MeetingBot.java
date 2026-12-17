@@ -9,8 +9,11 @@ import java.util.List;
  */
 public interface MeetingBot {
 
-    /** O que a página mostra agora. */
-    enum PageState { LOBBY, IN_CALL, DENIED, REMOVED, ENDED, UNKNOWN }
+    /**
+     * O que a página mostra agora. {@code GONE}: a aba fechou ou travou (o navegador caiu), não há mais tela para
+     * ler (#394).
+     */
+    enum PageState { LOBBY, IN_CALL, DENIED, REMOVED, ENDED, UNKNOWN, GONE }
 
     /** Por que a entrada falhou, lido da tela depois da falha, para a pessoa saber o que fazer. */
     enum JoinProblem { INVALID_LINK, SIGN_IN_REQUIRED, UNKNOWN }

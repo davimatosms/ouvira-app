@@ -271,4 +271,22 @@ class SessionMachineTest {
         assertEquals(SessionMachine.SHUTDOWN_BEFORE_DETAIL, step.detail());
         assertEquals(Outcome.FAILED, step.outcome());
     }
+
+    @Test
+    void navegadorQueCaiGravandoEncerraNaHoraEEnviaOQueTiver() {
+        m.on(Signal.ADMITTED, at(0));
+        Step step = m.on(Signal.BROWSER_GONE, at(600));
+        assertEquals("ERRO", step.report());
+        assertEquals(SessionMachine.BROWSER_GONE_RECORDING_DETAIL, step.detail());
+        assertEquals(Outcome.UPLOAD, step.outcome(), "sem esperar os 2 minutos de fora da chamada");
+    }
+
+    @Test
+    void navegadorQueCaiAntesDeGravarFalhaNaHora() {
+        m.on(Signal.IN_LOBBY, at(5));
+        Step step = m.on(Signal.BROWSER_GONE, at(30));
+        assertEquals("ERRO", step.report());
+        assertEquals(SessionMachine.BROWSER_GONE_BEFORE_DETAIL, step.detail());
+        assertEquals(Outcome.FAILED, step.outcome(), "sem esperar o tempo de admissão");
+    }
 }

@@ -65,7 +65,7 @@ public class TeamsBot implements MeetingBot {
         if (Dom.textVisible(page, Sel.DENIED)) return PageState.DENIED;
         if (Dom.textVisible(page, Sel.LOBBY)) return PageState.LOBBY;
         if (Dom.textVisible(page, Sel.ENDED)) return PageState.ENDED;
-        return PageState.UNKNOWN;
+        return Dom.gone(page) ? PageState.GONE : PageState.UNKNOWN;
     }
 
     @Override

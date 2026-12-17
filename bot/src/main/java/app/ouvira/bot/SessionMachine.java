@@ -15,6 +15,7 @@ import java.time.Instant;
  *    qualquer fase: /sair-ouvira --> FINISHED(OPT_OUT)    pessoa tirou o robô --> FINISHED(DISCARD)    erro --> FINISHED(FAILED|UPLOAD)
  *    RECORDING: gravador falhou --> FINISHED(UPLOAD do que já foi gravado, se houver)
  *    RECORDING: fora da chamada (tela não reconhecida, de espera ou de recusa) por OUT_OF_CALL_GRACE --> FINISHED(UPLOAD), como o fim da reunião
+ *    qualquer fase: o navegador caiu --> FINISHED(UPLOAD gravando | FAILED antes), na hora
  *    qualquer fase: robô desligando (deploy, reinício) --> FINISHED(UPLOAD gravando | FAILED antes)
  * </pre>
  */
@@ -26,7 +27,9 @@ public final class SessionMachine {
     public enum Signal { IN_LOBBY, ADMITTED, DENIED, REMOVED, MEETING_ENDED, OPT_OUT_COMMAND, STOP_REQUESTED, ERROR, RECORDER_FAILED, SHUTDOWN,
         INVALID_LINK, SIGN_IN_REQUIRED,
         /** A tela não mostra a chamada nem um estado conhecido (sem botão de sair): provável tela de fim que o robô não reconhece. */
-        OUT_OF_CALL }
+        OUT_OF_CALL,
+        /** A aba do navegador fechou ou travou: não há mais reunião para ver nem para ouvir (#394). */
+        BROWSER_GONE }
 
     /**
      * Gravando, quanto tempo a tela pode ficar fora da chamada sem estado reconhecido antes de o robô encerrar como fim
@@ -41,6 +44,12 @@ public final class SessionMachine {
     public static final String INVALID_LINK_DETAIL = "O link da reunião é inválido ou expirou. Confira o convite e agende de novo.";
     public static final String SIGN_IN_REQUIRED_DETAIL = "A reunião só aceita pessoas com login na organização. "
             + "Peça ao anfitrião para permitir convidados ou use a extensão nesta reunião.";
+
+    /** O navegador do robô caiu (#394). */
+    public static final String BROWSER_GONE_RECORDING_DETAIL = "O navegador do robô fechou no meio da reunião; enviei o áudio "
+            + "gravado até ali. O que veio depois não foi gravado.";
+    public static final String BROWSER_GONE_BEFORE_DETAIL = "O navegador do robô fechou antes de entrar na reunião. "
+            + "Use a extensão nesta reunião.";
 
     public static final String RECORDER_FAILED_DETAIL = "O gravador de áudio do robô falhou. Use a extensão nesta reunião.";
 
@@ -124,6 +133,9 @@ public final class SessionMachine {
             case RECORDER_FAILED -> phase == Phase.RECORDING
                     ? finish("ERRO", Outcome.UPLOAD, RECORDER_FAILED_DETAIL)
                     : Step.NONE;
+            case BROWSER_GONE -> phase == Phase.RECORDING
+                    ? finish("ERRO", Outcome.UPLOAD, BROWSER_GONE_RECORDING_DETAIL)
+                    : finish("ERRO", Outcome.FAILED, BROWSER_GONE_BEFORE_DETAIL);
             case SHUTDOWN -> phase == Phase.RECORDING
                     ? finish("ERRO", Outcome.UPLOAD, SHUTDOWN_RECORDING_DETAIL)
                     : finish("ERRO", Outcome.FAILED, SHUTDOWN_BEFORE_DETAIL);

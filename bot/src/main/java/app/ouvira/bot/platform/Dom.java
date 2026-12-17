@@ -26,6 +26,23 @@ final class Dom {
         }
     }
 
+    /** Erros do Playwright que querem dizer que a aba não volta mais: travou ou foi fechada (#394). */
+    private static final Pattern GONE = Pattern.compile("crash|has been closed|browser has disconnected", Pattern.CASE_INSENSITIVE);
+
+    /**
+     * A aba fechou ou travou? Consulta a página com o mínimo possível. Um erro passageiro, como a página navegando
+     * ("Execution context was destroyed"), não conta: só o fechamento ou a queda do navegador.
+     */
+    static boolean gone(Page page) {
+        try {
+            if (page.isClosed()) return true;
+            page.evaluate("1");
+            return false;
+        } catch (PlaywrightException e) {
+            return e.getMessage() != null && GONE.matcher(e.getMessage()).find();
+        }
+    }
+
     /** Clica no primeiro seletor visível da lista, esperando até {@code timeoutMs}. */
     static boolean clickAny(Page page, double timeoutMs, String... selectors) {
         long end = System.currentTimeMillis() + (long) timeoutMs;
