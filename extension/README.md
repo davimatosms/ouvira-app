@@ -194,6 +194,10 @@ A janela do captcha fecha o popup, e o pedido do código segue no service worker
 
 O servidor fecha a reunião ao vivo depois de 15 min sem sinal e não diz se foi abandono ou se a pessoa parou no app. Se o último contato com o servidor foi há 10 min ou mais, o `LiveUploader` trata o fechamento como `abandonada`: a gravação continua aqui e vai inteira no fim, em vez de parar e jogar fora o que veio depois da queda. A parcial fechada pelo servidor vira uma reunião e a inteira outra (`SEM_CONTATO_ABANDONO_MS` em `live.ts`, com teste).
 
+## Gravação de outra conta (#432)
+
+A gravação guarda o e-mail da conta logada quando começou. Se o envio falhou e agora outra conta está logada, o popup não oferece "Tentar de novo": avisa de quem é a gravação e pede para entrar nessa conta. Baixar o arquivo e Descartar continuam. O background também recusa o reenvio, então o envio automático ao entrar não manda o áudio para a conta errada. Gravações feitas antes desta versão, sem conta guardada, seguem como antes. Tela: `docs/design/extensao/07c-erro-envio-outra-conta.svg`.
+
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`). Até lá, fora do demo, a tela Entrar mostra só o e-mail (#338, `mostrarGoogle` em `src/config.ts`).
 - Login por e-mail com o captcha ligado: falta testar de ponta a ponta com a site key real (o domínio do app precisa estar na lista de hostnames do Turnstile).

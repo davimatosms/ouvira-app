@@ -47,6 +47,8 @@ export interface RecState {
   downloadUrl?: string;
   /** #215: minutos que faltavam no plano quando a gravação começou, em ms. Sem limite = ausente. */
   cotaMs?: number;
+  /** #432: e-mail da conta logada quando a gravação começou. Só ela pode reenviar o áudio. */
+  conta?: string;
 }
 
 export const elapsedMs = (s: RecState, now = Date.now()) =>
