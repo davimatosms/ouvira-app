@@ -61,6 +61,7 @@ class RotasProtegidasTest {
             // robô: header X-Bot-Token
             "POST /api/internal/bot/claim", "POST /api/internal/bot/sessions/{id}/status",
             "POST /api/internal/bot/sessions/{id}/audio", "POST /api/internal/bot/sessions/{id}/opt-out",
+            "POST /api/internal/bot/sessions/{id}/participants",
             // servidor MCP: token pessoal (ouv_...), checado no McpController
             "GET /mcp", "POST /mcp", "DELETE /mcp");
 
