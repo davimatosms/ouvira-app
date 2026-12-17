@@ -10,6 +10,14 @@ test("detectPlatform: as três plataformas", () => {
   assert.deepEqual(detectPlatform("https://app.zoom.us/wc/123/join"), { ok: true, name: "Zoom" });
 });
 
+test("detectPlatform: Teams no endereço novo e Zoom só no domínio dele (#396)", () => {
+  assert.deepEqual(detectPlatform("https://teams.cloud.microsoft/v2/"), { ok: true, name: "Microsoft Teams" });
+  assert.deepEqual(detectPlatform("https://x.teams.cloud.microsoft/"), { ok: true, name: "Microsoft Teams" });
+  assert.deepEqual(detectPlatform("https://teams.cloud.microsoft.evil.com/"), { ok: true, name: "teams.cloud.microsoft.evil.com" });
+  assert.deepEqual(detectPlatform("https://zoom.us/j/1"), { ok: true, name: "Zoom" });
+  assert.deepEqual(detectPlatform("https://notzoom.us/j/1"), { ok: true, name: "notzoom.us" });
+});
+
 test("detectPlatform: aba comum grava, outras não", () => {
   assert.deepEqual(detectPlatform("https://www.youtube.com/watch?v=1"), { ok: true, name: "www.youtube.com" });
   assert.deepEqual(detectPlatform("http://localhost:3000/"), { ok: true, name: "localhost" });

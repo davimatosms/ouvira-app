@@ -1,12 +1,16 @@
 // Funções puras do popup, separadas para ter teste (#214). Sem chrome.* e sem DOM.
 
 /** Plataforma da aba pela URL. `ok` diz se dá para gravar (http/https). */
+/** Teams no navegador: os endereços antigos e o novo teams.cloud.microsoft (#396). */
+const ehTeams = (h: string) =>
+  h === "teams.microsoft.com" || h === "teams.live.com" || h === "teams.cloud.microsoft" || h.endsWith(".teams.cloud.microsoft");
+
 export function detectPlatform(url: string): { ok: boolean; name: string } {
   try {
     const u = new URL(url);
     if (u.hostname === "meet.google.com") return { ok: true, name: "Google Meet" };
-    if (u.hostname === "teams.microsoft.com" || u.hostname === "teams.live.com") return { ok: true, name: "Microsoft Teams" };
-    if (u.hostname.endsWith("zoom.us")) return { ok: true, name: "Zoom" };
+    if (ehTeams(u.hostname)) return { ok: true, name: "Microsoft Teams" };
+    if (u.hostname === "zoom.us" || u.hostname.endsWith(".zoom.us")) return { ok: true, name: "Zoom" };
     return { ok: /^https?:$/.test(u.protocol), name: u.hostname };
   } catch { return { ok: false, name: "" }; }
 }
