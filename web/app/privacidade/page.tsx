@@ -22,8 +22,8 @@ export default function Privacidade() {
         <li><strong>Conta:</strong> seu nome e e-mail (do login com Google ou do código que enviamos por e-mail), o que você preencher no perfil e as preferências de e-mail.</li>
         <li><strong>Áudio das reuniões:</strong> o arquivo que você envia, grava pela extensão ou que o assistente da Ouvira grava na chamada, guardado na sua conta (veja abaixo).</li>
         <li><strong>Resultado das reuniões:</strong> transcrição, resumo, decisões, tarefas, tópicos, estatísticas de fala e as perguntas que você faz sobre o histórico.</li>
-        <li><strong>Agenda:</strong> se você conectar o Google Agenda ou o Outlook, os dados das reuniões para as quais você foi convidado (veja "Dados da sua agenda").</li>
-        <li><strong>Participantes das reuniões agendadas:</strong> o nome com que cada pessoa apareceu na chamada e o e-mail dela, vindo do convite da agenda (veja "Quem participa da reunião").</li>
+        <li><strong>Agenda:</strong> se você conectar o Google Agenda ou o Outlook, os dados das reuniões para as quais você foi convidado (veja “Dados da sua agenda”).</li>
+        <li><strong>Participantes das reuniões agendadas:</strong> o nome com que cada pessoa apareceu na chamada e o e-mail dela, vindo do convite da agenda (veja “Quem participa da reunião”).</li>
         <li><strong>Lista de espera e convite:</strong> o e-mail que você deixa no site, usado só para avisar quando sua vaga abrir e mandar o convite do beta.</li>
         <li><strong>Feedback:</strong> a nota e o texto que você envia, a página onde estava e, se você marcar, a reunião anexada.</li>
         <li><strong>Equipes e integrações:</strong> as equipes de que você faz parte e, se você conectar Notion, Trello, Slack, webhooks ou o servidor MCP, o token de acesso a esse serviço, guardado cifrado.</li>
