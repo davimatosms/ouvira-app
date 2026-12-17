@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { ApiError, api } from "@/lib/api";
 import type { AutoJoinRule, BotSession, BotStatus, CalendarConnection, CalendarEvent, CalendarId } from "@/lib/types";
 import { agruparPorSerie } from "@/lib/agendaSeries";
+import { erroEmails, lerEmails } from "@/lib/emailsParticipantes";
 import { useLoad } from "@/lib/useLoad";
 import { cx } from "@/components/ui/primitives";
 import { useApp } from "./AppProvider";
@@ -79,6 +80,8 @@ export function AgendaView() {
   const [url, setUrl] = useState("");
   const [sending, setSending] = useState(false);
   const [joinError, setJoinError] = useState("");
+  const [emails, setEmails] = useState("");
+  const [emailsError, setEmailsError] = useState("");
 
   const { reload: reloadEvents } = events;
   const { reload: reloadSessions } = sessions;
@@ -169,10 +172,15 @@ export function AgendaView() {
   async function sendNow(e: React.FormEvent) {
     e.preventDefault();
     setJoinError("");
+    const lidos = lerEmails(emails);
+    const erro = erroEmails(lidos);
+    setEmailsError(erro ?? "");
+    if (erro) return;
     setSending(true);
     try {
-      await api.joinBot(url);
+      await api.joinBot(url, lidos.emails);
       setUrl("");
+      setEmails("");
       sessions.reload();
       toast({ text: "Robô a caminho. Ele pede para entrar e o anfitrião precisa admitir.", tone: "ok" });
     } catch (err) {
@@ -258,6 +266,21 @@ export function AgendaView() {
               <input id="ag-link" type="url" inputMode="url" value={url} onChange={(e) => { setUrl(e.target.value); setJoinError(""); }} placeholder="https://meet.google.com/abc-defg-hij" className={inputClass} />
               <Button type="submit" disabled={sending || !url.trim()} className="shrink-0">{sending && <Spinner />} Enviar robô</Button>
             </div>
+            <label htmlFor="ag-emails" className="mt-2 text-[12px] font-medium text-ink-2">E-mails dos participantes <span className="font-normal text-mute">(opcional)</span></label>
+            <textarea
+              id="ag-emails"
+              rows={2}
+              value={emails}
+              onChange={(e) => { setEmails(e.target.value); setEmailsError(""); }}
+              placeholder="ana@cliente.com, bruno@cliente.com"
+              aria-describedby="ag-emails-dica"
+              aria-invalid={emailsError ? true : undefined}
+              className={cx(inputClass.replace("h-9 ", ""), "min-h-[60px] resize-y py-2 leading-[1.5]")}
+            />
+            <p id="ag-emails-dica" className="text-[12px] text-mute">
+              Separe por vírgula ou linha. Depois da reunião, quem está nesta lista e o robô viu na chamada recebe a transcrição por e-mail. Quem não entrar na reunião não recebe.
+            </p>
+            {emailsError && <Notice tone="error">{emailsError}</Notice>}
             {joinError && <Notice tone="error">{joinError}</Notice>}
           </form>
         </Card>

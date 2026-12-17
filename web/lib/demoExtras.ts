@@ -313,8 +313,9 @@ export const demoExtras = {
     refreshAgenda();
     return { rule, botName: "Ouvira Notetaker", maxConcurrent: 2 };
   },
-  async joinBot(meetingUrl: string): Promise<BotSession> {
+  async joinBot(meetingUrl: string, participantEmails: string[] = []): Promise<BotSession> {
     await delay(400);
+    if (participantEmails.length > 50) throw new Error("Informe até 50 e-mails de participantes.");
     const url = meetingUrl.trim();
     const platform = /meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}/i.test(url) ? "MEET" : /teams\.(microsoft|live)\.com/i.test(url) ? "TEAMS" : null;
     if (/zoom\.us\//i.test(url)) throw new Error("O robô do Ouvira ainda não entra em reuniões do Zoom. Use a extensão do Chrome para gravar esta reunião.");
