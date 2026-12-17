@@ -72,7 +72,7 @@ services:
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      MAIL_FROM: ${MAIL_FROM:-Ouvira <nao-responda@ouvira.app>}
+      MAIL_FROM: ${MAIL_FROM:-Ouvira <contato@ouvira.app>}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       MONTHLY_MINUTES: ${MONTHLY_MINUTES:-300}
       PLAN_PRO_MINUTES: ${PLAN_PRO_MINUTES:-1200}
@@ -97,7 +97,7 @@ services:
       BETA_INVITE_DAYS: ${BETA_INVITE_DAYS:-14}
       BETA_GROUP_URL: ${BETA_GROUP_URL:-}
       WAITLIST_CAPTCHA: ${WAITLIST_CAPTCHA:-false}
-      MAIL_CONTACT: ${MAIL_CONTACT:-contato@matosstudio.tech}
+      MAIL_CONTACT: ${MAIL_CONTACT:-ajuda@ouvira.app}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
       ALERT_DEDUP_WINDOW: ${ALERT_DEDUP_WINDOW:-PT6H}

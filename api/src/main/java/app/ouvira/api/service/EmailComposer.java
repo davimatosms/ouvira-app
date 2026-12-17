@@ -26,7 +26,7 @@ public class EmailComposer {
     private final String groupUrl;
 
     public EmailComposer(@Value("${ouvira.app-url:http://localhost:3000}") String appUrl,
-                         @Value("${ouvira.mail.contact:contato@matosstudio.tech}") String contact,
+                         @Value("${ouvira.mail.contact:ajuda@ouvira.app}") String contact,
                          @Value("${ouvira.timezone:America/Sao_Paulo}") String zone,
                          @Value("${ouvira.beta.group-url:}") String groupUrl) {
         this.appUrl = appUrl.replaceAll("/+$", "");

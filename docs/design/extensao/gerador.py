@@ -458,7 +458,7 @@ def verificacao():
     p = [retangulo(0.5, 0.5, Wj - 1, Hj - 1, 12, COR["fundo"], COR["borda"], 1, id="janela-fundo"),
          retangulo(0.5, 0.5, Wj - 1, 36, 12, COR["neutro_bg"], id="janela-barra"),
          retangulo(0.5, 24, Wj - 1, 12, 0, COR["neutro_bg"], id="janela-barra-base"),
-         txt(16, 23, "ouvira.matosstudio.tech/extensao/captcha", 12, 500, COR["texto_sec"], id="janela-endereco"),
+         txt(16, 23, "ouvira.app/extensao/captcha", 12, 500, COR["texto_sec"], id="janela-endereco"),
          ui.divisor(0, 36, Wj, id="janela-divisor"),
          retangulo(40, 72, Wj - 80, 400, 12, "#FFFFFF", COR["borda"], 1, id="verificacao-cartao"),
          ui.simbolo(cx - 22, 100, 44, "verificacao-simbolo"),

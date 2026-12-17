@@ -102,7 +102,7 @@ Legenda: **pronto** = implementado e coberto por teste automatizado; **parcial**
 | Segredo do robô | API e contêiner `bot` | `BOT_API_TOKEN` (`openssl rand -hex 32`) |
 | Modelos ONNX | embeddings e diarização | `OUVIRA_EMBEDDING_ENABLED`, `OUVIRA_EMBEDDING_MODELS_DIR`, `OUVIRA_DIARIZATION_ENABLED` (o `Dockerfile` baixa os do sherpa e o de embeddings) |
 | Subdomínio (DuckDNS ou domínio) e Cloudflare Pages | DNS e front | `docs/deploy.md`, `CORS_ORIGINS`, `PUBLIC_API_URL`, `APP_URL` |
-| E-mail de contato | link "Contato" do rodapé da landing, suporte do app e rodapé dos e-mails | `NEXT_PUBLIC_CONTACT_EMAIL` e `MAIL_CONTACT` (sem elas, `contato@matosstudio.tech`, #107 e #109); em produção, acrescentar `NEXT_PUBLIC_CONTACT_EMAIL: ${{ vars.WEB_CONTACT_EMAIL }}` ao `deploy-web.yml` e criar a variável `WEB_CONTACT_EMAIL` no GitHub |
+| E-mail de contato | link "Contato" do rodapé da landing, suporte do app e rodapé dos e-mails | `NEXT_PUBLIC_CONTACT_EMAIL` e `MAIL_CONTACT` (sem elas, `ajuda@ouvira.app`, #107 e #109); em produção, acrescentar `NEXT_PUBLIC_CONTACT_EMAIL: ${{ vars.WEB_CONTACT_EMAIL }}` ao `deploy-web.yml` e criar a variável `WEB_CONTACT_EMAIL` no GitHub |
 | Conta de desenvolvedor da Chrome Web Store | publicar a extensão e ligar o link no app | taxa única; depois, `NEXT_PUBLIC_EXTENSION_URL` com o link da loja: acrescentar `NEXT_PUBLIC_EXTENSION_URL: ${{ vars.WEB_EXTENSION_URL }}` ao `deploy-web.yml` e criar a variável `WEB_EXTENSION_URL` no GitHub |
 | Secrets do GitHub (SSH da VM, `PROD_ENV`) | deploy | `docs/deploy.md`, seção 6 |
 | `ADMIN_EMAIL` / `ADMIN_EMAILS` | alertas e `/api/admin/**` | variáveis da API |

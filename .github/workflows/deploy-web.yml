@@ -4,7 +4,7 @@
 #
 # Usa os mesmos secrets/variáveis do workflow Deploy: DEPLOY_HOST, DEPLOY_SSH_KEY,
 # DEPLOY_KNOWN_HOSTS (secrets) e DEPLOY_USER, DEPLOY_PATH, DEPLOY_SSH_PORT (variáveis).
-# Variáveis do build: WEB_API_URL (padrão https://ouvira-api.matosstudio.tech),
+# Variáveis do build: WEB_API_URL (padrão https://api.ouvira.app),
 # WEB_GOOGLE_CLIENT_ID, WEB_TURNSTILE_SITE_KEY, WEB_UMAMI_SRC, WEB_UMAMI_WEBSITE_ID, WEB_BETA_GROUP_URL (opcionais).
 name: Deploy web
 
@@ -60,7 +60,7 @@ jobs:
         if: steps.check.outputs.pronto == 'true'
         working-directory: web
         env:
-          NEXT_PUBLIC_API_URL: ${{ vars.WEB_API_URL || 'https://ouvira-api.matosstudio.tech' }}
+          NEXT_PUBLIC_API_URL: ${{ vars.WEB_API_URL || 'https://api.ouvira.app' }}
           NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.WEB_GOOGLE_CLIENT_ID }}
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.WEB_TURNSTILE_SITE_KEY }}
           NEXT_PUBLIC_UMAMI_SRC: ${{ vars.WEB_UMAMI_SRC }}

@@ -523,7 +523,7 @@ function Failed({ m, owner, onRetry, onUpload, onDelete }: { m: Meeting; owner: 
           <p className="text-[12px] font-medium text-ink-2">Código do erro</p>
           <p className="break-all text-[13px] font-semibold">{f.code}</p>
         </div>
-        <a href="mailto:contato@matosstudio.tech" className="mt-4 inline-flex text-[13px] font-semibold text-azul-2 hover:underline">Falar com o suporte</a>
+        <a href="mailto:ajuda@ouvira.app" className="mt-4 inline-flex text-[13px] font-semibold text-azul-2 hover:underline">Falar com o suporte</a>
       </Card>
     </div>
   );

@@ -24,7 +24,7 @@ public class SmtpEmailSender implements EmailSender {
     private final String from;
 
     public SmtpEmailSender(JavaMailSender mailSender, EmailComposer composer,
-                           @Value("${ouvira.mail.from:Ouvira <nao-responda@ouvira.app>}") String from) {
+                           @Value("${ouvira.mail.from:Ouvira <contato@ouvira.app>}") String from) {
         this.mailSender = mailSender;
         this.composer = composer;
         this.from = from;
