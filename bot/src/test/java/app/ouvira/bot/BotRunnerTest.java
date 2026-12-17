@@ -113,6 +113,18 @@ class BotRunnerTest {
     }
 
     @Test
+    void removidoDaChamadaApagaOAudioSemEnviar() throws Exception {
+        meeting.states(PageState.IN_CALL, PageState.IN_CALL, PageState.REMOVED);
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.DISCARD, run(recorder));
+
+        assertTrue(api.uploads.isEmpty(), "nada sobe para a API");
+        assertTrue(recorder.discarded, "o áudio local é apagado");
+        assertTrue(api.statuses().contains("REMOVIDO"), "a API fica sabendo: " + api.statuses());
+    }
+
+    @Test
     void falhaNaEntradaInformaErroENaoGrava() throws Exception {
         meeting.joinError = new IllegalStateException("Não encontrei na tela: campo de nome do Meet");
         FakeRecorder recorder = recorder(true);

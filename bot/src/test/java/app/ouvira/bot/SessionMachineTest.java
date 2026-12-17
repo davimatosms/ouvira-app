@@ -93,10 +93,11 @@ class SessionMachineTest {
     }
 
     @Test
-    void removidoDuranteAGravacaoSobeOQueGravou() {
+    void removidoDuranteAGravacaoDescartaOQueGravou() {
+        // #349: tirar o robô da chamada vale como /sair-ouvira; a política promete que nada é guardado
         m.on(Signal.ADMITTED, at(0));
         Step s = m.on(Signal.REMOVED, at(500));
-        assertEquals(Outcome.UPLOAD, s.outcome());
+        assertEquals(Outcome.DISCARD, s.outcome());
         assertEquals("REMOVIDO", s.report());
     }
 

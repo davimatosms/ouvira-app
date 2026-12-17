@@ -8,7 +8,8 @@ import java.time.Instant;
  * O {@link BotRunner} traduz o que vê na página em {@link Signal}s e executa o {@link Step} devolvido.
  *
  * <pre>
- * JOINING --lobby--> WAITING --admitido--> RECORDING --(todos saíram | fim | removido | tempo máximo)--> FINISHED(UPLOAD)
+ * JOINING --lobby--> WAITING --admitido--> RECORDING --(todos saíram | fim | tempo máximo)--> FINISHED(UPLOAD)
+ *    RECORDING: removido da chamada --> FINISHED(DISCARD): igual ao /sair-ouvira, nada é guardado (#349)
  *    |                  |                      |
  *    +-----------(recusado | tempo de admissão esgotado)--> FINISHED(NOT_ADMITTED)
  *    qualquer fase: /sair-ouvira --> FINISHED(OPT_OUT)    pessoa tirou o robô --> FINISHED(DISCARD)    erro --> FINISHED(FAILED|UPLOAD)
@@ -47,7 +48,7 @@ public final class SessionMachine {
         UPLOAD,
         /** Ninguém admitiu o robô: não há áudio. */
         NOT_ADMITTED,
-        /** A pessoa tirou o robô: descarta o que gravou. */
+        /** A pessoa parou o robô pelo app ou o removeu da chamada: descarta o que gravou. */
         DISCARD,
         /** Alguém digitou o comando de saída: descarta e manda a API apagar tudo. */
         OPT_OUT,
@@ -91,7 +92,7 @@ public final class SessionMachine {
             case ADMITTED -> phase == Phase.RECORDING ? Step.NONE : admitted(now);
             case DENIED -> phase == Phase.RECORDING ? Step.NONE : notAdmitted("O anfitrião recusou a entrada do Ouvira Notetaker.");
             case REMOVED -> phase == Phase.RECORDING
-                    ? finish("REMOVIDO", Outcome.UPLOAD, "O Ouvira foi removido da chamada.")
+                    ? finish("REMOVIDO", Outcome.DISCARD, "O Ouvira foi removido da chamada. Nada desta reunião foi guardado.")
                     : notAdmitted("O Ouvira foi removido da chamada antes de entrar.");
             case MEETING_ENDED -> phase == Phase.RECORDING
                     ? finish(null, Outcome.UPLOAD, null)
