@@ -6,7 +6,7 @@ import { barraEnvio, porcentagem } from "./barra-envio";
 import { htmlDoUso } from "./uso";
 import { reenviarAoEntrar } from "./ao-entrar";
 import { msgOutraConta, outraConta } from "./dono";
-import { comoBaixar, lerGuardada, temGuardada } from "./guardada";
+import { comoBaixar, lerGuardada, MSG_GUARDADA, temGuardada } from "./guardada";
 import { faseDoLogin } from "./login-pendente";
 import { DIGITOS_CODIGO, distribuirDigitos, UmaPorVez } from "./codigo";
 import { acaoDoTique, ESPERA_REENVIO_MS, htmlDoReenvio, segundosParaReenviar } from "./reenvio";
@@ -440,7 +440,7 @@ function telaErroEnvio(r: RecState) {
     <svg class="marca" style="height:90px" viewBox="0 0 512 512" aria-hidden="true"><path d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="var(--texto)"/><path d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="var(--pri)"/></svg>
     <h1 class="c" style="font-size:19px">A gravação ainda não foi salva</h1>
     ${r.error && !dona ? `<p class="c erro-msg" role="alert">${esc(r.error)}</p>` : ""}
-    <p class="c sec">${esc(r.title)} · ${fmtTime(r.accumulatedMs)}. O áudio continua guardado aqui enquanto o Chrome estiver aberto.</p>
+    <p class="c sec">${esc(r.title)} · ${fmtTime(r.accumulatedMs)}. ${MSG_GUARDADA}</p>
     ${dona ? `<p class="c erro-msg" role="alert">${esc(msgOutraConta(dona))}</p>` : `<button class="btn pri" id="reenviar-gravacao">Tentar de novo</button>`}
     ${r.downloadUrl ? `<a class="btn gho md" id="baixar" href="${esc(r.downloadUrl)}" download="${esc(nomeArquivo(r.title))}">Baixar o arquivo</a>`
       : `<button class="btn gho md" id="baixar-guardada" hidden>Baixar o arquivo</button>`}

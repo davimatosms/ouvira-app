@@ -40,6 +40,9 @@ export const apagarGuardada = () => naLoja<void>("readwrite", (s) => s.delete(CH
 /** Há uma gravação guardada? Conta sem ler o áudio. Um erro do banco conta como não. */
 export const temGuardada = () => naLoja<number>("readonly", (s) => s.count(CHAVE)).then((n) => n > 0, () => false);
 
+/** #436: a gravação sobrevive ao Chrome fechar (#418), então a tela de erro não fala em "enquanto o Chrome estiver aberto". */
+export const MSG_GUARDADA = "O áudio fica guardado neste computador até ser enviado ou descartado.";
+
 export const MSG_CHROME_FECHOU =
   "O Chrome fechou antes de terminar de salvar a gravação. Ela ficou guardada aqui, dá para tentar de novo.";
 
