@@ -60,6 +60,28 @@ Na pasta `ensaio-robo/`:
 
 Deu certo se: ele entrou, você admitiu, o aviso apareceu no chat, o áudio tem as vozes e ele saiu sozinho.
 
+## Conferir também: participantes, chat e silêncio
+
+Depois do primeiro ensaio bom, faça um segundo, mais longo, para conferir o que só uma reunião real mostra. Use `-e BOT_TRIAL_SECONDS=150`: o robô lê o painel de pessoas ao começar a gravar, de novo a cada minuto e uma última vez antes de sair, então 150 segundos dão três leituras.
+
+Antes de começar:
+
+- Tenha pelo menos duas pessoas na chamada além do robô.
+- **No Teams**, use uma reunião **agendada** com alguém convidado que **não** vai entrar. Essa pessoa aparece no painel em "Others invited" e não pode ir para a lista.
+
+Durante o ensaio:
+
+1. **Lista de participantes.** Peça para uma das pessoas sair antes do fim. No `log.txt`, perto do fim, deve aparecer:
+   `Ensaio: 2 participante(s) vistos: [Ana Souza, Bruno Lima]`
+   - Quem saiu antes do fim continua na lista.
+   - O próprio robô e os sufixos como "(You)" ou "(Presenting)" não aparecem.
+   - Os nomes estão completos, não iniciais do avatar nem textos como "Meeting host".
+   - No Teams, quem só foi convidado não aparece, nem cabeçalhos como "In this meeting".
+   - Se em vez disso aparecer `não consegui ler o painel de pessoas`, o robô não achou o painel. É falha segura (ninguém recebe o e-mail), mas o seletor precisa de ajuste: veja "Se der errado".
+2. **Chat depois da leitura.** O robô abre o painel de pessoas e volta para o chat. O screenshot `…-saindo-…png` é tirado logo depois da última leitura: nele, o painel do chat deve estar aberto, não o de pessoas.
+3. **Comando de saída.** Num terceiro ensaio, depois de pelo menos um minuto gravando, alguém digita `/sair-ouvira` no chat. O robô responde no chat ("Tudo certo: o Ouvira saiu e apagou esta gravação."), sai, e o log mostra `Ensaio: alguém digitou o comando de saída`. Se ele não responder, o chat ficou fechado depois da leitura do painel.
+4. **Gravação em silêncio.** Num ensaio curto (`BOT_TRIAL_SECONDS=30`), todos ficam com o microfone desligado. No fim, o log mostra `Ensaio: fase ERRO (O robô gravou, mas não chegou som da reunião. Use a extensão nesta reunião.)`. Com alguém falando, essa linha não pode aparecer.
+
 ## Se der errado
 
 Mande para o time, numa issue, o `log.txt` e os PNGs de `debug/` (não precisa mandar o áudio). Os screenshots mostram em que tela o robô travou; é com eles que o time ajusta os botões e textos que o robô procura (`GoogleMeetBot.Sel` e `TeamsBot.Sel`).
@@ -70,5 +92,6 @@ Problemas comuns:
 - **O Meet diz que você não pode entrar nesta reunião**: a conta do Google Workspace pode estar bloqueando convidados de fora. Teste com uma reunião criada numa conta pessoal do Google.
 - **O robô fica em `entrando` e nunca pede para entrar**: mande o screenshot `…-entrando-…png`; é provável que a tela do Meet ou do Teams tenha mudado.
 - **O áudio veio mudo**: mande o `log.txt`; pode ser o PulseAudio dentro do container.
+- **A lista de participantes veio vazia, incompleta ou com textos que não são nomes**: com a reunião aberta no seu Chrome, abra o painel de pessoas, clique com o botão direito num nome e escolha "Inspecionar". Mande um print do trecho do HTML em volta do nome (o item da lista e os atributos `role`, `aria-label` e `data-tid` dos elementos acima dele). É com isso que o time ajusta `GoogleMeetBot.Sel.PEOPLE_ITEMS` e `TeamsBot.Sel.PEOPLE_ITEMS`.
 
 Depois de um ensaio bom no Meet e no Teams, o próximo passo (do Davi, na issue "Para o Davi: publicar a extensão e ligar o robô") é publicar a imagem do robô e ligá-lo no servidor.
