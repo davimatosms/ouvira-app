@@ -24,6 +24,7 @@ import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -55,6 +56,7 @@ public class SummaryRetryService {
     /** Última tentativa que falhou de novo, para a tela avisar em vez de esperar para sempre. */
     private final Set<Long> failed = ConcurrentHashMap.newKeySet();
 
+    @Autowired
     public SummaryRetryService(MeetingRepository meetings, SegmentRepository segments, SpeakerRepository speakers,
                                SummaryRepository summaries, SummaryService summaryService, MeetingPipeline pipeline,
                                GroqQuotaService quota, PlatformTransactionManager txManager) {
