@@ -40,6 +40,9 @@ public class BotRunner {
     static final Duration ALONE_GRACE = Duration.ofSeconds(120);
     /** Esperas antes da 2ª e da 3ª tentativa de enviar o áudio (a API pode estar reiniciando num deploy). */
     static final List<Duration> UPLOAD_RETRY_WAITS = List.of(Duration.ofSeconds(10), Duration.ofSeconds(30));
+    /** Quantas vezes o robô tenta entrar quando a falha não tem motivo na tela (rede, página lenta) e quanto espera. */
+    static final int JOIN_ATTEMPTS = 2;
+    static final Duration JOIN_RETRY_WAIT = Duration.ofSeconds(10);
     /** Se o aviso no chat não sai, tenta de novo a cada {@code NOTICE_RETRY} por até {@code NOTICE_GIVE_UP}. */
     static final Duration NOTICE_RETRY = Duration.ofSeconds(10);
     static final Duration NOTICE_GIVE_UP = Duration.ofMinutes(1);
@@ -115,16 +118,8 @@ public class BotRunner {
     /** Laço principal: devolve o passo que encerrou a sessão. */
     private Step drive(ApiClient.Claim claim, SessionMachine machine, MeetingBot bot, Page page, AudioRecorder recorder) {
         long id = claim.sessionId();
-        try {
-            bot.join(page, claim.meetingUrl(), claim.botName());
-            if (config.trial()) screenshot(page, id, "entrando");
-        } catch (RuntimeException e) {
-            log.warn("Sessão {}: não consegui entrar: {}", id, e.getMessage());
-            screenshot(page, id, "entrada");
-            Step step = machine.on(stopRequested(id) ? Signal.SHUTDOWN : joinFailure(id, bot, page), clock.get());
-            apply(id, step, machine, bot, page, recorder);
-            return step;
-        }
+        Step failed = join(claim, machine, bot, page, recorder);
+        if (failed != null) return failed;
         Instant lastBeat = clock.get();
         ChatNotice notice = new ChatNotice(id, bot, page);
         while (true) {
@@ -183,6 +178,45 @@ public class BotRunner {
             case SIGN_IN_REQUIRED -> Signal.SIGN_IN_REQUIRED;
             case UNKNOWN -> Signal.ERROR;
         };
+    }
+
+    /**
+     * Entra na reunião. Se a falha não tem motivo na tela (rede da VPS piscou, página lenta), tenta de novo depois de
+     * {@link #JOIN_RETRY_WAIT}, até {@link #JOIN_ATTEMPTS} vezes; link inválido ou reunião só com login não mudam
+     * numa segunda tentativa. Devolve null se entrou, ou o passo que encerrou a sessão.
+     */
+    private Step join(ApiClient.Claim claim, SessionMachine machine, MeetingBot bot, Page page, AudioRecorder recorder) {
+        long id = claim.sessionId();
+        for (int attempt = 1; ; attempt++) {
+            Signal signal;
+            if (attempt > 1 && stopRequested(id)) {
+                signal = Signal.SHUTDOWN;
+            } else {
+                try {
+                    bot.join(page, claim.meetingUrl(), claim.botName());
+                    if (attempt > 1) log.info("Sessão {}: entrei na tentativa {}", id, attempt);
+                    if (config.trial()) screenshot(page, id, "entrando");
+                    return null;
+                } catch (RuntimeException e) {
+                    signal = stopRequested(id) ? Signal.SHUTDOWN : joinFailure(id, bot, page);
+                    if (signal == Signal.ERROR && attempt < JOIN_ATTEMPTS) {
+                        log.warn("Sessão {}: não consegui entrar na tentativa {} ({}); tento de novo em {} s",
+                                id, attempt, e.getMessage(), JOIN_RETRY_WAIT.toSeconds());
+                        try {
+                            sleeper.accept(JOIN_RETRY_WAIT);
+                        } catch (RuntimeException ie) {
+                            if (!Thread.currentThread().isInterrupted()) throw ie;   // a próxima volta vira desligamento
+                        }
+                        continue;
+                    }
+                    log.warn("Sessão {}: não consegui entrar: {}", id, e.getMessage());
+                    screenshot(page, id, "entrada");
+                }
+            }
+            Step step = machine.on(signal, clock.get());
+            apply(id, step, machine, bot, page, recorder);
+            return step;
+        }
     }
 
     /**
