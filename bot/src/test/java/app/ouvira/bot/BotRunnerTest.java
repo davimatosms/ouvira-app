@@ -905,4 +905,12 @@ class BotRunnerTest {
         assertEquals(java.util.Map.of("DISPLAY", ":99", "PULSE_SINK", "ouvira_1", "PULSE_SOURCE", "ouvira_1_mudo.monitor"), options.env);
         assertEquals(Boolean.FALSE, options.headless);
     }
+
+    @Test
+    void oNavegadorNaoSaiMudo() {
+        var options = BotRunner.launchOptions(false, java.util.Map.of("DISPLAY", ":99"), "ouvira_1");
+
+        assertTrue(options.args.stream().noneMatch(a -> a.startsWith("--mute-audio")), "qualquer --mute-audio silencia: " + options.args);
+        assertEquals(List.of("--mute-audio"), options.ignoreDefaultArgs, "tira o --mute-audio padrão do Playwright");
+    }
 }

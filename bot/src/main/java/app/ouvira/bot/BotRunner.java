@@ -58,7 +58,13 @@ public class BotRunner {
     private static final List<String> CHROMIUM_ARGS = List.of(
             "--no-sandbox", "--disable-dev-shm-usage", "--autoplay-policy=no-user-gesture-required",
             "--disable-blink-features=AutomationControlled", "--use-fake-ui-for-media-stream",
-            "--disable-features=TranslateUI", "--mute-audio=false");
+            "--disable-features=TranslateUI");
+    /**
+     * O Chromium trata {@code --mute-audio} como ligado só por estar na linha de comando, qualquer que seja o valor
+     * ({@code --mute-audio=false} também silencia). Tirar o padrão do Playwright e não passar a chave nenhuma é o que
+     * deixa o som da reunião chegar ao sink da sessão (sessão 8 de 17/12 gravou em silêncio).
+     */
+    static final List<String> IGNORED_DEFAULT_ARGS = List.of("--mute-audio");
 
     private final BotConfig config;
     private final SessionBackend api;
@@ -93,7 +99,8 @@ public class BotRunner {
      * Só com o PULSE_SINK o Chromium abria sem tela e caía com "Missing X server or $DISPLAY" (#355).
      */
     static BrowserType.LaunchOptions launchOptions(boolean headless, Map<String, String> baseEnv, String sink) {
-        return new BrowserType.LaunchOptions().setHeadless(headless).setArgs(CHROMIUM_ARGS).setEnv(browserEnv(baseEnv, sink));
+        return new BrowserType.LaunchOptions().setHeadless(headless).setArgs(CHROMIUM_ARGS)
+                .setIgnoreDefaultArgs(IGNORED_DEFAULT_ARGS).setEnv(browserEnv(baseEnv, sink));
     }
 
     /**
@@ -104,6 +111,35 @@ public class BotRunner {
     static void checkBrowser(boolean headless, Map<String, String> baseEnv) {
         try (Playwright pw = Playwright.create(); Browser browser = pw.chromium().launch(launchOptions(headless, baseEnv, null))) {
             browser.newPage().close();
+        }
+    }
+
+    /**
+     * Teste de som na partida: o Chromium toca um tom de 1 s num sink só do teste, o ffmpeg grava e mede o volume.
+     * Devolve o volume máximo em dB (vazio se não deu para medir). Lança {@link java.io.IOException} se o PulseAudio
+     * não responde, porque aí nenhuma sessão consegue gravar.
+     */
+    static java.util.OptionalDouble checkSound(boolean headless, Map<String, String> baseEnv, Path workDir)
+            throws java.io.IOException, InterruptedException {
+        try (AudioRecorder recorder = new AudioRecorder(0, workDir)) {
+            String sink = recorder.createSink();
+            try (Playwright pw = Playwright.create(); Browser browser = pw.chromium().launch(launchOptions(headless, baseEnv, sink))) {
+                Page page = browser.newPage();
+                recorder.start();
+                page.evaluate("""
+                    () => new Promise((done) => {
+                      const ctx = new AudioContext();
+                      const osc = ctx.createOscillator();
+                      osc.frequency.value = 440;
+                      osc.connect(ctx.destination);
+                      osc.start();
+                      setTimeout(() => { osc.stop(); ctx.close(); done(); }, 1500);
+                    })""");
+                Path audio = recorder.stop();
+                java.util.OptionalDouble db = audio == null ? java.util.OptionalDouble.empty() : recorder.maxVolume(audio);
+                recorder.discard();
+                return db;
+            }
         }
     }
 
