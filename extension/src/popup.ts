@@ -5,7 +5,7 @@ import * as api from "./api";
 import {
   aplicarChegadaDaLista, htmlBlocoRecentes, montarRecentes, podeEscreverPronto, type ItemRecente, type TelaRecentes,
 } from "./recentes";
-import { config, isDemo } from "./config";
+import { config, isDemo, mostrarGoogle } from "./config";
 import { Acompanhamento, CHAVE_ULTIMA_REUNIAO, linkDaReuniao, type EstadoReuniao } from "./pronta";
 import {
   CHAVE_MICROFONE, conferirEscolha, listaConfiavel, MSG_MICROFONE_SUMIU, opcoesMicrofone, type OpcaoMicrofone,
@@ -76,8 +76,8 @@ function telaEntrar() {
     <svg class="marca" viewBox="0 0 512 512" aria-hidden="true"><path d="M225.28 1.85A256 256 0 0 0 225.28 510.15Z" fill="var(--texto)"/><path d="M266.24 0.2A256 256 0 0 1 266.24 511.8L266.24 393.86A138.24 138.24 0 0 0 266.24 118.14Z" fill="var(--pri)"/></svg>
     <h1 class="c">Conecte sua conta Ouvira</h1>
     ${sessaoExpirada ? `<p class="msg" role="status">${esc(api.MSG_SESSAO_EXPIRADA)}${rec?.status === "error" && rec.retryable ? " A gravação continua guardada aqui e vai depois que você entrar." : ""}</p>` : `<p class="c sec">Entre para gravar reuniões do Meet e do Teams e receber o resumo por e-mail.</p>`}
-    <button class="btn goo" id="google">${GOOGLE_G}<span>Entrar com Google</span></button>
-    <div class="ou">ou entre com seu e-mail</div>
+    ${mostrarGoogle(isDemo(), config.googleClientId) ? `<button class="btn goo" id="google">${GOOGLE_G}<span>Entrar com Google</span></button>
+    <div class="ou">ou entre com seu e-mail</div>` : ""}
     <form id="f-email" class="row" style="flex-direction:column">
       <label class="f">E-mail<input type="email" id="email" required autocomplete="email" placeholder="voce@empresa.com" value="${esc(email)}"></label>
       <button class="btn pri" id="enviar-codigo" ${busy ? "disabled" : ""}>Enviar código</button>
