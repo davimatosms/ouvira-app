@@ -1,7 +1,7 @@
 // #194: o que o atalho de teclado faz em cada situação.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chaveReuniao, decidirAtalho, detectPlatform, tituloReuniao, type Avisado } from "../src/atalho";
+import { chaveReuniao, decidirAtalho, decidirPausa, detectPlatform, teclaDoComando, tituloReuniao, type Avisado } from "../src/atalho";
 import type { RecState } from "../src/types";
 
 const MEET = "https://meet.google.com/abc-defg-hij?authuser=0";
@@ -42,4 +42,21 @@ test("chave da reunião ignora busca e fragmento; plataforma e título", () => {
   assert.equal(chaveReuniao("lixo"), "");
   assert.deepEqual(detectPlatform(MEET), { ok: true, name: "Google Meet" });
   assert.equal(tituloReuniao("daily", new Date(2026, 11, 15)), "Daily · 15/12/2026");
+});
+
+test("atalho de pausar (#309): pausa o que grava, retoma o pausado, nada fora da gravação", () => {
+  const rec = (status: RecState["status"]) => ({ status }) as RecState;
+  assert.equal(decidirPausa(rec("recording")), "pause");
+  assert.equal(decidirPausa(rec("paused")), "resume");
+  assert.equal(decidirPausa(rec("uploading")), "nada");
+  assert.equal(decidirPausa(rec("error")), "nada");
+  assert.equal(decidirPausa(undefined), "nada");
+});
+
+test("tecla de cada comando pelo nome, não pela ordem", () => {
+  const comandos = [{ name: "pausar", shortcut: "Alt+Shift+P" }, { name: "gravar", shortcut: "Alt+Shift+O" }, { name: "_execute_action" }];
+  assert.equal(teclaDoComando(comandos, "gravar"), "Alt+Shift+O");
+  assert.equal(teclaDoComando(comandos, "pausar"), "Alt+Shift+P");
+  assert.equal(teclaDoComando(comandos, "_execute_action"), "");
+  assert.equal(teclaDoComando([], "pausar"), "");
 });

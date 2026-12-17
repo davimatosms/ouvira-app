@@ -13,6 +13,7 @@ import java.time.Instant;
  *    +-----------(recusado | tempo de admissão esgotado)--> FINISHED(NOT_ADMITTED)
  *    qualquer fase: /sair-ouvira --> FINISHED(OPT_OUT)    pessoa tirou o robô --> FINISHED(DISCARD)    erro --> FINISHED(FAILED|UPLOAD)
  *    RECORDING: gravador falhou --> FINISHED(UPLOAD do que já foi gravado, se houver)
+ *    qualquer fase: robô desligando (deploy, reinício) --> FINISHED(UPLOAD gravando | FAILED antes)
  * </pre>
  */
 public final class SessionMachine {
@@ -20,10 +21,25 @@ public final class SessionMachine {
     public enum Phase { JOINING, WAITING, RECORDING, FINISHED }
 
     /** O que aconteceu na reunião. */
-    public enum Signal { IN_LOBBY, ADMITTED, DENIED, REMOVED, MEETING_ENDED, OPT_OUT_COMMAND, STOP_REQUESTED, ERROR, RECORDER_FAILED }
+    public enum Signal { IN_LOBBY, ADMITTED, DENIED, REMOVED, MEETING_ENDED, OPT_OUT_COMMAND, STOP_REQUESTED, ERROR, RECORDER_FAILED, SHUTDOWN,
+        INVALID_LINK, SIGN_IN_REQUIRED }
 
     /** O que a pessoa lê quando o ffmpeg não inicia ou para no meio da reunião. */
+    /** Falhas de entrada com motivo reconhecido na tela: dizem à pessoa o que fazer. */
+    public static final String INVALID_LINK_DETAIL = "O link da reunião é inválido ou expirou. Confira o convite e agende de novo.";
+    public static final String SIGN_IN_REQUIRED_DETAIL = "A reunião só aceita pessoas com login na organização. "
+            + "Peça ao anfitrião para permitir convidados ou use a extensão nesta reunião.";
+
     public static final String RECORDER_FAILED_DETAIL = "O gravador de áudio do robô falhou. Use a extensão nesta reunião.";
+
+    /** O processo do robô foi parado (deploy, reinício da máquina) com a sessão em andamento. */
+    public static final String SHUTDOWN_RECORDING_DETAIL = "O robô foi reiniciado no meio da reunião; enviei o áudio gravado até ali.";
+    /**
+     * O tempo de admissão acabou sem o robô ter chegado nem à sala de espera (a tela ficou num estado que ele não
+     * reconhece): não é culpa do anfitrião, então não vira "ninguém admitiu".
+     */
+    public static final String NO_LOBBY_DETAIL = "O robô não conseguiu chegar à sala de espera desta reunião. Use a extensão nesta reunião.";
+    public static final String SHUTDOWN_BEFORE_DETAIL = "O robô foi reiniciado antes de ser admitido na reunião. Use a extensão nesta reunião.";
 
     /** Como a sessão termina: o que fazer com o áudio. */
     public enum Outcome {
@@ -85,9 +101,14 @@ public final class SessionMachine {
             case ERROR -> phase == Phase.RECORDING
                     ? finish("ERRO", Outcome.UPLOAD, "O robô teve um problema e saiu; usei o áudio gravado até ali.")
                     : finish("ERRO", Outcome.FAILED, "O robô não conseguiu entrar nesta reunião.");
+            case INVALID_LINK -> phase == Phase.RECORDING ? Step.NONE : finish("ERRO", Outcome.FAILED, INVALID_LINK_DETAIL);
+            case SIGN_IN_REQUIRED -> phase == Phase.RECORDING ? Step.NONE : finish("ERRO", Outcome.FAILED, SIGN_IN_REQUIRED_DETAIL);
             case RECORDER_FAILED -> phase == Phase.RECORDING
                     ? finish("ERRO", Outcome.UPLOAD, RECORDER_FAILED_DETAIL)
                     : Step.NONE;
+            case SHUTDOWN -> phase == Phase.RECORDING
+                    ? finish("ERRO", Outcome.UPLOAD, SHUTDOWN_RECORDING_DETAIL)
+                    : finish("ERRO", Outcome.FAILED, SHUTDOWN_BEFORE_DETAIL);
         };
     }
 
@@ -102,6 +123,7 @@ public final class SessionMachine {
             case JOINING:
             case WAITING:
                 if (Duration.between(startedAt, now).compareTo(admitTimeout) >= 0) {
+                    if (phase == Phase.JOINING) return finish("ERRO", Outcome.FAILED, NO_LOBBY_DETAIL);
                     return notAdmitted("Ninguém admitiu o Ouvira Notetaker a tempo. Peça ao anfitrião para admitir o robô ou use a extensão nesta reunião.");
                 }
                 return Step.NONE;

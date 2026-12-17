@@ -5,6 +5,7 @@ import { BARRAS, barrasAcesas } from "./pilula-medidor";
 import { avisoCota } from "./cota";
 import { AvisoAoSair, deveAvisarAoSair } from "./aviso-saida";
 import { Arraste, CHAVE_POSICOES, gravarPosicao, lerPosicao, limitar, plataformaDaPagina, type Ponto } from "./pilula-posicao";
+import { CHAVE_RECOLHIDA, JANELA_DUPLO_CLIQUE_MS, cliqueExpande, gravarRecolhida, lerRecolhida, rotuloRecolher } from "./pilula-recolhida";
 
 interface Rec { status: string; tabId: number; startedAt: number; accumulatedMs: number; semSom?: boolean; cotaMs?: number }
 // Igual a MSG_SEM_SOM em types.ts (types.ts é importado por outros arquivos, então fica copiado aqui).
@@ -22,6 +23,8 @@ let timer: number | undefined;
 let pillEl: HTMLElement | null = null;
 let avisosEl: HTMLElement | null = null;
 let posicao: Ponto | null = null; // null = canto padrão (topo, à direita)
+let recolhida = false; // #310: só o ponto e o tempo à vista
+let expandiuEm = 0;
 const plataforma = plataformaDaPagina(location.hostname);
 // Fechar ou recarregar a aba gravando pede confirmação ao navegador (#270).
 const avisoAoSair = new AvisoAoSair(window);
@@ -45,7 +48,13 @@ const PILL_CSS = `
 .medidor i:nth-child(1){height:5px}.medidor i:nth-child(2){height:8px}.medidor i:nth-child(3){height:11px}.medidor i:nth-child(4){height:14px}
 .medidor i.on{background:#CFE0F2}
 .paused .medidor i{background:#2A3B55}
+button.recolher{width:22px;height:22px;background:transparent}
+button.recolher:hover{background:#2A3B55}
+button.recolher i{width:6px;height:6px;background:none;border-radius:0;border-right:2px solid #C3CEDC;border-bottom:2px solid #C3CEDC;transform:rotate(-45deg);margin-left:-2px}
 .t{color:#C3CEDC;font-variant-numeric:tabular-nums}
+.pill.recolhida{gap:8px;padding:8px 12px;cursor:pointer}
+.pill.recolhida .l,.pill.recolhida .medidor,.pill.recolhida button{display:none}
+.pill:focus-visible{outline:2px solid #8FB1F7}
 button{all:unset;cursor:pointer;width:28px;height:28px;border-radius:50%;background:#DC2626;display:grid;place-items:center}
 button:focus-visible{outline:2px solid #8FB1F7}
 button i{width:10px;height:10px;background:#fff;border-radius:2px}
@@ -66,7 +75,8 @@ function mount() {
    title="Arraste para mudar de lugar. Duplo clique volta ao canto."><span class="dot"></span>
    <span class="l">Ouvira gravando</span><span class="medidor" aria-hidden="true">${"<i></i>".repeat(BARRAS)}</span><span class="t">00:00</span>
    <button class="pausar" title="Pausar" aria-label="Pausar"><i></i></button>
-   <button class="parar" title="Parar" aria-label="Parar"><i></i></button></div>
+   <button class="parar" title="Parar" aria-label="Parar"><i></i></button>
+   <button class="recolher" title="Recolher" aria-label="Recolher"><i></i></button></div>
    <div class="avisos"><div class="aviso som" role="alert" hidden>${MSG_SEM_SOM}</div>
    <div class="aviso cota" role="status" aria-live="polite" hidden></div></div>`;
   timeEl = root.querySelector(".t");
@@ -78,14 +88,19 @@ function mount() {
   pausarEl!.addEventListener("click", () => {
     if (rec) chrome.runtime.sendMessage({ to: "background", type: estadoDaPilula(rec.status).acao });
   });
+  root.querySelector(".recolher")!.addEventListener("click", () => mudarRecolhida(true));
   barrasEl = Array.from(root.querySelectorAll<HTMLElement>(".medidor i"));
   pillEl = root.querySelector(".pill");
   avisosEl = root.querySelector(".avisos");
   ligarArraste(pillEl!);
+  // Recolhida, a pílula vira o botão de expandir também pelo teclado.
+  pillEl!.addEventListener("keydown", (e) => {
+    if (recolhida && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); mudarRecolhida(false); }
+  });
   document.documentElement.appendChild(host);
   host.dataset.ouvira = "pill";
   (host as unknown as { _root: ShadowRoot })._root = root;
-  aplicarPosicao();
+  aplicarRecolhida();
 }
 function unmount() { host?.remove(); host = null; pillEl = null; pausarEl = null; avisosEl = null; barrasEl = []; window.clearInterval(timer); timer = undefined; }
 
@@ -133,6 +148,39 @@ function posicionarAvisos(p: Ponto, t: { w: number; h: number }, j: { w: number;
   }
 }
 
+// --- Recolher (#310) ---
+function aplicarRecolhida() {
+  if (!pillEl) return;
+  pillEl.classList.toggle("recolhida", recolhida);
+  const rotulo = rotuloRecolher(recolhida);
+  const botao = pillEl.querySelector<HTMLElement>(".recolher");
+  if (botao) { botao.title = rotulo; botao.setAttribute("aria-label", rotulo); }
+  if (recolhida) {
+    pillEl.setAttribute("role", "button");
+    pillEl.setAttribute("aria-label", `${rotulo} a pílula da gravação`);
+    pillEl.tabIndex = 0;
+    pillEl.title = "Clique para expandir. Arraste para mudar de lugar.";
+  } else {
+    pillEl.setAttribute("role", "status");
+    pillEl.removeAttribute("aria-label");
+    pillEl.removeAttribute("tabindex");
+    pillEl.title = "Arraste para mudar de lugar. Duplo clique volta ao canto.";
+  }
+  // O tamanho mudou: a pílula e os avisos se reajustam à posição guardada.
+  aplicarPosicao();
+}
+
+async function mudarRecolhida(r: boolean) {
+  const focoNaPilula = !r && pillEl?.matches(":focus");
+  recolhida = r;
+  if (!r) expandiuEm = Date.now();
+  aplicarRecolhida();
+  if (r) pillEl?.focus();
+  else if (focoNaPilula) pillEl?.querySelector<HTMLElement>(".recolher")?.focus();
+  const atual = (await chrome.storage.local.get(CHAVE_RECOLHIDA))[CHAVE_RECOLHIDA];
+  await chrome.storage.local.set({ [CHAVE_RECOLHIDA]: gravarRecolhida(atual, plataforma, r) });
+}
+
 async function salvarPosicao(p: Ponto | null) {
   const atual = (await chrome.storage.local.get(CHAVE_POSICOES))[CHAVE_POSICOES];
   await chrome.storage.local.set({ [CHAVE_POSICOES]: gravarPosicao(atual, plataforma, p) });
@@ -158,6 +206,7 @@ function ligarArraste(el: HTMLElement) {
     if (!arraste) return;
     const arrastou = arraste.arrastando;
     arraste = null;
+    if (cliqueExpande(recolhida, arrastou, !!(e.target as Element).closest("button"))) void mudarRecolhida(false);
     el.classList.remove("arrastando");
     if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
     if (arrastou && posicao) void salvarPosicao(posicao);
@@ -165,7 +214,8 @@ function ligarArraste(el: HTMLElement) {
   el.addEventListener("pointerup", soltar);
   el.addEventListener("pointercancel", soltar);
   el.addEventListener("dblclick", (e) => {
-    if ((e.target as Element).closest("button")) return;
+    // O primeiro clique de um duplo clique já expandiu a pílula recolhida: não volta ao canto.
+    if ((e.target as Element).closest("button") || recolhida || Date.now() - expandiuEm < JANELA_DUPLO_CLIQUE_MS) return;
     posicao = null;
     aplicarPosicao();
     void salvarPosicao(null);
@@ -201,13 +251,18 @@ function render() {
 async function init() {
   const r = await chrome.runtime.sendMessage({ to: "background", type: "whoami" });
   tabId = r?.tabId ?? null;
-  const guardado = await chrome.storage.local.get(["rec", CHAVE_POSICOES]);
+  const guardado = await chrome.storage.local.get(["rec", CHAVE_POSICOES, CHAVE_RECOLHIDA]);
   rec = guardado.rec;
   posicao = lerPosicao(guardado[CHAVE_POSICOES], plataforma);
+  recolhida = lerRecolhida(guardado[CHAVE_RECOLHIDA], plataforma);
   render();
   chrome.storage.onChanged.addListener((c, area) => {
     if (area !== "local") return;
     if (c[CHAVE_POSICOES]) { posicao = lerPosicao(c[CHAVE_POSICOES].newValue, plataforma); aplicarPosicao(); }
+    if (c[CHAVE_RECOLHIDA]) {
+      const r = lerRecolhida(c[CHAVE_RECOLHIDA].newValue, plataforma);
+      if (r !== recolhida) { recolhida = r; aplicarRecolhida(); }
+    }
     if (c.rec) { rec = c.rec.newValue; render(); }
   });
 }

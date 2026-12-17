@@ -18,3 +18,12 @@ export const config = {
   googleClientId: (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) ?? "SEU_CLIENT_ID.apps.googleusercontent.com",
 };
 export const isDemo = () => !config.apiUrl;
+
+/** O client id do Google já foi criado? O placeholder (ou vazio) diz que não (#338). */
+export const googleConfigurado = (clientId: string) => {
+  const id = clientId.trim();
+  return !!id && !id.startsWith("SEU_CLIENT_ID");
+};
+
+/** "Entrar com Google" aparece no demo (entra como usuário demo) ou com o client id real. */
+export const mostrarGoogle = (demo: boolean, clientId: string) => demo || googleConfigurado(clientId);

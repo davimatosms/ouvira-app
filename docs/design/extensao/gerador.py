@@ -86,6 +86,22 @@ def entrar(h):
     ]
 
 
+
+def entrar_so_email(h):
+    """#338: sem o client id do Google (fora do demo), a tela Entrar mostra só o e-mail."""
+    cx = W / 2
+    return [
+        circulo(cx, 150, 90, "url(#gHalo)", id="so-email-halo"),
+        ui.simbolo(cx - 36, 114, 72, "so-email-simbolo"),
+        txt(cx, 252, "Conecte sua conta Ouvira", 20, 800, COR["texto"], "middle", ls=-0.4, id="so-email-titulo"),
+        txt(cx, 282, "\n".join(ui.quebrar("Entre para gravar reuniões do Meet e do Teams e receber o resumo por e-mail.", 14, 290)),
+            14, 400, COR["texto_sec"], "middle", lh=1.5, id="so-email-texto"),
+        ui.campo(16, 342, 328, "E-mail", "voce@empresa.com", id="so-email-campo"),
+        ui.botao(16, 422, "Enviar código", "primario", "lg", None, w=328, id="so-email-enviar"),
+        txt(cx, 500, "Sem bot na chamada. A gente só ouve a aba.", 12, 500, COR["texto_mudo"], "middle", id="so-email-nota"),
+        rodape(h, "Ao entrar, você aceita os Termos e a Política de Privacidade"),
+    ]
+
 def codigo(h):
     cx = W / 2
     p = [txt(cx, 112, "Digite o código", 20, 800, COR["texto"], "middle", ls=-0.4, id="codigo-titulo"),
@@ -226,7 +242,16 @@ def gravando(h):
         ui.icone("cadeado", 20, 377, 15, COR["texto_sec"], 2, "nota-icone"),
         txt(41, 389, "Áudio guardado por 1 ano ·\nvocê pode apagar quando quiser", 12.5, 400, COR["texto_sec"], lh=1.45, id="nota-apagar"),
         txt(W / 2, 440, "Pode trocar de aba: a gravação continua.", 12, 400, COR["texto_mudo"], "middle", id="nota-aba"),
-    ]
+    ] + atalho_pausar(470)
+
+
+def atalho_pausar(y):
+    """Atalho de pausar (#309): a tecla atual vem de chrome.commands."""
+    resto = " pausa a gravação."
+    x = round((W - (82 + ui.larg_texto(resto, 12, 400))) / 2)
+    return [retangulo(x, y - 14, 82, 20, 4, COR["neutro_bg"], COR["borda"], 1, id="atalho-pausar-tecla-fundo"),
+            txt(x + 41, y, "Alt+Shift+P", 12, 600, COR["texto"], "middle", id="atalho-pausar-tecla"),
+            txt(x + 82, y, resto, 12, 400, COR["texto_mudo"], id="atalho-pausar-nota")]
 
 
 MSG_SEM_SOM = "Não estamos ouvindo nada. Confira se o som da reunião está ligado."
@@ -352,8 +377,9 @@ def erro(h):
 
 
 # ---------------------------------------------------------------- 08
-def pilula(arrastando=False, pausado=False, sem_som=False):
-    """Pílula sobre a chamada; arrastando=True no meio do arraste (#211); pausado=True parada (#212); sem_som=True com o aviso (#195)."""
+def pilula(arrastando=False, pausado=False, sem_som=False, recolhida=False):
+    """Pílula sobre a chamada; arrastando=True no meio do arraste (#211); pausado=True parada (#212); sem_som=True com o aviso (#195);
+    recolhida=True só com o ponto e o tempo, e o aviso de sem som continua à vista (#310)."""
     ui.reiniciar_ids()
     p = [retangulo(0, 0, 800, 450, 0, "#2B2B2E", id="meet-fundo")]
     nomes = ["AL", "BR", "CM", "DF", "EG", "VC"]
@@ -374,7 +400,25 @@ def pilula(arrastando=False, pausado=False, sem_som=False):
         p.append(circulo(300 + i * 52, 422, 18, "#3B3B40", id=f"meet-botao-{i + 1}"))
     p.append(retangulo(300 + 5 * 52 - 18, 404, 58, 36, 18, "#8E3A3A", id="meet-sair"))
     # pílula
-    px, py, pw, ph = 434, 60, 354, 44
+    px, py, pw, ph = 408, 60, 380, 44
+    if recolhida:
+        pw = 122
+        px = 800 - 12 - pw
+        p.append(ui.sombra(px, py, pw, ph, 22, "m", "pilula-sombra"))
+        p.append(retangulo(px, py, pw, ph, 22, COR["escuro"], "#44403C", 1, id="pilula-fundo"))
+        p.append(ui.icone_app(px + 10, py + 11, 22, "pilula-icone"))
+        p.append(circulo(px + 49, py + 22, 10, VERM, op=0.3, id="pilula-halo"))
+        p.append(circulo(px + 49, py + 22, 5, VERM, id="pilula-ponto"))
+        p.append(txt(px + 64, py + 27, "12:04", 14, 600, "#C9D3E0", id="pilula-tempo"))
+        p.append(txt(px + pw / 2, py + ph + 20, "Clique para expandir", 12, 500, "#C9D3E0", "middle", id="pilula-expandir-nota"))
+        linhas = ui.quebrar(MSG_SEM_SOM, 13, 236)
+        ah = 20 + 18 * len(linhas)
+        p.append(ui.sombra(524, 136, 260, ah, 12, "m", "pilula-aviso-sombra"))
+        p.append(retangulo(524, 136, 260, ah, 12, COR["aviso_bg"], "#F5D98B", 1, id="pilula-aviso-fundo"))
+        p.append(txt(536, 158, "\n".join(linhas), 13, 500, "#7C3F06", lh=1.4, id="pilula-aviso-texto"))
+        salvar("08e-pilula-recolhida.svg", svg(800, 450, grupo("tela-meet-recolhida", *p),
+                                               "Pílula da Ouvira recolhida, com o aviso de sem som à vista"))
+        return
     if arrastando:
         # lugar padrão (duplo clique volta para lá) e a pílula sendo levada para baixo à esquerda
         p.append(retangulo(px, py, pw, ph, 22, "none", "#8FA0B5", 1.5, dash="6 5", id="pilula-lugar-padrao"))
@@ -403,6 +447,8 @@ def pilula(arrastando=False, pausado=False, sem_som=False):
         p.append(retangulo(px + 292, py + 16, 3, 12, 1, "#FFFFFF", id="pilula-pausar-barra-2"))
     p.append(circulo(px + 324, py + 22, 14, VERM, id="pilula-parar-fundo"))
     p.append(retangulo(px + 319, py + 17, 10, 10, 2, "#FFFFFF", id="pilula-parar-icone"))
+    # recolher (#310): seta discreta no fim; recolhida fica só o ponto e o tempo
+    p.append(caminho(f"M{px + 352} {py + 17} L{px + 357} {py + 22} L{px + 352} {py + 27}", "#C9D3E0", 2, id="pilula-recolher-icone"))
     if arrastando:
         # cursor de mão fechada sobre o texto
         cx, cy = px + 120, py + 30
@@ -596,6 +642,7 @@ def envio_adiado(h):
 if __name__ == "__main__":
     icones()
     popup("01-entrar.svg", 560, "Ouvira · Entrar", entrar, logado=False)
+    popup("01e-entrar-so-email.svg", 560, "Ouvira · Entrar só com e-mail", entrar_so_email, logado=False)
     popup("01b-codigo.svg", 460, "Ouvira · Digite o código", codigo, logado=False)
     popup("01d-sessao-expirada.svg", 560, "Ouvira · Sessão expirada", entrar_expirada, logado=False)
     verificacao()
@@ -605,8 +652,8 @@ if __name__ == "__main__":
     pronto_microfone()
     pronto_microfone(sumiu=True)
     popup("03-consentimento.svg", 520, "Ouvira · Consentimento", consentimento)
-    popup("04-gravando.svg", 470, "Ouvira · Gravando", gravando)
-    popup("04d-gravando-sair-bloqueado.svg", 470, "Ouvira · Gravando: sair bloqueado", gravando_sair_bloqueado, avatar="bloqueado")
+    popup("04-gravando.svg", 500, "Ouvira · Gravando", gravando)
+    popup("04d-gravando-sair-bloqueado.svg", 500, "Ouvira · Gravando: sair bloqueado", gravando_sair_bloqueado, avatar="bloqueado")
     popup("04c-gravando-sem-som.svg", 470, "Ouvira · Gravando sem som", gravando_sem_som)
     popup("04b-gravando-ao-vivo.svg", 550, "Ouvira · Gravando ao vivo", gravando_ao_vivo)
     popup("05-enviando.svg", 450, "Ouvira · Enviando", enviando)
@@ -620,3 +667,4 @@ if __name__ == "__main__":
     pilula(arrastando=True)
     pilula(pausado=True)
     pilula(sem_som=True)
+    pilula(recolhida=True)

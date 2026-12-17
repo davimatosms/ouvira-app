@@ -125,6 +125,11 @@ def card_agendas(y, conectada):
                   "Você pode desconectar quando quiser.", CW - 40)
     p.append(t)
     yy = y + hh + 46
+    if not conectada:  # enquanto o Google não verifica o app (#346)
+        t, n = linhas(X0 + 20, y + hh + 50, "Ao conectar o Google Agenda, o Google pode avisar que não verificou o app. A verificação do "
+                      "Ouvira está em andamento. Para seguir, clique em Avançado e depois em Acessar ouvira.app.", CW - 40)
+        p.append(t)
+        yy += n * 18 + 4
     agendas = [("Google Calendar", "Conectada · voce@empresa.com.br" if conectada else "Não conectada", conectada),
                ("Outlook", "Não conectada", False)]
     for i, (nome, est, on) in enumerate(agendas):

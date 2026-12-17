@@ -43,5 +43,16 @@ export function decidirAtalho(o: {
   return "consentimento";
 }
 
+/** Atalho de pausar (#309, padrão Alt+Shift+P): pausa o que grava, retoma o que está pausado. */
+export function decidirPausa(rec?: RecState): "pause" | "resume" | "nada" {
+  if (rec?.status === "recording") return "pause";
+  if (rec?.status === "paused") return "resume";
+  return "nada";
+}
+
+/** Tecla atual de um comando do manifest ("" se a pessoa tirou a tecla em chrome://extensions/shortcuts). */
+export const teclaDoComando = (comandos: { name?: string; shortcut?: string }[], nome: string) =>
+  comandos.find((c) => c.name === nome)?.shortcut ?? "";
+
 /** O popup abre direto na tela de consentimento quando o atalho pediu há menos de 1 min. */
 export const ABRIR_CONSENT_MS = 60_000;

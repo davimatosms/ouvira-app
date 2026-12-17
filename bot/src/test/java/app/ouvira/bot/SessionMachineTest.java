@@ -75,6 +75,16 @@ class SessionMachineTest {
     }
 
     @Test
+    void semChegarASalaDeEsperaNoTempoLimiteEErroENaoNaoAdmitido() {
+        assertFalse(m.tick(at(599), -1).changed());
+        Step s = m.tick(at(600), -1);
+        assertEquals(Outcome.FAILED, s.outcome());
+        assertEquals("ERRO", s.report());
+        assertEquals(SessionMachine.NO_LOBBY_DETAIL, s.detail());
+        assertFalse(s.detail().contains("admitiu"), "o anfitrião não teve chance de admitir");
+    }
+
+    @Test
     void anfitriaoRecusouAEntrada() {
         m.on(Signal.IN_LOBBY, at(5));
         Step s = m.on(Signal.DENIED, at(20));
@@ -179,5 +189,42 @@ class SessionMachineTest {
     void gravadorSoImportaDuranteAGravacao() {
         assertFalse(m.on(Signal.RECORDER_FAILED, at(1)).changed());
         assertEquals(Phase.JOINING, m.phase());
+    }
+
+    @Test
+    void motivoDeEntradaEncerraComErroEOTextoDoQueFazer() {
+        Step link = m.on(Signal.INVALID_LINK, at(5));
+        assertEquals("ERRO", link.report());
+        assertEquals(SessionMachine.INVALID_LINK_DETAIL, link.detail());
+        assertEquals(Outcome.FAILED, link.outcome());
+
+        SessionMachine outra = new SessionMachine(T0, Duration.ofHours(2), Duration.ofMinutes(10), Duration.ofSeconds(120));
+        assertEquals(SessionMachine.SIGN_IN_REQUIRED_DETAIL, outra.on(Signal.SIGN_IN_REQUIRED, at(5)).detail());
+    }
+
+    @Test
+    void motivoDeEntradaNaoValeDepoisDeAdmitido() {
+        m.on(Signal.ADMITTED, at(0));
+        assertFalse(m.on(Signal.INVALID_LINK, at(5)).changed());
+        assertFalse(m.on(Signal.SIGN_IN_REQUIRED, at(5)).changed());
+        assertEquals(Phase.RECORDING, m.phase());
+    }
+
+    @Test
+    void desligamentoGravandoEnviaOQueTiver() {
+        m.on(Signal.ADMITTED, at(0));
+        Step step = m.on(Signal.SHUTDOWN, at(30));
+        assertEquals("ERRO", step.report());
+        assertEquals(SessionMachine.SHUTDOWN_RECORDING_DETAIL, step.detail());
+        assertEquals(Outcome.UPLOAD, step.outcome());
+    }
+
+    @Test
+    void desligamentoAntesDeGravarSoSai() {
+        m.on(Signal.IN_LOBBY, at(5));
+        Step step = m.on(Signal.SHUTDOWN, at(30));
+        assertEquals("ERRO", step.report());
+        assertEquals(SessionMachine.SHUTDOWN_BEFORE_DETAIL, step.detail());
+        assertEquals(Outcome.FAILED, step.outcome());
     }
 }

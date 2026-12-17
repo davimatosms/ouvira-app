@@ -3,6 +3,7 @@ package app.ouvira.bot.platform;
 import static org.junit.jupiter.api.Assertions.*;
 
 import app.ouvira.bot.platform.TeamsBot.Sel;
+import app.ouvira.bot.platform.MeetingBot.JoinProblem;
 import app.ouvira.bot.platform.MeetingBot.PageState;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -47,5 +48,21 @@ class TeamsBotTest extends LeituraDaTelaTest {
     void removidoValeMaisQueONaoPodeEntrarQueApareceJunto() {
         fake.texts.addAll(List.of("You've been removed from the meeting", "You can't join this meeting"));
         assertEquals(PageState.REMOVED, new TeamsBot().state(fake.page));
+    }
+
+    @ParameterizedTest(name = "\"{0}\" -> {1}")
+    @CsvSource(delimiter = '|', textBlock = """
+            This meeting link is invalid                            | INVALID_LINK
+            This meeting has expired                                | INVALID_LINK
+            We couldn't find the meeting                            | INVALID_LINK
+            Sign in to join this meeting                            | SIGN_IN_REQUIRED
+            Anonymous users can't join this meeting                 | SIGN_IN_REQUIRED
+            Your organization doesn't allow you to join             | SIGN_IN_REQUIRED
+            Someone in the meeting should let you in soon          | UNKNOWN
+            Choose your audio and video settings                    | UNKNOWN
+            """)
+    void leOMotivoDaFalhaDeEntrada(String texto, JoinProblem esperado) {
+        fake.texts.add(texto);
+        assertEquals(esperado, new TeamsBot().joinProblem(fake.page));
     }
 }
