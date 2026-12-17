@@ -3,6 +3,7 @@ import "./popup.css";
 import { chaveReuniao, PLATAFORMAS_DE_REUNIAO, teclaDoComando, tituloReuniao, type Avisado } from "./atalho";
 import * as api from "./api";
 import { barraEnvio, porcentagem } from "./barra-envio";
+import { htmlDoUso } from "./uso";
 import { DIGITOS_CODIGO, distribuirDigitos, UmaPorVez } from "./codigo";
 import { acaoDoTique, ESPERA_REENVIO_MS, htmlDoReenvio, segundosParaReenviar } from "./reenvio";
 import {
@@ -191,8 +192,6 @@ async function telaPronto() {
   const isMeeting = pf.ok && PLATAFORMAS_DE_REUNIAO.includes(pf.name);
   const teclaGravar = teclaDoComando(await chrome.commands.getAll(), "gravar");
   if (!podeEscreverPronto(telaRecentes(), !!auth)) return;
-  const used = usage ? usage.minutesUsed : 0, lim = usage?.minutesLimit ?? 600;
-  const hm = (m: number) => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}min`;
   app.innerHTML = shell(`
     <div class="card tab"><div class="glifo">${VIDEO}</div><div>
       <b>${isMeeting ? `Reunião no ${esc(pf.name)}` : pf.ok ? esc(tab?.title?.slice(0, 40) || pf.name) : "Nenhuma aba gravável"}</b><br>
@@ -206,9 +205,7 @@ async function telaPronto() {
     ${apiForaMsg ? `<p class="msg aviso" role="status">${esc(apiForaMsg)} Dá para gravar: o áudio fica guardado e vai quando a conexão voltar.</p>` : ""}
     ${formError ? `<p class="erro-msg" role="alert">${esc(formError)}</p>` : ""}
     <button class="btn pri" id="comecar" ${pf.ok ? "" : "disabled"}>Começar a gravar</button>
-    <div style="border-top:1px solid var(--borda)"></div>
-    <div><div class="sec" style="font-weight:600;font-size:13px;margin-bottom:6px">Uso do mês · ${hm(used)} de ${hm(lim)}</div>
-      <div class="bar"><i style="width:${Math.min(100, (used / lim) * 100)}%"></i></div></div>
+    ${htmlDoUso(usage)}
     <p class="nota">${LOCK}<span>${mic ? "A aba e o seu microfone são gravados." : "Só a aba é gravada. Seu microfone fica de fora."}</span></p>
     ${teclaGravar ? `<p class="nota atalho">Atalho: <kbd>${esc(teclaGravar)}</kbd> começa e para a gravação.</p>` : ""}
     <div id="ultimas-reunioes">${htmlBlocoRecentes(recentes)}</div>`);
