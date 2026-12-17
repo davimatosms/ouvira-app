@@ -6,6 +6,7 @@ import { barraEnvio, porcentagem } from "./barra-envio";
 import { htmlDoUso } from "./uso";
 import { reenviarAoEntrar } from "./ao-entrar";
 import { msgOutraConta, outraConta } from "./dono";
+import { comoBaixar, lerGuardada, temGuardada } from "./guardada";
 import { faseDoLogin } from "./login-pendente";
 import { DIGITOS_CODIGO, distribuirDigitos, UmaPorVez } from "./codigo";
 import { acaoDoTique, ESPERA_REENVIO_MS, htmlDoReenvio, segundosParaReenviar } from "./reenvio";
@@ -441,10 +442,26 @@ function telaErroEnvio(r: RecState) {
     ${r.error && !dona ? `<p class="c erro-msg" role="alert">${esc(r.error)}</p>` : ""}
     <p class="c sec">${esc(r.title)} · ${fmtTime(r.accumulatedMs)}. O áudio continua guardado aqui enquanto o Chrome estiver aberto.</p>
     ${dona ? `<p class="c erro-msg" role="alert">${esc(msgOutraConta(dona))}</p>` : `<button class="btn pri" id="reenviar-gravacao">Tentar de novo</button>`}
-    ${r.downloadUrl ? `<a class="btn gho md" id="baixar" href="${esc(r.downloadUrl)}" download="${esc(nomeArquivo(r.title))}">Baixar o arquivo</a>` : ""}
+    ${r.downloadUrl ? `<a class="btn gho md" id="baixar" href="${esc(r.downloadUrl)}" download="${esc(nomeArquivo(r.title))}">Baixar o arquivo</a>`
+      : `<button class="btn gho md" id="baixar-guardada" hidden>Baixar o arquivo</button>`}
     <button class="btn gho md" id="descartar">Descartar gravação</button>`);
+  // #434: sem o endereço do offscreen (o Chrome reabriu), baixa o que ficou guardado no IndexedDB.
+  if (!r.downloadUrl) void temGuardada().then((tem) => {
+    const b = $("#baixar-guardada") as HTMLButtonElement | null;
+    if (b && comoBaixar(r, tem) === "guardada") b.hidden = false;
+  });
+  on("#baixar-guardada", () => void baixarGuardada(r.title));
   on("#reenviar-gravacao", () => send({ to: "background", type: "retry-upload" }));
   on("#descartar", () => { if (confirmarDescarte()) void send({ to: "background", type: "dismiss" }); });
+}
+/** #434: lê o áudio guardado e baixa com o mesmo nome do link de sempre. */
+async function baixarGuardada(titulo: string) {
+  const g = await lerGuardada().catch(() => undefined);
+  if (!g) return;
+  const url = URL.createObjectURL(g.blob);
+  const a = Object.assign(document.createElement("a"), { href: url, download: nomeArquivo(titulo) });
+  document.body.append(a); a.click(); a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 /** Nome do arquivo baixado: título sem caracteres que o sistema não aceita. */
 const nomeArquivo = (titulo: string) => `ouvira-${(titulo || "reuniao").replace(/[\\/:*?"<>|]+/g, "-").slice(0, 60)}.webm`;

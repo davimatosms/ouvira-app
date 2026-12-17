@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aoAtualizar, aoReabrir, MSG_CHROME_FECHOU } from "../src/guardada";
+import { aoAtualizar, aoReabrir, comoBaixar, MSG_CHROME_FECHOU } from "../src/guardada";
 import { MSG_CAPTURA_PERDIDA } from "../src/captura-perdida";
 import type { RecState } from "../src/types";
 
@@ -72,4 +72,17 @@ test("#423 atualização: enviando ou erro sem gravação guardada não tem o qu
     assert.equal(x.retryable, false);
     assert.equal(x.downloadUrl, undefined);
   }
+});
+
+test("#434: com o endereço do offscreen, baixa pelo link de sempre", () => {
+  assert.equal(comoBaixar({ downloadUrl: "blob:x" }, true), "link");
+  assert.equal(comoBaixar({ downloadUrl: "blob:x" }, false), "link");
+});
+
+test("#434: sem o endereço (o Chrome reabriu), baixa o que ficou guardado", () => {
+  assert.equal(comoBaixar({}, true), "guardada");
+});
+
+test("#434: sem endereço e sem gravação guardada, não oferece baixar", () => {
+  assert.equal(comoBaixar({}, false), "nada");
 });
