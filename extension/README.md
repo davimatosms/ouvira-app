@@ -115,6 +115,9 @@ A seta no fim da pílula ("Recolher") deixa só o ponto de gravação e o tempo 
 ## Atalho de pausar (#309)
 **Alt+Shift+P** pausa a gravação em andamento e, pausada, retoma. Sem gravação, só pisca o selo. Dá para trocar a tecla em `chrome://extensions/shortcuts`; a tela "Gravando" do popup mostra a tecla atual. Usa as mesmas mensagens `pause`/`resume` do popup e da pílula. Regra em `decidirPausa` (`src/atalho.ts`).
 
+## Descartar a gravação (#357)
+Gravando ou pausada, "Descartar gravação" abre uma confirmação ("Apagar esta gravação? Nada desta reunião vai ser guardado.") com o foco em "Cancelar"; Esc fecha. "Apagar" para o `MediaRecorder` sem enviar, solta o áudio da memória e, se a reunião estava ao vivo, apaga a parcial no servidor (`DELETE /api/meetings/{id}/live`). O popup volta para "Pronto para gravar" com o resultado. Se o servidor não confirmou o apagamento do ao vivo, o aviso diz isso e leva à reunião no app, para apagar por lá. É o mesmo caminho que o robô tem com o `/sair-ouvira` (#349). Só o popup pede o descarte: a pílula não tem o botão, e o `remetente.ts` recusa a mensagem vinda da aba. Regras em `src/descartar.ts`.
+
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`). Até lá, fora do demo, a tela Entrar mostra só o e-mail (#338, `mostrarGoogle` em `src/config.ts`).
 - Login por e-mail com o captcha ligado: falta testar de ponta a ponta com a site key real (o domínio do app precisa estar na lista de hostnames do Turnstile).

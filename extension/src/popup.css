@@ -75,3 +75,5 @@ footer{text-align:center;color:var(--mudo);font-size:12px;padding:0 16px 16px}
 /* Reunião enviada (#252): Processando…, Pronta ou Falhou */
 .status-reuniao{display:inline-block;border-radius:11px;padding:3px 12px;font-size:13px;font-weight:600;background:var(--neutro);color:var(--sec)}
 .status-reuniao.pronta{background:#DCFCE7;color:var(--ok)}.status-reuniao.falhou{background:#FEE2E2;color:var(--erro)}
+.btn.perigo{background:var(--erro);color:#fff}.btn.perigo:hover{background:#991B1B}
+.descarte{margin:0}

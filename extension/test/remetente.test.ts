@@ -51,3 +51,9 @@ test("outro remetente ou mensagem estranha é recusado", () => {
   assert.equal(remetentePermitido({ to: "offscreen", type: "stop" }, popup, ctx), false);
   assert.equal(remetentePermitido({ to: "background" }, popup, ctx), false);
 });
+
+test("descartar a gravação (#357) só vem do popup, nunca da aba", () => {
+  assert.equal(remetentePermitido(bg("discard"), popup, ctx), true);
+  assert.equal(remetentePermitido(bg("discard"), pilula(7), ctx), false);
+  assert.equal(remetentePermitido(bg("discard"), offscreen, ctx), false);
+});

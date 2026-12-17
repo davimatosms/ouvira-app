@@ -227,7 +227,21 @@ def onda(x, y, w, h, n=34):
     return grupo("onda-audio", *p)
 
 
-def gravando(h):
+DESCARTE_D = 52   # botão "Descartar gravação" (#357) abaixo de Pausar/Parar
+CONFIRMA_D = 118  # caixa de confirmação do descarte, no lugar do botão
+
+
+def gravando(h, descarte=False):
+    """descarte=True: a confirmação de descartar aberta (#357), com o foco em "Cancelar"."""
+    d = CONFIRMA_D if descarte else DESCARTE_D
+    if descarte:
+        pergunta = ui.quebrar("Apagar esta gravação? Nada desta reunião vai ser guardado.", 14, 296)
+        meio = [ui.card(16, 364, 328, 106, 14, "p", id="descartar-caixa"),
+                txt(30, 388, "\n".join(pergunta), 14, 500, COR["texto"], lh=1.4, id="descartar-pergunta"),
+                ui.botao(30, 418, "Cancelar", "secundario", "md", None, "foco", w=146, id="descartar-cancelar"),
+                ui.botao(184, 418, "Apagar", "perigo", "md", None, w=146, id="descartar-apagar")]
+    else:
+        meio = [ui.botao(16, 364, "Descartar gravação", "fantasma", "md", None, w=328, id="descartar-gravacao")]
     return [
         circulo(W / 2 - 74, 104, 14, VERM, op=0.16, id="rec-halo-externo"),
         circulo(W / 2 - 74, 104, 9, VERM, op=0.28, id="rec-halo"),
@@ -239,10 +253,30 @@ def gravando(h):
         onda(36, 184, 288, 72),
         ui.botao(16, 300, "Pausar", "secundario", "lg", None, w=140, id="pausar"),
         ui.botao(164, 300, "Parar", "primario", "lg", None, w=180, id="parar-enviar"),
-        ui.icone("cadeado", 20, 377, 15, COR["texto_sec"], 2, "nota-icone"),
-        txt(41, 389, "Áudio guardado por 1 ano ·\nvocê pode apagar quando quiser", 12.5, 400, COR["texto_sec"], lh=1.45, id="nota-apagar"),
-        txt(W / 2, 440, "Pode trocar de aba: a gravação continua.", 12, 400, COR["texto_mudo"], "middle", id="nota-aba"),
-    ] + atalho_pausar(470)
+        *meio,
+        ui.icone("cadeado", 20, 377 + d, 15, COR["texto_sec"], 2, "nota-icone"),
+        txt(41, 389 + d, "Áudio guardado por 1 ano ·\nvocê pode apagar quando quiser", 12.5, 400, COR["texto_sec"], lh=1.45, id="nota-apagar"),
+        txt(W / 2, 440 + d, "Pode trocar de aba: a gravação continua.", 12, 400, COR["texto_mudo"], "middle", id="nota-aba"),
+    ] + atalho_pausar(470 + d)
+
+
+def descarte_falhou(h):
+    """#357: descartou ao vivo, mas o servidor não confirmou o apagamento da parcial."""
+    texto = ("Apagamos a gravação daqui, mas não conseguimos confirmar que o que já tinha ido ao vivo foi apagado. "
+             "Abra a reunião no app e apague por lá.")
+    faixa, fh = aviso(16, 148, 328, texto, "aviso", "descarte-falhou")
+    y = 148 + fh + 16
+    return [
+        ui.card(16, 68, 328, 64, 16, "p", id="descarte-aba-card"),
+        fonte_meet(28, 82),
+        txt(76, 95, "Reunião no Google Meet", 15, 700, COR["texto"], id="descarte-aba-titulo"),
+        circulo(82, 111, 4, COR["sucesso"], id="descarte-aba-ponto"),
+        txt(92, 115, "aba atual", 13, 500, COR["sucesso"], id="descarte-aba-sub"),
+        faixa,
+        txt(32, y - 4, "Abrir a reunião", 13, 600, COR["primaria"], id="descarte-abrir"),
+        ui.dropdown(16, y + 20, 328, "Tipo de reunião", "Reunião geral", id="descarte-tipo-reuniao"),
+        ui.botao(16, y + 116, "Começar a gravar", "primario", "lg", "microfone", w=328, id="descarte-comecar"),
+    ]
 
 
 def atalho_pausar(y):
@@ -652,8 +686,10 @@ if __name__ == "__main__":
     pronto_microfone()
     pronto_microfone(sumiu=True)
     popup("03-consentimento.svg", 520, "Ouvira · Consentimento", consentimento)
-    popup("04-gravando.svg", 500, "Ouvira · Gravando", gravando)
-    popup("04d-gravando-sair-bloqueado.svg", 500, "Ouvira · Gravando: sair bloqueado", gravando_sair_bloqueado, avatar="bloqueado")
+    popup("04-gravando.svg", 500 + DESCARTE_D, "Ouvira · Gravando", gravando)
+    popup("04e-gravando-descartar.svg", 500 + CONFIRMA_D, "Ouvira · Descartar a gravação", lambda h: gravando(h, descarte=True))
+    popup("02g-descarte-falhou.svg", 480, "Ouvira · Descarte sem confirmação do ao vivo", descarte_falhou)
+    popup("04d-gravando-sair-bloqueado.svg", 500 + DESCARTE_D, "Ouvira · Gravando: sair bloqueado", gravando_sair_bloqueado, avatar="bloqueado")
     popup("04c-gravando-sem-som.svg", 470, "Ouvira · Gravando sem som", gravando_sem_som)
     popup("04b-gravando-ao-vivo.svg", 550, "Ouvira · Gravando ao vivo", gravando_ao_vivo)
     popup("05-enviando.svg", 450, "Ouvira · Enviando", enviando)

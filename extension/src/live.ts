@@ -239,6 +239,7 @@ export class LiveUploader {
    */
   async discard(token: string | null = this.token): Promise<boolean> {
     this.terminou = true;
+    this.queue.length = 0; // nada mais sobe depois de apagar (#357)
     try {
       const res = await this.f(`${this.deps.apiUrl}/api/meetings/${encodeURIComponent(this.meetingId)}/live`, {
         method: "DELETE", headers: token ? { Authorization: `Bearer ${token}` } : {},
