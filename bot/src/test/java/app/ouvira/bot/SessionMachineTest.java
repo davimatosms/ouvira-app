@@ -64,6 +64,30 @@ class SessionMachineTest {
     }
 
     @Test
+    void salaVaziaGuardaQuandoAChamadaEsvaziou() {
+        m.on(Signal.ADMITTED, at(0));
+        m.tick(at(10), 2);
+        m.tick(at(100), 0);                                     // a última pessoa saiu
+        assertTrue(m.tick(at(220), 0).finished());
+        assertEquals(at(100), m.emptySince(), "o corte do áudio começa quando a sala esvaziou");
+    }
+
+    @Test
+    void foraDaChamadaGuardaQuandoSaiu() {
+        m.on(Signal.ADMITTED, at(0));
+        m.on(Signal.OUT_OF_CALL, at(50));
+        assertTrue(m.on(Signal.OUT_OF_CALL, at(170)).finished());
+        assertEquals(at(50), m.emptySince());
+    }
+
+    @Test
+    void fimPeloAnfitriaoNaoCortaNada() {
+        m.on(Signal.ADMITTED, at(0));
+        m.on(Signal.MEETING_ENDED, at(60));
+        assertNull(m.emptySince());
+    }
+
+    @Test
     void naoSaiPorSozinhoQuandoNaoConsegueContar() {
         m.on(Signal.ADMITTED, at(0));
         assertFalse(m.tick(at(7000), -1).changed(), "contagem desconhecida (-1) nunca derruba o robô, só o tempo máximo");

@@ -87,4 +87,50 @@ class AudioRecorderTest {
         AudioRecorder recorder = new AudioRecorder(1, Path.of("/tmp"));
         assertTrue(recorder.maxVolume(Path.of("/tmp/nao-existe-ouvira-" + System.nanoTime() + ".ogg")).isEmpty());
     }
+
+    @Test
+    void comandoDeCorteCopiaSemRecodificar() {
+        List<String> cmd = AudioRecorder.trimCommand(Path.of("/tmp/a.ogg"), 71.5, Path.of("/tmp/b.ogg"));
+        assertEquals(List.of("ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", "/tmp/a.ogg",
+                "-t", "71.50", "-c", "copy", "/tmp/b.ogg"), cmd);
+    }
+
+    @Test
+    void leADuracaoDoFfprobe() {
+        assertEquals(102.34, AudioRecorder.parseDuration("102.340000\n"), 0.001);
+    }
+
+    @Test
+    void corteDeVerdadeTiraOFimEDeixaAFolga(@org.junit.jupiter.api.io.TempDir Path dir) throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(new java.io.File("/usr/bin/ffmpeg").canExecute(), "sem ffmpeg nesta máquina");
+        Path audio = dir.resolve("a.ogg");
+        Process p = new ProcessBuilder("ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                "sine=frequency=440:duration=60", "-ac", "1", "-ar", "16000", "-c:a", "libopus", audio.toString())
+                .redirectErrorStream(true).start();
+        p.getInputStream().readAllBytes();
+        org.junit.jupiter.api.Assumptions.assumeTrue(p.waitFor() == 0, "ffmpeg sem libopus");
+
+        new AudioRecorder(1, dir).trimEnd(audio, java.time.Duration.ofSeconds(32));
+
+        Process probe = new ProcessBuilder(AudioRecorder.durationCommand(audio)).start();
+        double left = AudioRecorder.parseDuration(new String(probe.getInputStream().readAllBytes()));
+        assertEquals(30.0, left, 0.5, "60 s menos 32 s de espera, mais 2 s de folga");
+    }
+
+    @Test
+    void corteMuitoPequenoNaoMexe(@org.junit.jupiter.api.io.TempDir Path dir) throws Exception {
+        Path audio = dir.resolve("a.ogg");
+        java.nio.file.Files.writeString(audio, "não é ogg");
+        new AudioRecorder(1, dir).trimEnd(audio, java.time.Duration.ofSeconds(6));
+        assertEquals("não é ogg", java.nio.file.Files.readString(audio));
+    }
+
+    @Test
+    void corteQueFalhaDeixaOArquivoInteiro(@org.junit.jupiter.api.io.TempDir Path dir) throws Exception {
+        Path audio = dir.resolve("a.ogg");
+        java.nio.file.Files.writeString(audio, "não é ogg");
+        new AudioRecorder(1, dir).trimEnd(audio, java.time.Duration.ofSeconds(40));
+        assertEquals("não é ogg", java.nio.file.Files.readString(audio));
+        assertFalse(java.nio.file.Files.exists(dir.resolve("a.ogg.corte.ogg")));
+    }
 }

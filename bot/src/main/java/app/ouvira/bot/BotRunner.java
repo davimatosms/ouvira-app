@@ -202,7 +202,7 @@ public class BotRunner {
         // Se a interrupção chegou depois de o laço já ter terminado, limpa o sinal aqui também: sair da chamada, fechar
         // o ffmpeg com "q" e enviar o áudio esperam, e falhariam na hora com a thread interrompida.
         Thread.interrupted();
-        finish(claim, last, bot, page, recorder, people);
+        finish(claim, last, machine, bot, page, recorder, people);
         return last.outcome();
     }
 
@@ -516,7 +516,7 @@ public class BotRunner {
         return false;
     }
 
-    private void finish(ApiClient.Claim claim, Step last, MeetingBot bot, Page page, AudioRecorder recorder,
+    private void finish(ApiClient.Claim claim, Step last, SessionMachine machine, MeetingBot bot, Page page, AudioRecorder recorder,
                         PeopleSeen people) throws InterruptedException {
         long id = claim.sessionId();
         Outcome outcome = last.outcome();
@@ -538,6 +538,11 @@ public class BotRunner {
             log.debug("Sessão {}: não consegui clicar em sair: {}", id, e.getMessage());
         }
         Path audio = recorder.stop();
+        Instant emptySince = machine.emptySince();
+        if (outcome == Outcome.UPLOAD && emptySince != null) {
+            // A espera de sala vazia (ou fora da chamada) não é reunião: não entra no áudio nem na duração.
+            recorder.trimEnd(audio, Duration.between(emptySince, clock.get()));
+        }
         switch (outcome) {
             case UPLOAD -> upload(id, audio, recorder, SessionMachine.RECORDER_FAILED_DETAIL.equals(last.detail()));
             case OPT_OUT -> {
