@@ -208,6 +208,9 @@ export type PublicShare = {
   expiresAt: string | null;
 };
 
+/** GET /api/public/transcricao/{token}: a página /t/ que vai por e-mail a quem participou (#317). Só a transcrição. */
+export type PublicTranscript = { title: string; createdAt: string; durationSec: number; speakers: Speaker[]; segments: Segment[] };
+
 /** GET /api/admin/metrics (só admin). Tempos em segundos; nulos quando não há dados na janela. */
 export type AdminMetrics = {
   days: number;

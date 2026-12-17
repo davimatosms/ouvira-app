@@ -78,7 +78,7 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addInterceptor(new RateLimitInterceptor(waitlistLimit, Clock.systemUTC()))
                 .addPathPatterns("/api/waitlist");
         registry.addInterceptor(new RateLimitInterceptor(publicShareLimit, Clock.systemUTC(), ShareLinkException::rateLimited))
-                .addPathPatterns("/api/public/share/**");
+                .addPathPatterns("/api/public/share/**", "/api/public/transcricao/**");
         // por usuário (o interceptor roda depois da segurança, então o principal já existe)
         registry.addInterceptor(new RateLimitInterceptor(feedbackLimit, Clock.systemUTC(), WebConfig::userOrIp, TooManyRequestsException::new))
                 .addPathPatterns("/api/feedback");

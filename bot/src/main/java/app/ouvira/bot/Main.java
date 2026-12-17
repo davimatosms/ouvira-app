@@ -32,6 +32,7 @@ public final class Main {
         ExecutorService pool = Executors.newFixedThreadPool(config.maxConcurrent());
         Runtime.getRuntime().addShutdownHook(new Thread(() -> stopSessions(pool, SHUTDOWN_WAIT), "desligamento"));
         startDebugCleanup(new DebugCleaner(config));
+        startPendingUploads(new PendingUploads(config.debugDir(), api));
         log.info("Ouvira Notetaker no ar: API {}, até {} robôs ao mesmo tempo", config.apiUrl(), config.maxConcurrent());
         new ClaimLoop(api::claim, runner::run, config.maxConcurrent(), config.pollEvery(), pool, Main::sleep).run();
     }
@@ -66,6 +67,22 @@ public final class Main {
                 log.warn("Limpeza de diagnóstico falhou: {}", e.getMessage());
             }
         }, 0, 1, TimeUnit.DAYS);
+    }
+
+    /** Reenvia o áudio que ficou pendente na subida e depois de hora em hora, numa thread que não segura o processo. */
+    private static void startPendingUploads(PendingUploads pending) {
+        ScheduledExecutorService hourly = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "reenvio-pendentes");
+            t.setDaemon(true);
+            return t;
+        });
+        hourly.scheduleAtFixedRate(() -> {
+            try {
+                pending.retry();
+            } catch (RuntimeException e) {
+                log.warn("Reenvio de pendentes falhou: {}", e.getMessage());
+            }
+        }, 0, 1, TimeUnit.HOURS);
     }
 
     /** Quem recebe o que a sessão informa: no ensaio, só o log (a {@link ApiClient} nem é criada). */

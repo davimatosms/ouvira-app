@@ -29,6 +29,10 @@ public class TeamsBot implements MeetingBot {
         static final Pattern LOBBY = Pattern.compile("let you in soon|Someone in the meeting should let you in|waiting for (someone|the host)", Pattern.CASE_INSENSITIVE);
         static final Pattern DENIED = Pattern.compile("denied your request|declined|can't join this meeting|not allowed to join", Pattern.CASE_INSENSITIVE);
         static final Pattern REMOVED = Pattern.compile("removed from the meeting|removed you from the (meeting|call)|You've been removed", Pattern.CASE_INSENSITIVE);
+        /** Na falha de entrada: link que não leva a uma reunião. */
+        static final Pattern INVALID_LINK = Pattern.compile("meeting link is (invalid|not valid)|meeting (link )?has expired|(couldn't|can't|could not) find (the|this) meeting|meeting (doesn't|does not) exist", Pattern.CASE_INSENSITIVE);
+        /** Na falha de entrada: reunião que só aceita quem tem login (convidado anônimo barrado). */
+        static final Pattern SIGN_IN_REQUIRED = Pattern.compile("Sign in to join|need to sign in|anonymous (users|participants|guests) (can't|cannot|aren't allowed|are not allowed)|organization (doesn't|does not) allow", Pattern.CASE_INSENSITIVE);
         static final Pattern ENDED = Pattern.compile("meeting has ended|meeting ended|You left the meeting", Pattern.CASE_INSENSITIVE);
 
         private Sel() {}
@@ -54,6 +58,13 @@ public class TeamsBot implements MeetingBot {
         if (Dom.textVisible(page, Sel.LOBBY)) return PageState.LOBBY;
         if (Dom.textVisible(page, Sel.ENDED)) return PageState.ENDED;
         return PageState.UNKNOWN;
+    }
+
+    @Override
+    public JoinProblem joinProblem(Page page) {
+        if (Dom.textVisible(page, Sel.INVALID_LINK)) return JoinProblem.INVALID_LINK;
+        if (Dom.textVisible(page, Sel.SIGN_IN_REQUIRED)) return JoinProblem.SIGN_IN_REQUIRED;
+        return JoinProblem.UNKNOWN;
     }
 
     @Override
