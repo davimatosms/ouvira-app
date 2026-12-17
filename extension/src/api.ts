@@ -3,6 +3,7 @@ import { config, googleConfigurado, isDemo } from "./config";
 import { QUANTAS_RECENTES, recentesDemo, type ReuniaoResumo } from "./recentes";
 import type { Auth, MeetingType, Usage, User } from "./types";
 import { precisaRenovar } from "./sessao";
+import { corpoFalantes, type Turno } from "./turnos";
 
 export const DEMO_CODE = "123456";
 
@@ -186,7 +187,7 @@ export async function logout(): Promise<void> {
  * onde o Blob vive. Em modo demo, simula o progresso.
  */
 export function uploadMeeting(
-  blob: Blob, opts: { title: string; type: MeetingType; token: string | null; apiUrl: string },
+  blob: Blob, opts: { title: string; type: MeetingType; token: string | null; apiUrl: string; speakers?: Turno[] },
   onProgress: (loaded: number, total: number) => void,
 ): Promise<{ id: string }> {
   if (!opts.apiUrl) {
@@ -206,6 +207,9 @@ export function uploadMeeting(
     form.append("title", opts.title);
     form.append("type", opts.type);
     form.append("source", "extension");
+    // #471: quem o Meet mostrou falando, para a transcrição sair com os nomes (#470).
+    const falantes = corpoFalantes(opts.speakers);
+    if (falantes) form.append("speakers", falantes);
     const xhr = new XMLHttpRequest();
     xhr.open("POST", opts.apiUrl + "/api/meetings");
     if (opts.token) xhr.setRequestHeader("Authorization", `Bearer ${opts.token}`);

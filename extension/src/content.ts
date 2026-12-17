@@ -7,6 +7,7 @@ import { AvisoAoSair, deveAvisarAoSair } from "./aviso-saida";
 import { ligacaoViva } from "./pilula-orfa";
 import { Arraste, CHAVE_POSICOES, gravarPosicao, lerPosicao, limitar, plataformaDaPagina, type Ponto } from "./pilula-posicao";
 import { CHAVE_RECOLHIDA, JANELA_DUPLO_CLIQUE_MS, atributosDaPilula, cliqueExpande, gravarRecolhida, lerRecolhida, rotuloRecolher } from "./pilula-recolhida";
+import { CHAVE_FALANTES, LinhaDoTempo, quemFala } from "./falantes";
 
 interface Rec { status: string; tabId: number; startedAt: number; accumulatedMs: number; semSom?: boolean; cotaMs?: number }
 // Igual a MSG_SEM_SOM em types.ts (types.ts é importado por outros arquivos, então fica copiado aqui).
@@ -35,6 +36,7 @@ const avisoAoSair = new AvisoAoSair(window);
 /** #368: sem ligação com a extensão (atualizada ou recarregada), a pílula e o aviso ao sair vão embora. */
 function desligar() {
   rec = undefined;
+  pararDeLerFalantes();
   avisoAoSair.sincronizar(false);
   unmount();
 }
@@ -237,7 +239,52 @@ function ligarArraste(el: HTMLElement) {
 // Janela menor: a pílula volta para dentro dela (a posição guardada não muda).
 window.addEventListener("resize", aplicarPosicao);
 
+// --- Quem fala (#471): no Meet, enquanto grava nesta aba, anota quem o Meet mostra falando ---
+const LER_FALANTES_MS = 250;
+const GUARDAR_FALANTES_MS = 2000;
+let linha: LinhaDoTempo | null = null;
+let carregandoLinha = false;
+let lendoFalantes: number | undefined;
+let guardouFalantesEm = 0;
+const gravandoAqui = () => plataforma === "meet" && !!rec && rec.tabId === tabId && (rec.status === "recording" || rec.status === "paused");
+/** O tempo do áudio, que é o do cronômetro: sem o tempo em pausa. */
+const msDoAudio = (r: Rec) => r.accumulatedMs + (r.status === "recording" ? Date.now() - r.startedAt : 0);
+function guardarFalantes() {
+  if (!linha || !ligacaoViva(chrome.runtime)) return;
+  guardouFalantesEm = Date.now();
+  void chrome.storage.local.set({ [CHAVE_FALANTES]: linha.turnos() }).catch(() => {});
+}
+function pararDeLerFalantes() { window.clearInterval(lendoFalantes); lendoFalantes = undefined; }
+function lerFalantes() {
+  if (!linha || rec?.status !== "recording") return;
+  let nomes: string[] = [];
+  try { nomes = quemFala(document); } catch { /* o Meet mudou a tela: segue sem nomes */ }
+  linha.marcar(nomes, msDoAudio(rec));
+  if (Date.now() - guardouFalantesEm >= GUARDAR_FALANTES_MS) guardarFalantes();
+}
+async function acompanharFalantes() {
+  if (!gravandoAqui()) {
+    // Parou (ou a gravação não é desta aba): fecha os trechos abertos, guarda pela última vez e esquece.
+    pararDeLerFalantes();
+    if (linha) { linha.fechar(); guardarFalantes(); linha = null; }
+    return;
+  }
+  if (!linha) {
+    // Página recarregada no meio: segue do que ficou guardado. Gravação nova começa vazia (o background limpa).
+    if (carregandoLinha) return;
+    carregandoLinha = true;
+    try {
+      const g = (await chrome.storage.local.get(CHAVE_FALANTES))[CHAVE_FALANTES];
+      if (!linha) linha = new LinhaDoTempo(Array.isArray(g) ? g : []);
+    } catch { return; } finally { carregandoLinha = false; }
+    if (!gravandoAqui()) return void acompanharFalantes();
+  }
+  if (rec!.status === "paused") { pararDeLerFalantes(); linha!.fechar(); guardarFalantes(); return; }
+  if (lendoFalantes === undefined) lendoFalantes = window.setInterval(lerFalantes, LER_FALANTES_MS);
+}
+
 function render() {
+  void acompanharFalantes();
   const live = deveAvisarAoSair(rec?.status, rec?.tabId, tabId);
   avisoAoSair.sincronizar(live);
   if (!live || !rec) return unmount();
