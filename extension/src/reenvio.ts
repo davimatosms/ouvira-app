@@ -21,3 +21,10 @@ export function acaoDoTique(segundos: number, temBotao: boolean): "texto" | "bot
   if (segundos > 0) return "texto";
   return temBotao ? "nada" : "botao";
 }
+
+/** Conteúdo de `#reenviar`: o texto do contador ou o botão (#381: só este trecho muda, a tela não é redesenhada). */
+export function htmlDoReenvio(segundos: number, esc: (t: string) => string): string {
+  return segundos > 0
+    ? esc(textoReenvio(segundos))
+    : `<button type="button" class="link" id="reenvia">Reenviar código</button>`;
+}
