@@ -108,4 +108,23 @@ class GoogleMeetBotTest extends LeituraDaTelaTest {
         assertTrue(List.of(Sel.JOIN).contains("button:has-text('Participar agora')"));
         assertTrue(Sel.NAME_INPUT.contains("Seu nome"));
     }
+
+    @Test
+    void semNumeroNoBotaoOAvisoDeSalaVaziaContaComoNinguem() {
+        GoogleMeetBot bot = new GoogleMeetBot();
+        assertEquals(-1, bot.othersCount(fake.page), "sem número e sem aviso: não dá para saber");
+        fake.texts.add("You're the only one here");
+        assertEquals(0, bot.othersCount(fake.page));
+        fake.texts.clear();
+        fake.texts.add("Você é a única pessoa aqui");
+        assertEquals(0, bot.othersCount(fake.page));
+    }
+
+    @Test
+    void numeroLidoVenceOAvisoDeSalaVazia() {
+        GoogleMeetBot bot = new GoogleMeetBot();
+        fake.texts.add("You're the only one here");
+        fake.evaluateResults.put(GoogleMeetBot.Sel.PEOPLE, 3);
+        assertEquals(2, bot.othersCount(fake.page));
+    }
 }
