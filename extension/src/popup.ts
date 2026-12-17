@@ -8,6 +8,7 @@ import {
 import { config, isDemo, mostrarGoogle } from "./config";
 import { Acompanhamento, CHAVE_ULTIMA_REUNIAO, linkDaReuniao, type EstadoReuniao } from "./pronta";
 import { rodapeEntrar } from "./legal";
+import { focoParaRestaurar } from "./foco";
 import {
   CHAVE_MICROFONE, conferirEscolha, listaConfiavel, MSG_MICROFONE_SUMIU, opcoesMicrofone, type OpcaoMicrofone,
 } from "./microfone";
@@ -472,7 +473,24 @@ async function loadUsage() {
   catch (e) { apiForaMsg = (e as Error).message === api.MSG_API_FORA ? api.MSG_API_FORA : ""; render(); }
 }
 
+/** Id do elemento com foco dentro do popup, para devolver o foco depois do render (#366). */
+const idComFoco = () => {
+  const el = document.activeElement;
+  return el instanceof HTMLElement && el.id && app.contains(el) ? el.id : null;
+};
+const focoPerdido = () => !document.activeElement || document.activeElement === document.body;
+
 function render() {
+  const antes = idComFoco();
+  const devolver = () => {
+    const id = focoParaRestaurar(antes, (i) => !!document.getElementById(i), focoPerdido());
+    if (id) document.getElementById(id)?.focus();
+  };
+  const r = desenhar();
+  if (r instanceof Promise) void r.then(devolver); else devolver();
+}
+
+function desenhar(): void | Promise<void> {
   window.clearInterval(tickTimer);
   if (rec?.status !== "done") { acompanhamento.parar(); idAcompanhado = ""; } // saiu da tela da reunião enviada
   if (!auth || saidaBloqueada(rec)) confirmandoSaida = false;
@@ -490,7 +508,7 @@ function render() {
   }
   if (view === "erro-captura") return telaErro(captureError, () => { view = "consent"; render(); });
   if (view === "consent") return telaConsent();
-  void telaPronto().then(focarConfirmacao);
+  return telaPronto().then(focarConfirmacao);
 }
 
 (async function main() {

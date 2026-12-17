@@ -44,7 +44,7 @@ class ApiClientTest {
                 json = "{\"stop\":true}";
             } else if (path.endsWith("/audio")) {
                 json = "{\"meetingId\":77}";
-            } else if (path.endsWith("/opt-out")) {
+            } else if (path.endsWith("/opt-out") || path.endsWith("/participants")) {
                 status = 204;
             }
             byte[] out = status == 204 ? new byte[0] : json.getBytes(StandardCharsets.UTF_8);
@@ -98,6 +98,18 @@ class ApiClientTest {
     void optOutChamaARotaDeApagar() throws Exception {
         client.optOut(9);
         assertEquals("POST /api/internal/bot/sessions/9/opt-out", requests.get(0));
+    }
+
+    @Test
+    void participantesVaoComoListaDeNomes() throws Exception {
+        client.reportParticipants(9, List.of("Ana Souza", "João \"Jota\" Lima"));
+        assertEquals("POST /api/internal/bot/sessions/9/participants", requests.get(0));
+        assertEquals("segredo", tokens.get(0));
+        String body = new String(bodies.get(0).getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8);
+        var names = new com.fasterxml.jackson.databind.ObjectMapper().readTree(body).path("names");
+        assertEquals(2, names.size());
+        assertEquals("Ana Souza", names.get(0).asText());
+        assertEquals("João \"Jota\" Lima", names.get(1).asText(), "aspas e acentos chegam intactos");
     }
 
     @Test

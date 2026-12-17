@@ -19,7 +19,8 @@ npm run pack
 
 - Sai `extension/ouvira-extensao-<versão>.zip`, com o `manifest.json` na raiz do zip (é o que a loja exige). O zip fica fora do Git (`.gitignore`).
 - O script confere que a versão do `package.json` e a do `public/manifest.json` são iguais. A cada envio novo à loja, suba as duas (ex.: 0.2.0 → 0.2.1).
-- Sem `VITE_GOOGLE_CLIENT_ID`, o botão "Entrar com Google" não funciona; o login por código no e-mail funciona.
+- Sem `VITE_GOOGLE_CLIENT_ID`, a tela Entrar mostra só o login por código no e-mail, sem o botão "Entrar com Google" (#338).
+- O `npm run pack` recusa `VITE_OUVIRA_API_URL` e `VITE_OUVIRA_APP_URL` sem `https://` ou apontando para `localhost`/`127.0.0.1`, para não sair um pacote de teste para a loja (#337).
 - `VITE_OUVIRA_TURNSTILE=1` só quando a API tiver `TURNSTILE_SECRET` (ver `extension/README.md`).
 - A API precisa liberar CORS para `chrome-extension://<id da extensão>`: acrescente essa origem na variável `CORS_ORIGINS` da API (separada por vírgula das outras). O id definitivo só aparece depois do primeiro envio (ver seção 6, passo 3).
 
@@ -50,7 +51,11 @@ Para conferir o que foi empacotado: `unzip -l extension/ouvira-extensao-*.zip`.
 >
 > Funciona com Google Meet, Microsoft Teams e Zoom na versão web. Não entra nenhum robô na chamada: a gravação é da sua aba, com um clique no ícone da Ouvira. No fim, clique em parar e a reunião aparece na sua conta.
 >
-> Avise quem está na reunião antes de gravar. A extensão mostra uma pílula na página da reunião enquanto grava, com o tempo e o botão de parar.
+> Avise quem está na reunião antes de gravar. A extensão mostra uma pílula na página da reunião enquanto grava, com o tempo e os botões de pausar e de parar. Dá para arrastar a pílula ou recolher, deixando só o tempo à vista.
+>
+> Se alguém pedir para não gravar, descarte a gravação no ícone da Ouvira: ela é apagada e nada desta reunião fica na sua conta.
+>
+> Atalhos: Alt+Shift+O começa ou para a gravação, e Alt+Shift+P pausa ou retoma. Dá para trocar as teclas em chrome://extensions/shortcuts.
 >
 > O áudio fica na sua conta e você apaga quando quiser. A Ouvira não usa as suas reuniões para treinar IA, a não ser que você ative essa opção (ela vem desligada).
 >
@@ -86,6 +91,8 @@ A loja pede uma frase por permissão. Use estas:
 | `activeTab` | Saber qual aba a pessoa quer gravar no momento do clique, sem pedir acesso a todas as abas. |
 | `identity` | Entrar com a conta Google (`chrome.identity.launchWebAuthFlow`) e abrir a verificação anti-robô do cadastro, quando ligada. |
 | Content script em `meet.google.com`, `teams.microsoft.com`, `teams.live.com`, `app.zoom.us` | Mostrar, só nessas páginas, a pílula com o tempo de gravação e o botão de parar. O script não lê o conteúdo da reunião. |
+
+Os atalhos de teclado (`commands` no manifest) não são permissão e não pedem justificativa: usam o mesmo acesso de um clique no ícone (`activeTab`).
 
 **Uso de código remoto:** não. Todo o código vai no pacote.
 
