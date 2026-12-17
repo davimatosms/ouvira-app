@@ -103,6 +103,9 @@ A pílula da página da reunião pode ser arrastada para não cobrir botões do 
 ## Pausar pela pílula (#212)
 A pílula tem um botão de pausar/retomar antes do de parar. Ele manda a mesma mensagem que o popup (`pause`/`resume`); o background atualiza o estado e popup e pílula se redesenham. Pausada, a pílula mostra ponto cinza, "Pausado" e o tempo parado. `title` e `aria-label` trocam entre "Pausar" e "Retomar".
 
+## Atalho de pausar (#309)
+**Alt+Shift+P** pausa a gravação em andamento e, pausada, retoma. Sem gravação, só pisca o selo. Dá para trocar a tecla em `chrome://extensions/shortcuts`; a tela "Gravando" do popup mostra a tecla atual. Usa as mesmas mensagens `pause`/`resume` do popup e da pílula. Regra em `decidirPausa` (`src/atalho.ts`).
+
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`).
 - Login por e-mail com o captcha ligado: falta testar de ponta a ponta com a site key real (o domínio do app precisa estar na lista de hostnames do Turnstile).
