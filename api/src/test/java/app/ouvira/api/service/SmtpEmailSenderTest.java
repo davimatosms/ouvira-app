@@ -51,6 +51,8 @@ class SmtpEmailSenderTest {
         assertThat(html.getContentType()).startsWith("text/html").containsIgnoringCase("utf-8");
         assertThat((String) text.getContent()).contains("Seu código de convite: ABCD-2345").doesNotContain("<");
         assertThat((String) html.getContent()).contains(">ABCD-2345<").contains("16 de dezembro");
+        assertThat((String) text.getContent()).contains("O Google não verificou este app").contains("Acessar ouvira.app");
+        assertThat((String) html.getContent()).contains("O Google não verificou este app").contains("Acessar ouvira.app");
 
         // Nada de anexo inline: nenhuma parte com Content-ID ou multipart/related.
         ByteArrayOutputStream raw = new ByteArrayOutputStream();
