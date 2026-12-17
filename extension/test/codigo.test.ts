@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { distribuirDigitos } from "../src/codigo";
+import { distribuirDigitos, UmaPorVez } from "../src/codigo";
 
 const vazio = ["", "", "", "", "", ""];
 
@@ -34,4 +34,31 @@ test("sem dígitos não muda nada", () => {
   const r = distribuirDigitos(["1", "", "", "", "", ""], 1, "ab");
   assert.deepEqual(r.valores, ["1", "", "", "", "", ""]);
   assert.equal(r.foco, 1);
+});
+
+test("UmaPorVez: cliques durante a verificação não chamam a API de novo (#399)", async () => {
+  const chamadas: string[] = [];
+  let soltar!: () => void;
+  const trava = new UmaPorVez((codigo: string) => {
+    chamadas.push(codigo);
+    return new Promise<void>((ok) => { soltar = ok; });
+  });
+  const a = trava.rodar("123456");
+  const b = trava.rodar("123456");
+  assert.equal(a, b);
+  assert.equal(trava.ocupado, true);
+  assert.deepEqual(chamadas, ["123456"]);
+  soltar();
+  await a;
+  assert.equal(trava.ocupado, false);
+  void trava.rodar("654321");
+  assert.deepEqual(chamadas, ["123456", "654321"]);
+});
+
+test("UmaPorVez: libera depois de um erro", async () => {
+  let vez = 0;
+  const trava = new UmaPorVez(async () => { vez++; if (vez === 1) throw new Error("Código inválido"); return vez; });
+  await assert.rejects(trava.rodar(), /Código inválido/);
+  assert.equal(trava.ocupado, false);
+  assert.equal(await trava.rodar(), 2);
 });

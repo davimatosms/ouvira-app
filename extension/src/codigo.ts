@@ -15,3 +15,19 @@ export function distribuirDigitos(atuais: string[], inicio: number, digitos: str
   usados.forEach((d, k) => (valores[de + k] = d));
   return { valores, foco: Math.min(de + usados.length, DIGITOS_CODIGO - 1) };
 }
+
+/**
+ * #399: uma verificação do código por vez. O sexto dígito já envia sozinho, e um clique em Entrar logo depois
+ * mandaria o mesmo código de novo (a API apaga o código no primeiro acerto). Enquanto a chamada anterior não
+ * termina, as próximas recebem a mesma promessa e não chamam a API.
+ */
+export class UmaPorVez<A extends unknown[], T> {
+  private atual: Promise<T> | null = null;
+  private readonly fn: (...a: A) => Promise<T>;
+  constructor(fn: (...a: A) => Promise<T>) { this.fn = fn; }
+  get ocupado(): boolean { return this.atual !== null; }
+  rodar(...a: A): Promise<T> {
+    if (!this.atual) this.atual = this.fn(...a).finally(() => { this.atual = null; });
+    return this.atual;
+  }
+}
