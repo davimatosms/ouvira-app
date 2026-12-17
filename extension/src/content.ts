@@ -4,6 +4,7 @@ import { estadoDaPilula } from "./pilula-estado";
 import { BARRAS, barrasAcesas } from "./pilula-medidor";
 import { avisoCota } from "./cota";
 import { AvisoAoSair, deveAvisarAoSair } from "./aviso-saida";
+import { ligacaoViva } from "./pilula-orfa";
 import { Arraste, CHAVE_POSICOES, gravarPosicao, lerPosicao, limitar, plataformaDaPagina, type Ponto } from "./pilula-posicao";
 import { CHAVE_RECOLHIDA, JANELA_DUPLO_CLIQUE_MS, cliqueExpande, gravarRecolhida, lerRecolhida, rotuloRecolher } from "./pilula-recolhida";
 
@@ -28,6 +29,19 @@ let expandiuEm = 0;
 const plataforma = plataformaDaPagina(location.hostname);
 // Fechar ou recarregar a aba gravando pede confirmação ao navegador (#270).
 const avisoAoSair = new AvisoAoSair(window);
+
+/** #368: sem ligação com a extensão (atualizada ou recarregada), a pílula e o aviso ao sair vão embora. */
+function desligar() {
+  rec = undefined;
+  avisoAoSair.sincronizar(false);
+  unmount();
+}
+/** Manda ao background sem erro no console da página quando a ligação já caiu. */
+function enviar(m: { to: "background"; type: string }) {
+  if (!ligacaoViva(chrome.runtime)) return desligar();
+  try { void chrome.runtime.sendMessage(m).catch(() => { if (!ligacaoViva(chrome.runtime)) desligar(); }); }
+  catch { desligar(); }
+}
 
 const fmt = (ms: number) => {
   const s = Math.floor(ms / 1000), p = (n: number) => String(n).padStart(2, "0");
@@ -82,11 +96,11 @@ function mount() {
   timeEl = root.querySelector(".t");
   labelEl = root.querySelector(".l");
   cotaEl = root.querySelector(".cota");
-  root.querySelector(".parar")!.addEventListener("click", () => chrome.runtime.sendMessage({ to: "background", type: "stop" }));
+  root.querySelector(".parar")!.addEventListener("click", () => enviar({ to: "background", type: "stop" }));
   pausarEl = root.querySelector(".pausar");
   // Mesma mensagem que o popup usa; o background atualiza o "rec" e tudo se redesenha.
   pausarEl!.addEventListener("click", () => {
-    if (rec) chrome.runtime.sendMessage({ to: "background", type: estadoDaPilula(rec.status).acao });
+    if (rec) enviar({ to: "background", type: estadoDaPilula(rec.status).acao });
   });
   root.querySelector(".recolher")!.addEventListener("click", () => mudarRecolhida(true));
   barrasEl = Array.from(root.querySelectorAll<HTMLElement>(".medidor i"));
@@ -236,6 +250,7 @@ function render() {
   if (pausarEl) { pausarEl.title = e.rotulo; pausarEl.setAttribute("aria-label", e.rotulo); }
   (root.querySelector(".som") as HTMLElement).hidden = !(rec.semSom && rec.status === "recording");
   const tick = () => {
+    if (!ligacaoViva(chrome.runtime)) return desligar();
     if (!rec) return;
     const gravado = rec.accumulatedMs + (rec.status === "recording" ? Date.now() - rec.startedAt : 0);
     if (timeEl) timeEl.textContent = fmt(gravado);
