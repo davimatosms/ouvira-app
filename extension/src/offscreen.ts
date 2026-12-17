@@ -116,7 +116,8 @@ async function start(p: Extract<Msg, { to: "offscreen"; type: "start" }>) {
     live.onLost = (l) => {
       if (l.reason === "encerrada") {
         pararBatida();
-        // Parada no app web (ou abandonada pelo servidor): o áudio já está lá. Encerra a gravação daqui.
+        // Parada no app web: o áudio já está lá. Encerra a gravação daqui. (Fechada por abandono, depois de
+        // muito tempo sem internet, vem como "abandonada" e cai no else: a gravação segue e vai inteira, #430.)
         recorder?.stop();
         cleanup();
         chunks = [];
