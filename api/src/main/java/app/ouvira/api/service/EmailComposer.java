@@ -75,6 +75,24 @@ public class EmailComposer {
                 EmailTemplate.text("convite-beta", vars), EmailTemplate.html("convite-beta", vars));
     }
 
+    /**
+     * Transcrição para quem participou de uma reunião agendada (#317): modelos {@code transcricao-participante.html}
+     * e {@code .txt}. Leva o link de descadastro no rodapé e nos cabeçalhos List-Unsubscribe.
+     */
+    public EmailMessage participantTranscript(String to, String title, Instant meetingAt, String link, String unsubscribeUrl) {
+        Map<String, String> vars = Map.of(
+                "titulo", title,
+                "data", DateTimeFormatter.ofPattern("d 'de' MMMM", PT_BR).withZone(zone).format(meetingAt),
+                "link", link,
+                "site", appUrl + "/?utm_source=transcricao&utm_medium=email&utm_campaign=participantes#lista",
+                "descadastrar", unsubscribeUrl,
+                "contato", contact,
+                "assetsBase", appUrl);
+        return new EmailMessage(to, "Transcrição pronta: " + title,
+                EmailTemplate.text("transcricao-participante", vars), EmailTemplate.html("transcricao-participante", vars),
+                unsubscribeUrl);
+    }
+
     /** Recapitulação após a reunião: modelos {@code recapitulacao.html} e {@code recapitulacao.txt}. */
     public EmailMessage meetingRecap(String to, MeetingRecap r) {
         String prefs = appUrl + "/app/conta";
