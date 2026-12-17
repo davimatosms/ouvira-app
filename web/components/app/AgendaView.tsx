@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApiError, api } from "@/lib/api";
 import type { AutoJoinRule, BotSession, BotStatus, CalendarConnection, CalendarEvent, CalendarId } from "@/lib/types";
+import { agruparPorSerie } from "@/lib/agendaSeries";
 import { useLoad } from "@/lib/useLoad";
 import { cx } from "@/components/ui/primitives";
 import { useApp } from "./AppProvider";
@@ -155,6 +156,16 @@ export function AgendaView() {
     }
     setBusy(null);
   }
+  async function toggleSeries(ev: CalendarEvent, value: boolean | null) {
+    setBusy(`serie-${ev.seriesId}`);
+    try {
+      await api.setSeriesAutoJoin(ev.id, value);
+      events.reload();
+    } catch {
+      toast({ text: "Não foi possível mudar esta série agora.", tone: "err" });
+    }
+    setBusy(null);
+  }
   async function sendNow(e: React.FormEvent) {
     e.preventDefault();
     setJoinError("");
@@ -258,35 +269,20 @@ export function AgendaView() {
             <EmptyState marca={false} title={anyConnected ? "Nenhuma reunião com link pelos próximos dias" : "Conecte sua agenda"} text={anyConnected ? "Quando houver uma reunião do Meet ou do Teams, ela aparece aqui e o robô entra sozinho, de acordo com a regra." : "Conecte o Google Calendar ou o Outlook acima e o Ouvira passa a ver suas reuniões com link."} />
           ) : (
             <ul className="divide-y divide-line">
-              {(events.data ?? []).map((ev) => (
-                <li key={ev.id} className="grid gap-2 px-5 py-3.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4">
-                  <div className="min-w-0">
-                    <p className="truncate text-[14px] font-medium">{ev.title || "Reunião sem título"}</p>
-                    <p className="text-[12px] text-mute">
-                      {timeFmt(ev.startsAt)} · {ev.platformLabel}
-                      {ev.organizerSelf ? " · você organiza" : ""}
-                      {ev.externalGuests ? " · convidados de fora" : ""}
-                    </p>
-                    {ev.botDetail && <p className="mt-1 text-[12px] text-ink-2">{ev.botDetail}</p>}
-                    {!ev.supported && <p className="mt-1 text-[12px] text-mute">O robô ainda não entra no {ev.platformLabel}. Use a extensão do Chrome para gravar esta reunião.</p>}
-                  </div>
-                  <div className="flex items-center gap-3 sm:justify-end">
-                    {ev.botStatus && <BotChip status={ev.botStatus} />}
-                    {ev.meetingId && <Link href={`/app/reuniao/?id=${encodeURIComponent(ev.meetingId)}`} className="text-[12px] font-medium text-azul-2 hover:underline">Abrir</Link>}
-                    {ev.supported && (
-                      <div className="flex items-center gap-2">
-                        <span className="text-[12px] text-ink-2" aria-hidden>Ouvira entra</span>
-                        <Switch checked={ev.willJoin} label={`Ouvira entra em ${ev.title || "esta reunião"}`} onChange={(v) => void toggle(ev, v)} />
-                      </div>
-                    )}
-                  </div>
-                  {ev.supported && ev.autoJoin !== null && (
+              {agruparPorSerie(events.data ?? []).map((it) => it.tipo === "avulsa" ? (
+                <li key={it.evento.id} className="grid gap-2 px-5 py-3.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4">
+                  <EventLine ev={it.evento} when={timeFmt(it.evento.startsAt)} title />
+                  <EventActions ev={it.evento} onToggle={(v) => void toggle(it.evento, v)} />
+                  {it.evento.supported && it.evento.autoJoin !== null && (
                     <p className="text-[12px] text-mute sm:col-span-2">
                       Escolha feita só nesta reunião.{" "}
-                      <button type="button" disabled={busy === `ev-${ev.id}`} onClick={() => void toggle(ev, null)} className="font-medium text-azul-2 hover:underline">Voltar à regra geral</button>
+                      <button type="button" disabled={busy === `ev-${it.evento.id}`} onClick={() => void toggle(it.evento, null)} className="font-medium text-azul-2 hover:underline">Voltar à regra geral</button>
                     </p>
                   )}
                 </li>
+              ) : (
+                <SeriesRow key={`serie-${it.seriesId}`} proxima={it.proxima} datas={it.datas} frequencia={it.frequencia} busy={busy}
+                  onToggleSeries={(v) => void toggleSeries(it.proxima, v)} onToggleDate={(ev, v) => void toggle(ev, v)} />
               ))}
             </ul>
           )}
@@ -321,5 +317,106 @@ export function AgendaView() {
         </Card>
       </div>
     </div>
+  );
+}
+
+/** Título (opcional), data, plataforma e avisos de uma reunião da agenda. */
+function EventLine({ ev, when, title }: { ev: CalendarEvent; when: string; title?: boolean }) {
+  return (
+    <div className="min-w-0">
+      {title && <p className="truncate text-[14px] font-medium">{ev.title || "Reunião sem título"}</p>}
+      <p className={title ? "text-[12px] text-mute" : "text-[13px] text-ink-2"}>
+        {when} · {ev.platformLabel}
+        {ev.organizerSelf ? " · você organiza" : ""}
+        {ev.externalGuests ? " · convidados de fora" : ""}
+      </p>
+      {ev.botDetail && <p className="mt-1 text-[12px] text-ink-2">{ev.botDetail}</p>}
+      {!ev.supported && <p className="mt-1 text-[12px] text-mute">O robô ainda não entra no {ev.platformLabel}. Use a extensão do Chrome para gravar esta reunião.</p>}
+    </div>
+  );
+}
+
+/** Chip do robô, link para a reunião gravada e a chave "Ouvira entra" desta data. */
+function EventActions({ ev, onToggle, label }: { ev: CalendarEvent; onToggle: (v: boolean) => void; label?: string }) {
+  return (
+    <div className="flex items-center gap-3 sm:justify-end">
+      {ev.botStatus && <BotChip status={ev.botStatus} />}
+      {ev.meetingId && <Link href={`/app/reuniao/?id=${encodeURIComponent(ev.meetingId)}`} className="text-[12px] font-medium text-azul-2 hover:underline">Abrir</Link>}
+      {ev.supported && (
+        <div className="flex items-center gap-2">
+          <span className="text-[12px] text-ink-2" aria-hidden>Ouvira entra</span>
+          <Switch checked={ev.willJoin} label={label ?? `Ouvira entra em ${ev.title || "esta reunião"}`} onChange={onToggle} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Reunião repetida (#422): uma linha com o selo de frequência e a próxima data. A chave vale para a série toda,
+ * inclusive as datas que ainda vão chegar; "Ver as datas" abre cada uma, e a escolha de uma data vence a da série.
+ */
+function SeriesRow({ proxima, datas, frequencia, busy, onToggleSeries, onToggleDate }: {
+  proxima: CalendarEvent; datas: CalendarEvent[]; frequencia: string; busy: string | null;
+  onToggleSeries: (v: boolean | null) => void; onToggleDate: (ev: CalendarEvent, v: boolean | null) => void;
+}) {
+  const [aberta, setAberta] = useState(false);
+  const nome = proxima.title || "Reunião sem título";
+  // A chave da série mostra o que vale para as datas sem escolha própria.
+  const daSerie = (datas.find((d) => d.autoJoin === null) ?? proxima).willJoin;
+  const escolhaSerie = datas.find((d) => d.seriesAutoJoin !== null)?.seriesAutoJoin ?? null;
+  const listaId = `serie-${proxima.seriesId}-datas`;
+  return (
+    <li className="grid gap-2 px-5 py-3.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4">
+      <div className="min-w-0">
+        <p className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-[14px] font-medium">{nome}</span>
+          <span className="inline-flex h-5 shrink-0 items-center rounded bg-neutral-soft px-2 text-[11px] font-medium text-ink-2">{frequencia}</span>
+        </p>
+        <p className="text-[12px] text-mute">
+          Próxima: {timeFmt(proxima.startsAt)} · {proxima.platformLabel}
+          {proxima.organizerSelf ? " · você organiza" : ""}
+          {proxima.externalGuests ? " · convidados de fora" : ""}
+        </p>
+        {proxima.botDetail && <p className="mt-1 text-[12px] text-ink-2">{proxima.botDetail}</p>}
+        {!proxima.supported && <p className="mt-1 text-[12px] text-mute">O robô ainda não entra no {proxima.platformLabel}. Use a extensão do Chrome para gravar esta reunião.</p>}
+      </div>
+      <div className="flex items-center gap-3 sm:justify-end">
+        {proxima.botStatus && <BotChip status={proxima.botStatus} />}
+        {proxima.supported && (
+          <div className="flex items-center gap-2">
+            <span className="text-[12px] text-ink-2" aria-hidden>Ouvira entra</span>
+            <Switch checked={daSerie} label={`Ouvira entra em todas as datas de ${nome}`} onChange={(v) => onToggleSeries(v)} />
+          </div>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-mute sm:col-span-2">
+        <button type="button" aria-expanded={aberta} aria-controls={listaId} onClick={() => setAberta((a) => !a)} className="font-medium text-azul-2 hover:underline">
+          {aberta ? "Esconder as datas" : datas.length === 1 ? "Ver a data" : `Ver as ${datas.length} datas`}
+        </button>
+        {proxima.supported && escolhaSerie !== null && (
+          <span>
+            Escolha feita para a série toda.{" "}
+            <button type="button" disabled={busy === `serie-${proxima.seriesId}`} onClick={() => onToggleSeries(null)} className="font-medium text-azul-2 hover:underline">Voltar à regra geral</button>
+          </span>
+        )}
+      </div>
+      {aberta && (
+        <ul id={listaId} className="divide-y divide-line rounded-md border border-line sm:col-span-2">
+          {datas.map((d) => (
+            <li key={d.id} className="grid gap-2 px-4 py-2.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4">
+              <EventLine ev={d} when={timeFmt(d.startsAt)} />
+              <EventActions ev={d} label={`Ouvira entra em ${nome}, ${timeFmt(d.startsAt)}`} onToggle={(v) => onToggleDate(d, v)} />
+              {d.supported && d.autoJoin !== null && (
+                <p className="text-[12px] text-mute sm:col-span-2">
+                  Escolha feita só nesta data.{" "}
+                  <button type="button" disabled={busy === `ev-${d.id}`} onClick={() => onToggleDate(d, null)} className="font-medium text-azul-2 hover:underline">{escolhaSerie === null ? "Voltar à regra geral" : "Voltar à escolha da série"}</button>
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
   );
 }
