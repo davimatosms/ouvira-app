@@ -72,6 +72,8 @@ export type CalendarEvent = {
   platform: MeetingPlatform; platformLabel: string; meetingUrl: string; organizerSelf: boolean; externalGuests: boolean; attendeeCount: number;
   autoJoin: boolean | null; willJoin: boolean; supported: boolean;
   sessionId: string | null; botStatus: BotStatus | null; botDetail: string | null; meetingId: string | null;
+  /** Série da reunião repetida (#422); null quando não repete. `seriesAutoJoin`: escolha feita para a série toda (null = regra geral). */
+  seriesId: string | null; seriesAutoJoin: boolean | null;
 };
 export type BotSession = {
   id: string; platform: MeetingPlatform; platformLabel: string; title: string; startsAt: string; status: BotStatus; detail: string | null;

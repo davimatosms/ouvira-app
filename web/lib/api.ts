@@ -229,8 +229,15 @@ function demoInvite(inviteCode: string | undefined, email: string | null) {
   if (code) throw new ApiError(INVITE_MSG[code], 403, code, "demo-req-0001");
 }
 
-type RawCalendarEvent = Omit<CalendarEvent, "id" | "sessionId" | "meetingId"> & { id: number | string; sessionId: number | string | null; meetingId: number | string | null };
-const toCalendarEvent = (e: RawCalendarEvent): CalendarEvent => ({ ...e, id: id(e.id), sessionId: e.sessionId == null ? null : id(e.sessionId), meetingId: e.meetingId == null ? null : id(e.meetingId) });
+type RawCalendarEvent = Omit<CalendarEvent, "id" | "sessionId" | "meetingId" | "seriesId" | "seriesAutoJoin"> & {
+  id: number | string; sessionId: number | string | null; meetingId: number | string | null;
+  /** Só vêm da API com a série (#422); antes disso, a reunião aparece sozinha. */
+  seriesId?: string | null; seriesAutoJoin?: boolean | null;
+};
+const toCalendarEvent = (e: RawCalendarEvent): CalendarEvent => ({
+  ...e, id: id(e.id), sessionId: e.sessionId == null ? null : id(e.sessionId), meetingId: e.meetingId == null ? null : id(e.meetingId),
+  seriesId: e.seriesId ?? null, seriesAutoJoin: e.seriesAutoJoin ?? null,
+});
 type RawBotSession = Omit<BotSession, "id" | "meetingId"> & { id: number | string; meetingId: number | string | null };
 const toBotSession = (b: RawBotSession): BotSession => ({ ...b, id: id(b.id), meetingId: b.meetingId == null ? null : id(b.meetingId) });
 
@@ -660,6 +667,11 @@ export const api = {
   async setEventAutoJoin(eventId: string, autoJoin: boolean | null): Promise<CalendarEvent> {
     if (IS_DEMO) return demoExtras.setEventAutoJoin(eventId, autoJoin);
     return toCalendarEvent(await req<RawCalendarEvent>(`/api/calendar/events/${encodeURIComponent(eventId)}`, { method: "PATCH", json: { autoJoin } }));
+  },
+  /** PATCH /api/calendar/events/{id}/series { autoJoin } (#422): a escolha vale para todas as datas da série, inclusive as que vão chegar. */
+  async setSeriesAutoJoin(eventId: string, autoJoin: boolean | null): Promise<CalendarEvent> {
+    if (IS_DEMO) return demoExtras.setSeriesAutoJoin(eventId, autoJoin);
+    return toCalendarEvent(await req<RawCalendarEvent>(`/api/calendar/events/${encodeURIComponent(eventId)}/series`, { method: "PATCH", json: { autoJoin } }));
   },
   /** GET /api/bot/settings. */
   async botSettings(): Promise<BotSettings> {
