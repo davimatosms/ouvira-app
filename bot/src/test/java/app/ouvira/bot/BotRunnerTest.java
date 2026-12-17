@@ -45,6 +45,10 @@ class BotRunnerTest {
     private final FakeBackend api = new FakeBackend();
     private final FakeMeeting meeting = new FakeMeeting();
 
+    {
+        meeting.clock = () -> now;
+    }
+
     @Test
     void caminhoFelizEntraEsperaGravaEnviaOAudio() throws Exception {
         meeting.states(PageState.LOBBY, PageState.LOBBY, PageState.IN_CALL, PageState.IN_CALL, PageState.ENDED);
@@ -116,6 +120,8 @@ class BotRunnerTest {
         assertEquals(Outcome.FAILED, run(recorder));
 
         assertEquals(List.of("ERRO: O robô não conseguiu entrar nesta reunião."), api.reports);
+        assertEquals(BotRunner.JOIN_ATTEMPTS, meeting.joinAttempts, "tentou de novo antes de desistir");
+        assertEquals(List.of(BotRunner.JOIN_RETRY_WAIT), sleeps, "esperou entre as tentativas");
         assertEquals(0, recorder.starts);
         assertTrue(api.uploads.isEmpty());
         assertTrue(recorder.discarded);
@@ -129,6 +135,7 @@ class BotRunnerTest {
         assertEquals(Outcome.FAILED, run(recorder(true)));
 
         assertEquals(List.of("ERRO: " + SessionMachine.INVALID_LINK_DETAIL), api.reports);
+        assertEquals(1, meeting.joinAttempts, "link inválido não muda numa segunda tentativa");
     }
 
     @Test
@@ -139,6 +146,7 @@ class BotRunnerTest {
         assertEquals(Outcome.FAILED, run(recorder(true)));
 
         assertEquals(List.of("ERRO: " + SessionMachine.SIGN_IN_REQUIRED_DETAIL), api.reports);
+        assertEquals(1, meeting.joinAttempts);
     }
 
     @Test
@@ -152,6 +160,32 @@ class BotRunnerTest {
     }
 
     @Test
+    void entradaQueFalhaUmaVezEDepoisFuncionaGravaNormal() throws Exception {
+        meeting.joinError = new IllegalStateException("Timeout 60000ms exceeded");
+        meeting.joinErrorTimes = 1;
+        meeting.states(PageState.IN_CALL, PageState.ENDED);
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals(2, meeting.joinAttempts);
+        assertEquals(BotRunner.JOIN_RETRY_WAIT, sleeps.get(0));
+        assertFalse(api.statuses().contains("ERRO"), api.reports.toString());
+        assertEquals(List.of(recorder.output()), api.uploads);
+    }
+
+    @Test
+    void desligamentoNaEsperaEntreTentativasDeEntradaNaoTentaDeNovo() throws Exception {
+        meeting.joinError = new IllegalStateException("Timeout 60000ms exceeded");
+        interruptAtLoop = 1;
+
+        assertEquals(Outcome.FAILED, run(recorder(true)));
+
+        assertEquals(1, meeting.joinAttempts);
+        assertEquals(List.of("ERRO: " + SessionMachine.SHUTDOWN_BEFORE_DETAIL), api.reports);
+    }
+
+    @Test
     void anfitriaoRecusaInformaNaoAdmitido() throws Exception {
         meeting.states(PageState.LOBBY, PageState.DENIED);
 
@@ -159,6 +193,29 @@ class BotRunnerTest {
 
         assertEquals(List.of("SALA_DE_ESPERA", "NAO_ADMITIDO"), api.statuses());
         assertTrue(api.uploads.isEmpty());
+    }
+
+    @Test
+    void telaDesconhecidaAteOFimDaEsperaInformaErroSemCulparOAnfitriao() throws Exception {
+        meeting.states(PageState.UNKNOWN);
+
+        assertEquals(Outcome.FAILED, run(recorder(false)));
+
+        assertEquals("ERRO: " + SessionMachine.NO_LOBBY_DETAIL, api.reports.get(api.reports.size() - 1));
+        assertEquals(List.of("ENTRANDO", "ERRO"), api.statuses().stream().distinct().toList(), "sinal de vida e depois o erro");
+        assertTrue(Duration.between(T0, now).compareTo(ADMIT) >= 0, "esperou o tempo de admissão inteiro");
+        assertTrue(api.uploads.isEmpty());
+        assertTrue(meeting.sent.isEmpty(), "não se anuncia no chat sem estar gravando");
+    }
+
+    @Test
+    void salaDeEsperaAteOFimDaEsperaContinuaNaoAdmitido() throws Exception {
+        meeting.states(PageState.LOBBY);
+
+        assertEquals(Outcome.NOT_ADMITTED, run(recorder(false)));
+
+        assertEquals(List.of("SALA_DE_ESPERA", "NAO_ADMITIDO"), api.statuses().stream().distinct().toList());
+        assertTrue(api.reports.get(api.reports.size() - 1).contains("Ninguém admitiu"), api.reports.toString());
     }
 
     @Test
@@ -369,6 +426,35 @@ class BotRunnerTest {
     }
 
     @Test
+    void avisoNoChatQueFalhaDuasVezesETentadoDeNovoESaiUmaVez() throws Exception {
+        meeting.states(PageState.IN_CALL);
+        meeting.chatFailures = 2;
+
+        assertEquals(Outcome.UPLOAD, run(recorder(true), Duration.ofMinutes(3)));
+
+        assertEquals(List.of(BotConfig.DEFAULT_NOTICE), meeting.sent, "o aviso sai uma vez só");
+        assertEquals(3, meeting.chatAttempts.size(), "duas falhas e um envio, veio " + meeting.chatAttempts);
+        assertEquals(BotRunner.NOTICE_RETRY, Duration.between(meeting.chatAttempts.get(0), meeting.chatAttempts.get(1)));
+        assertEquals(BotRunner.NOTICE_RETRY, Duration.between(meeting.chatAttempts.get(1), meeting.chatAttempts.get(2)));
+        assertEquals(List.of("GRAVANDO"), api.statuses().stream().distinct().toList(), "a gravação seguiu enquanto isso");
+    }
+
+    @Test
+    void avisoNoChatQueNuncaSaiParaDeTentarDepoisDeUmMinutoESegueGravando() throws Exception {
+        meeting.states(PageState.IN_CALL);
+        meeting.chatFailures = -1;
+
+        assertEquals(Outcome.UPLOAD, run(recorder(true), Duration.ofMinutes(5)));
+
+        assertTrue(meeting.sent.isEmpty());
+        Instant first = meeting.chatAttempts.get(0);
+        Instant last = meeting.chatAttempts.get(meeting.chatAttempts.size() - 1);
+        assertEquals(BotRunner.NOTICE_GIVE_UP, Duration.between(first, last), "tenta por 1 minuto e para");
+        assertEquals(7, meeting.chatAttempts.size(), "de 10 em 10 s, veio " + meeting.chatAttempts);
+        assertTrue(Duration.between(T0, now).compareTo(Duration.ofMinutes(5)) >= 0, "seguiu gravando até o tempo máximo");
+    }
+
+    @Test
     void escolheAPlataformaPeloNome() {
         assertInstanceOf(GoogleMeetBot.class, BotRunner.platform("MEET"));
         assertInstanceOf(TeamsBot.class, BotRunner.platform("TEAMS"));
@@ -512,11 +598,19 @@ class BotRunnerTest {
         RuntimeException joinError;
         MeetingBot.JoinProblem joinProblem = MeetingBot.JoinProblem.UNKNOWN;
         RuntimeException joinProblemError;
+        /** Quantas entradas falham com {@code joinError} antes de uma dar certo (-1 = todas). */
+        int joinErrorTimes = -1;
+        int joinAttempts;
         RuntimeException othersError;
         /** Interrompe a thread no meio da contagem de pessoas, como um desligamento durante uma chamada ao navegador. */
         boolean interruptInOthers;
         int others = 2;
         boolean left;
+        /** Quantas vezes o envio ao chat falha antes de funcionar (-1 = sempre falha). */
+        int chatFailures;
+        final List<Instant> chatAttempts = new ArrayList<>();
+        /** Relógio do teste, para registrar quando cada envio ao chat foi tentado. */
+        java.util.function.Supplier<Instant> clock = () -> null;
 
         void states(PageState... sequence) {
             states.clear();
@@ -525,7 +619,8 @@ class BotRunnerTest {
 
         @Override
         public void join(Page page, String url, String botName) {
-            if (joinError != null) throw joinError;
+            joinAttempts++;
+            if (joinError != null && (joinErrorTimes < 0 || joinAttempts <= joinErrorTimes)) throw joinError;
         }
 
         @Override
@@ -551,6 +646,8 @@ class BotRunnerTest {
 
         @Override
         public void sendChat(Page page, String text) {
+            chatAttempts.add(clock.get());
+            if (chatFailures < 0 || chatAttempts.size() <= chatFailures) throw new IllegalStateException("chat ainda carregando");
             sent.add(text);
         }
 

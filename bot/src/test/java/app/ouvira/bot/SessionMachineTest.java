@@ -75,6 +75,16 @@ class SessionMachineTest {
     }
 
     @Test
+    void semChegarASalaDeEsperaNoTempoLimiteEErroENaoNaoAdmitido() {
+        assertFalse(m.tick(at(599), -1).changed());
+        Step s = m.tick(at(600), -1);
+        assertEquals(Outcome.FAILED, s.outcome());
+        assertEquals("ERRO", s.report());
+        assertEquals(SessionMachine.NO_LOBBY_DETAIL, s.detail());
+        assertFalse(s.detail().contains("admitiu"), "o anfitrião não teve chance de admitir");
+    }
+
+    @Test
     void anfitriaoRecusouAEntrada() {
         m.on(Signal.IN_LOBBY, at(5));
         Step s = m.on(Signal.DENIED, at(20));

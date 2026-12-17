@@ -104,6 +104,41 @@ class CalendarProvidersTest {
     }
 
     @Test
+    void googleCodificaDatasETokensUmaVezSo() {
+        // Produção: a query já codificada era codificada de novo (":" virava %253A) e o Google respondia 400.
+        RestClient.Builder b = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(b).build();
+        GoogleCalendarProvider google = new GoogleCalendarProvider(b, "cid", "secret", "https://g.test", "https://o.test");
+        server.expect(requestTo("https://g.test/calendar/v3/calendars/primary/events?singleEvents=true&showDeleted=true"
+                        + "&maxResults=250&timeMin=2026-12-17T02%3A03%3A57.123Z&timeMax=2027-01-17T02%3A03%3A57Z"))
+                .andRespond(withSuccess("{\"items\":[],\"nextPageToken\":\"p/1+x=\"}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(org.hamcrest.Matchers.endsWith("&pageToken=p%2F1%2Bx%3D")))
+                .andRespond(withSuccess("{\"items\":[],\"nextSyncToken\":\"CPj/a+b==\"}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(org.hamcrest.Matchers.endsWith("&maxResults=250&syncToken=CPj%2Fa%2Bb%3D%3D")))
+                .andRespond(withSuccess("{\"items\":[]}", MediaType.APPLICATION_JSON));
+
+        SyncResult first = google.sync("tok", null, Instant.parse("2026-12-17T02:03:57.123Z"), Instant.parse("2027-01-17T02:03:57Z"), null);
+        google.sync("tok", first.nextSyncToken(), FROM, TO, null);
+
+        assertEquals("CPj/a+b==", first.nextSyncToken());
+        server.verify();
+    }
+
+    @Test
+    void outlookCodificaAsDatasUmaVezSo() {
+        RestClient.Builder b = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(b).build();
+        OutlookCalendarProvider outlook = new OutlookCalendarProvider(b, "cid", "secret", "https://graph.test", "https://login.test");
+        server.expect(requestTo("https://graph.test/v1.0/me/calendarView/delta?startDateTime=2026-12-07T00%3A00%3A00Z"
+                        + "&endDateTime=2026-12-21T00%3A00%3A00Z"))
+                .andRespond(withSuccess("{\"value\":[],\"@odata.deltaLink\":\"https://graph.test/d?$deltatoken=D1\"}", MediaType.APPLICATION_JSON));
+
+        outlook.sync("tok", null, FROM, TO, "ana@empresa.com");
+
+        server.verify();
+    }
+
+    @Test
     void googleDisponivelSoComIdESegredoEPedeOEscopoMinimo() {
         GoogleCalendarProvider google = new GoogleCalendarProvider(RestClient.builder(), "cid", "secret");
         assertTrue(google.available());

@@ -36,7 +36,7 @@ final class ProviderCalls {
             throw e;
         } catch (RestClientResponseException e) {
             int status = e.getStatusCode().value();
-            log.warn("{} respondeu HTTP {}", service, status);
+            log.warn("{} respondeu HTTP {}: {}", service, status, errorDetail(e.getResponseBodyAsString()));
             if (status == 401 || status == 403) {
                 throw new IntegrationProviderException(Kind.AUTH, "A conexão com o " + service + " expirou ou perdeu a permissão. Conecte de novo.");
             }
@@ -51,6 +51,22 @@ final class ProviderCalls {
             log.warn("{} não respondeu: {}", service, e.getMessage());
             throw new IntegrationProviderException(Kind.FAILED, "Não consegui falar com o " + service + " agora. Tente de novo em instantes.");
         }
+    }
+
+    private static final java.util.regex.Pattern SECRET_FIELD = java.util.regex.Pattern.compile(
+            "(?i)(\"?[a-z_]*(?:token|secret|code|key|password|authorization)[a-z_]*\"?\\s*[:=]\\s*)(\"[^\"]*\"|[^\\s,&}]+)");
+    private static final java.util.regex.Pattern BEARER = java.util.regex.Pattern.compile("(?i)(bearer\\s+|ya29\\.)[A-Za-z0-9._~+/=-]+");
+
+    /**
+     * Trecho do corpo do erro para o log, para saber o motivo (ex.: o parâmetro que o Google recusou). Nunca leva
+     * token: campos com token, secret, code, key ou senha viram ***, e o texto é cortado e fica numa linha só.
+     */
+    static String errorDetail(String body) {
+        if (body == null || body.isBlank()) return "(sem corpo)";
+        String clean = BEARER.matcher(body).replaceAll("***");
+        clean = SECRET_FIELD.matcher(clean).replaceAll("$1***");
+        clean = clean.replaceAll("\\s+", " ").trim();
+        return cut(clean, 300);
     }
 
     static String enc(String value) {

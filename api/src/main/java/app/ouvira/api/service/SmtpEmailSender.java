@@ -61,13 +61,18 @@ public class SmtpEmailSender implements EmailSender {
     }
 
     @Override
+    public void sendParticipantTranscript(String to, String title, Instant meetingAt, String link, String unsubscribeUrl) {
+        send(composer.participantTranscript(to, title, meetingAt, link, unsubscribeUrl));
+    }
+
+    @Override
     public void sendAdminAlert(String to, String subject, String body) {
         send(composer.adminAlert(to, subject, body));
     }
 
     /** Só texto: mensagem simples. Com HTML: multipart/alternative (texto primeiro, HTML por último). */
     void send(EmailMessage msg) {
-        if (!msg.hasHtml()) {
+        if (!msg.hasHtml() && !msg.hasListUnsubscribe()) {
             SimpleMailMessage m = new SimpleMailMessage();
             m.setFrom(from);
             m.setTo(msg.to());
@@ -86,6 +91,15 @@ public class SmtpEmailSender implements EmailSender {
             mime.setFrom(new InternetAddress(from, true));
             mime.setRecipients(MimeMessage.RecipientType.TO, InternetAddress.parse(msg.to(), true));
             mime.setSubject(msg.subject(), utf8);
+            if (msg.hasListUnsubscribe()) {
+                mime.setHeader("List-Unsubscribe", "<" + msg.listUnsubscribe() + ">");
+                mime.setHeader("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
+            }
+            if (!msg.hasHtml()) {
+                mime.setText(msg.text(), utf8, "plain");
+                mime.saveChanges();
+                return mime;
+            }
 
             MimeBodyPart text = new MimeBodyPart();
             text.setText(msg.text(), utf8, "plain");
