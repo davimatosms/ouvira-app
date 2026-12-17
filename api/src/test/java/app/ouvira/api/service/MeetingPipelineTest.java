@@ -202,4 +202,21 @@ class MeetingPipelineTest {
         verify(storage, never()).delete(anyString());
         assertNotEquals(Meeting.DONE, meeting.getStatus());
     }
+
+    @Test
+    void resumoQueFalhaSalvaATranscricaoComAvisoSemVoltarParaAFila() {
+        when(summaryService.summarize(anyList(), eq("daily"), any()))
+                .thenThrow(new app.ouvira.api.exception.LlmException("A Groq respondeu com erro HTTP 400."));
+
+        pipeline.run(job);
+
+        assertEquals(Meeting.DONE, meeting.getStatus());
+        assertEquals(Job.DONE, job.getStatus());
+        verify(segments).saveAll(anyList());
+        verify(tasks, never()).save(any(Task.class));
+        ArgumentCaptor<app.ouvira.api.model.Summary> summary = ArgumentCaptor.forClass(app.ouvira.api.model.Summary.class);
+        verify(summaries).save(summary.capture());
+        assertEquals(MeetingPipeline.SUMMARY_FAILED, summary.getValue().getSummaryMd());
+        assertEquals(List.of(), summary.getValue().getDecisions());
+    }
 }

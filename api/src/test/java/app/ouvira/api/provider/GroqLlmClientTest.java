@@ -116,4 +116,36 @@ class GroqLlmClientTest {
         server.expect(requestTo(GroqLlmClient.URL)).andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
         assertThrows(LlmException.class, () -> client.structured("prompt", MeetingSummary.class));
     }
+
+    static final String JSON_FAILED = "{\"error\":{\"message\":\"Failed to generate JSON. Please adjust your prompt.\","
+            + "\"type\":\"invalid_request_error\",\"code\":\"json_validate_failed\","
+            + "\"failed_generation\":\"texto da reunião\"}}";
+
+    @Test
+    void jsonValidateFailedPedeDeNovoSemOModoJson() {
+        server.expect(requestTo(GroqLlmClient.URL))
+                .andExpect(jsonPath("$.response_format.type").value("json_object"))
+                .andRespond(withStatus(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON).body(JSON_FAILED));
+        server.expect(requestTo(GroqLlmClient.URL))
+                .andExpect(jsonPath("$.response_format").doesNotExist())
+                .andExpect(jsonPath("$.messages[0].content").value("prompt"))
+                .andRespond(withSuccess(completion("```json\n" + OK_JSON + "\n```"), MediaType.APPLICATION_JSON));
+
+        assertEquals("Resumo", client.structured("prompt", MeetingSummary.class).summaryMd());
+        server.verify();
+    }
+
+    @Test
+    void erro400DizOCodigoDaGroqSemOTextoGerado() {
+        server.expect(requestTo(GroqLlmClient.URL)).andRespond(withStatus(HttpStatus.BAD_REQUEST)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"error\":{\"message\":\"Please reduce the length of the messages\",\"code\":\"context_length_exceeded\"}}"));
+
+        LlmException e = assertThrows(LlmException.class, () -> client.structured("prompt", MeetingSummary.class));
+        assertEquals("A Groq respondeu com erro HTTP 400 (context_length_exceeded).", e.getMessage());
+        assertEquals(new GroqLlmClient.GroqError("json_validate_failed", "Failed to generate JSON. Please adjust your prompt."),
+                client.groqError(JSON_FAILED));
+        assertEquals(new GroqLlmClient.GroqError("", ""), client.groqError("não é json"));
+        server.verify();
+    }
 }
