@@ -38,6 +38,12 @@ class WhisperHallucinationsTest {
             "A tradução do contrato ficou com a Ana.",
             "Bom dia, pessoal.",
             "Legenda",
+            "Revisão do contrato ficou pra amanhã",
+            "Revisão de código é na quinta",
+            "Tradução do documento sai sexta",
+            "Legenda da imagem está errada",
+            "Transcrição da reunião de ontem ficou boa",
+            "Revisão por pares é na sexta depois do almoço com o time todo",
     })
     void mantemFalaDeVerdade(String text) {
         assertFalse(WhisperHallucinations.isHallucination(text, null, null), text);
@@ -57,5 +63,13 @@ class WhisperHallucinationsTest {
     @Test
     void normalizaAcentoPontuacaoECaixa() {
         assertEquals("legenda por sonia ruberti", WhisperHallucinations.normalize(" Legenda por Sônia Ruberti! "));
+    }
+
+    @Test
+    void creditoDeTraducaoLongoSoSaiNoSilencio() {
+        String longo = "Tradução por Fulano de Tal e equipe de revisão do estúdio";
+        assertFalse(WhisperHallucinations.isHallucination(longo, 0.1, -0.3));
+        assertTrue(WhisperHallucinations.isHallucination(longo, 0.5, -0.3));
+        assertTrue(WhisperHallucinations.isHallucination("Revisão: Ana", null, null));
     }
 }

@@ -16,12 +16,21 @@ public final class WhisperHallucinations {
     static final double NO_SPEECH = 0.6;
     static final double LOW_LOGPROB = -1.0;
 
-    /** Créditos de legenda: valem em qualquer trecho, porque ninguém fala isso numa reunião. */
-    private static final Pattern CREDITS = Pattern.compile(
-            "^(legenda|legendas|legendado|legendagem|traducao|transcricao|revisao)( e (legendas?|traducao|revisao))?"
-                    + "( (por|pela|pelo|de|da|do)\\b| ?:).*"
+    /** Créditos de legenda ("Legenda por ...", "Legendas pela comunidade ..."): valem em qualquer trecho. */
+    private static final Pattern SUBTITLE_CREDITS = Pattern.compile(
+            "^(legenda|legendas|legendado|legendagem)( e (traducao|revisao))?( (por|pela|pelo)\\b| ?:).*"
                     + "|.*\\bamara ?\\.? ?org\\b.*"
                     + "|.*\\b(subtitles|captions) by\\b.*");
+
+    /**
+     * Créditos de tradução, transcrição ou revisão ("Tradução: ...", "Revisão por ..."). Essas palavras aparecem em fala
+     * real ("Revisão por pares é amanhã"), então só contam como crédito num trecho curto ou quando o Whisper acha que é
+     * silêncio.
+     */
+    private static final Pattern OTHER_CREDITS = Pattern.compile(
+            "^(traducao|transcricao|revisao)( e (legendas?|traducao|revisao))?( (por|pela|pelo)\\b| ?:).*");
+    static final int SHORT_CREDIT_WORDS = 6;
+    static final double CREDIT_NO_SPEECH = 0.4;
 
     /** Fins de vídeo: só quando são o trecho inteiro, porque uma frase assim pode aparecer no meio de uma fala real. */
     private static final Set<String> VIDEO_ENDINGS = Set.of(
@@ -38,7 +47,11 @@ public final class WhisperHallucinations {
         if (text == null || text.isBlank()) return true;
         String n = normalize(text);
         if (n.isEmpty()) return true;
-        if (CREDITS.matcher(n).matches()) return true;
+        if (SUBTITLE_CREDITS.matcher(n).matches()) return true;
+        if (OTHER_CREDITS.matcher(n).matches()
+                && (n.split(" ").length <= SHORT_CREDIT_WORDS || (noSpeechProb != null && noSpeechProb > CREDIT_NO_SPEECH))) {
+            return true;
+        }
         if (VIDEO_ENDINGS.contains(n)) return true;
         if (n.contains("transcricao de uma reuniao em portugues do brasil")) return true;   // eco do prompt
         return noSpeechProb != null && avgLogprob != null && noSpeechProb > NO_SPEECH && avgLogprob < LOW_LOGPROB;
