@@ -1,11 +1,11 @@
 // Pílula flutuante na página da reunião (Meet/Teams/Zoom web). Arquivo isolado: só importa
 // módulos que nenhum outro arquivo da extensão importa (o Vite os embute no content.js).
-import { estadoDaPilula } from "./pilula-estado";
+import { anuncioDoEstado, estadoDaPilula } from "./pilula-estado";
 import { BARRAS, barrasAcesas } from "./pilula-medidor";
 import { avisoCota } from "./cota";
 import { AvisoAoSair, deveAvisarAoSair } from "./aviso-saida";
 import { Arraste, CHAVE_POSICOES, gravarPosicao, lerPosicao, limitar, plataformaDaPagina, type Ponto } from "./pilula-posicao";
-import { CHAVE_RECOLHIDA, JANELA_DUPLO_CLIQUE_MS, cliqueExpande, gravarRecolhida, lerRecolhida, rotuloRecolher } from "./pilula-recolhida";
+import { CHAVE_RECOLHIDA, JANELA_DUPLO_CLIQUE_MS, atributosDaPilula, cliqueExpande, gravarRecolhida, lerRecolhida, rotuloRecolher } from "./pilula-recolhida";
 
 interface Rec { status: string; tabId: number; startedAt: number; accumulatedMs: number; semSom?: boolean; cotaMs?: number }
 // Igual a MSG_SEM_SOM em types.ts (types.ts é importado por outros arquivos, então fica copiado aqui).
@@ -22,6 +22,8 @@ let cotaEl: HTMLElement | null = null;
 let timer: number | undefined;
 let pillEl: HTMLElement | null = null;
 let avisosEl: HTMLElement | null = null;
+let anuncioEl: HTMLElement | null = null; // #367: região viva só para a troca de estado
+let ultimoAnuncio: string | null = null;
 let posicao: Ponto | null = null; // null = canto padrão (topo, à direita)
 let recolhida = false; // #310: só o ponto e o tempo à vista
 let expandiuEm = 0;
@@ -65,20 +67,22 @@ button.pausar i{width:10px;height:12px;background:none;border-radius:0;border-le
 .avisos{position:fixed;top:112px;right:16px;z-index:2147483647;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .aviso{max-width:260px;padding:10px 12px;border-radius:12px;background:#FEF3C7;border:1px solid #F5D98B;color:#7C3F06;
  font:500 13px/1.4 Inter,system-ui,sans-serif;box-shadow:0 10px 24px rgba(0,0,0,.25)}
-.aviso[hidden]{display:none}`;
+.aviso[hidden]{display:none}
+.sr{position:fixed;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}`;
 
 function mount() {
   if (host) return;
   host = document.createElement("div");
   const root = host.attachShadow({ mode: "closed" });
-  root.innerHTML = `<style>${PILL_CSS}</style><div class="pill" role="status"
+  root.innerHTML = `<style>${PILL_CSS}</style><div class="pill" role="group" aria-label="Gravação da Ouvira"
    title="Arraste para mudar de lugar. Duplo clique volta ao canto."><span class="dot"></span>
    <span class="l">Ouvira gravando</span><span class="medidor" aria-hidden="true">${"<i></i>".repeat(BARRAS)}</span><span class="t">00:00</span>
    <button class="pausar" title="Pausar" aria-label="Pausar"><i></i></button>
    <button class="parar" title="Parar" aria-label="Parar"><i></i></button>
    <button class="recolher" title="Recolher" aria-label="Recolher"><i></i></button></div>
    <div class="avisos"><div class="aviso som" role="alert" hidden>${MSG_SEM_SOM}</div>
-   <div class="aviso cota" role="status" aria-live="polite" hidden></div></div>`;
+   <div class="aviso cota" role="status" aria-live="polite" hidden></div></div>
+   <div class="sr" aria-live="polite" aria-atomic="true"></div>`;
   timeEl = root.querySelector(".t");
   labelEl = root.querySelector(".l");
   cotaEl = root.querySelector(".cota");
@@ -92,6 +96,7 @@ function mount() {
   barrasEl = Array.from(root.querySelectorAll<HTMLElement>(".medidor i"));
   pillEl = root.querySelector(".pill");
   avisosEl = root.querySelector(".avisos");
+  anuncioEl = root.querySelector(".sr");
   ligarArraste(pillEl!);
   // Recolhida, a pílula vira o botão de expandir também pelo teclado.
   pillEl!.addEventListener("keydown", (e) => {
@@ -102,7 +107,7 @@ function mount() {
   (host as unknown as { _root: ShadowRoot })._root = root;
   aplicarRecolhida();
 }
-function unmount() { host?.remove(); host = null; pillEl = null; pausarEl = null; avisosEl = null; barrasEl = []; window.clearInterval(timer); timer = undefined; }
+function unmount() { host?.remove(); host = null; pillEl = null; pausarEl = null; avisosEl = null; anuncioEl = null; ultimoAnuncio = null; barrasEl = []; window.clearInterval(timer); timer = undefined; }
 
 // Medidor (#253): acende as barrinhas conforme o nível que o background repassa. Pausada, fica parada.
 function mostrarNivel(rms: number) {
@@ -155,17 +160,11 @@ function aplicarRecolhida() {
   const rotulo = rotuloRecolher(recolhida);
   const botao = pillEl.querySelector<HTMLElement>(".recolher");
   if (botao) { botao.title = rotulo; botao.setAttribute("aria-label", rotulo); }
-  if (recolhida) {
-    pillEl.setAttribute("role", "button");
-    pillEl.setAttribute("aria-label", `${rotulo} a pílula da gravação`);
-    pillEl.tabIndex = 0;
-    pillEl.title = "Clique para expandir. Arraste para mudar de lugar.";
-  } else {
-    pillEl.setAttribute("role", "status");
-    pillEl.removeAttribute("aria-label");
-    pillEl.removeAttribute("tabindex");
-    pillEl.title = "Arraste para mudar de lugar. Duplo clique volta ao canto.";
-  }
+  const a = atributosDaPilula(recolhida);
+  pillEl.setAttribute("role", a.role);
+  pillEl.setAttribute("aria-label", a.label);
+  if (a.tabIndex === null) pillEl.removeAttribute("tabindex"); else pillEl.tabIndex = a.tabIndex;
+  pillEl.title = a.title;
   // O tamanho mudou: a pílula e os avisos se reajustam à posição guardada.
   aplicarPosicao();
 }
@@ -232,7 +231,10 @@ function render() {
   const root = (host as unknown as { _root: ShadowRoot })._root;
   const e = estadoDaPilula(rec.status);
   root.querySelector(".pill")!.classList.toggle("paused", e.pausado);
-  if (labelEl) labelEl.textContent = e.texto;
+  if (labelEl && labelEl.textContent !== e.texto) labelEl.textContent = e.texto;
+  const anuncio = anuncioDoEstado(ultimoAnuncio, e.texto);
+  if (anuncio && anuncioEl) anuncioEl.textContent = anuncio;
+  ultimoAnuncio = e.texto;
   if (pausarEl) { pausarEl.title = e.rotulo; pausarEl.setAttribute("aria-label", e.rotulo); }
   (root.querySelector(".som") as HTMLElement).hidden = !(rec.semSom && rec.status === "recording");
   const tick = () => {
