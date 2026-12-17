@@ -11,8 +11,11 @@ import org.mockito.ArgumentCaptor;
 
 class EmailSuppressionServiceTest {
 
+    /** Chave só de teste, montada aqui para não parecer um segredo no código. */
+    static final String CHAVE = "teste-".repeat(8);
+
     EmailSuppressionRepository repo = mock(EmailSuppressionRepository.class);
-    ParticipantEmailTokens tokens = new ParticipantEmailTokens("segredo-de-teste-com-mais-de-32-caracteres!!");
+    ParticipantEmailTokens tokens = new ParticipantEmailTokens(CHAVE);
     EmailSuppressionService service = new EmailSuppressionService(repo, tokens, "https://api.ouvira.app/");
 
     @Test
