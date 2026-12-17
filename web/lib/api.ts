@@ -8,6 +8,7 @@ import { lerTrecho } from "./trechoBusca";
 import { type Pagina, cursorDe, juntarPaginas } from "./paginas";
 import { precisaRenovar, travaAtiva } from "./sessao";
 import { PLAN_CATALOG } from "./plans";
+import { ehIdPublico } from "./idPublico";
 import type { AdminInvite, AdminMetrics, AdminWaitlist, Answer, AskHistoryItem, AutoJoinRule, BotSession, BotSettings, CalendarConnection, CalendarEvent, CalendarId, CheckoutInput, CoachReport, CoachTrends, CoachWeekly, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, LiveView, McpInfo, McpToken, Me, Meeting, MeetingExport, MeetingInsights, MeetingSource, MeetingSummary, MeetingTeam, MeetingType, Plan, Preferences, PublicShare, PublicTranscript, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Subscription, Task, Team, TeamInvite, TeamMember, TrainingConsent, User, Webhook, WebhookDelivery, WebhookEvent } from "./types";
 
 export const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
@@ -419,8 +420,8 @@ export const api = {
   },
   async getMeeting(id: string): Promise<Meeting | null> {
     if (IS_DEMO) return demo.get(id);
-    // Ids da API são numéricos; outro valor daria 400/500 no Spring.
-    if (!/^\d+$/.test(id)) return null;
+    // A API só aceita o UUID público nas rotas (#161); outro valor nem vai para a rede.
+    if (!ehIdPublico(id)) return null;
     try {
       return toMeeting(await req<RawMeeting>(`/api/meetings/${encodeURIComponent(id)}`));
     } catch (e) {
