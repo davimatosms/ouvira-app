@@ -34,6 +34,11 @@ public final class SessionMachine {
 
     /** O processo do robô foi parado (deploy, reinício da máquina) com a sessão em andamento. */
     public static final String SHUTDOWN_RECORDING_DETAIL = "O robô foi reiniciado no meio da reunião; enviei o áudio gravado até ali.";
+    /**
+     * O tempo de admissão acabou sem o robô ter chegado nem à sala de espera (a tela ficou num estado que ele não
+     * reconhece): não é culpa do anfitrião, então não vira "ninguém admitiu".
+     */
+    public static final String NO_LOBBY_DETAIL = "O robô não conseguiu chegar à sala de espera desta reunião. Use a extensão nesta reunião.";
     public static final String SHUTDOWN_BEFORE_DETAIL = "O robô foi reiniciado antes de ser admitido na reunião. Use a extensão nesta reunião.";
 
     /** Como a sessão termina: o que fazer com o áudio. */
@@ -118,6 +123,7 @@ public final class SessionMachine {
             case JOINING:
             case WAITING:
                 if (Duration.between(startedAt, now).compareTo(admitTimeout) >= 0) {
+                    if (phase == Phase.JOINING) return finish("ERRO", Outcome.FAILED, NO_LOBBY_DETAIL);
                     return notAdmitted("Ninguém admitiu o Ouvira Notetaker a tempo. Peça ao anfitrião para admitir o robô ou use a extensão nesta reunião.");
                 }
                 return Step.NONE;
