@@ -1,6 +1,7 @@
 package app.ouvira.api.service;
 
 import app.ouvira.api.dto.MeetingSummary;
+import app.ouvira.api.exception.LlmException;
 import app.ouvira.api.exception.PermanentJobException;
 import app.ouvira.api.model.Job;
 import app.ouvira.api.model.Meeting;
@@ -194,10 +195,24 @@ public class MeetingPipeline {
         }
     }
 
+    /** Texto no lugar do resumo quando a IA falha: a transcrição continua salva e a reunião não volta para a fila. */
+    static final String SUMMARY_FAILED = "O resumo desta reunião não ficou pronto: a IA falhou ao resumir. "
+            + "A transcrição está completa abaixo. Para tentar o resumo de novo, use Reprocessar.";
+
+    /**
+     * Resumo da reunião. Se a IA falhar (erro da Groq, limite ou JSON inválido), a reunião é salva com a
+     * transcrição e um aviso no lugar do resumo, sem decisões nem tarefas. Repetir o job inteiro gastaria a
+     * transcrição de novo e, com o mesmo erro, terminaria sem nada para a pessoa.
+     */
     MeetingSummary summarize(Long meetingId, List<Aligner.Turn> turns) {
         Meeting meeting = meetings.findById(meetingId).orElse(null);
         String type = meeting == null ? "geral" : meeting.getType();
-        return summaryService.summarize(turns, type, meetingDate(meeting));
+        try {
+            return summaryService.summarize(turns, type, meetingDate(meeting));
+        } catch (LlmException e) {
+            log.error("Reunião {}: resumo falhou, salvando só a transcrição: {}", meetingId, e.getMessage());
+            return new MeetingSummary(SUMMARY_FAILED, List.of(), List.of());
+        }
     }
 
     static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
