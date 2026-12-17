@@ -20,9 +20,14 @@ public final class SessionMachine {
     public enum Phase { JOINING, WAITING, RECORDING, FINISHED }
 
     /** O que aconteceu na reunião. */
-    public enum Signal { IN_LOBBY, ADMITTED, DENIED, REMOVED, MEETING_ENDED, OPT_OUT_COMMAND, STOP_REQUESTED, ERROR, RECORDER_FAILED }
+    public enum Signal { IN_LOBBY, ADMITTED, DENIED, REMOVED, MEETING_ENDED, OPT_OUT_COMMAND, STOP_REQUESTED, ERROR, RECORDER_FAILED, INVALID_LINK, SIGN_IN_REQUIRED }
 
     /** O que a pessoa lê quando o ffmpeg não inicia ou para no meio da reunião. */
+    /** Falhas de entrada com motivo reconhecido na tela: dizem à pessoa o que fazer. */
+    public static final String INVALID_LINK_DETAIL = "O link da reunião é inválido ou expirou. Confira o convite e agende de novo.";
+    public static final String SIGN_IN_REQUIRED_DETAIL = "A reunião só aceita pessoas com login na organização. "
+            + "Peça ao anfitrião para permitir convidados ou use a extensão nesta reunião.";
+
     public static final String RECORDER_FAILED_DETAIL = "O gravador de áudio do robô falhou. Use a extensão nesta reunião.";
 
     /** Como a sessão termina: o que fazer com o áudio. */
@@ -85,6 +90,8 @@ public final class SessionMachine {
             case ERROR -> phase == Phase.RECORDING
                     ? finish("ERRO", Outcome.UPLOAD, "O robô teve um problema e saiu; usei o áudio gravado até ali.")
                     : finish("ERRO", Outcome.FAILED, "O robô não conseguiu entrar nesta reunião.");
+            case INVALID_LINK -> phase == Phase.RECORDING ? Step.NONE : finish("ERRO", Outcome.FAILED, INVALID_LINK_DETAIL);
+            case SIGN_IN_REQUIRED -> phase == Phase.RECORDING ? Step.NONE : finish("ERRO", Outcome.FAILED, SIGN_IN_REQUIRED_DETAIL);
             case RECORDER_FAILED -> phase == Phase.RECORDING
                     ? finish("ERRO", Outcome.UPLOAD, RECORDER_FAILED_DETAIL)
                     : Step.NONE;

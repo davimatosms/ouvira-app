@@ -56,6 +56,14 @@ abstract class LeituraDaTelaTest {
     }
 
     @Test
+    void semMotivoNaTelaAFalhaDeEntradaFicaDesconhecida() {
+        assertEquals(MeetingBot.JoinProblem.UNKNOWN, bot.joinProblem(fake.page));
+        fake.texts.add("This meeting link is invalid");
+        fake.brokenText = true;   // página recarregando: não lança, só não sabe
+        assertEquals(MeetingBot.JoinProblem.UNKNOWN, bot.joinProblem(fake.page));
+    }
+
+    @Test
     void othersCountDescontaOProprioRobo() {
         fake.evaluateResults.put(pessoas, 4);
         assertEquals(3, bot.othersCount(fake.page));

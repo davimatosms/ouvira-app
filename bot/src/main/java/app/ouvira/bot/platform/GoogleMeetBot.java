@@ -29,6 +29,10 @@ public class GoogleMeetBot implements MeetingBot {
         static final Pattern LOBBY = Pattern.compile("Asking to be let in|Someone will let you in|Waiting for the host|let you in soon", Pattern.CASE_INSENSITIVE);
         static final Pattern DENIED = Pattern.compile("denied your request|You can't join this (video )?call|can't join", Pattern.CASE_INSENSITIVE);
         static final Pattern REMOVED = Pattern.compile("removed (you )?from the (meeting|call)", Pattern.CASE_INSENSITIVE);
+        /** Na falha de entrada: link que não leva a uma reunião. */
+        static final Pattern INVALID_LINK = Pattern.compile("Check your meeting code|Invalid video call name|meeting code (is )?(invalid|not valid)|(video call|meeting) (link )?(is invalid|has expired|isn't valid)", Pattern.CASE_INSENSITIVE);
+        /** Na falha de entrada: reunião que só aceita quem tem login (convidado anônimo barrado). */
+        static final Pattern SIGN_IN_REQUIRED = Pattern.compile("Sign in to join|sign in with your Google account|You can't join this video call|Only (people|users) (in|from) .+ can join", Pattern.CASE_INSENSITIVE);
         static final Pattern ENDED = Pattern.compile("meeting has ended|You left the meeting|call has ended|Return to home screen", Pattern.CASE_INSENSITIVE);
 
         private Sel() {}
@@ -55,6 +59,13 @@ public class GoogleMeetBot implements MeetingBot {
         if (Dom.textVisible(page, Sel.LOBBY)) return PageState.LOBBY;
         if (Dom.textVisible(page, Sel.ENDED)) return PageState.ENDED;
         return PageState.UNKNOWN;
+    }
+
+    @Override
+    public JoinProblem joinProblem(Page page) {
+        if (Dom.textVisible(page, Sel.INVALID_LINK)) return JoinProblem.INVALID_LINK;
+        if (Dom.textVisible(page, Sel.SIGN_IN_REQUIRED)) return JoinProblem.SIGN_IN_REQUIRED;
+        return JoinProblem.UNKNOWN;
     }
 
     @Override
