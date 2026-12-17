@@ -70,6 +70,9 @@ A extensão pede só o que usa. O `npm run build` roda `scripts/check-manifest.m
 
 Sem `host_permissions` e sem `<all_urls>`: a extensão não lê páginas. A API responde por CORS (`chrome-extension://<id>` em `CORS_ORIGINS`). O content script (a pílula "Ouvira gravando") só roda em `meet.google.com`, `teams.microsoft.com`, `teams.live.com` e `app.zoom.us`.
 
+## Quem fala com o service worker (#308)
+O `background.ts` confere o remetente antes de tratar uma mensagem (`src/remetente.ts`): precisa ser a própria extensão (`sender.id`). As mensagens do envio, do ao vivo e do som (`upload-*`, `live-*`, `sem-som`, `selo`, `nivel`, `microfone-padrao`) só valem vindas do `offscreen.html`. A pílula (content script) só pode mandar `whoami`, e `stop`, `pause` e `resume` só da aba que está gravando. O popup manda o que mandava antes. Mensagem recusada responde `{ ok: false, error: "Remetente não permitido." }` e não mexe no estado.
+
 ## Login expirado e API fora (#169)
 - **401 com login:** a extensão sai da conta, marca `sessaoExpirada` e o popup volta para a tela de entrar com "Sua sessão expirou. Entre de novo.". Sair pelo avatar não mostra esse aviso.
 - **API fora** (sem resposta ou 5xx): "Não conseguimos falar com o Ouvira agora. Tente de novo em instantes.". Na tela de gravar, o aviso aparece e dá para gravar mesmo assim.

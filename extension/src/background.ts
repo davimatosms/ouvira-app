@@ -2,6 +2,7 @@
 import { ABRIR_CONSENT_MS, decidirAtalho, detectPlatform, tituloReuniao, type Avisado } from "./atalho";
 import { getUsage, renovarSessao, startEmailLogin } from "./api";
 import { config } from "./config";
+import { MSG_REMETENTE_RECUSADO, remetentePermitido } from "./remetente";
 import { CHAVE_ULTIMA_REUNIAO } from "./pronta";
 import { textoDoSelo } from "./selo";
 import { CHAVE_MICROFONE } from "./microfone";
@@ -167,7 +168,14 @@ async function closeOffscreen() {
 
 chrome.runtime.onMessage.addListener((m: Msg, sender, sendResponse) => {
   if (m?.to !== "background") return false;
-  handle(m, sender).then(sendResponse, (e) => sendResponse({ ok: false, error: String(e) }));
+  // #308: só o remetente esperado (offscreen, popup ou a pílula da aba gravada) mexe no estado.
+  getRec().then((rec) => {
+    const gravando = rec && (rec.status === "recording" || rec.status === "paused") ? rec.tabId : undefined;
+    if (!remetentePermitido(m, sender, { extensionId: chrome.runtime.id, tabGravada: gravando })) {
+      return { ok: false, error: MSG_REMETENTE_RECUSADO };
+    }
+    return handle(m, sender);
+  }).then(sendResponse, (e) => sendResponse({ ok: false, error: String(e) }));
   return true;
 });
 
