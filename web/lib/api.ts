@@ -684,10 +684,14 @@ export const api = {
     if (IS_DEMO) return demoExtras.saveBotRule(rule);
     return req<BotSettings>("/api/bot/settings", { method: "PUT", json: { rule } });
   },
-  /** POST /api/bot/join { meetingUrl }: "Enviar robô agora". */
-  async joinBot(meetingUrl: string): Promise<BotSession> {
-    if (IS_DEMO) return demoExtras.joinBot(meetingUrl);
-    return toBotSession(await req<RawBotSession>("/api/bot/join", { method: "POST", json: { meetingUrl } }));
+  /**
+   * POST /api/bot/join { meetingUrl, participantEmails? }: "Enviar robô agora".
+   * participantEmails (#317) é opcional: só vai na requisição quando a pessoa digitou algum e-mail.
+   */
+  async joinBot(meetingUrl: string, participantEmails: string[] = []): Promise<BotSession> {
+    if (IS_DEMO) return demoExtras.joinBot(meetingUrl, participantEmails);
+    const json = participantEmails.length ? { meetingUrl, participantEmails } : { meetingUrl };
+    return toBotSession(await req<RawBotSession>("/api/bot/join", { method: "POST", json }));
   },
   /** GET /api/bot/sessions: robôs recentes e em andamento. */
   async botSessions(): Promise<BotSession[]> {
