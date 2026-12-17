@@ -33,6 +33,40 @@ abstract class LeituraDaTelaTest {
     /** Um texto da sala de espera dessa plataforma. */
     abstract String textoDaSalaDeEspera();
 
+    /** O seletor de cada pessoa no painel de pessoas dessa plataforma. */
+    abstract String itensDePessoas();
+
+    @Test
+    void comOPainelAbertoLeOsNomesSemORoboESemOsParenteses() {
+        fake.visible.add(itensDePessoas());
+        fake.visible.add(campoDoChat);
+        fake.innerTexts.put(itensDePessoas(), List.of("Ana Souza (You)\nOrganizer", "Ouvira Notetaker", "Bruno (Presenting)", "Ana Souza"));
+
+        assertEquals(List.of("Ana Souza", "Bruno"), bot.participantNames(fake.page, "Ouvira Notetaker"));
+        assertFalse(fake.clicked.contains(pessoas), "o painel já estava aberto");
+    }
+
+    @Test
+    void abreOPainelDePessoasEDepoisVoltaParaOChat() {
+        fake.visible.add(pessoas);
+        fake.visible.add(botaoDoChat);
+        fake.appearsAfterWaits.put(itensDePessoas(), 1);
+        fake.innerTexts.put(itensDePessoas(), List.of("Carla"));
+
+        assertEquals(List.of("Carla"), bot.participantNames(fake.page, "Ouvira Notetaker"));
+        assertEquals(List.of(pessoas, botaoDoChat), fake.clicked, "o /sair-ouvira chega pelo chat, que precisa ficar aberto");
+    }
+
+    @Test
+    void painelQueNaoDaParaLerDevolveListaVaziaEReabreOChat() {
+        fake.visible.add(itensDePessoas());
+        fake.visible.add(botaoDoChat);
+        fake.brokenInnerTexts.add(itensDePessoas());
+
+        assertEquals(List.of(), bot.participantNames(fake.page, "Ouvira Notetaker"));
+        assertEquals(List.of(botaoDoChat), fake.clicked);
+    }
+
     @Test
     void comOBotaoDeSairNaTelaEstaNaChamada() {
         fake.visible.add(sair);
