@@ -34,7 +34,8 @@ public final class Main {
         startDebugCleanup(new DebugCleaner(config));
         startPendingUploads(new PendingUploads(config.debugDir(), api));
         log.info("Ouvira Notetaker no ar: API {}, até {} robôs ao mesmo tempo", config.apiUrl(), config.maxConcurrent());
-        new ClaimLoop(api::claim, runner::run, config.maxConcurrent(), config.pollEvery(), pool, Main::sleep).run();
+        new ClaimLoop(api::claim, runner::run, config.maxConcurrent(), config.pollEvery(), pool, Main::sleep,
+                Heartbeat.fromEnv(System.getenv())).run();
     }
 
     /**

@@ -266,4 +266,43 @@ class ClaimLoopTest {
 
         assertEquals(0, perguntas.get());
     }
+
+    @Test
+    void sinalDeVidaSoQuandoAApiResponde() throws Exception {
+        var perguntas = new AtomicInteger();
+        var sinais = new AtomicInteger();
+        var loop = new ClaimLoop(() -> {
+            if (perguntas.incrementAndGet() <= 2) throw new IOException("API fora do ar");
+            return Optional.empty();
+        }, c -> {}, 1, Duration.ofSeconds(5), pool, espera(new AtomicInteger(), () -> {}, () -> perguntas.get() == 5),
+                sinais::incrementAndGet);
+
+        assertThrows(InterruptedException.class, loop::run);
+
+        assertEquals(3, sinais.get(), "duas falhas sem sinal, três respostas com sinal");
+    }
+
+    @Test
+    void comAsVagasCheiasContinuaDandoSinalDeVida() throws Exception {
+        var libera = new CountDownLatch(1);
+        var sinais = new AtomicInteger();
+        var perguntas = new AtomicInteger();
+        var voltas = new AtomicInteger();
+        var loop = new ClaimLoop(() -> {
+            perguntas.incrementAndGet();
+            return Optional.of(reuniao(1));
+        }, c -> {
+            try {
+                libera.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }, 1, INTERVALO, pool, espera(voltas, () -> {}, () -> voltas.get() == 10), sinais::incrementAndGet);
+
+        assertThrows(InterruptedException.class, loop::run);
+        libera.countDown();
+
+        assertEquals(1, perguntas.get(), "com a vaga ocupada, não pergunta de novo");
+        assertTrue(sinais.get() >= 9, "uma resposta e um sinal por volta com a vaga ocupada (veio " + sinais.get() + ")");
+    }
 }

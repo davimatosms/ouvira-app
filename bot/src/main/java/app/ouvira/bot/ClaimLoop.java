@@ -36,17 +36,25 @@ final class ClaimLoop {
     private final Duration every;
     private final ExecutorService pool;
     private final Sleeper sleeper;
+    /** Sinal de vida: chamado quando a API responde ou quando todas as vagas estão ocupadas (#353). */
+    private final Runnable heartbeat;
     /** Perguntas seguidas em que a API não respondeu. */
     private int failures;
 
     ClaimLoop(Callable<Optional<ApiClient.Claim>> source, Consumer<ApiClient.Claim> session, int maxConcurrent,
             Duration every, ExecutorService pool, Sleeper sleeper) {
+        this(source, session, maxConcurrent, every, pool, sleeper, () -> {});
+    }
+
+    ClaimLoop(Callable<Optional<ApiClient.Claim>> source, Consumer<ApiClient.Claim> session, int maxConcurrent,
+            Duration every, ExecutorService pool, Sleeper sleeper, Runnable heartbeat) {
         this.source = source;
         this.session = session;
         this.slots = new Semaphore(maxConcurrent);
         this.every = every;
         this.pool = pool;
         this.sleeper = sleeper;
+        this.heartbeat = heartbeat;
     }
 
     /** Roda até a thread ser interrompida (sai com {@link InterruptedException} na espera). */
@@ -73,6 +81,8 @@ final class ClaimLoop {
                 } finally {
                     if (!started) slots.release();
                 }
+            } else {
+                heartbeat.run();   // vagas cheias: o robô está ocupado gravando, não travado
             }
             sleeper.sleep(nextWait());
         }
@@ -83,6 +93,7 @@ final class ClaimLoop {
         try {
             Optional<ApiClient.Claim> claim = source.call();
             apiAnswered();
+            heartbeat.run();
             return claim;
         } catch (Exception e) {
             if (e instanceof InterruptedException) Thread.currentThread().interrupt();   // a espera logo abaixo encerra o laço
