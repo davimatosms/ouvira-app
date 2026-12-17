@@ -253,6 +253,10 @@ public class BotRunner {
         }
         if (step.report() != null && REPORTABLE.contains(step.report())) safeReport(id, step.report(), step.detail());
         if (config.trial() && step.report() != null) screenshot(page, id, step.report().toLowerCase().replace('_', '-'));
+        if (SessionMachine.NO_LOBBY_DETAIL.equals(step.detail())) {
+            log.warn("Sessão {}: o tempo de admissão acabou sem o robô chegar à sala de espera", id);
+            screenshot(page, id, "sem-sala-de-espera");   // a tela que o robô não reconheceu, para ajustar os seletores
+        }
         return step;
     }
 
