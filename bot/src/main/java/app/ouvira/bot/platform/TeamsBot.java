@@ -34,7 +34,7 @@ public class TeamsBot implements MeetingBot {
         static final String CHAT_INPUT = "[data-tid='ckeditor'] [contenteditable='true'], div[role='textbox'][aria-label*='message' i]";
         static final String CHAT_SEND = "button[data-tid='newMessageCommands-send'], button[aria-label*='Send' i]";
         static final String CHAT_MESSAGES = "[data-tid='chat-pane-message'], [data-tid='message-body']";
-        static final Pattern LOBBY = Pattern.compile("let you in soon|Someone in the meeting should let you in|waiting for (someone|the host)", Pattern.CASE_INSENSITIVE);
+        static final Pattern LOBBY = Pattern.compile("let you in soon|Someone in the meeting should let you in|waiting for (someone|the host|the organizer)|know you['’]re waiting|When the meeting starts", Pattern.CASE_INSENSITIVE);
         static final Pattern DENIED = Pattern.compile("denied your request|declined|can't join this meeting|not allowed to join", Pattern.CASE_INSENSITIVE);
         static final Pattern REMOVED = Pattern.compile("removed from the meeting|removed you from the (meeting|call)|You've been removed", Pattern.CASE_INSENSITIVE);
         /** Na falha de entrada: link que não leva a uma reunião. */

@@ -47,6 +47,9 @@ class TeamsBotTest extends LeituraDaTelaTest {
             Someone in the meeting should let you in soon          | LOBBY
             We've let people in the meeting know you're waiting. They'll let you in soon | LOBBY
             Waiting for someone to let you in                       | LOBBY
+            "When the meeting starts, we'll let people know you're waiting." | LOBBY
+            We’ll let people know you’re waiting                    | LOBBY
+            Waiting for the organizer to start the meeting          | LOBBY
             Sorry, but you were denied your request to join         | DENIED
             Your request to join was declined                       | DENIED
             You're not allowed to join this meeting                 | DENIED

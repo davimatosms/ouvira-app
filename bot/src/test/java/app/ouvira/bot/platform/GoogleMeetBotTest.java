@@ -32,6 +32,8 @@ class GoogleMeetBotTest extends LeituraDaTelaTest {
             Asking to be let in…                                    | LOBBY
             Someone will let you in soon                            | LOBBY
             Waiting for the host to join                            | LOBBY
+            Please wait until a meeting host brings you into the call | LOBBY
+            You'll be able to join in just a moment                 | LOBBY
             Someone in the call denied your request to join         | DENIED
             You can't join this video call                          | DENIED
             You've been removed from the meeting                    | REMOVED

@@ -28,7 +28,7 @@ public class GoogleMeetBot implements MeetingBot {
         static final String PEOPLE_ITEMS = "[role='list'][aria-label*='Participants' i] [role='listitem']";
         static final String CHAT_INPUT = "textarea[aria-label*='Send a message' i]";
         static final String CHAT_MESSAGES = "[data-message-text], div[jsname='dTKtvb']";
-        static final Pattern LOBBY = Pattern.compile("Asking to be let in|Someone will let you in|Waiting for the host|let you in soon", Pattern.CASE_INSENSITIVE);
+        static final Pattern LOBBY = Pattern.compile("Asking to be let in|Someone will let you in|Waiting for the host|let you in soon|brings you into the call|be able to join in just a moment", Pattern.CASE_INSENSITIVE);
         static final Pattern DENIED = Pattern.compile("denied your request|You can't join this (video )?call|can't join", Pattern.CASE_INSENSITIVE);
         static final Pattern REMOVED = Pattern.compile("removed (you )?from the (meeting|call)", Pattern.CASE_INSENSITIVE);
         /** Na falha de entrada: link que não leva a uma reunião. */
