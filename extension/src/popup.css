@@ -28,10 +28,11 @@ p{margin:0}
 .btn.gho{background:transparent;color:var(--sec)}.btn.gho:hover{background:#EEF3F9}
 .btn.goo{background:#fff;color:var(--texto);border-color:#C9D3E0}
 .btn:disabled{background:#E8EEF5;color:var(--mudo);box-shadow:none;cursor:not-allowed;border-color:transparent}
-.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .row{display:flex;gap:8px}.row>*{flex:1}
 .ou{display:flex;align-items:center;gap:10px;color:var(--mudo);font-size:12px}.ou:before,.ou:after{content:"";flex:1;height:1px;background:var(--borda)}
 label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:13px;color:var(--sec)}
+textarea{border:1.5px solid var(--borda);border-radius:12px;padding:10px 12px;font:inherit;background:#fff;color:var(--texto);resize:vertical;min-height:120px}
 input[type=email],input[type=text],select{height:44px;border:1.5px solid var(--borda);border-radius:12px;padding:0 12px;font:inherit;background:#fff;color:var(--texto)}
 .card{background:var(--sup);border:1px solid var(--borda);border-radius:16px;padding:12px;box-shadow:0 4px 12px rgba(14,26,43,.06)}
 .tab{display:flex;align-items:center;gap:12px}
