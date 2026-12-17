@@ -124,6 +124,9 @@ Na tela Entrar (e na de sessão expirada), "Termos de uso" e "Política de priva
 ## Foco do teclado no popup (#366)
 O popup recria a tela a cada mudança de estado. Antes do render ele guarda o `id` do controle com foco e, depois, devolve o foco a ele se o controle ainda existe e o foco caiu no corpo da página. Assim "Pausar" vira "Retomar" sem tirar o foco do botão, e avisos que chegam do storage não jogam o teclado para o topo. As confirmações de sair e de descartar continuam com a regra delas. Regra em `src/foco.ts`.
 
+## Pílula e leitor de tela (#367)
+Aberta, a pílula é um grupo com o nome "Gravação da Ouvira", sem região viva: o tempo muda a cada segundo e não pode ser anunciado. A troca de estado ("Ouvira gravando" / "Pausado") vai para uma região viva escondida, uma vez por troca. Recolhida, a pílula é o botão de expandir (#310). Os avisos de sem som e de cota continuam como estão. Regras em `atributosDaPilula` (`src/pilula-recolhida.ts`) e `anuncioDoEstado` (`src/pilula-estado.ts`).
+
 ## Testes do medidor da pílula (#375)
 
 `test/pilula-medidor.test.ts` cobre `barrasAcesas`: silêncio e valores que não são número apagam tudo, o limiar acende uma barra, voz alta acende as quatro sem passar de `BARRAS`, e o número de barras sobe uma de cada vez ao longo da faixa de -46 a -16 dBFS.
