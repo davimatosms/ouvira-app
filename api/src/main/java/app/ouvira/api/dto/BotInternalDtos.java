@@ -1,8 +1,10 @@
 package app.ouvira.api.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.OffsetDateTime;
+import java.util.List;
 
 /** Contratos entre a API e o serviço {@code bot/} (rotas {@code /api/internal/bot}, com o header X-Bot-Token). */
 public final class BotInternalDtos {
@@ -23,4 +25,10 @@ public final class BotInternalDtos {
     public record Ack(boolean stop) {}
 
     public record AudioReceipt(Long meetingId) {}
+
+    /** Nomes que o robô viu na reunião (painel de pessoas), sem o próprio robô. Usado no e-mail aos participantes (#317). */
+    public record Participants(
+            @NotNull(message = "Informe a lista de participantes.")
+            @Size(max = 300, message = "A lista pode ter até 300 participantes.")
+            List<@Size(max = 200, message = "Cada nome pode ter até 200 caracteres.") String> names) {}
 }
