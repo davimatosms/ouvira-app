@@ -45,6 +45,24 @@ public final class Main {
             System.exit(1);
             return;
         }
+        try {
+            java.util.OptionalDouble db = BotRunner.checkSound(config.headless(), System.getenv(), config.workDir());
+            if (db.isPresent() && db.getAsDouble() > AudioRecorder.SILENCE_DB) {
+                log.info("Som conferido: o que o Chromium toca chega ao gravador (volume máximo {} dB)", Math.round(db.getAsDouble()));
+            } else {
+                log.error("Teste de som: o que o Chromium toca NÃO chegou ao gravador ({}); as reuniões vão sair em silêncio",
+                        db.isPresent() ? Math.round(db.getAsDouble()) + " dB" : "sem medida");
+            }
+        } catch (java.io.IOException e) {
+            log.error("O PulseAudio não responde; o robô não vai pegar sessões. Veja o erro abaixo.", e);
+            System.exit(1);
+            return;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (RuntimeException e) {
+            log.error("Teste de som não rodou: {}", e.getMessage());
+        }
         GoogleSession google = GoogleSession.fromEnv(System.getenv());
         if (!google.configured()) log.info("Sem conta Google do robô (BOT_GOOGLE_STATE): o robô entra no Meet como convidado sem conta");
         else if (google.signedIn(java.time.Instant.now())) log.info("Conta Google do robô com login: o robô entra no Meet logado");

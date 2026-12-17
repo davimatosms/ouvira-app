@@ -8,12 +8,20 @@ export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/runtime-bot}"
 mkdir -p "$XDG_RUNTIME_DIR"
 chmod 700 "$XDG_RUNTIME_DIR"
 
+# Num "docker restart" o /tmp do contêiner continua lá, com o pid e o socket do PulseAudio de antes. O pid velho
+# pode ser o de outro processo vivo, e aí o "pulseaudio --start" acha que já está rodando e não sobe (sessão 9 de 17/12).
+# Nada do PulseAudio roda antes deste script, então só apagar basta (matar pelo pid velho poderia derrubar outro processo).
+rm -rf "$XDG_RUNTIME_DIR/pulse" "${HOME:-/tmp}"/.config/pulse/*-runtime 2>/dev/null || true
 pulseaudio --start --exit-idle-time=-1 --log-target=stderr --disallow-exit
 # espera o daemon responder antes de aceitar sessões
 for i in 1 2 3 4 5 6 7 8 9 10; do
   pactl info >/dev/null 2>&1 && break
   sleep 1
 done
+if ! pactl info >/dev/null 2>&1; then
+  echo "PulseAudio não respondeu em 10 s; o robô não grava sem ele" >&2
+  exit 1
+fi
 
 # Tela virtual. Num reinício o /tmp do contêiner continua lá: apaga a trava e o socket que sobraram.
 DISPLAY_NUM="${BOT_DISPLAY_NUM:-99}"
