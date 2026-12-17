@@ -97,6 +97,11 @@ public class InviteService {
         return send(issued);
     }
 
+    /** Pessoas da lista de espera ainda sem convite e sem conta. */
+    public long countToInvite() {
+        return invites.countToInvite();
+    }
+
     public List<InviteResponse> list(Invite.Status status) {
         Instant now = clock.instant();
         List<Invite> all = invites.findAllByOrderByCreatedAtDescIdDesc().stream()

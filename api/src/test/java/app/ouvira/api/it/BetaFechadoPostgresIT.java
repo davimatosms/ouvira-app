@@ -100,6 +100,10 @@ class BetaFechadoPostgresIT extends PostgresIT {
         naLista("duda@x.com", true, "2026-11-04T10:00:00Z");
         novoUsuario("duda@x.com");                              // já tem conta: fica de fora
 
+        mvc.perform(get("/api/admin/invites/queue").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.waiting").value(3));
+
         JsonNode r = body(mvc.perform(post("/api/admin/invites").header(HttpHeaders.AUTHORIZATION, admin)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"count\":5}"))
                 .andExpect(status().isCreated())
@@ -123,6 +127,9 @@ class BetaFechadoPostgresIT extends PostgresIT {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"count\":5}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.invited.length()").value(0));
+        mvc.perform(get("/api/admin/invites/queue").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.waiting").value(0));
 
         mvc.perform(get("/api/admin/invites?status=PENDING").header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isOk())

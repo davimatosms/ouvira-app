@@ -326,7 +326,7 @@ export const api = {
     setToken(null);
   },
 
-  // ---- beta fechado (proposta: rotas ainda não existem na API; atrás de FEATURES.invites / FEATURES.feedback)
+  // ---- beta fechado (atrás de FEATURES.invites / FEATURES.feedback)
   /** POST /api/feedback { text (até 2000), rating? 1-5, meetingId?, context? (até 100) } -> 201. 429 acima de 10/min. */
   async sendFeedback(f: { rating: number | null; text: string; meetingId?: string; context: string }): Promise<void> {
     if (IS_DEMO) {
@@ -355,6 +355,11 @@ export const api = {
   async adminInvites(): Promise<AdminInvite[]> {
     if (IS_DEMO) return demoAdminInvites.list();
     return (await req<RawAdminInvite[]>("/api/admin/invites")).map(adminInvite);
+  },
+  /** GET /api/admin/invites/queue: quantas pessoas da lista de espera ainda não têm convite nem conta. */
+  async adminInviteQueue(): Promise<number> {
+    if (IS_DEMO) return demoAdminInvites.queue();
+    return (await req<{ waiting: number }>("/api/admin/invites/queue")).waiting;
   },
   /** POST /api/admin/invites { count }: convida as próximas N da lista de espera (cada uma vem com `link`). */
   async adminInviteNext(count: number): Promise<AdminInvite[]> {

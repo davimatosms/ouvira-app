@@ -88,6 +88,7 @@ export function demoAdminWaitlist(limit: number, offset: number): AdminWaitlist 
 
 export const demoAdminInvites = {
   list: () => invitesList().map((i) => ({ ...i, link: null })),
+  queue: () => Math.max(0, 12 - (demoInviteSeq % 12)),
   next(count: number): AdminInvite[] {
     const out = Array.from({ length: Math.min(count, 3) }, (_, k) => make(`espera${demoInviteSeq + k + 1}@exemplo.com`));
     invitesList().unshift(...out.map((i) => ({ ...i, link: null })).reverse());

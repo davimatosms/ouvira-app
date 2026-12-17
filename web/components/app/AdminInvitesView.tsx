@@ -12,6 +12,8 @@ const fmt = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit",
 /** Convites do beta: o convite vai por e-mail; se não chegar, o admin copia o link e manda por WhatsApp. */
 export function AdminInvitesView() {
   const { data, loading, error, reload } = useLoad<AdminInvite[]>(() => api.adminInvites(), "admin-convites");
+  const queue = useLoad<number>(() => api.adminInviteQueue(), "admin-convites-fila");
+  const [confirmAll, setConfirmAll] = useState(false);
   const [email, setEmail] = useState("");
   const [count, setCount] = useState(5);
   const [busy, setBusy] = useState<string | null>(null);
@@ -29,10 +31,21 @@ export function AdminInvitesView() {
       setLinks((old) => [...r.filter((i) => i.link).map((i) => ({ email: i.email, link: i.link as string })), ...old.filter((o) => !r.some((i) => i.email === o.email))]);
       setMsg(done(r));
       reload();
+      queue.reload();
     } catch (e) {
       setFail(e instanceof Error ? e.message : "Não deu certo. Tente de novo.");
     } finally {
       setBusy(null);
+    }
+  }
+
+  /** Convida todo mundo que falta na lista, em lotes de 200 (limite da API). */
+  async function inviteAll(): Promise<AdminInvite[]> {
+    const out: AdminInvite[] = [];
+    for (;;) {
+      const r = await api.adminInviteNext(200);
+      out.push(...r);
+      if (r.length < 200) return out;
     }
   }
 
@@ -85,6 +98,29 @@ export function AdminInvitesView() {
             <input type="number" min={1} max={200} value={count} onChange={(e) => setCount(Number(e.target.value))} aria-label="Quantas pessoas convidar" className={`${inputClass} w-24`} />
             <Button type="submit" disabled={busy !== null}>{busy === "next" ? "Convidando..." : "Convidar próximos"}</Button>
           </form>
+          {queue.data != null && (
+            <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[13px] text-ink-2">
+              <span>{queue.data === 1 ? "1 pessoa na lista ainda sem convite." : `${queue.data} pessoas na lista ainda sem convite.`}</span>
+              {(queue.data > 0 || busy === "all") && !confirmAll && (
+                <Button size="sm" variant="secondary" disabled={busy !== null} onClick={() => setConfirmAll(true)}>{busy === "all" ? "Enviando..." : "Convidar todos"}</Button>
+              )}
+              {queue.data > 0 && confirmAll && (
+                <>
+                  <Button
+                    size="sm"
+                    disabled={busy !== null}
+                    onClick={() => {
+                      setConfirmAll(false);
+                      void run("all", inviteAll, (r) => (r.length ? `${r.length} convite(s) enviado(s).` : "Ninguém na lista de espera para convidar agora."));
+                    }}
+                  >
+                    {`Enviar para ${queue.data}`}
+                  </Button>
+                  <Button size="sm" variant="secondary" disabled={busy !== null} onClick={() => setConfirmAll(false)}>Cancelar</Button>
+                </>
+              )}
+            </div>
+          )}
         </Card>
       </div>
 

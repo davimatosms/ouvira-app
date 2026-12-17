@@ -33,6 +33,14 @@ public interface InviteRepository extends JpaRepository<Invite, Long> {
             """, nativeQuery = true)
     List<Long> lockNextToInvite(@Param("n") int n);
 
+    /** Quantas pessoas da lista de espera ainda podem ser convidadas (mesmo filtro de {@link #lockNextToInvite}). */
+    @Query(value = """
+            SELECT count(*) FROM waitlist w
+            WHERE NOT EXISTS (SELECT 1 FROM invite i WHERE i.waitlist_id = w.id OR i.email = w.email)
+              AND NOT EXISTS (SELECT 1 FROM app_user u WHERE u.email = w.email)
+            """, nativeQuery = true)
+    long countToInvite();
+
     /** Consome o convite só se ainda estiver pendente. Devolve 1 se consumiu, 0 se alguém chegou antes. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
