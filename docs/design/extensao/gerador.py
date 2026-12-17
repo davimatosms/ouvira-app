@@ -226,7 +226,16 @@ def gravando(h):
         ui.icone("cadeado", 20, 377, 15, COR["texto_sec"], 2, "nota-icone"),
         txt(41, 389, "Áudio guardado por 1 ano ·\nvocê pode apagar quando quiser", 12.5, 400, COR["texto_sec"], lh=1.45, id="nota-apagar"),
         txt(W / 2, 440, "Pode trocar de aba: a gravação continua.", 12, 400, COR["texto_mudo"], "middle", id="nota-aba"),
-    ]
+    ] + atalho_pausar(470)
+
+
+def atalho_pausar(y):
+    """Atalho de pausar (#309): a tecla atual vem de chrome.commands."""
+    resto = " pausa a gravação."
+    x = round((W - (82 + ui.larg_texto(resto, 12, 400))) / 2)
+    return [retangulo(x, y - 14, 82, 20, 4, COR["neutro_bg"], COR["borda"], 1, id="atalho-pausar-tecla-fundo"),
+            txt(x + 41, y, "Alt+Shift+P", 12, 600, COR["texto"], "middle", id="atalho-pausar-tecla"),
+            txt(x + 82, y, resto, 12, 400, COR["texto_mudo"], id="atalho-pausar-nota")]
 
 
 MSG_SEM_SOM = "Não estamos ouvindo nada. Confira se o som da reunião está ligado."
@@ -605,8 +614,8 @@ if __name__ == "__main__":
     pronto_microfone()
     pronto_microfone(sumiu=True)
     popup("03-consentimento.svg", 520, "Ouvira · Consentimento", consentimento)
-    popup("04-gravando.svg", 470, "Ouvira · Gravando", gravando)
-    popup("04d-gravando-sair-bloqueado.svg", 470, "Ouvira · Gravando: sair bloqueado", gravando_sair_bloqueado, avatar="bloqueado")
+    popup("04-gravando.svg", 500, "Ouvira · Gravando", gravando)
+    popup("04d-gravando-sair-bloqueado.svg", 500, "Ouvira · Gravando: sair bloqueado", gravando_sair_bloqueado, avatar="bloqueado")
     popup("04c-gravando-sem-som.svg", 470, "Ouvira · Gravando sem som", gravando_sem_som)
     popup("04b-gravando-ao-vivo.svg", 550, "Ouvira · Gravando ao vivo", gravando_ao_vivo)
     popup("05-enviando.svg", 450, "Ouvira · Enviando", enviando)

@@ -1,5 +1,5 @@
 // Service worker: guarda o estado da gravação e coordena o documento offscreen (MediaRecorder).
-import { ABRIR_CONSENT_MS, decidirAtalho, detectPlatform, tituloReuniao, type Avisado } from "./atalho";
+import { ABRIR_CONSENT_MS, decidirAtalho, decidirPausa, detectPlatform, tituloReuniao, type Avisado } from "./atalho";
 import { getUsage, renovarSessao, startEmailLogin } from "./api";
 import { config } from "./config";
 import { CHAVE_ULTIMA_REUNIAO } from "./pronta";
@@ -187,6 +187,12 @@ async function seloDeAviso() {
   setTimeout(async () => { await setRec(await getRec()); }, 3000); // volta o selo de antes (o tempo gravado ou nada)
 }
 chrome.commands.onCommand.addListener(async (comando, tab) => {
+  if (comando === "pausar") {
+    // #309: mesmas mensagens do popup e da pílula. Sem gravação, só o selo "!" por 3 s.
+    const acao = decidirPausa(await getRec());
+    if (acao === "nada") return seloDeAviso();
+    return void handle({ to: "background", type: acao }, {} as chrome.runtime.MessageSender);
+  }
   if (comando !== "gravar") return;
   const { auth, avisado } = await chrome.storage.local.get(["auth", "avisado"]);
   const rec = await getRec();

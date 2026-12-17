@@ -1,6 +1,6 @@
 import "@fontsource-variable/inter";
 import "./popup.css";
-import { chaveReuniao, PLATAFORMAS_DE_REUNIAO, tituloReuniao, type Avisado } from "./atalho";
+import { chaveReuniao, PLATAFORMAS_DE_REUNIAO, teclaDoComando, tituloReuniao, type Avisado } from "./atalho";
 import * as api from "./api";
 import {
   aplicarChegadaDaLista, htmlBlocoRecentes, montarRecentes, podeEscreverPronto, type ItemRecente, type TelaRecentes,
@@ -40,6 +40,7 @@ let resendAt = 0;
 let tickTimer: number | undefined;
 let captureError = "";
 let sessaoExpirada = false;
+let teclaPausar = ""; // atalho de pausar (#309), lido de chrome.commands ao abrir o popup
 let confirmandoSaida = false; // confirmação de sair aberta pelo avatar (#268)
 let focoSair: string | null = null; // botão da confirmação com o foco, para um render no meio não mudá-lo
 
@@ -168,7 +169,7 @@ async function telaPronto() {
   if (!podeEscreverPronto(telaRecentes(), !!auth)) return;
   const pf = detectPlatform(tab?.url ?? "");
   const isMeeting = pf.ok && PLATAFORMAS_DE_REUNIAO.includes(pf.name);
-  const [cmd] = await chrome.commands.getAll();
+  const teclaGravar = teclaDoComando(await chrome.commands.getAll(), "gravar");
   if (!podeEscreverPronto(telaRecentes(), !!auth)) return;
   const used = usage ? usage.minutesUsed : 0, lim = usage?.minutesLimit ?? 600;
   const hm = (m: number) => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}min`;
@@ -188,7 +189,7 @@ async function telaPronto() {
     <div><div class="sec" style="font-weight:600;font-size:13px;margin-bottom:6px">Uso do mês · ${hm(used)} de ${hm(lim)}</div>
       <div class="bar"><i style="width:${Math.min(100, (used / lim) * 100)}%"></i></div></div>
     <p class="nota">${LOCK}<span>${mic ? "A aba e o seu microfone são gravados." : "Só a aba é gravada. Seu microfone fica de fora."}</span></p>
-    ${cmd?.shortcut ? `<p class="nota atalho">Atalho: <kbd>${esc(cmd.shortcut)}</kbd> começa e para a gravação.</p>` : ""}
+    ${teclaGravar ? `<p class="nota atalho">Atalho: <kbd>${esc(teclaGravar)}</kbd> começa e para a gravação.</p>` : ""}
     <div id="ultimas-reunioes">${htmlBlocoRecentes(recentes)}</div>`);
   on("#titulo", (e) => (titulo = (e.target as HTMLInputElement).value), "input");
   // Trocar o tipo refaz a tela: se o título ainda é o padrão, ele acompanha o tipo novo.
@@ -292,7 +293,8 @@ function telaGravando(r: RecState) {
     ${r.live && r.meetingId ? `<a class="btn gho md" id="ver-ao-vivo" href="${esc(`${config.appUrl}/app/reuniao/?id=${encodeURIComponent(r.meetingId)}`)}" target="_blank" rel="noopener">Ver a transcrição ao vivo</a>` : ""}
     ${r.liveError ? `<p class="c mudo">${esc(r.liveError)} A gravação continua e vai inteira quando você parar.</p>` : ""}
     <p class="nota">${LOCK}<span>O áudio fica guardado na sua conta por 7 dias no Grátis e 1 ano nos planos pagos, e você pode apagar quando quiser.</span></p>
-    <p class="c mudo">Pode trocar de aba: a gravação continua.</p></div>`);
+    <p class="c mudo">Pode trocar de aba: a gravação continua.</p>
+    ${teclaPausar ? `<p class="c mudo atalho"><kbd>${esc(teclaPausar)}</kbd> ${pausado ? "retoma" : "pausa"} a gravação.</p>` : ""}</div>`);
   on("#pausar", () => send({ to: "background", type: pausado ? "resume" : "pause" }));
   on("#parar", () => send({ to: "background", type: "stop" }));
   window.clearInterval(tickTimer);
@@ -460,6 +462,7 @@ function render() {
 
 (async function main() {
   await api.renovarSessao(); // perto de vencer, troca o token antes de mostrar a tela (#230)
+  teclaPausar = teclaDoComando(await chrome.commands.getAll(), "pausar");
   auth = await api.getAuth();
   rec = (await chrome.storage.local.get("rec")).rec;
   sessaoExpirada = !!(await chrome.storage.local.get("sessaoExpirada")).sessaoExpirada;
