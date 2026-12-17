@@ -16,6 +16,8 @@ import org.slf4j.LoggerFactory;
 public final class Main {
 
     private static final Logger log = LoggerFactory.getLogger(Main.class);
+    /** Quanto o desligamento espera as sessões saírem da reunião e enviarem o áudio. */
+    static final Duration SHUTDOWN_WAIT = Duration.ofSeconds(25);
 
     private Main() {}
 
@@ -28,10 +30,26 @@ public final class Main {
         ApiClient api = new ApiClient(config.apiUrl(), config.apiToken());
         BotRunner runner = new BotRunner(config, api);
         ExecutorService pool = Executors.newFixedThreadPool(config.maxConcurrent());
-        Runtime.getRuntime().addShutdownHook(new Thread(pool::shutdownNow));
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> stopSessions(pool, SHUTDOWN_WAIT), "desligamento"));
         startDebugCleanup(new DebugCleaner(config));
         log.info("Ouvira Notetaker no ar: API {}, até {} robôs ao mesmo tempo", config.apiUrl(), config.maxConcurrent());
         new ClaimLoop(api::claim, runner::run, config.maxConcurrent(), config.pollEvery(), pool, Main::sleep).run();
+    }
+
+    /**
+     * Desligamento: interrompe as sessões (cada uma sai da chamada, fecha o gravador e envia o que gravou) e espera
+     * até {@code wait} por elas. Devolve se todas terminaram a tempo.
+     */
+    static boolean stopSessions(ExecutorService pool, Duration wait) {
+        log.info("Desligando: encerrando as sessões em andamento");
+        pool.shutdownNow();
+        try {
+            if (pool.awaitTermination(wait.toMillis(), TimeUnit.MILLISECONDS)) return true;
+            log.warn("Desligando: alguma sessão não terminou em {} s", wait.toSeconds());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return false;
     }
 
     /** Limpa os screenshots velhos na subida e depois uma vez por dia, numa thread que não segura o processo. */
