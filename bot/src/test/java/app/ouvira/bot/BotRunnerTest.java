@@ -44,6 +44,7 @@ class BotRunnerTest {
     private final List<Duration> sleeps = new ArrayList<>();
     private final FakeBackend api = new FakeBackend();
     private final FakeMeeting meeting = new FakeMeeting();
+    private GoogleSession google = GoogleSession.NONE;
 
     {
         meeting.clock = () -> now;
@@ -159,6 +160,17 @@ class BotRunnerTest {
 
         assertEquals(List.of("ERRO: " + SessionMachine.SIGN_IN_REQUIRED_DETAIL), api.reports);
         assertEquals(1, meeting.joinAttempts);
+    }
+
+    @Test
+    void contaGoogleDoRoboSemLoginDizIssoEmVezDeCulparAReuniao() throws Exception {
+        meeting.joinError = new IllegalStateException("Não encontrei na tela: campo de nome ou botão de entrar do Meet");
+        meeting.joinProblem = MeetingBot.JoinProblem.SIGN_IN_REQUIRED;
+        google = new GoogleSession(dir.resolve("google/state.json"));   // configurada, mas o login-google ainda não rodou
+
+        assertEquals(Outcome.FAILED, run(recorder(true)));
+
+        assertEquals(List.of("ERRO: " + SessionMachine.ACCOUNT_SIGNED_OUT_DETAIL), api.reports);
     }
 
     @Test
@@ -563,7 +575,7 @@ class BotRunnerTest {
     private Outcome run(FakeRecorder recorder, Duration maxRecording) throws InterruptedException {
         BotConfig config = new BotConfig("http://api:8080", "t", 1, Duration.ofSeconds(5), dir.resolve("work"),
                 dir.resolve("debug"), true, BotConfig.DEFAULT_NOTICE, null, Duration.ofSeconds(60), ADMIT, 7);
-        BotRunner runner = new BotRunner(config, api, () -> now, d -> {
+        BotRunner runner = new BotRunner(config, api, () -> now, (Duration d) -> {
             if (++loops > 10_000) throw new AssertionError("o laço não terminou");
             if (loops == interruptAtLoop) {
                 // o que o BotRunner.sleep de verdade faz ao ser interrompido
@@ -572,7 +584,7 @@ class BotRunnerTest {
             }
             sleeps.add(d);
             now = now.plus(d);
-        });
+        }, google);
         var claim = new ApiClient.Claim(1, "MEET", "https://meet.google.com/abc-defg-hij", "Ouvira Notetaker", "Reunião", 60, 5);
         SessionMachine machine = new SessionMachine(now, maxRecording, ADMIT, BotRunner.ALONE_GRACE);
         return runner.session(claim, machine, meeting, null, recorder);

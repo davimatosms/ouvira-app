@@ -244,6 +244,12 @@ class SessionMachineTest {
 
         SessionMachine outra = new SessionMachine(T0, Duration.ofHours(2), Duration.ofMinutes(10), Duration.ofSeconds(120));
         assertEquals(SessionMachine.SIGN_IN_REQUIRED_DETAIL, outra.on(Signal.SIGN_IN_REQUIRED, at(5)).detail());
+
+        SessionMachine semLogin = new SessionMachine(T0, Duration.ofHours(2), Duration.ofMinutes(10), Duration.ofSeconds(120));
+        Step conta = semLogin.on(Signal.ACCOUNT_SIGNED_OUT, at(5));
+        assertEquals("ERRO", conta.report());
+        assertEquals(SessionMachine.ACCOUNT_SIGNED_OUT_DETAIL, conta.detail());
+        assertEquals(Outcome.FAILED, conta.outcome());
     }
 
     @Test

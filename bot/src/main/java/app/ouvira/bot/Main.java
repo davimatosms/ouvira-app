@@ -22,13 +22,17 @@ public final class Main {
     private Main() {}
 
     public static void main(String[] args) throws Exception {
+        if (args.length > 0 && "login-google".equals(args[0])) {
+            System.exit(GoogleLogin.run(System.getenv()));
+            return;
+        }
         BotConfig config = BotConfig.fromEnv(System.getenv());
         if (config.trial()) {
             System.exit(runTrial(config));
             return;
         }
         ApiClient api = new ApiClient(config.apiUrl(), config.apiToken());
-        BotRunner runner = new BotRunner(config, api);
+        BotRunner runner = new BotRunner(config, api, GoogleSession.fromEnv(System.getenv()));
         ExecutorService pool = Executors.newFixedThreadPool(config.maxConcurrent());
         Runtime.getRuntime().addShutdownHook(new Thread(() -> stopSessions(pool, SHUTDOWN_WAIT), "desligamento"));
         startDebugCleanup(new DebugCleaner(config));
@@ -41,6 +45,10 @@ public final class Main {
             System.exit(1);
             return;
         }
+        GoogleSession google = GoogleSession.fromEnv(System.getenv());
+        if (!google.configured()) log.info("Sem conta Google do robô (BOT_GOOGLE_STATE): o robô entra no Meet como convidado sem conta");
+        else if (google.signedIn(java.time.Instant.now())) log.info("Conta Google do robô com login: o robô entra no Meet logado");
+        else log.error("A conta Google do robô está sem login: o Meet não vai deixar o robô entrar. Rode login-google (docs/deploy.md).");
         log.info("Ouvira Notetaker no ar: API {}, até {} robôs ao mesmo tempo", config.apiUrl(), config.maxConcurrent());
         new ClaimLoop(api::claim, runner::run, config.maxConcurrent(), config.pollEvery(), pool, Main::sleep,
                 Heartbeat.fromEnv(System.getenv())).run();

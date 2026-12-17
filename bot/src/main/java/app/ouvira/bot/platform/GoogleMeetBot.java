@@ -47,10 +47,20 @@ public class GoogleMeetBot implements MeetingBot {
         page.navigate(url, new Page.NavigateOptions().setWaitUntil(WaitUntilState.DOMCONTENTLOADED).setTimeout(60_000));
         Dom.clickAny(page, 3000, Sel.DISMISS);
         Dom.clickAny(page, 4000, Sel.NO_MEDIA);   // "continuar sem microfone e câmera", quando o Meet pergunta
-        Dom.waitAny(page, 30_000, "campo de nome do Meet", Sel.NAME_INPUT).fill(botName);
+        // Convidado sem conta digita o nome; logado na conta do robô (#405) o Meet já mostra o botão de entrar.
+        Dom.waitAny(page, 30_000, "campo de nome ou botão de entrar do Meet", joinScreen());
+        if (Dom.visible(page, Sel.NAME_INPUT)) page.locator(Sel.NAME_INPUT).first().fill(botName);
         Dom.clickAny(page, 1500, Sel.MIC_OFF);
         Dom.clickAny(page, 1500, Sel.CAM_OFF);
         if (!Dom.clickAny(page, 15_000, Sel.JOIN)) throw new IllegalStateException("Não encontrei na tela: botão de entrar do Meet");
+    }
+
+    /** O que aparece na tela de entrada: o campo de nome (sem conta) ou o botão de entrar (com conta). */
+    static String[] joinScreen() {
+        String[] all = new String[Sel.JOIN.length + 1];
+        all[0] = Sel.NAME_INPUT;
+        System.arraycopy(Sel.JOIN, 0, all, 1, Sel.JOIN.length);
+        return all;
     }
 
     @Override

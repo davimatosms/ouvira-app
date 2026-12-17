@@ -64,13 +64,23 @@ public class BotRunner {
     private final SessionBackend api;
     private final Supplier<Instant> clock;
     private final Consumer<Duration> sleeper;
+    private final GoogleSession google;
 
     public BotRunner(BotConfig config, SessionBackend api) {
-        this(config, api, Instant::now, BotRunner::sleep);
+        this(config, api, GoogleSession.NONE);
+    }
+
+    public BotRunner(BotConfig config, SessionBackend api, GoogleSession google) {
+        this(config, api, Instant::now, BotRunner::sleep, google);
     }
 
     /** Para os testes: relógio e espera trocáveis, para simular minutos de reunião sem esperar. */
     BotRunner(BotConfig config, SessionBackend api, Supplier<Instant> clock, Consumer<Duration> sleeper) {
+        this(config, api, clock, sleeper, GoogleSession.NONE);
+    }
+
+    BotRunner(BotConfig config, SessionBackend api, Supplier<Instant> clock, Consumer<Duration> sleeper, GoogleSession google) {
+        this.google = google;
         this.config = config;
         this.api = api;
         this.clock = clock;
@@ -132,10 +142,15 @@ public class BotRunner {
         try (AudioRecorder recorder = new AudioRecorder(id, config.workDir()); Playwright pw = Playwright.create()) {
             String sink = recorder.createSink();
             try (Browser browser = pw.chromium().launch(launchOptions(config.headless(), System.getenv(), sink))) {
-                BrowserContext context = browser.newContext(new Browser.NewContextOptions().setLocale("en-US")
-                        .setViewportSize(1280, 720));
+                Browser.NewContextOptions options = new Browser.NewContextOptions().setLocale("en-US").setViewportSize(1280, 720);
+                boolean signedIn = "MEET".equals(claim.platform()) && google.apply(options, clock.get());
+                BrowserContext context = browser.newContext(options);
                 Page page = context.newPage();
-                session(claim, machine, bot, page, recorder);
+                try {
+                    session(claim, machine, bot, page, recorder);
+                } finally {
+                    if (signedIn) google.save(context);   // os cookies do Google se renovam; guardar evita o login vencer
+                }
             }
         } catch (Exception e) {
             log.error("Sessão {} falhou fora da reunião", id, e);
@@ -209,7 +224,8 @@ public class BotRunner {
     }
 
     /** O sinal da falha de entrada: o motivo que a tela mostra, ou o erro genérico. */
-    private static Signal joinFailure(long id, MeetingBot bot, Page page) {
+    private Signal joinFailure(ApiClient.Claim claim, MeetingBot bot, Page page) {
+        long id = claim.sessionId();
         MeetingBot.JoinProblem problem;
         try {
             problem = bot.joinProblem(page);
@@ -219,9 +235,17 @@ public class BotRunner {
         if (problem != MeetingBot.JoinProblem.UNKNOWN) log.warn("Sessão {}: a tela diz o motivo: {}", id, problem);
         return switch (problem) {
             case INVALID_LINK -> Signal.INVALID_LINK;
-            case SIGN_IN_REQUIRED -> Signal.SIGN_IN_REQUIRED;
+            case SIGN_IN_REQUIRED -> accountSignedOut(claim) ? Signal.ACCOUNT_SIGNED_OUT : Signal.SIGN_IN_REQUIRED;
             case UNKNOWN -> Signal.ERROR;
         };
+    }
+
+    /** No Meet, a conta do robô está configurada mas sem login: é isso que a pessoa e o log precisam saber (#405). */
+    private boolean accountSignedOut(ApiClient.Claim claim) {
+        if (!"MEET".equals(claim.platform()) || !google.configured() || google.signedIn(clock.get())) return false;
+        log.error("Sessão {}: o Meet pediu login e a conta Google do robô está sem login. Rode login-google (docs/deploy.md).",
+                claim.sessionId());
+        return true;
     }
 
     /**
@@ -242,7 +266,7 @@ public class BotRunner {
                     if (config.trial()) screenshot(page, id, "entrando");
                     return null;
                 } catch (RuntimeException e) {
-                    signal = stopRequested(id) ? Signal.SHUTDOWN : joinFailure(id, bot, page);
+                    signal = stopRequested(id) ? Signal.SHUTDOWN : joinFailure(claim, bot, page);
                     if (signal == Signal.ERROR && attempt < JOIN_ATTEMPTS) {
                         log.warn("Sessão {}: não consegui entrar na tentativa {} ({}); tento de novo em {} s",
                                 id, attempt, e.getMessage(), JOIN_RETRY_WAIT.toSeconds());

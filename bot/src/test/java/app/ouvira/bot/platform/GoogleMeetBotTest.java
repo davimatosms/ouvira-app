@@ -52,6 +52,23 @@ class GoogleMeetBotTest extends LeituraDaTelaTest {
     }
 
     @Test
+    void convidadoSemContaDigitaONomeAntesDeEntrar() {
+        fake.visible.add(Sel.NAME_INPUT);
+        fake.visible.add(Sel.JOIN[0]);
+        new GoogleMeetBot().join(fake.page, "https://meet.google.com/abc-defg-hij", "Ouvira Notetaker");
+        assertEquals("Ouvira Notetaker", fake.filled.get(Sel.NAME_INPUT));
+        assertTrue(fake.clicked.contains(Sel.JOIN[0]));
+    }
+
+    @Test
+    void logadoNaContaDoRoboEntraSemCampoDeNome() {
+        fake.visible.add(Sel.JOIN[0]);   // com conta, o Meet não mostra o campo de nome (#405)
+        new GoogleMeetBot().join(fake.page, "https://meet.google.com/abc-defg-hij", "Ouvira Notetaker");
+        assertTrue(fake.filled.isEmpty());
+        assertTrue(fake.clicked.contains(Sel.JOIN[0]));
+    }
+
+    @Test
     void removidoValeMaisQueONaoPodeEntrarQueApareceJunto() {
         fake.texts.addAll(List.of("You've been removed from the meeting", "You can't join this call"));
         assertEquals(PageState.REMOVED, new GoogleMeetBot().state(fake.page));

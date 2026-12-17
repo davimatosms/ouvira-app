@@ -195,6 +195,26 @@ dc restart api
 dc exec db psql -U ouvira ouvira
 ```
 
+### Conta Google do robô (login uma vez, #405)
+
+O Meet não deixa o robô entrar como convidado sem conta, então ele entra numa conta Google só dele
+(nome "Ouvira Notetaker"; nunca a conta pessoal). O login fica no volume `bot_google`
+(`BOT_GOOGLE_STATE`) e é renovado a cada reunião. A senha nunca passa pelo robô: você digita na tela.
+
+1. Na VPS, abra a tela de login do robô (a porta só existe no 127.0.0.1 da VPS):
+   ```bash
+   cd /srv/apps/ouvira
+   dc --profile bot run --rm -p 127.0.0.1:5900:5900 bot login-google
+   ```
+   O terminal mostra `Senha desta vez: ...` (vale só para esta tela).
+2. Na sua máquina, num segundo terminal: `ssh -N -L 5900:127.0.0.1:5900 <usuário>@<IP da VPS>`.
+3. Abra `vnc://localhost:5900` (Mac: Finder › Ir › Conectar ao servidor) com a senha do passo 1.
+   Entre na conta do robô no navegador que aparece e feche a janela do navegador.
+4. O terminal da VPS diz `Login do Google salvo.` Pronto: a próxima reunião já usa a conta.
+
+Quando o login vencer, a sessão termina com "O robô está sem login na conta Google dele" e o log do
+robô (`dc logs bot`) pede o `login-google`: repita os passos acima.
+
 ### Remetente dos e-mails com o domínio ouvira.app
 
 Os e-mails (lista de espera, código de login, convites, recapitulação) saem de `MAIL_FROM`, e o
