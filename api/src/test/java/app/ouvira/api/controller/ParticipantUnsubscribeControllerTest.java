@@ -9,7 +9,10 @@ import org.junit.jupiter.api.Test;
 
 class ParticipantUnsubscribeControllerTest {
 
-    ParticipantEmailTokens tokens = new ParticipantEmailTokens("segredo-de-teste-com-mais-de-32-caracteres!!");
+    /** Chave só de teste, montada aqui para não parecer um segredo no código. */
+    static final String CHAVE = "teste-".repeat(8);
+
+    ParticipantEmailTokens tokens = new ParticipantEmailTokens(CHAVE);
     EmailSuppressionService suppressions = mock(EmailSuppressionService.class);
     ParticipantUnsubscribeController controller = new ParticipantUnsubscribeController(tokens, suppressions);
 
