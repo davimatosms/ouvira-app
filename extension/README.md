@@ -166,6 +166,10 @@ O sexto dígito já envia o código. Enquanto a verificação não volta, o bot�
 
 Sem o uso da API (carregando ou API fora), o bloco "Uso do mês" da tela de gravar não aparece, como no desenho 02b. Antes ele mostrava "0h 00min de 10h 00min", um limite inventado. Limite 0 ou negativo mostra só os minutos usados, sem barra (`htmlDoUso` em `uso.ts`, com teste).
 
+## Gravação guardada vai sozinha ao entrar (#403)
+
+Se a sessão expira no meio do envio, a tela de entrar diz que a gravação "vai depois que você entrar". Agora vai mesmo: ao entrar, o popup manda o mesmo `retry-upload` do botão "Tentar de novo", e a tela passa para "Salvando na sua conta". Só para o erro de sessão expirada; os outros erros continuam esperando o botão (`reenviarAoEntrar` em `ao-entrar.ts`, com teste).
+
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`). Até lá, fora do demo, a tela Entrar mostra só o e-mail (#338, `mostrarGoogle` em `src/config.ts`).
 - Login por e-mail com o captcha ligado: falta testar de ponta a ponta com a site key real (o domínio do app precisa estar na lista de hostnames do Turnstile).
