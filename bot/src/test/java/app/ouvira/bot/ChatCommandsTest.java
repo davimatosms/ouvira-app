@@ -3,6 +3,8 @@ package app.ouvira.bot;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class ChatCommandsTest {
 
@@ -21,5 +23,30 @@ class ChatCommandsTest {
         assertFalse(ChatCommands.isOptOut("sair"));
         assertFalse(ChatCommands.isOptOut(null));
         assertFalse(ChatCommands.isOptOut(""));
+    }
+
+    @ParameterizedTest(name = "\"{0}\" -> {1}")
+    @CsvSource(delimiter = '|', textBlock = """
+            /sair-ouvira.                              | true
+            /sair-ouvira!                              | true
+            /sair-ouvira?                              | true
+            /SAIR-OUVIRA!!                             | true
+            /sair-ouvira por favor                     | true
+            /sair-ouvira, por favor                    | true
+            /sair ouvira agora                         | true
+            /ouvira sair.                              | true
+            /opt-out please                            | true
+            opt out.                                   | true
+            sair-ouvira!                               | true
+            /sáir-ôuvira                               | true
+            alguém sabe o que faz /sair-ouvira?        | false
+            /sair-ouvirax                              | false
+            /sair                                      | false
+            opt out é uma opção?                       | false
+            sair-ouvira agora                          | false
+            .                                          | false
+            """)
+    void variacoesDoComando(String message, boolean optOut) {
+        assertEquals(optOut, ChatCommands.isOptOut(message));
     }
 }
