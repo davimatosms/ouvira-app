@@ -182,4 +182,39 @@ class GroqSpeechToTextTest {
         assertEquals("sem mensagem", GroqSpeechToText.limitMessage(""));
         assertEquals("sem mensagem", GroqSpeechToText.limitMessage("<html>"));
     }
+
+    @Test
+    void novaTentativaDepoisDo429NaoPagaDeNovoOPedacoQueJaDeuCerto() throws Exception {
+        Path audio = java.nio.file.Files.write(dir.resolve("reuniao.webm"), new byte[]{1, 2, 3});
+        server.expect(requestTo(URL)).andRespond(withSuccess(json(seg(0, 1, "a")), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(URL)).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).header("retry-after", "900"));
+        assertThrows(RateLimitedException.class, () -> stt.transcribe(audio, "pt"));
+        server.verify();
+
+        // a nova tentativa só pede o pedaço 2 à Groq
+        server.reset();
+        server.expect(requestTo(URL)).andRespond(withSuccess(json(seg(5, 6, "b")), MediaType.APPLICATION_JSON));
+        Transcript t = stt.transcribe(audio, "pt");
+
+        assertEquals("a b", t.text());
+        server.verify();
+    }
+
+    @Test
+    void pedacoGuardadoExpiraDepoisDeTresHoras() throws Exception {
+        Path audio = java.nio.file.Files.write(dir.resolve("reuniao.webm"), new byte[]{1, 2, 3});
+        long[] clock = {1_000_000L};
+        stt.now = () -> clock[0];
+        server.expect(requestTo(URL)).andRespond(withSuccess(json(seg(0, 1, "a")), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(URL)).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).header("retry-after", "900"));
+        assertThrows(RateLimitedException.class, () -> stt.transcribe(audio, "pt"));
+        assertEquals(1, stt.cachedChunks());
+
+        clock[0] += GroqSpeechToText.CACHE_TTL_MS + 1;
+        server.reset();
+        server.expect(requestTo(URL)).andRespond(withSuccess(json(seg(0, 1, "a")), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(URL)).andRespond(withSuccess(json(seg(5, 6, "b")), MediaType.APPLICATION_JSON));
+        assertEquals("a b", stt.transcribe(audio, "pt").text());
+        server.verify();
+    }
 }
