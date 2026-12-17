@@ -60,6 +60,36 @@ class SessionMachineTest {
     }
 
     @Test
+    void foraDaChamadaPorDoisMinutosEncerraComoFimDaReuniao() {
+        m.on(Signal.ADMITTED, at(0));
+        assertFalse(m.on(Signal.OUT_OF_CALL, at(100)).changed(), "uma tela recarregando não derruba a gravação");
+        assertFalse(m.on(Signal.OUT_OF_CALL, at(219)).changed());
+
+        Step s = m.on(Signal.OUT_OF_CALL, at(220));
+
+        assertEquals(Outcome.UPLOAD, s.outcome(), "o áudio gravado vai para a transcrição, como num fim normal");
+        assertNull(s.report(), "para a pessoa é um fim de reunião comum");
+        assertEquals(SessionMachine.OUT_OF_CALL_DETAIL, s.detail());
+    }
+
+    @Test
+    void voltarAChamadaZeraAContagemDeForaDaChamada() {
+        m.on(Signal.ADMITTED, at(0));
+        m.on(Signal.OUT_OF_CALL, at(100));
+        assertFalse(m.on(Signal.ADMITTED, at(150)).changed(), "já estava gravando");
+        assertFalse(m.on(Signal.OUT_OF_CALL, at(200)).changed());
+        assertFalse(m.on(Signal.OUT_OF_CALL, at(300)).changed(), "conta de novo a partir de 200 s");
+        assertTrue(m.on(Signal.OUT_OF_CALL, at(320)).finished());
+    }
+
+    @Test
+    void foraDaChamadaAntesDeGravarNaoContaNada() {
+        assertFalse(m.on(Signal.OUT_OF_CALL, at(10)).changed());
+        assertFalse(m.on(Signal.OUT_OF_CALL, at(500)).changed(), "antes de entrar, quem decide é o tempo de admissão");
+        assertEquals(Phase.JOINING, m.phase());
+    }
+
+    @Test
     void entraDireitoSemSalaDeEspera() {
         assertEquals(Phase.RECORDING, m.on(Signal.ADMITTED, at(3)).phase());
     }

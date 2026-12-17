@@ -276,7 +276,7 @@ public class BotRunner {
             case DENIED -> machine.on(Signal.DENIED, now);
             case REMOVED -> machine.on(Signal.REMOVED, now);
             case ENDED -> machine.on(Signal.MEETING_ENDED, now);
-            case UNKNOWN -> Step.NONE;
+            case UNKNOWN -> machine.on(Signal.OUT_OF_CALL, now);   // só conta gravando
         };
     }
 
@@ -291,6 +291,11 @@ public class BotRunner {
         }
         if (step.report() != null && REPORTABLE.contains(step.report())) safeReport(id, step.report(), step.detail());
         if (config.trial() && step.report() != null) screenshot(page, id, step.report().toLowerCase().replace('_', '-'));
+        if (SessionMachine.OUT_OF_CALL_DETAIL.equals(step.detail())) {
+            log.warn("Sessão {}: a tela ficou fora da chamada por {} s sem estado reconhecido; encerrando como fim da reunião",
+                    id, SessionMachine.OUT_OF_CALL_GRACE.toSeconds());
+            screenshot(page, id, "fora-da-chamada");   // provável tela de fim com texto novo, para ajustar os seletores
+        }
         if (SessionMachine.NO_LOBBY_DETAIL.equals(step.detail())) {
             log.warn("Sessão {}: o tempo de admissão acabou sem o robô chegar à sala de espera", id);
             screenshot(page, id, "sem-sala-de-espera");   // a tela que o robô não reconheceu, para ajustar os seletores
