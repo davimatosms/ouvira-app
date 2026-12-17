@@ -89,6 +89,8 @@ class BotRunnerTest {
         assertTrue(alone.compareTo(BotRunner.ALONE_GRACE.plusSeconds(10)) < 0, "sai logo depois do ALONE_GRACE, foi " + alone);
         assertEquals(List.of(recorder.output()), api.uploads);
         assertTrue(meeting.left);
+        assertTrue(recorder.trimmed != null && recorder.trimmed.compareTo(BotRunner.ALONE_GRACE) >= 0,
+                "a espera de sala vazia sai do fim do áudio, foi " + recorder.trimmed);
     }
 
     @Test
@@ -652,6 +654,14 @@ class BotRunnerTest {
         @Override
         public java.util.OptionalDouble maxVolume(Path audio) {
             return volume;
+        }
+
+        /** O corte pedido no fim do áudio, se houve. */
+        Duration trimmed;
+
+        @Override
+        public void trimEnd(Path audio, Duration tail) {
+            trimmed = tail;
         }
 
         @Override

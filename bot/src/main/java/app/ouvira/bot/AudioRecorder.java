@@ -3,6 +3,8 @@ package app.ouvira.bot;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalDouble;
@@ -23,6 +25,10 @@ public class AudioRecorder implements AutoCloseable {
     private static final Logger log = LoggerFactory.getLogger(AudioRecorder.class);
     /** Abaixo disto, o arquivo inteiro é silêncio: o som da reunião não chegou ao gravador. */
     static final double SILENCE_DB = -60.0;
+    /** Folga que fica no fim depois do corte, para não comer a última palavra. */
+    static final Duration TRIM_MARGIN = Duration.ofSeconds(2);
+    /** Cortes menores que isto não valem o trabalho. */
+    static final Duration MIN_TRIM = Duration.ofSeconds(5);
     private static final Pattern MAX_VOLUME = Pattern.compile("max_volume:\\s*(-?inf|-?\\d+(?:\\.\\d+)?) dB");
 
     private final String sinkName;
@@ -116,6 +122,48 @@ public class AudioRecorder implements AutoCloseable {
             Thread.currentThread().interrupt();
             return OptionalDouble.empty();
         }
+    }
+
+    /**
+     * Tira do fim do arquivo os {@code tail} de espera em silêncio (sala vazia), deixando {@link #TRIM_MARGIN} de folga.
+     * Copia o Opus sem recodificar. Se algo falhar, o arquivo fica como estava: cortar é bom, perder a gravação não.
+     */
+    public void trimEnd(Path audio, Duration tail) {
+        Duration cut = tail.minus(TRIM_MARGIN);
+        if (audio == null || cut.compareTo(MIN_TRIM) < 0) return;
+        Path tmp = audio.resolveSibling(audio.getFileName() + ".corte.ogg");
+        try {
+            double total = parseDuration(run(durationCommand(audio)));
+            double keep = total - cut.toMillis() / 1000.0;
+            if (keep < MIN_TRIM.toSeconds()) return;
+            run(trimCommand(audio, keep, tmp));
+            if (!Files.exists(tmp) || Files.size(tmp) == 0) return;
+            Files.move(tmp, audio, StandardCopyOption.REPLACE_EXISTING);
+            log.info("Cortei {} s de espera em silêncio do fim do áudio (fica com {} s)", Math.round(total - keep), Math.round(keep));
+        } catch (IOException | RuntimeException e) {
+            log.warn("Não consegui cortar o fim do áudio; envio inteiro: {}", e.getMessage());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            try {
+                Files.deleteIfExists(tmp);
+            } catch (IOException ignored) {
+                // sobra um arquivo temporário na pasta de trabalho; não atrapalha o envio
+            }
+        }
+    }
+
+    static List<String> durationCommand(Path audio) {
+        return List.of("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", audio.toString());
+    }
+
+    static double parseDuration(String ffprobeOutput) {
+        return Double.parseDouble(ffprobeOutput.trim().lines().reduce((a, b) -> b).orElseThrow());
+    }
+
+    static List<String> trimCommand(Path audio, double keepSeconds, Path out) {
+        return List.of("ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", audio.toString(),
+                "-t", String.format(java.util.Locale.ROOT, "%.2f", keepSeconds), "-c", "copy", out.toString());
     }
 
     static List<String> volumeCommand(Path audio) {

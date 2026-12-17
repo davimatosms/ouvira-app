@@ -102,6 +102,8 @@ public final class SessionMachine {
     /** Alguém além do robô já esteve na chamada. Antes disso, sala vazia é só a reunião que ainda não começou. */
     private boolean sawOthers;
     private Instant outOfCallSince;
+    /** Quando a chamada ficou sem ninguém para ouvir, se a sessão acabou por isso (sala vazia ou fora da chamada). */
+    private Instant emptySince;
 
     public SessionMachine(Instant startedAt, Duration maxDuration, Duration admitTimeout, Duration aloneGrace) {
         this.startedAt = startedAt;
@@ -111,6 +113,13 @@ public final class SessionMachine {
     }
 
     public Phase phase() { return phase; }
+
+    /**
+     * O instante em que a chamada ficou vazia para o robô, quando a sessão acabou por isso: a última pessoa saiu, ou a
+     * tela ficou fora da chamada. Tudo o que foi gravado depois disso é espera em silêncio e pode ser cortado do áudio.
+     * Nulo nos outros finais (fim da reunião pelo anfitrião, tempo máximo, pedido de parar).
+     */
+    public Instant emptySince() { return emptySince; }
 
     public Step on(Signal signal, Instant now) {
         if (phase == Phase.FINISHED) return Step.NONE;
@@ -177,7 +186,9 @@ public final class SessionMachine {
                 }
                 if (!sawOthers) return Step.NONE;
                 if (aloneSince == null) aloneSince = now;
-                return Duration.between(aloneSince, now).compareTo(aloneGrace) >= 0 ? finish(null, Outcome.UPLOAD, null) : Step.NONE;
+                if (Duration.between(aloneSince, now).compareTo(aloneGrace) < 0) return Step.NONE;
+                emptySince = aloneSince;
+                return finish(null, Outcome.UPLOAD, null);
         }
     }
 
@@ -188,9 +199,9 @@ public final class SessionMachine {
 
     private Step outOfCall(Instant now) {
         if (outOfCallSince == null) outOfCallSince = now;
-        return Duration.between(outOfCallSince, now).compareTo(OUT_OF_CALL_GRACE) >= 0
-                ? finish(null, Outcome.UPLOAD, OUT_OF_CALL_DETAIL)
-                : Step.NONE;
+        if (Duration.between(outOfCallSince, now).compareTo(OUT_OF_CALL_GRACE) < 0) return Step.NONE;
+        emptySince = outOfCallSince;
+        return finish(null, Outcome.UPLOAD, OUT_OF_CALL_DETAIL);
     }
 
     private Step admitted(Instant now) {
