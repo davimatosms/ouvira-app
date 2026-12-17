@@ -2,6 +2,7 @@ package app.ouvira.bot.platform;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.microsoft.playwright.PlaywrightException;
 import java.util.List;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
@@ -93,5 +94,25 @@ class DomTest {
         var e = assertThrows(IllegalStateException.class, () -> Dom.waitAny(fake.page, 40, "campo de nome do Meet", "#a", "#b"));
         assertEquals("Não encontrei na tela: campo de nome do Meet", e.getMessage());
         assertTrue(fake.waits >= 1);
+    }
+
+    @Test
+    void goneSoComAAbaFechadaOuTravada() {
+        assertFalse(Dom.gone(fake.page), "aba aberta e respondendo");
+        fake.probeError = new PlaywrightException("Target crashed");
+        assertTrue(Dom.gone(fake.page), "aba travou");
+        fake.probeError = new PlaywrightException("Target page, context or browser has been closed");
+        assertTrue(Dom.gone(fake.page), "navegador fechou");
+        fake.probeError = null;
+        fake.closed = true;
+        assertTrue(Dom.gone(fake.page));
+    }
+
+    @Test
+    void goneNaoContaUmErroPassageiroDaPagina() {
+        fake.probeError = new PlaywrightException("Execution context was destroyed, most likely because of a navigation");
+        assertFalse(Dom.gone(fake.page));
+        fake.probeError = new PlaywrightException("Timeout 30000ms exceeded");
+        assertFalse(Dom.gone(fake.page));
     }
 }

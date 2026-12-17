@@ -277,6 +277,7 @@ public class BotRunner {
             case REMOVED -> machine.on(Signal.REMOVED, now);
             case ENDED -> machine.on(Signal.MEETING_ENDED, now);
             case UNKNOWN -> machine.on(Signal.OUT_OF_CALL, now);   // só conta gravando
+            case GONE -> machine.on(Signal.BROWSER_GONE, now);
         };
     }
 
@@ -295,6 +296,10 @@ public class BotRunner {
             log.warn("Sessão {}: a tela ficou fora da chamada por {} s sem estado reconhecido; encerrando como fim da reunião",
                     id, SessionMachine.OUT_OF_CALL_GRACE.toSeconds());
             screenshot(page, id, "fora-da-chamada");   // provável tela de fim com texto novo, para ajustar os seletores
+        }
+        if (SessionMachine.BROWSER_GONE_RECORDING_DETAIL.equals(step.detail())
+                || SessionMachine.BROWSER_GONE_BEFORE_DETAIL.equals(step.detail())) {
+            log.error("Sessão {}: a aba do navegador fechou ou travou: {}", id, step.detail());   // sem tela para screenshot
         }
         if (SessionMachine.NO_LOBBY_DETAIL.equals(step.detail())) {
             log.warn("Sessão {}: o tempo de admissão acabou sem o robô chegar à sala de espera", id);
