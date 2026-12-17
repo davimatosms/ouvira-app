@@ -130,8 +130,9 @@ public class OutlookCalendarProvider implements CalendarProvider {
     private SyncResult delta(String token, String deltaLink, Instant from, Instant to, String account) {
         List<EventData> events = new ArrayList<>();
         // a primeira chamada é relativa; as seguintes (nextLink) vêm absolutas do Graph
-        String first = deltaLink == null ? "/v1.0/me/calendarView/delta?startDateTime=" + enc(from.toString())
-                + "&endDateTime=" + enc(to.toString()) : null;
+        // datas como variáveis do template, codificadas uma vez só pelo RestClient (ver GoogleCalendarProvider)
+        String first = deltaLink == null ? "/v1.0/me/calendarView/delta?startDateTime={start}&endDateTime={end}" : null;
+        Map<String, String> firstVars = deltaLink == null ? Map.of("start", from.toString(), "end", to.toString()) : Map.of();
         String nextDelta = null;
         URI absolute = deltaLink != null ? URI.create(deltaLink) : null;
         for (int page = 0; page < 30; page++) {
@@ -139,7 +140,7 @@ public class OutlookCalendarProvider implements CalendarProvider {
             String relative = page == 0 ? first : null;
             JsonNode body = ProviderCalls.run(SERVICE, () -> {
                 try {
-                    RestClient.RequestHeadersSpec<?> req = target != null ? http.get().uri(target) : http.get().uri(relative);
+                    RestClient.RequestHeadersSpec<?> req = target != null ? http.get().uri(target) : http.get().uri(relative, firstVars);
                     return req.header("Authorization", "Bearer " + token)
                             .header("Prefer", "outlook.timezone=\"UTC\", odata.maxpagesize=100")
                             .retrieve().body(JsonNode.class);

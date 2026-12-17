@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -127,14 +128,26 @@ public class GoogleCalendarProvider implements CalendarProvider {
         String nextSync = null;
         String account = null;
         for (int page = 0; page < 20; page++) {
+            // Os valores vão como variáveis do template: o RestClient codifica cada um uma vez só. Montar a query já
+            // codificada fazia o ":" das datas virar %253A, e o Google respondia 400.
             StringBuilder uri = new StringBuilder("/calendar/v3/calendars/primary/events?singleEvents=true&showDeleted=true&maxResults=250");
-            if (syncToken != null) uri.append("&syncToken=").append(enc(syncToken));
-            else uri.append("&timeMin=").append(enc(from.toString())).append("&timeMax=").append(enc(to.toString()));
-            if (pageToken != null) uri.append("&pageToken=").append(enc(pageToken));
-            String u = uri.toString();
+            Map<String, String> vars = new HashMap<>();
+            if (syncToken != null) {
+                uri.append("&syncToken={syncToken}");
+                vars.put("syncToken", syncToken);
+            } else {
+                uri.append("&timeMin={timeMin}&timeMax={timeMax}");
+                vars.put("timeMin", from.toString());
+                vars.put("timeMax", to.toString());
+            }
+            if (pageToken != null) {
+                uri.append("&pageToken={pageToken}");
+                vars.put("pageToken", pageToken);
+            }
+            String template = uri.toString();
             JsonNode body = ProviderCalls.run(SERVICE, () -> {
                 try {
-                    return http.get().uri(u).header("Authorization", "Bearer " + token).retrieve().body(JsonNode.class);
+                    return http.get().uri(template, vars).header("Authorization", "Bearer " + token).retrieve().body(JsonNode.class);
                 } catch (HttpClientErrorException.Gone e) {
                     throw new GoneException();
                 }
