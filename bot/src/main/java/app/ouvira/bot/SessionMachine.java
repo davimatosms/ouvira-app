@@ -14,6 +14,7 @@ import java.time.Instant;
  *    +-----------(recusado | tempo de admissão esgotado)--> FINISHED(NOT_ADMITTED)
  *    qualquer fase: /sair-ouvira --> FINISHED(OPT_OUT)    pessoa tirou o robô --> FINISHED(DISCARD)    erro --> FINISHED(FAILED|UPLOAD)
  *    RECORDING: gravador falhou --> FINISHED(UPLOAD do que já foi gravado, se houver)
+ *    RECORDING: fora da chamada (tela não reconhecida) por OUT_OF_CALL_GRACE --> FINISHED(UPLOAD), como o fim da reunião
  *    qualquer fase: robô desligando (deploy, reinício) --> FINISHED(UPLOAD gravando | FAILED antes)
  * </pre>
  */
@@ -23,7 +24,17 @@ public final class SessionMachine {
 
     /** O que aconteceu na reunião. */
     public enum Signal { IN_LOBBY, ADMITTED, DENIED, REMOVED, MEETING_ENDED, OPT_OUT_COMMAND, STOP_REQUESTED, ERROR, RECORDER_FAILED, SHUTDOWN,
-        INVALID_LINK, SIGN_IN_REQUIRED }
+        INVALID_LINK, SIGN_IN_REQUIRED,
+        /** A tela não mostra a chamada nem um estado conhecido (sem botão de sair): provável tela de fim que o robô não reconhece. */
+        OUT_OF_CALL }
+
+    /**
+     * Gravando, quanto tempo a tela pode ficar fora da chamada sem estado reconhecido antes de o robô encerrar como fim
+     * de reunião. Sem isso, uma tela de fim com texto novo deixaria o robô gravando silêncio até o tempo máximo.
+     */
+    public static final Duration OUT_OF_CALL_GRACE = Duration.ofMinutes(2);
+    /** Só para o log e o screenshot: a pessoa não vê, porque para ela é um fim de reunião normal. */
+    public static final String OUT_OF_CALL_DETAIL = "A tela ficou fora da chamada sem um estado reconhecido; encerrei como fim da reunião.";
 
     /** O que a pessoa lê quando o ffmpeg não inicia ou para no meio da reunião. */
     /** Falhas de entrada com motivo reconhecido na tela: dizem à pessoa o que fazer. */
@@ -75,6 +86,7 @@ public final class SessionMachine {
     private Phase phase = Phase.JOINING;
     private Instant recordingSince;
     private Instant aloneSince;
+    private Instant outOfCallSince;
 
     public SessionMachine(Instant startedAt, Duration maxDuration, Duration admitTimeout, Duration aloneGrace) {
         this.startedAt = startedAt;
@@ -89,7 +101,8 @@ public final class SessionMachine {
         if (phase == Phase.FINISHED) return Step.NONE;
         return switch (signal) {
             case IN_LOBBY -> phase == Phase.JOINING ? move(Phase.WAITING, "SALA_DE_ESPERA", null, null) : Step.NONE;
-            case ADMITTED -> phase == Phase.RECORDING ? Step.NONE : admitted(now);
+            case ADMITTED -> phase == Phase.RECORDING ? backInCall() : admitted(now);
+            case OUT_OF_CALL -> phase == Phase.RECORDING ? outOfCall(now) : Step.NONE;
             case DENIED -> phase == Phase.RECORDING ? Step.NONE : notAdmitted("O anfitrião recusou a entrada do Ouvira Notetaker.");
             case REMOVED -> phase == Phase.RECORDING
                     ? finish("REMOVIDO", Outcome.DISCARD, "O Ouvira foi removido da chamada. Nada desta reunião foi guardado.")
@@ -141,6 +154,18 @@ public final class SessionMachine {
                 if (aloneSince == null) aloneSince = now;
                 return Duration.between(aloneSince, now).compareTo(aloneGrace) >= 0 ? finish(null, Outcome.UPLOAD, null) : Step.NONE;
         }
+    }
+
+    private Step backInCall() {
+        outOfCallSince = null;
+        return Step.NONE;
+    }
+
+    private Step outOfCall(Instant now) {
+        if (outOfCallSince == null) outOfCallSince = now;
+        return Duration.between(outOfCallSince, now).compareTo(OUT_OF_CALL_GRACE) >= 0
+                ? finish(null, Outcome.UPLOAD, OUT_OF_CALL_DETAIL)
+                : Step.NONE;
     }
 
     private Step admitted(Instant now) {

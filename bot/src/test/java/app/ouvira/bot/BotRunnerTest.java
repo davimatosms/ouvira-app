@@ -208,6 +208,22 @@ class BotRunnerTest {
     }
 
     @Test
+    void telaDeFimNaoReconhecidaEncerraEmDoisMinutosEEnviaOAudio() throws Exception {
+        meeting.states(PageState.IN_CALL, PageState.IN_CALL, PageState.UNKNOWN);   // a reunião acabou numa tela nova
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        Duration recorded = Duration.between(T0, now);
+        assertTrue(recorded.compareTo(SessionMachine.OUT_OF_CALL_GRACE) >= 0, "não encerra antes da tolerância, foi " + recorded);
+        assertTrue(recorded.compareTo(SessionMachine.OUT_OF_CALL_GRACE.plusSeconds(30)) < 0,
+                "encerra logo depois, e não no tempo máximo de " + MAX + "; foi " + recorded);
+        assertEquals(List.of("GRAVANDO"), api.statuses().stream().distinct().toList(), "sem ERRO: é um fim normal");
+        assertEquals(List.of(recorder.output()), api.uploads);
+        assertTrue(meeting.left);
+    }
+
+    @Test
     void telaDesconhecidaAteOFimDaEsperaInformaErroSemCulparOAnfitriao() throws Exception {
         meeting.states(PageState.UNKNOWN);
 
