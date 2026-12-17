@@ -68,6 +68,7 @@ public class MeetingPipeline {
     private final TransactionTemplate tx;
     private final PlanService plans;
     private final LiveTranscriptionService live;
+    private final ParticipantMailer participantMailer;
 
     /** O áudio que fica guardado: chave no storage, tamanho e tipo. */
     record KeptAudio(String key, long sizeBytes, String contentType) {}
@@ -78,7 +79,8 @@ public class MeetingPipeline {
                            SummaryRepository summaries, TaskRepository tasks, JobQueueRepository jobs,
                            UsageService usage, MeetingNotifier notifier, WebhookService webhooks, ChunkIndexer indexer,
                            PlatformTransactionManager txManager,
-                           PlanService plans, LiveTranscriptionService live) {
+                           PlanService plans, LiveTranscriptionService live, ParticipantMailer participantMailer) {
+        this.participantMailer = participantMailer;
         this.plans = plans;
         this.live = live;
         this.speechToText = speechToText;
@@ -317,6 +319,7 @@ public class MeetingPipeline {
         if (!kept.key().equals(originalKey)) storage.delete(originalKey);
         notifier.meetingReady(owner[0], job.getMeetingId(), publicId[0], title[0]);
         webhooks.meetingReady(owner[0], job.getMeetingId());
+        if (participantMailer != null) participantMailer.meetingReady(owner[0], job.getMeetingId(), title[0]);
     }
 
     // ---- apoio ----
