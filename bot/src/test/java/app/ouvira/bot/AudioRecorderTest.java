@@ -17,6 +17,14 @@ class AudioRecorderTest {
     }
 
     @Test
+    void oMicrofoneMudoEUmSinkProprioDaSessaoQueNaoEOGravado() {
+        assertEquals("ouvira_7_mudo", AudioRecorder.micSinkName("ouvira_7"));
+        assertNotEquals("ouvira_7", AudioRecorder.micSinkName("ouvira_7"));
+        String gravado = String.join(" ", AudioRecorder.ffmpegCommand("ouvira_7", Path.of("/w/sessao-7.ogg")));
+        assertFalse(gravado.contains("_mudo"), "o ffmpeg grava a reunião, não o microfone mudo");
+    }
+
+    @Test
     void ffmpegGravaOMonitorDoSinkEmOpusMono16k() {
         List<String> cmd = AudioRecorder.ffmpegCommand("ouvira_7", Path.of("/data/bot/work/sessao-7.ogg"));
         String joined = String.join(" ", cmd);
