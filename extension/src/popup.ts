@@ -7,6 +7,7 @@ import {
 } from "./recentes";
 import { config, isDemo, mostrarGoogle } from "./config";
 import { Acompanhamento, CHAVE_ULTIMA_REUNIAO, linkDaReuniao, type EstadoReuniao } from "./pronta";
+import { rodapeEntrar } from "./legal";
 import {
   CHAVE_MICROFONE, conferirEscolha, listaConfiavel, MSG_MICROFONE_SUMIU, opcoesMicrofone, type OpcaoMicrofone,
 } from "./microfone";
@@ -84,7 +85,7 @@ function telaEntrar() {
     </form>
     ${formError ? `<p class="erro-msg" role="alert">${esc(formError)}</p>` : ""}
     ${isDemo() ? `<p class="c mudo">Modo demo: o código de verificação é 123456.</p>` : `<p class="c mudo">Sem bot na chamada. A gente só ouve a aba.</p>`}`,
-    "Ao entrar, você aceita os Termos e a Política de Privacidade", false);
+    rodapeEntrar(config.appUrl), false);
   on("#google", async () => { await doLogin(() => api.loginWithGoogle()); });
   on("#f-email", async (e) => {
     e.preventDefault();

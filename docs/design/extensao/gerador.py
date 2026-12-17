@@ -57,6 +57,24 @@ def rodape(h, texto="Ouvira · Plano gratuito"):
     return txt(W / 2, h - 16, texto, 11.5, 500, COR["texto_mudo"], "middle", id="rodape-texto")
 
 
+def rodape_legal(h, pre):
+    """#359: rodapé da tela Entrar, com os Termos de uso e a Política de privacidade como links (duas linhas)."""
+    tam = 11.5
+    linhas = [(h - 31, [("Ao entrar, você aceita os ", False, "rodape-legal-1"), ("Termos de uso", True, "rodape-termos")]),
+              (h - 15, [("e a ", False, "rodape-legal-2"), ("Política de privacidade", True, "rodape-privacidade"),
+                        (".", False, "rodape-legal-3")])]
+    out = []
+    for y, partes in linhas:
+        larg = [ui.larg_texto(t, tam, 600 if lk else 500) for t, lk, _ in partes]
+        x = (W - sum(larg)) / 2
+        for (t, lk, i), w in zip(partes, larg):
+            out.append(txt(round(x, 1), y, t, tam, 600 if lk else 500,
+                           COR["primaria_escura"] if lk else COR["texto_mudo"],
+                           id=f"{pre}-{i}", deco="underline" if lk else None))
+            x += w
+    return out
+
+
 def google_g(x, y, s=20):
     k = s / 24
     return (f'<g id="logo-google" transform="translate({x} {y}) scale({round(k, 4)})">'
@@ -82,7 +100,7 @@ def entrar(h):
         ui.divisor(204, 427, 140, "entrar-ou-linha-dir"),
         ui.botao(16, 450, "Entrar com e-mail", "fantasma", "lg", None, w=328, id="entrar-email"),
         txt(cx, 524, "Sem bot na chamada. A gente só ouve a aba.", 12, 500, COR["texto_mudo"], "middle", id="entrar-nota"),
-        rodape(h, "Ao entrar, você aceita os Termos e a Política de Privacidade"),
+        *rodape_legal(h, "entrar"),
     ]
 
 
@@ -99,7 +117,7 @@ def entrar_so_email(h):
         ui.campo(16, 342, 328, "E-mail", "voce@empresa.com", id="so-email-campo"),
         ui.botao(16, 422, "Enviar código", "primario", "lg", None, w=328, id="so-email-enviar"),
         txt(cx, 500, "Sem bot na chamada. A gente só ouve a aba.", 12, 500, COR["texto_mudo"], "middle", id="so-email-nota"),
-        rodape(h, "Ao entrar, você aceita os Termos e a Política de Privacidade"),
+        *rodape_legal(h, "so-email"),
     ]
 
 def codigo(h):
@@ -544,7 +562,7 @@ def entrar_expirada(h):
         txt(cx, 432, "ou", 13, 500, COR["texto_mudo"], "middle", id="expirou-ou"),
         ui.divisor(204, 427, 140, "expirou-ou-linha-dir"),
         ui.botao(16, 450, "Entrar com e-mail", "fantasma", "lg", None, w=328, id="expirou-email"),
-        rodape(h, "Ao entrar, você aceita os Termos e a Política de Privacidade"),
+        *rodape_legal(h, "expirou"),
     ]
 
 
@@ -641,7 +659,7 @@ def envio_adiado(h):
 
 if __name__ == "__main__":
     icones()
-    popup("01-entrar.svg", 560, "Ouvira · Entrar", entrar, logado=False)
+    popup("01-entrar.svg", 576, "Ouvira · Entrar", entrar, logado=False)
     popup("01e-entrar-so-email.svg", 560, "Ouvira · Entrar só com e-mail", entrar_so_email, logado=False)
     popup("01b-codigo.svg", 460, "Ouvira · Digite o código", codigo, logado=False)
     popup("01d-sessao-expirada.svg", 560, "Ouvira · Sessão expirada", entrar_expirada, logado=False)
