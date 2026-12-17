@@ -113,6 +113,18 @@ Headers da rota pública (em todas as respostas, inclusive erros): `Cache-Contro
 
 **Apagar a reunião** (`DELETE /api/meetings/{id}`) ou **excluir a conta** (`DELETE /api/me`) apaga os links junto (`ON DELETE CASCADE`): o token passa a responder `SHARE_NOT_FOUND`.
 
+### Transcrição para quem participou (#317)
+Link público só com a transcrição, que vai por e-mail a quem esteve numa reunião agendada. Um por reunião, criado pela API (o dono não gera nem revoga), sem validade: vale enquanto a reunião existir.
+- `url` = `APP_URL` + `/t/#<token>` (token como o do link de compartilhar: 43 caracteres base64url, no fragmento).
+- **`GET /api/public/transcricao/{token}`** (sem `Authorization`, sem cookies), `200`:
+```json
+{ "title": "Planejamento do Projeto X", "createdAt": "2026-12-01T13:00:00Z", "durationSec": 4380,
+  "speakers": [{ "label": "SPEAKER_00", "name": "Ana", "color": "#0F766E" }],
+  "segments": [{ "speaker": "SPEAKER_00", "startSec": 12, "endSec": 40, "text": "..." }] }
+```
+- Sem resumo, decisões, tarefas, áudio, ids ou dados da conta do dono.
+- Erros, headers e limite por IP iguais aos do link de compartilhar: `404 SHARE_NOT_FOUND` (token inexistente, reunião apagada ou ainda processando) e `429 SHARE_RATE_LIMITED`.
+
 ## Tarefas e Perguntar
 | Método | Rota | Corpo | Resposta |
 |---|---|---|---|

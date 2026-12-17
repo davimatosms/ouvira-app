@@ -46,6 +46,7 @@ class IsolamentoEntreUsuariosPostgresIT extends PostgresIT {
             "/api/internal/bot/sessions/{id}/opt-out",
             "/api/internal/bot/sessions/{id}/status",
             "/api/public/share/{token}",             // link público por desenho
+            "/api/public/transcricao/{token}",       // transcrição para quem participou (#317), por desenho
             "/api/calendar/{tipo}",                  // {tipo} = google/microsoft da própria pessoa
             "/api/calendar/{tipo}/callback",
             "/api/calendar/{tipo}/connect",
