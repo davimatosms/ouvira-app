@@ -89,4 +89,23 @@ class GoogleMeetBotTest extends LeituraDaTelaTest {
         fake.texts.add(texto);
         assertEquals(esperado, new GoogleMeetBot().joinProblem(fake.page));
     }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "https://meet.google.com/abc-defg-hij|https://meet.google.com/abc-defg-hij?hl=en",
+            "https://meet.google.com/abc-defg-hij?authuser=0|https://meet.google.com/abc-defg-hij?authuser=0&hl=en",
+            "https://meet.google.com/abc-defg-hij?hl=pt-BR|https://meet.google.com/abc-defg-hij?hl=en",
+            "https://meet.google.com/abc-defg-hij?hl=pt-BR&authuser=1|https://meet.google.com/abc-defg-hij?authuser=1&hl=en",
+            "https://meet.google.com/abc-defg-hij?pli=1#x|https://meet.google.com/abc-defg-hij?pli=1&hl=en#x"
+    })
+    void abreOMeetEmInglesMesmoLogadoNumaContaEmPortugues(String url, String esperado) {
+        assertEquals(esperado, GoogleMeetBot.englishUi(url));
+    }
+
+    @Test
+    void botaoDeEntrarEmPortuguesServeDeReserva() {
+        assertTrue(List.of(Sel.JOIN).contains("button:has-text('Pedir para participar')"));
+        assertTrue(List.of(Sel.JOIN).contains("button:has-text('Participar agora')"));
+        assertTrue(Sel.NAME_INPUT.contains("Seu nome"));
+    }
 }
