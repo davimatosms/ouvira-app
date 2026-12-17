@@ -22,6 +22,21 @@ class TeamsBotTest extends LeituraDaTelaTest {
         return Sel.PEOPLE_ITEMS;
     }
 
+    @Test
+    void soQuemEstaNaReuniaoVoltaNemConvidadosNemCabecalhos() {
+        // a árvore inteira do painel, como o Teams mostra numa reunião agendada
+        fake.visible.add("[role='tree'] [role='treeitem']");
+        fake.innerTexts.put("[role='tree'] [role='treeitem']",
+                List.of("In this meeting (2)", "Ana Souza", "Bruno", "Others invited (2)", "Carla", "Davi"));
+        // só os itens do grupo de quem está na reunião
+        fake.visible.add(Sel.PEOPLE_ITEMS);
+        fake.visible.add(Sel.CHAT_INPUT);
+        fake.innerTexts.put(Sel.PEOPLE_ITEMS, List.of("In this meeting (2)", "Ana Souza\nOrganizer", "Bruno (Guest)"));
+
+        assertEquals(List.of("Ana Souza", "Bruno"), new TeamsBot().participantNames(fake.page, "Ouvira Notetaker"),
+                "quem só foi convidado não pode receber a transcrição");
+    }
+
     @Override
     String textoDaSalaDeEspera() {
         return "Someone in the meeting should let you in soon";

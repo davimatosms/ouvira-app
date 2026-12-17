@@ -23,8 +23,14 @@ public class TeamsBot implements MeetingBot {
         static final String HANGUP = "button#hangup-button, [data-tid='hangup-button']";
         static final String ROSTER = "button#roster-button, [data-tid='roster-button']";
         static final String CHAT_BUTTON = "button#chat-button, [data-tid='chat-button']";
-        /** Cada pessoa no painel de participantes (aberto pelo botão {@link #ROSTER}). */
-        static final String PEOPLE_ITEMS = "[role='tree'][aria-label*='Participants' i] [role='treeitem'], [data-tid^='participantsInCall'] [role='treeitem']";
+        /**
+         * Cada pessoa do grupo "In this meeting" do painel de participantes (aberto pelo botão {@link #ROSTER}). Só
+         * esse grupo: a mesma árvore lista também "Others invited" e a sala de espera, e quem só foi convidado não
+         * pode receber a transcrição (#333).
+         */
+        static final String PEOPLE_ITEMS = "[role='treeitem'][data-tid^='participantsInCall-']";
+        /** Cabeçalhos de grupo do painel, caso algum venha junto com as pessoas: nunca são nomes. */
+        static final Pattern GROUP_HEADER = Pattern.compile("^(In this meeting|In the meeting|Others invited|Invited|Waiting in lobby|In the lobby|Lobby|Na reunião|Nesta reunião|Outros convidados|Convidados|Aguardando no lobby|No lobby)$", Pattern.CASE_INSENSITIVE);
         static final String CHAT_INPUT = "[data-tid='ckeditor'] [contenteditable='true'], div[role='textbox'][aria-label*='message' i]";
         static final String CHAT_SEND = "button[data-tid='newMessageCommands-send'], button[aria-label*='Send' i]";
         static final String CHAT_MESSAGES = "[data-tid='chat-pane-message'], [data-tid='message-body']";
@@ -91,7 +97,9 @@ public class TeamsBot implements MeetingBot {
         try {
             if (!Dom.visible(page, Sel.PEOPLE_ITEMS)) Dom.clickAny(page, 2000, Sel.ROSTER);
             Dom.waitAny(page, 3000, "lista de participantes do Teams", Sel.PEOPLE_ITEMS);
-            return Participants.names(page.locator(Sel.PEOPLE_ITEMS).allInnerTexts(), botName);
+            return Participants.names(page.locator(Sel.PEOPLE_ITEMS).allInnerTexts(), botName).stream()
+                    .filter(name -> !Sel.GROUP_HEADER.matcher(name).matches())
+                    .toList();
         } catch (RuntimeException e) {
             return List.of();
         } finally {
