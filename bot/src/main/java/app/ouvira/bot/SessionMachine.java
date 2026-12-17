@@ -99,6 +99,8 @@ public final class SessionMachine {
     private Phase phase = Phase.JOINING;
     private Instant recordingSince;
     private Instant aloneSince;
+    /** Alguém além do robô já esteve na chamada. Antes disso, sala vazia é só a reunião que ainda não começou. */
+    private boolean sawOthers;
     private Instant outOfCallSince;
 
     public SessionMachine(Instant startedAt, Duration maxDuration, Duration admitTimeout, Duration aloneGrace) {
@@ -169,9 +171,11 @@ public final class SessionMachine {
                 }
                 if (others < 0) return Step.NONE;
                 if (others > 0) {
+                    sawOthers = true;
                     aloneSince = null;
                     return Step.NONE;
                 }
+                if (!sawOthers) return Step.NONE;
                 if (aloneSince == null) aloneSince = now;
                 return Duration.between(aloneSince, now).compareTo(aloneGrace) >= 0 ? finish(null, Outcome.UPLOAD, null) : Step.NONE;
         }

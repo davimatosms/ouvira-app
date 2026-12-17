@@ -49,6 +49,9 @@ public class GoogleMeetBot implements MeetingBot {
         static final Pattern INVALID_LINK = Pattern.compile("Check your meeting code|Invalid video call name|meeting code (is )?(invalid|not valid)|(video call|meeting) (link )?(is invalid|has expired|isn't valid)", Pattern.CASE_INSENSITIVE);
         /** Na falha de entrada: reunião que só aceita quem tem login (convidado anônimo barrado). */
         static final Pattern SIGN_IN_REQUIRED = Pattern.compile("Sign in to join|sign in with your Google account|You can't join this video call|Only (people|users) (in|from) .+ can join", Pattern.CASE_INSENSITIVE);
+        /** Aviso do Meet quando só o robô ficou na sala. */
+        static final Pattern ALONE = Pattern.compile("You're the only one here|You are the only one here|No one else is here"
+                + "|Você é a única pessoa aqui|Você é o único participante|Ninguém mais está aqui", Pattern.CASE_INSENSITIVE);
         static final Pattern ENDED = Pattern.compile("meeting has ended|You left the meeting|call has ended|Return to home screen|A reunião terminou|Você saiu da reunião|"
                 + "A chamada terminou|Voltar para a tela inicial", Pattern.CASE_INSENSITIVE);
 
@@ -108,21 +111,36 @@ public class GoogleMeetBot implements MeetingBot {
         return JoinProblem.UNKNOWN;
     }
 
+    /**
+     * Quantas pessoas além do robô estão na chamada. O número vem do selo do botão "Pessoas"; o Meet esconde o
+     * selo quando só tem uma pessoa na sala, então sem número contamos os quadros de vídeo (um por pessoa, o do
+     * robô incluído) e, por fim, o aviso "você é o único aqui". -1 quando nada disso dá para ler.
+     */
     @Override
     public int othersCount(Page page) {
+        int total;
         try {
             Object n = page.evaluate("""
                     (sel) => {
+                      const num = (t) => { const m = (t || '').match(/\\d+/); return m ? parseInt(m[0], 10) : null; };
                       const b = document.querySelector(sel);
-                      if (!b) return -1;
-                      const m = (b.innerText || b.getAttribute('aria-label') || '').match(/\\d+/);
-                      return m ? parseInt(m[0], 10) : -1;
+                      if (b) {
+                        let n = num(b.innerText);
+                        if (n === null) n = num(b.getAttribute('aria-label'));
+                        const box = b.parentElement;
+                        if (n === null && box && (box.innerText || '').length <= 12) n = num(box.innerText);
+                        if (n !== null) return n;
+                      }
+                      const ids = new Set();
+                      document.querySelectorAll('[data-participant-id]').forEach(e => ids.add(e.getAttribute('data-participant-id')));
+                      return ids.size > 0 ? ids.size : -1;
                     }""", Sel.PEOPLE);
-            int total = ((Number) n).intValue();
-            return total < 0 ? -1 : Math.max(0, total - 1);   // tira o próprio robô
+            total = ((Number) n).intValue();
         } catch (RuntimeException e) {
-            return -1;
+            total = -1;
         }
+        if (total < 0) return Dom.textVisible(page, Sel.ALONE) ? 0 : -1;
+        return Math.max(0, total - 1);   // tira o próprio robô
     }
 
     @Override

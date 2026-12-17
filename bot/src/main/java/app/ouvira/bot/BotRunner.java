@@ -42,7 +42,7 @@ public class BotRunner {
     private static final Duration LOOP = Duration.ofSeconds(2);
     private static final Duration HEARTBEAT = Duration.ofSeconds(20);
     /** Sozinho na chamada por este tempo: o robô sai (alguém pode ter caído e voltado). */
-    static final Duration ALONE_GRACE = Duration.ofSeconds(120);
+    static final Duration ALONE_GRACE = Duration.ofSeconds(30);
     /** Esperas antes da 2ª e da 3ª tentativa de enviar o áudio (a API pode estar reiniciando num deploy). */
     static final List<Duration> UPLOAD_RETRY_WAITS = List.of(Duration.ofSeconds(10), Duration.ofSeconds(30));
     static final String SILENT_DETAIL = "O robô gravou, mas não chegou som da reunião. Use a extensão nesta reunião.";
