@@ -134,6 +134,10 @@ O service worker fala com o documento offscreen por mensagem. Se a mensagem de c
 ## Pílula depois de atualizar a extensão (#368)
 Ao atualizar ou recarregar a extensão, o content script antigo fica na aba sem ligação com ela (`chrome.runtime.id` some) e a gravação já parou. A pílula confere a ligação a cada segundo: perdida, ela sai da tela e o aviso ao fechar a aba (#270) é desligado. Os botões Parar e Pausar também conferem antes de mandar a mensagem, sem erro no console da página. Regra em `src/pilula-orfa.ts`.
 
+## Testes do medidor da pílula (#375)
+
+`test/pilula-medidor.test.ts` cobre `barrasAcesas`: silêncio e valores que não são número apagam tudo, o limiar acende uma barra, voz alta acende as quatro sem passar de `BARRAS`, e o número de barras sobe uma de cada vez ao longo da faixa de -46 a -16 dBFS.
+
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`). Até lá, fora do demo, a tela Entrar mostra só o e-mail (#338, `mostrarGoogle` em `src/config.ts`).
 - Login por e-mail com o captcha ligado: falta testar de ponta a ponta com a site key real (o domínio do app precisa estar na lista de hostnames do Turnstile).
