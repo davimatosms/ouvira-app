@@ -40,7 +40,7 @@ abstract class LeituraDaTelaTest {
     void comOPainelAbertoLeOsNomesSemORoboESemOsParenteses() {
         fake.visible.add(itensDePessoas());
         fake.visible.add(campoDoChat);
-        fake.innerTexts.put(itensDePessoas(), List.of("Ana Souza (You)\nOrganizer", "Ouvira Notetaker", "Bruno (Presenting)", "Ana Souza"));
+        fake.innerTexts.put(itensDePessoas(), List.of("Ana Souza (Meeting host)\nOrganizer", "Ouvira Notetaker (You)", "Bruno (Presenting)", "Ana Souza"));
 
         assertEquals(List.of("Ana Souza", "Bruno"), bot.participantNames(fake.page, "Ouvira Notetaker"));
         assertFalse(fake.clicked.contains(pessoas), "o painel já estava aberto");
