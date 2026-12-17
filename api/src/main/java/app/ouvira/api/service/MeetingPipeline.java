@@ -69,6 +69,7 @@ public class MeetingPipeline {
     private final PlanService plans;
     private final LiveTranscriptionService live;
     private final ParticipantMailer participantMailer;
+    private final MeetSpeakers meetSpeakers;
 
     /** O áudio que fica guardado: chave no storage, tamanho e tipo. */
     record KeptAudio(String key, long sizeBytes, String contentType) {}
@@ -79,8 +80,10 @@ public class MeetingPipeline {
                            SummaryRepository summaries, TaskRepository tasks, JobQueueRepository jobs,
                            UsageService usage, MeetingNotifier notifier, WebhookService webhooks, ChunkIndexer indexer,
                            PlatformTransactionManager txManager,
-                           PlanService plans, LiveTranscriptionService live, ParticipantMailer participantMailer) {
+                           PlanService plans, LiveTranscriptionService live, ParticipantMailer participantMailer,
+                           MeetSpeakers meetSpeakers) {
         this.participantMailer = participantMailer;
+        this.meetSpeakers = meetSpeakers;
         this.plans = plans;
         this.live = live;
         this.speechToText = speechToText;
@@ -121,7 +124,7 @@ public class MeetingPipeline {
             List<SpeakerSegment> speakerSegments = diarize(wav);
 
             progress(job, "ALIGN", 60);
-            List<Aligner.Turn> turns = align(transcript, speakerSegments);
+            List<Aligner.Turn> turns = align(transcript, meetSpeakers(job.getMeetingId()), speakerSegments);
 
             progress(job, "SUMMARIZE", 70);
             MeetingSummary result = summarize(job.getMeetingId(), turns);
@@ -176,6 +179,21 @@ public class MeetingPipeline {
         return Aligner.align(transcript, speakerSegments);
     }
 
+    List<Aligner.Turn> align(Transcript transcript, List<SpeakerSegment> named, List<SpeakerSegment> speakerSegments) {
+        return Aligner.align(transcript, named, speakerSegments);
+    }
+
+    /** Quem o Meet mostrou falando (robô). Melhor esforço: sem isso, a transcrição sai com "Falante N". */
+    List<SpeakerSegment> meetSpeakers(Long meetingId) {
+        if (meetSpeakers == null) return List.of();
+        try {
+            return meetSpeakers.timeline(meetingId);
+        } catch (RuntimeException e) {
+            log.warn("Reunião {}: sem os nomes do Meet: {}", meetingId, e.getMessage());
+            return List.of();
+        }
+    }
+
     MeetingSummary summarize(Long meetingId, List<Aligner.Turn> turns) {
         Meeting meeting = meetings.findById(meetingId).orElse(null);
         String type = meeting == null ? "geral" : meeting.getType();
@@ -214,7 +232,11 @@ public class MeetingPipeline {
 
             Map<String, Speaker> bySpeaker = new LinkedHashMap<>();
             for (Aligner.Turn turn : turns) {
-                bySpeaker.computeIfAbsent(turn.speakerId(), label -> speakers.save(new Speaker(meetingId, label)));
+                bySpeaker.computeIfAbsent(turn.speakerId(), label -> {
+                    Speaker speaker = new Speaker(meetingId, label);
+                    speaker.setDisplayName(MeetSpeakers.nameOf(label));   // nome do Meet; editável na tela
+                    return speakers.save(speaker);
+                });
             }
             List<Segment> rows = new ArrayList<>();
             for (Aligner.Turn turn : turns) {

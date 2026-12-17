@@ -358,6 +358,28 @@ public class BotService {
         log.info("Sessão {}: robô viu {} participante(s)", sessionId, clean.size());
     }
 
+    /**
+     * Quem o Meet mostrou falando (#443). Guarda só nome e tempos, em ordem, sem trechos vazios. O nome não vai para o
+     * log: ele é dado de quem estava na reunião.
+     */
+    @Transactional
+    public void reportSpeakers(long sessionId, List<app.ouvira.api.dto.BotInternalDtos.SpeakerTurn> turns) {
+        BotSession s = find(sessionId);
+        List<MeetSpeakers.Turn> clean = turns.stream()
+                .filter(t -> t.name() != null && t.endMs() > t.startMs())
+                .map(t -> new MeetSpeakers.Turn(t.name().strip().replaceAll("\\s+", " "), t.startMs(), t.endMs()))
+                .filter(t -> !t.name().isEmpty())
+                .sorted(java.util.Comparator.comparingLong(MeetSpeakers.Turn::startMs))
+                .toList();
+        try {
+            s.setSpeakersJson(json.writeValueAsString(clean));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+        sessions.save(s);
+        log.info("Sessão {}: robô registrou {} trecho(s) de fala com nome", sessionId, clean.size());
+    }
+
     /** Alguém digitou o comando de saída no chat: apaga tudo desta reunião, como o read.ai. */
     @Transactional
     public void optOut(long sessionId) {
