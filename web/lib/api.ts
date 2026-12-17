@@ -8,7 +8,7 @@ import { lerTrecho } from "./trechoBusca";
 import { type Pagina, cursorDe, juntarPaginas } from "./paginas";
 import { precisaRenovar, travaAtiva } from "./sessao";
 import { PLAN_CATALOG } from "./plans";
-import type { AdminInvite, AdminMetrics, AdminWaitlist, Answer, AskHistoryItem, AutoJoinRule, BotSession, BotSettings, CalendarConnection, CalendarEvent, CalendarId, CheckoutInput, CoachReport, CoachTrends, CoachWeekly, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, LiveView, McpInfo, McpToken, Me, Meeting, MeetingExport, MeetingInsights, MeetingSource, MeetingSummary, MeetingTeam, MeetingType, Plan, Preferences, PublicShare, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Subscription, Task, Team, TeamInvite, TeamMember, TrainingConsent, User, Webhook, WebhookDelivery, WebhookEvent } from "./types";
+import type { AdminInvite, AdminMetrics, AdminWaitlist, Answer, AskHistoryItem, AutoJoinRule, BotSession, BotSettings, CalendarConnection, CalendarEvent, CalendarId, CheckoutInput, CoachReport, CoachTrends, CoachWeekly, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, LiveView, McpInfo, McpToken, Me, Meeting, MeetingExport, MeetingInsights, MeetingSource, MeetingSummary, MeetingTeam, MeetingType, Plan, Preferences, PublicShare, PublicTranscript, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Subscription, Task, Team, TeamInvite, TeamMember, TrainingConsent, User, Webhook, WebhookDelivery, WebhookEvent } from "./types";
 
 export const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
 export const IS_DEMO = !BASE;
@@ -837,6 +837,31 @@ export const api = {
       tasks: (raw.tasks ?? []).map((t) => ({ ...t, startSec: t.startSec ?? 0 })),
       segments: raw.includeTranscript ? raw.segments ?? [] : null,
     };
+  },
+  /**
+   * Transcrição pública (`GET /api/public/transcricao/{token}`), enviada a quem participou da reunião (#317).
+   * Mesmos erros da página do link: SHARE_NOT_FOUND (404) e SHARE_RATE_LIMITED (429).
+   */
+  async getPublicTranscript(token: string): Promise<PublicTranscript> {
+    if (IS_DEMO) {
+      const r = await demo.publicShare(token === "demo" ? "demo" : token);
+      if (r === "loading") return new Promise<PublicTranscript>(() => {});
+      if ("code" in r) throw new ApiError("", r.code === "SHARE_RATE_LIMITED" ? 429 : 404, r.code === "SHARE_RATE_LIMITED" ? r.code : "SHARE_NOT_FOUND", "demo-0042");
+      return { title: r.title, createdAt: r.createdAt, durationSec: r.durationSec, speakers: r.speakers, segments: r.segments ?? [] };
+    }
+    let res: Response;
+    try {
+      res = await fetch(`${BASE}/api/public/transcricao/${encodeURIComponent(token)}`, { credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer" });
+    } catch {
+      throw new ApiError("Sem conexão com o servidor. Confira sua internet e tente de novo.", 0);
+    }
+    const rid = res.headers.get("X-Request-Id") ?? undefined;
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      throw new ApiError(body?.message ?? "", res.status, body?.code ?? undefined, rid);
+    }
+    const raw = (await res.json()) as Omit<PublicTranscript, "speakers"> & { speakers: RawSpeaker[] };
+    return { ...raw, speakers: (raw.speakers ?? []).map(toSpeaker), segments: raw.segments ?? [] };
   },
 
   // ---- tarefas e perguntas

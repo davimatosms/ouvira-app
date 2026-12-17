@@ -5,9 +5,19 @@ import { readFileSync, readdirSync, statSync, writeFileSync, existsSync } from "
 import { join, relative, sep } from "node:path";
 import { deflateRawSync, crc32 as crc32Nativo } from "node:zlib";
 import { fileURLToPath } from "node:url";
+import { loadEnv } from "vite";
+import { conferirPacote, mensagemDeErro } from "./conferir-pacote.mjs";
 
 const raiz = fileURLToPath(new URL("..", import.meta.url));
 const dist = join(raiz, "dist");
+
+// Mesmas variáveis que o Vite usou no build: arquivos .env da pasta e o ambiente (#337).
+const env = { ...loadEnv("production", raiz, "VITE_"), OUVIRA_PACK_DEMO: process.env.OUVIRA_PACK_DEMO };
+const erros = conferirPacote(env);
+if (erros.length) {
+  console.error(mensagemDeErro(erros));
+  process.exit(1);
+}
 
 if (!existsSync(join(dist, "manifest.json"))) {
   console.error("dist/manifest.json não existe. Rode npm run build antes.");

@@ -86,6 +86,22 @@ def entrar(h):
     ]
 
 
+
+def entrar_so_email(h):
+    """#338: sem o client id do Google (fora do demo), a tela Entrar mostra só o e-mail."""
+    cx = W / 2
+    return [
+        circulo(cx, 150, 90, "url(#gHalo)", id="so-email-halo"),
+        ui.simbolo(cx - 36, 114, 72, "so-email-simbolo"),
+        txt(cx, 252, "Conecte sua conta Ouvira", 20, 800, COR["texto"], "middle", ls=-0.4, id="so-email-titulo"),
+        txt(cx, 282, "\n".join(ui.quebrar("Entre para gravar reuniões do Meet e do Teams e receber o resumo por e-mail.", 14, 290)),
+            14, 400, COR["texto_sec"], "middle", lh=1.5, id="so-email-texto"),
+        ui.campo(16, 342, 328, "E-mail", "voce@empresa.com", id="so-email-campo"),
+        ui.botao(16, 422, "Enviar código", "primario", "lg", None, w=328, id="so-email-enviar"),
+        txt(cx, 500, "Sem bot na chamada. A gente só ouve a aba.", 12, 500, COR["texto_mudo"], "middle", id="so-email-nota"),
+        rodape(h, "Ao entrar, você aceita os Termos e a Política de Privacidade"),
+    ]
+
 def codigo(h):
     cx = W / 2
     p = [txt(cx, 112, "Digite o código", 20, 800, COR["texto"], "middle", ls=-0.4, id="codigo-titulo"),
@@ -626,6 +642,7 @@ def envio_adiado(h):
 if __name__ == "__main__":
     icones()
     popup("01-entrar.svg", 560, "Ouvira · Entrar", entrar, logado=False)
+    popup("01e-entrar-so-email.svg", 560, "Ouvira · Entrar só com e-mail", entrar_so_email, logado=False)
     popup("01b-codigo.svg", 460, "Ouvira · Digite o código", codigo, logado=False)
     popup("01d-sessao-expirada.svg", 560, "Ouvira · Sessão expirada", entrar_expirada, logado=False)
     verificacao()
