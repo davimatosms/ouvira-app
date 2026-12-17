@@ -740,7 +740,7 @@ def lista_mobile():
         x += ui.chip_larg(t) + 8
     p.append(ui.retangulo(16, 208, MW - 32, 56, 14, C["aviso_bg"], "#B45309", 1.5, id="aviso-fila-fundo"))
     p.append(ui.icone("relogio", 30, 226, 20, C["aviso"], 2, "aviso-fila-icone"))
-    p.append(ui.txt(58, 232, "1 reunião na fila: a cota de hoje acabou.\nProcessamos amanhã cedo.", 12, 600, "#B45309", lh=1.45, id="aviso-fila-texto"))
+    p.append(ui.txt(58, 232, "1 reunião na fila. Ela sai sozinha;\nabra a reunião para ver a previsão.", 12, 600, "#B45309", lh=1.45, id="aviso-fila-texto"))
     dados = [("Daily · Time de Produto", "Hoje, 09:30 · 18 min", "processando", (0, 1, 2)),
              ("Reunião com cliente · Marlin", "Ontem, 16:00 · 52 min", "fila", (0, 1, 4)),
              ("Planejamento do Projeto X", "Ter, 24 nov · 1 h 12 min", "pronta", (0, 1, 2)),
@@ -884,7 +884,7 @@ def tela_lista_selos():
         p.append(ui.chip(x, 204, t, i == 0, id=f"filtro-{i + 1}"))
         x += ui.chip_larg(t) + 8
     p.append(ui.retangulo(CX, 260, CW, 48, 14, C["aviso_bg"], "#B45309", 1.5, id="aviso-fila-fundo"))
-    p.append(ui.txt(CX + 18, 289, "1 reunião na fila: a cota gratuita de transcrição de hoje acabou. Ela será processada amanhã cedo.", 14, 400, "#B45309", id="aviso-fila-texto"))
+    p.append(ui.txt(CX + 18, 289, "1 reunião na fila. Ela sai sozinha, sem reenviar nada; abra a reunião para ver a previsão.", 14, 400, "#B45309", id="aviso-fila-texto"))
     p.append(v1.rotulo_grupo(CX, 348, "RECENTES", "lista-rotulo"))
     dados = [("Alinhamento semanal · Operações", "Hoje, 11:15 · 41 min", "processando", ()),
              ("Revisão do orçamento 2027", "Hoje, 10:40 · 1 h 03 min", "fila", ()),
