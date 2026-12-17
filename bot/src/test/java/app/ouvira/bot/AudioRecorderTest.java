@@ -53,4 +53,30 @@ class AudioRecorderTest {
         while (recorder.isRecording()) Thread.sleep(10);
         assertFalse(recorder.isRecording());
     }
+
+    @Test
+    void leOVolumeMaximoDaSaidaDoFfmpeg() {
+        String out = """
+                [Parsed_volumedetect_0 @ 0x55d] n_samples: 160000
+                [Parsed_volumedetect_0 @ 0x55d] mean_volume: -35.2 dB
+                [Parsed_volumedetect_0 @ 0x55d] max_volume: -12.3 dB
+                """;
+        assertEquals(-12.3, AudioRecorder.parseMaxVolume(out).getAsDouble(), 0.001);
+        assertEquals(-91.0, AudioRecorder.parseMaxVolume("max_volume: -91.0 dB").getAsDouble(), 0.001);
+        assertEquals(0.0, AudioRecorder.parseMaxVolume("max_volume: 0.0 dB").getAsDouble(), 0.001);
+        assertEquals(Double.NEGATIVE_INFINITY, AudioRecorder.parseMaxVolume("max_volume: -inf dB").getAsDouble());
+        assertTrue(AudioRecorder.parseMaxVolume("Invalid data found when processing input").isEmpty());
+    }
+
+    @Test
+    void silencioFicaAbaixoDoLimiteEFalaFicaAcima() {
+        assertTrue(-91.0 < AudioRecorder.SILENCE_DB);
+        assertTrue(-12.3 >= AudioRecorder.SILENCE_DB);
+    }
+
+    @Test
+    void medirOVolumeDeArquivoQueNaoExisteDevolveVazio() {
+        AudioRecorder recorder = new AudioRecorder(1, Path.of("/tmp"));
+        assertTrue(recorder.maxVolume(Path.of("/tmp/nao-existe-ouvira-" + System.nanoTime() + ".ogg")).isEmpty());
+    }
 }

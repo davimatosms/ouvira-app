@@ -348,6 +348,37 @@ class BotServiceTest {
     }
 
     @Test
+    void audioDepoisDeUmErroMantemOMotivoAoProcessar() {
+        BotSession s = session(5, 7, BotStatus.GRAVANDO, Duration.ofMinutes(-30));
+        when(sessions.findById(5L)).thenReturn(Optional.of(s));
+        String motivo = "O robô gravou, mas não chegou som da reunião. Use a extensão nesta reunião.";
+        bots.report(5, "ERRO", motivo);
+        assertEquals(BotStatus.ERRO, s.getStatus());
+        MockMultipartFile file = new MockMultipartFile("file", "reuniao.webm", "audio/webm", new byte[] {1, 2, 3});
+        when(uploads.uploadFromBot(7L, file, "Daily", "bot_meet")).thenReturn(new QueueResponse(new java.util.UUID(0, 99L), "QUEUED", 1, "em breve"));
+        when(meetings.findIdByPublicId(new java.util.UUID(0, 99L))).thenReturn(Optional.of(99L));
+
+        bots.receiveAudio(5, file);
+
+        assertEquals(BotStatus.PROCESSANDO, s.getStatus());
+        assertEquals(motivo, s.getDetail(), "o motivo do erro continua visível enquanto processa");
+    }
+
+    @Test
+    void audioSemErroAntesProcessaSemMotivo() {
+        BotSession s = session(5, 7, BotStatus.GRAVANDO, Duration.ofMinutes(-30));
+        when(sessions.findById(5L)).thenReturn(Optional.of(s));
+        MockMultipartFile file = new MockMultipartFile("file", "reuniao.webm", "audio/webm", new byte[] {1, 2, 3});
+        when(uploads.uploadFromBot(7L, file, "Daily", "bot_meet")).thenReturn(new QueueResponse(new java.util.UUID(0, 99L), "QUEUED", 1, "em breve"));
+        when(meetings.findIdByPublicId(new java.util.UUID(0, 99L))).thenReturn(Optional.of(99L));
+
+        bots.receiveAudio(5, file);
+
+        assertEquals(BotStatus.PROCESSANDO, s.getStatus());
+        assertNull(s.getDetail());
+    }
+
+    @Test
     void audioDeSessaoCanceladaOuDeOptOutEhRecusado() {
         BotSession s = session(5, 7, BotStatus.OPT_OUT, Duration.ZERO);
         when(sessions.findById(5L)).thenReturn(Optional.of(s));

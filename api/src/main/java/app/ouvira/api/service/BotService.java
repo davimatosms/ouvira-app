@@ -328,7 +328,10 @@ public class BotService {
             BotSession fresh = sessions.findById(sessionId).orElseThrow();
             OffsetDateTime now = now();
             fresh.setMeetingId(meetingId);
-            move(fresh, BotStatus.PROCESSANDO, null, now);
+            // depois de um ERRO (gravador falhou, gravação em silêncio), o motivo continua na tela enquanto processa:
+            // é ele que explica por que a transcrição pode vir curta ou vazia
+            String keep = fresh.getStatus() == BotStatus.ERRO ? fresh.getDetail() : null;
+            move(fresh, BotStatus.PROCESSANDO, keep, now);
             mirror(fresh, now);
             shareWithFollowers(fresh);
             return new BotInternalDtos.AudioReceipt(meetingId);
