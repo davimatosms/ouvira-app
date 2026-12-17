@@ -462,6 +462,23 @@ class BotServiceTest {
     }
 
     @Test
+    void enviarRoboAgoraDeNovoDepoisQueORoboDaAgendaFalhouNaoRepeteOEvento() {
+        CalendarEvent agora = event(42, 7, MeetingPlatform.MEET, MEET, Duration.ofMinutes(-40), true, false);
+        when(events.findByOwnerIdAndEndsAtAfterOrderByStartsAtAsc(7L, T0.minusMinutes(15))).thenReturn(List.of(agora));
+        BotSession falhou = new BotSession(7L, MeetingPlatform.MEET, MEET, "MEET:abc-defg-hij", "Daily", T0.minusMinutes(40), null, T0.minusMinutes(41), false);
+        falhou.moveTo(BotStatus.ERRO, null, "[]", T0.minusMinutes(30));
+        falhou.setCalendarEventId(42L);
+        when(sessions.findFirstByCalendarEventIdAndStatusNot(42L, BotStatus.CANCELADO)).thenReturn(Optional.of(falhou));
+
+        bots.join(7, MEET);
+
+        BotSession s = saved();
+        assertNull(s.getCalendarEventId());   // não quebra o índice único do evento
+        assertEquals("Daily", s.getTitle());
+        assertTrue(s.isManual());
+    }
+
+    @Test
     void enviarRoboAgoraSemEventoParecidoFicaSemAgenda() {
         CalendarEvent longe = event(40, 7, MeetingPlatform.MEET, MEET, Duration.ofHours(3), true, false);
         when(events.findByOwnerIdAndEndsAtAfterOrderByStartsAtAsc(7L, T0.minusMinutes(15))).thenReturn(List.of(longe));

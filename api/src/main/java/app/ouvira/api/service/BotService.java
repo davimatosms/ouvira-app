@@ -171,7 +171,12 @@ public class BotService {
         Optional<CalendarEvent> ev = eventFor(userId, link, now);
         String title = ev.map(CalendarEvent::getTitle).filter(t -> t != null && !t.isBlank())
                 .orElse("Reunião no " + link.platform().label());
-        BotSession s = create(userId, ev.map(CalendarEvent::getId).orElse(null), link, title, now, null, true, now);
+        // o evento só aceita uma sessão não cancelada (uq_bot_session_event): se o robô da agenda já existe
+        // (falhou, terminou ou começou há mais de 30 min), esta fica sem evento, como antes, só com o título
+        Long eventId = ev.map(CalendarEvent::getId)
+                .filter(id -> sessions.findFirstByCalendarEventIdAndStatusNot(id, BotStatus.CANCELADO).isEmpty())
+                .orElse(null);
+        BotSession s = create(userId, eventId, link, title, now, null, true, now);
         return view(s);
     }
 
