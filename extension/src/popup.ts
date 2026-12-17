@@ -3,6 +3,7 @@ import "./popup.css";
 import { chaveReuniao, PLATAFORMAS_DE_REUNIAO, teclaDoComando, tituloReuniao, type Avisado } from "./atalho";
 import * as api from "./api";
 import { barraEnvio, porcentagem } from "./barra-envio";
+import { ESPERA_REENVIO_MS, segundosParaReenviar, textoReenvio } from "./reenvio";
 import {
   aplicarChegadaDaLista, htmlBlocoRecentes, montarRecentes, podeEscreverPronto, type ItemRecente, type TelaRecentes,
 } from "./recentes";
@@ -98,7 +99,7 @@ function telaEntrar() {
     email = ($("#email") as HTMLInputElement).value.trim();
     if (!email) return;
     busy = true; formError = ""; render();
-    try { await pedirCodigo(); view = "codigo"; resendAt = Date.now() + 60_000; }
+    try { await pedirCodigo(); view = "codigo"; resendAt = Date.now() + ESPERA_REENVIO_MS; }
     catch (err) { formError = (err as Error).message; }
     busy = false; render();
   }, "submit");
@@ -153,11 +154,10 @@ function telaCodigo() {
   on("#trocar", () => { view = "auto"; formError = ""; void chrome.storage.local.remove("loginPendente"); render(); });
   const upd = () => {
     const el = $("#reenviar"); if (!el) return;
-    const s = Math.ceil((resendAt - Date.now()) / 1000);
-    el.innerHTML = s > 0 ? `Reenviar em 0:${String(s).padStart(2, "0")}` : `<a href="#" class="link" id="reenvia">Reenviar código</a>`;
-    $("#reenvia")?.addEventListener("click", async (e) => {
-      e.preventDefault();
-      try { await pedirCodigo(); resendAt = Date.now() + 60_000; formError = ""; } catch (err) { formError = (err as Error).message; }
+    const s = segundosParaReenviar(resendAt);
+    el.innerHTML = s > 0 ? esc(textoReenvio(s)) : `<button type="button" class="link" id="reenvia">Reenviar código</button>`;
+    $("#reenvia")?.addEventListener("click", async () => {
+      try { await pedirCodigo(); resendAt = Date.now() + ESPERA_REENVIO_MS; formError = ""; } catch (err) { formError = (err as Error).message; }
       render();
     });
   };
@@ -522,7 +522,7 @@ function desenhar(): void | Promise<void> {
   const lp = (await chrome.storage.local.get("loginPendente")).loginPendente as LoginPendente | undefined;
   if (!auth && lp) {
     email = lp.email;
-    if (lp.sentAt && Date.now() - lp.sentAt < LOGIN_PENDENTE_MS) { view = "codigo"; resendAt = lp.sentAt + 60_000; }
+    if (lp.sentAt && Date.now() - lp.sentAt < LOGIN_PENDENTE_MS) { view = "codigo"; resendAt = lp.sentAt + ESPERA_REENVIO_MS; }
   }
   // O atalho de teclado pediu o consentimento (#194): abre direto em "Avise os participantes".
   const { abrirConsent } = await chrome.storage.local.get("abrirConsent");
@@ -539,5 +539,5 @@ function desenhar(): void | Promise<void> {
     if (c.sessaoExpirada) sessaoExpirada = !!c.sessaoExpirada.newValue;
     if (c.auth || c.sessaoExpirada) { auth = (c.auth ? c.auth.newValue : auth) ?? null; if (!auth) recentes = []; render(); }
   });
-  window.setInterval(() => { if (view === "codigo" && $("#reenviar")) { const s = Math.ceil((resendAt - Date.now()) / 1000); if (s >= -1 && s <= 60) { const el = $("#reenviar")!; if (s > 0) el.textContent = `Reenviar em 0:${String(s).padStart(2, "0")}`; else if (!$("#reenvia")) render(); } } }, 1000);
+  window.setInterval(() => { if (view === "codigo" && $("#reenviar")) { const s = segundosParaReenviar(resendAt); if (Date.now() - resendAt <= 1000) { const el = $("#reenviar")!; if (s > 0) el.textContent = textoReenvio(s); else if (!$("#reenvia")) render(); } } }, 1000);
 })();

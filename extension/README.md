@@ -142,6 +142,10 @@ Ao atualizar ou recarregar a extensão, o content script antigo fica na aba sem 
 
 Na tela "Salvando na sua conta", a barra de envio agora tem nome ("Envio da gravação") e valor em texto ("40%"), então o leitor de tela diz do que é a barra. A porcentagem fica sempre entre 0 e 100. O HTML sai de `src/barra-envio.ts`, com teste. Nada muda no visual.
 
+## Contador do reenvio do código (#379)
+
+Na tela "Digite o código", o contador começa em "Reenviar em 1:00" (antes mostrava "0:60") e conta em minutos e segundos (`src/reenvio.ts`, com teste). Quando o tempo acaba, "Reenviar código" é um botão com a aparência do link de antes, então o leitor de tela anuncia "botão" e Espaço ou Enter reenviam.
+
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`). Até lá, fora do demo, a tela Entrar mostra só o e-mail (#338, `mostrarGoogle` em `src/config.ts`).
 - Login por e-mail com o captcha ligado: falta testar de ponta a ponta com a site key real (o domínio do app precisa estar na lista de hostnames do Turnstile).
