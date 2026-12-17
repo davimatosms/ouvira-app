@@ -14,7 +14,7 @@ import java.time.Instant;
  *    +-----------(recusado | tempo de admissão esgotado)--> FINISHED(NOT_ADMITTED)
  *    qualquer fase: /sair-ouvira --> FINISHED(OPT_OUT)    pessoa tirou o robô --> FINISHED(DISCARD)    erro --> FINISHED(FAILED|UPLOAD)
  *    RECORDING: gravador falhou --> FINISHED(UPLOAD do que já foi gravado, se houver)
- *    RECORDING: fora da chamada (tela não reconhecida) por OUT_OF_CALL_GRACE --> FINISHED(UPLOAD), como o fim da reunião
+ *    RECORDING: fora da chamada (tela não reconhecida, de espera ou de recusa) por OUT_OF_CALL_GRACE --> FINISHED(UPLOAD), como o fim da reunião
  *    qualquer fase: o navegador caiu --> FINISHED(UPLOAD gravando | FAILED antes), na hora
  *    qualquer fase: robô desligando (deploy, reinício) --> FINISHED(UPLOAD gravando | FAILED antes)
  * </pre>
@@ -109,10 +109,14 @@ public final class SessionMachine {
     public Step on(Signal signal, Instant now) {
         if (phase == Phase.FINISHED) return Step.NONE;
         return switch (signal) {
-            case IN_LOBBY -> phase == Phase.JOINING ? move(Phase.WAITING, "SALA_DE_ESPERA", null, null) : Step.NONE;
+            case IN_LOBBY -> switch (phase) {
+                case JOINING -> move(Phase.WAITING, "SALA_DE_ESPERA", null, null);
+                case RECORDING -> outOfCall(now);   // mandado de volta à espera, ou tela de fim parecida: sem botão de sair
+                default -> Step.NONE;
+            };
             case ADMITTED -> phase == Phase.RECORDING ? backInCall() : admitted(now);
             case OUT_OF_CALL -> phase == Phase.RECORDING ? outOfCall(now) : Step.NONE;
-            case DENIED -> phase == Phase.RECORDING ? Step.NONE : notAdmitted("O anfitrião recusou a entrada do Ouvira Notetaker.");
+            case DENIED -> phase == Phase.RECORDING ? outOfCall(now) : notAdmitted("O anfitrião recusou a entrada do Ouvira Notetaker.");
             case REMOVED -> phase == Phase.RECORDING
                     ? finish("REMOVIDO", Outcome.DISCARD, "O Ouvira foi removido da chamada. Nada desta reunião foi guardado.")
                     : notAdmitted("O Ouvira foi removido da chamada antes de entrar.");
