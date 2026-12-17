@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  aoAtualizar, aoReabrir, comoBaixar, chaveTrecho, guardaTrechos, MSG_CHROME_FECHOU, MSG_FECHOU_GRAVANDO, MSG_GUARDADA,
+  aoAtualizar, aoReabrir, capturaPerdidaOuGuardada, comoBaixar, chaveTrecho, MSG_CAPTURA_PAROU_GUARDADA, guardaTrechos, MSG_CHROME_FECHOU, MSG_FECHOU_GRAVANDO, MSG_GUARDADA,
 } from "../src/guardada";
 import { MSG_CAPTURA_PERDIDA } from "../src/captura-perdida";
 import type { RecState } from "../src/types";
@@ -134,4 +134,27 @@ test("#439: as chaves dos trechos ficam em ordem de texto, que é a ordem do Ind
   const chaves = [0, 1, 9, 10, 99, 100, 12345].map(chaveTrecho);
   assert.deepEqual([...chaves].sort(), chaves);
   assert.equal(chaveTrecho(3), "gravando-000003");
+});
+
+test("#446: captura caiu com o Chrome aberto e trechos guardados: tentar de novo com o tempo salvo", () => {
+  for (const status of ["recording", "paused", "uploading"] as const) {
+    const r = capturaPerdidaOuGuardada({ ...base, status, live: true }, true, 300_000, 50_000);
+    assert.equal(r.status, "error");
+    assert.equal(r.retryable, true);
+    assert.equal(r.error, MSG_CAPTURA_PAROU_GUARDADA);
+    assert.equal(r.accumulatedMs, 300_000);
+    assert.equal(r.live, false);
+    assert.equal(r.progress, 0);
+  }
+});
+
+test("#446: sem o tempo salvo, usa o tempo gravado até agora", () => {
+  const gravando: RecState = { ...base, status: "recording", startedAt: 10_000, accumulatedMs: 60_000 };
+  assert.equal(capturaPerdidaOuGuardada(gravando, true, undefined, 40_000).accumulatedMs, 90_000);
+});
+
+test("#446: sem trechos guardados continua a captura perdida", () => {
+  const r = capturaPerdidaOuGuardada({ ...base, status: "recording" }, false);
+  assert.equal(r.error, MSG_CAPTURA_PERDIDA);
+  assert.equal(r.retryable, false);
 });
