@@ -57,6 +57,24 @@ def rodape(h, texto="Ouvira · Plano gratuito"):
     return txt(W / 2, h - 16, texto, 11.5, 500, COR["texto_mudo"], "middle", id="rodape-texto")
 
 
+def rodape_legal(h, pre):
+    """#359: rodapé da tela Entrar, com os Termos de uso e a Política de privacidade como links (duas linhas)."""
+    tam = 11.5
+    linhas = [(h - 31, [("Ao entrar, você aceita os ", False, "rodape-legal-1"), ("Termos de uso", True, "rodape-termos")]),
+              (h - 15, [("e a ", False, "rodape-legal-2"), ("Política de privacidade", True, "rodape-privacidade"),
+                        (".", False, "rodape-legal-3")])]
+    out = []
+    for y, partes in linhas:
+        larg = [ui.larg_texto(t, tam, 600 if lk else 500) for t, lk, _ in partes]
+        x = (W - sum(larg)) / 2
+        for (t, lk, i), w in zip(partes, larg):
+            out.append(txt(round(x, 1), y, t, tam, 600 if lk else 500,
+                           COR["primaria_escura"] if lk else COR["texto_mudo"],
+                           id=f"{pre}-{i}", deco="underline" if lk else None))
+            x += w
+    return out
+
+
 def google_g(x, y, s=20):
     k = s / 24
     return (f'<g id="logo-google" transform="translate({x} {y}) scale({round(k, 4)})">'
@@ -82,7 +100,7 @@ def entrar(h):
         ui.divisor(204, 427, 140, "entrar-ou-linha-dir"),
         ui.botao(16, 450, "Entrar com e-mail", "fantasma", "lg", None, w=328, id="entrar-email"),
         txt(cx, 524, "Sem bot na chamada. A gente só ouve a aba.", 12, 500, COR["texto_mudo"], "middle", id="entrar-nota"),
-        rodape(h, "Ao entrar, você aceita os Termos e a Política de Privacidade"),
+        *rodape_legal(h, "entrar"),
     ]
 
 
@@ -99,7 +117,7 @@ def entrar_so_email(h):
         ui.campo(16, 342, 328, "E-mail", "voce@empresa.com", id="so-email-campo"),
         ui.botao(16, 422, "Enviar código", "primario", "lg", None, w=328, id="so-email-enviar"),
         txt(cx, 500, "Sem bot na chamada. A gente só ouve a aba.", 12, 500, COR["texto_mudo"], "middle", id="so-email-nota"),
-        rodape(h, "Ao entrar, você aceita os Termos e a Política de Privacidade"),
+        *rodape_legal(h, "so-email"),
     ]
 
 def codigo(h):
@@ -231,9 +249,14 @@ DESCARTE_D = 52   # botão "Descartar gravação" (#357) abaixo de Pausar/Parar
 CONFIRMA_D = 118  # caixa de confirmação do descarte, no lugar do botão
 
 
-def gravando(h, descarte=False):
-    """descarte=True: a confirmação de descartar aberta (#357), com o foco em "Cancelar"."""
+def gravando(h, descarte=False, falhou=False):
+    """descarte=True: a confirmação de descartar aberta (#357), com o foco em "Cancelar".
+    falhou=True: o descarte não rodou; o aviso fica na tela Gravando, acima do botão (#357)."""
     d = CONFIRMA_D if descarte else DESCARTE_D
+    topo = []
+    if falhou:
+        faixa, fh = aviso(16, 364, 328, "Não conseguimos descartar a gravação. Tente de novo.", "aviso", "descarte-nao-rodou")
+        topo, d = [faixa], d + fh + 12
     if descarte:
         pergunta = ui.quebrar("Apagar esta gravação? Nada desta reunião vai ser guardado.", 14, 296)
         meio = [ui.card(16, 364, 328, 106, 14, "p", id="descartar-caixa"),
@@ -241,7 +264,7 @@ def gravando(h, descarte=False):
                 ui.botao(30, 418, "Cancelar", "secundario", "md", None, "foco", w=146, id="descartar-cancelar"),
                 ui.botao(184, 418, "Apagar", "perigo", "md", None, w=146, id="descartar-apagar")]
     else:
-        meio = [ui.botao(16, 364, "Descartar gravação", "fantasma", "md", None, w=328, id="descartar-gravacao")]
+        meio = [ui.botao(16, 364 + d - DESCARTE_D, "Descartar gravação", "fantasma", "md", None, w=328, id="descartar-gravacao")]
     return [
         circulo(W / 2 - 74, 104, 14, VERM, op=0.16, id="rec-halo-externo"),
         circulo(W / 2 - 74, 104, 9, VERM, op=0.28, id="rec-halo"),
@@ -253,6 +276,7 @@ def gravando(h, descarte=False):
         onda(36, 184, 288, 72),
         ui.botao(16, 300, "Pausar", "secundario", "lg", None, w=140, id="pausar"),
         ui.botao(164, 300, "Parar", "primario", "lg", None, w=180, id="parar-enviar"),
+        *topo,
         *meio,
         ui.icone("cadeado", 20, 377 + d, 15, COR["texto_sec"], 2, "nota-icone"),
         txt(41, 389 + d, "Áudio guardado por 1 ano ·\nvocê pode apagar quando quiser", 12.5, 400, COR["texto_sec"], lh=1.45, id="nota-apagar"),
@@ -578,7 +602,7 @@ def entrar_expirada(h):
         txt(cx, 432, "ou", 13, 500, COR["texto_mudo"], "middle", id="expirou-ou"),
         ui.divisor(204, 427, 140, "expirou-ou-linha-dir"),
         ui.botao(16, 450, "Entrar com e-mail", "fantasma", "lg", None, w=328, id="expirou-email"),
-        rodape(h, "Ao entrar, você aceita os Termos e a Política de Privacidade"),
+        *rodape_legal(h, "expirou"),
     ]
 
 
@@ -675,7 +699,7 @@ def envio_adiado(h):
 
 if __name__ == "__main__":
     icones()
-    popup("01-entrar.svg", 560, "Ouvira · Entrar", entrar, logado=False)
+    popup("01-entrar.svg", 576, "Ouvira · Entrar", entrar, logado=False)
     popup("01e-entrar-so-email.svg", 560, "Ouvira · Entrar só com e-mail", entrar_so_email, logado=False)
     popup("01b-codigo.svg", 460, "Ouvira · Digite o código", codigo, logado=False)
     popup("01d-sessao-expirada.svg", 560, "Ouvira · Sessão expirada", entrar_expirada, logado=False)
@@ -688,6 +712,8 @@ if __name__ == "__main__":
     popup("03-consentimento.svg", 520, "Ouvira · Consentimento", consentimento)
     popup("04-gravando.svg", 500 + DESCARTE_D, "Ouvira · Gravando", gravando)
     popup("04e-gravando-descartar.svg", 500 + CONFIRMA_D, "Ouvira · Descartar a gravação", lambda h: gravando(h, descarte=True))
+    popup("04f-gravando-descarte-nao-rodou.svg", 500 + DESCARTE_D + 72, "Ouvira · Descarte que não rodou",
+          lambda h: gravando(h, falhou=True))
     popup("02g-descarte-falhou.svg", 480, "Ouvira · Descarte sem confirmação do ao vivo", descarte_falhou)
     popup("04d-gravando-sair-bloqueado.svg", 500 + DESCARTE_D, "Ouvira · Gravando: sair bloqueado", gravando_sair_bloqueado, avatar="bloqueado")
     popup("04c-gravando-sem-som.svg", 470, "Ouvira · Gravando sem som", gravando_sem_som)

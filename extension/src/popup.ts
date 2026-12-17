@@ -7,11 +7,12 @@ import {
 } from "./recentes";
 import { config, isDemo, mostrarGoogle } from "./config";
 import { Acompanhamento, CHAVE_ULTIMA_REUNIAO, linkDaReuniao, type EstadoReuniao } from "./pronta";
+import { rodapeEntrar } from "./legal";
 import {
   CHAVE_MICROFONE, conferirEscolha, listaConfiavel, MSG_MICROFONE_SUMIU, opcoesMicrofone, type OpcaoMicrofone,
 } from "./microfone";
 import { avatarSair, botaoComFoco, mostrarConfirmacao, perguntaSair, saidaBloqueada } from "./sair";
-import { PERGUNTA_DESCARTAR, avisoDoDescarte, focoDoDescarte, podeDescartar, type AvisoDescarte, type ResultadoDescarte } from "./descartar";
+import { PERGUNTA_DESCARTAR, avisoContinua, avisoDoDescarte, focoDoDescarte, podeDescartar, type AvisoDescarte, type ResultadoDescarte } from "./descartar";
 import { TITULO_MAX, normalizarTitulo, tituloSugerido } from "./titulo";
 import { detectPlatform, fmtTime } from "./util";
 import { elapsedMs, LOGIN_PENDENTE_MS, MEETING_TYPES, MSG_SEM_SOM, type Auth, type LoginPendente, type MeetingType, type Msg, type RecState, type Usage } from "./types";
@@ -46,7 +47,7 @@ let confirmandoSaida = false; // confirmação de sair aberta pelo avatar (#268)
 let focoSair: string | null = null; // botão da confirmação com o foco, para um render no meio não mudá-lo
 let confirmandoDescarte = false; // confirmação de descartar a gravação (#357)
 let focoDescarte: string | null = null;
-let avisoDescarte: (AvisoDescarte & { meetingId?: string }) | null = null; // resultado, mostrado na tela Pronto
+let avisoDescarte: (AvisoDescarte & { meetingId?: string }) | null = null; // resultado: falha na tela Gravando, o resto na tela Pronto
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const send = (m: Msg) => chrome.runtime.sendMessage(m) as Promise<any>;
@@ -88,7 +89,7 @@ function telaEntrar() {
     </form>
     ${formError ? `<p class="erro-msg" role="alert">${esc(formError)}</p>` : ""}
     ${isDemo() ? `<p class="c mudo">Modo demo: o código de verificação é 123456.</p>` : `<p class="c mudo">Sem bot na chamada. A gente só ouve a aba.</p>`}`,
-    "Ao entrar, você aceita os Termos e a Política de Privacidade", false);
+    rodapeEntrar(config.appUrl), false);
   on("#google", async () => { await doLogin(() => api.loginWithGoogle()); });
   on("#f-email", async (e) => {
     e.preventDefault();
@@ -186,7 +187,7 @@ async function telaPronto() {
     <label class="chk"><input type="checkbox" id="mic" ${mic ? "checked" : ""}> Incluir meu microfone</label>
     ${mic ? `<label class="f">Microfone<select id="microfone">${microfones.map((o) => `<option value="${esc(o.id)}" ${o.id === micId ? "selected" : ""}>${esc(o.nome)}</option>`).join("")}</select></label>` : ""}
     ${micAviso ? `<p class="msg aviso" role="status">${esc(micAviso)}</p>` : ""}
-    ${avisoDescarte ? `<p class="msg${avisoDescarte.tipo === "aviso" ? " aviso" : ""}" role="status">${esc(avisoDescarte.texto)}${avisoDescarte.tipo === "aviso" && avisoDescarte.meetingId ? ` <a href="${esc(`${config.appUrl}/app/reuniao/?id=${encodeURIComponent(avisoDescarte.meetingId)}`)}" target="_blank" rel="noopener">Abrir a reunião</a>` : ""}</p>` : ""}
+    ${avisoDescarte && avisoDescarte.tipo !== "falha" ? `<p class="msg${avisoDescarte.tipo === "aviso" ? " aviso" : ""}" role="status">${esc(avisoDescarte.texto)}${avisoDescarte.tipo === "aviso" && avisoDescarte.meetingId ? ` <a href="${esc(`${config.appUrl}/app/reuniao/?id=${encodeURIComponent(avisoDescarte.meetingId)}`)}" target="_blank" rel="noopener">Abrir a reunião</a>` : ""}</p>` : ""}
     ${apiForaMsg ? `<p class="msg aviso" role="status">${esc(apiForaMsg)} Dá para gravar: o áudio fica guardado e vai quando a conexão voltar.</p>` : ""}
     ${formError ? `<p class="erro-msg" role="alert">${esc(formError)}</p>` : ""}
     <button class="btn pri" id="comecar" ${pf.ok ? "" : "disabled"}>Começar a gravar</button>
@@ -214,7 +215,7 @@ async function telaPronto() {
     micAviso = "";
     await chrome.storage.local.set({ [CHAVE_MICROFONE]: micId });
   }, "change");
-  on("#comecar", () => { view = "consent"; formError = ""; render(); });
+  on("#comecar", () => { view = "consent"; formError = ""; avisoDescarte = null; render(); });
 }
 
 /** Lista os microfones e confere a escolha guardada (#251). Se ela sumiu, volta pro padrão e avisa. */
@@ -295,6 +296,7 @@ function telaGravando(r: RecState) {
     ${r.live && r.meetingId ? `<p class="c"><span class="selo-vivo"><span class="d"></span>Ao vivo</span></p>` : ""}
     <div class="card"><div class="onda">${Array.from({ length: 34 }, (_, i) => `<i style="animation-delay:${(i * 0.07).toFixed(2)}s;height:${20 + Math.abs(Math.sin(i * 0.55)) * 60}%"></i>`).join("")}</div></div>
     <div class="row"><button class="btn sec" id="pausar" style="flex:.8">${pausado ? "Retomar" : "Pausar"}</button><button class="btn pri" id="parar">Parar</button></div>
+    ${avisoDescarte?.tipo === "falha" && !confirmandoDescarte ? `<p class="msg aviso" role="alert">${esc(avisoDescarte.texto)}</p>` : ""}
     ${confirmandoDescarte ? `<div class="sair descarte" role="alertdialog" aria-labelledby="descartar-pergunta">
       <p id="descartar-pergunta">${esc(PERGUNTA_DESCARTAR)}</p>
       <div class="row"><button class="btn sec md" id="descartar-cancelar">Cancelar</button><button class="btn perigo md" id="descartar-apagar">Apagar</button></div>
@@ -434,6 +436,7 @@ async function descartar() {
   confirmandoDescarte = false;
   const r = (await send({ to: "background", type: "discard" })) as ResultadoDescarte | undefined;
   avisoDescarte = { ...avisoDoDescarte(r), meetingId };
+  if (r?.ok) rec = undefined; // o background já apagou; não espera o storage avisar
   render();
 }
 /** Ao abrir a confirmação, o foco vai para "Cancelar"; num render no meio, fica onde a pessoa deixou. */
@@ -474,7 +477,7 @@ function render() {
   if (rec?.status !== "done") { acompanhamento.parar(); idAcompanhado = ""; } // saiu da tela da reunião enviada
   if (!auth || saidaBloqueada(rec)) confirmandoSaida = false;
   if (!podeDescartar(rec)) confirmandoDescarte = false; // parou ou terminou enquanto a confirmação estava aberta
-  if (podeDescartar(rec)) avisoDescarte = null; // nova gravação: o aviso do descarte anterior sai
+  if (!avisoContinua(avisoDescarte, rec)) avisoDescarte = null;
   window.setTimeout(focarConfirmacao);
   // Gravação em andamento aparece mesmo se a sessão expirar no meio: ela continua no offscreen.
   if (rec && (rec.status === "recording" || rec.status === "paused")) return telaGravando(rec);

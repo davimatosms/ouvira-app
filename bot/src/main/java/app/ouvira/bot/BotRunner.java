@@ -41,6 +41,7 @@ public class BotRunner {
     static final Duration ALONE_GRACE = Duration.ofSeconds(120);
     /** Esperas antes da 2ª e da 3ª tentativa de enviar o áudio (a API pode estar reiniciando num deploy). */
     static final List<Duration> UPLOAD_RETRY_WAITS = List.of(Duration.ofSeconds(10), Duration.ofSeconds(30));
+    static final String SILENT_DETAIL = "O robô gravou, mas não chegou som da reunião. Use a extensão nesta reunião.";
     /** Quantas vezes o robô tenta entrar quando a falha não tem motivo na tela (rede, página lenta) e quanto espera. */
     static final int JOIN_ATTEMPTS = 2;
     static final Duration JOIN_RETRY_WAIT = Duration.ofSeconds(10);
@@ -372,11 +373,24 @@ public class BotRunner {
         log.info("Sessão {} terminou: {}", id, outcome);
     }
 
+    /** O arquivo inteiro ficou abaixo de {@link AudioRecorder#SILENCE_DB}? Se não deu para medir, segue como gravado. */
+    private static boolean silent(long id, AudioRecorder recorder, Path audio) {
+        var db = recorder.maxVolume(audio);
+        if (db.isEmpty() || db.getAsDouble() >= AudioRecorder.SILENCE_DB) return false;
+        log.error("Sessão {}: a gravação chegou em silêncio (volume máximo {} dB); o som da reunião não chegou ao gravador",
+                id, db.getAsDouble());
+        return true;
+    }
+
     /** {@code recorderFailed}: o erro do gravador já foi informado; sem áudio, não há o que acrescentar. */
     private void upload(long id, Path audio, AudioRecorder recorder, boolean recorderFailed) {
         if (audio == null) {
             if (!recorderFailed) safeReport(id, "ERRO", "O robô entrou, mas não gravou nenhum áudio.");
             return;
+        }
+        if (!recorderFailed && silent(id, recorder, audio)) {
+            // envia mesmo assim (pode haver fala baixa que valha), mas a pessoa fica sabendo por que a transcrição veio vazia
+            safeReport(id, "ERRO", SILENT_DETAIL);
         }
         int attempts = UPLOAD_RETRY_WAITS.size() + 1;
         Exception last = null;
