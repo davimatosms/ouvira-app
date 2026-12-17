@@ -5,7 +5,7 @@ import { getUsage, renovarSessao, startEmailLogin } from "./api";
 import { config } from "./config";
 import { MSG_REMETENTE_RECUSADO, remetentePermitido } from "./remetente";
 import { CHAVE_ULTIMA_REUNIAO } from "./pronta";
-import { aoReabrir, apagarGuardada, temGuardada } from "./guardada";
+import { aoAtualizar, aoReabrir, apagarGuardada, temGuardada } from "./guardada";
 import { textoDoSelo } from "./selo";
 import { CHAVE_MICROFONE } from "./microfone";
 import { capturaPerdida, reenvioNaoComecou, respondeuOk } from "./captura-perdida";
@@ -221,6 +221,13 @@ chrome.runtime.onStartup.addListener(async () => {
   const rec = await getRec();
   if (rec && !(await hasOffscreen())) await setRec(aoReabrir(rec, await temGuardada()));
   await chrome.storage.local.remove("avisado"); // os ids das abas mudam quando o Chrome reinicia
+});
+
+// #423: a atualização da extensão fecha o offscreen sem passar pelo onStartup.
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+  if (reason !== "update") return;
+  const rec = await getRec();
+  if (rec && !(await hasOffscreen())) await setRec(aoAtualizar(rec, await temGuardada()));
 });
 
 // Atalho de teclado (#194, padrão Alt+Shift+O): começa ou para a gravação sem abrir o popup.

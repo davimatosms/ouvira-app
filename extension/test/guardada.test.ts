@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aoReabrir, MSG_CHROME_FECHOU } from "../src/guardada";
+import { aoAtualizar, aoReabrir, MSG_CHROME_FECHOU } from "../src/guardada";
+import { MSG_CAPTURA_PERDIDA } from "../src/captura-perdida";
 import type { RecState } from "../src/types";
 
 const base: RecState = {
@@ -38,4 +39,37 @@ test("erro com tentar de novo: continua, sem o endereço para baixar que morreu"
 test("gravando, pausada, pronta ou erro sem tentar de novo: limpa", () => {
   for (const status of ["recording", "paused", "done"] as const) assert.equal(aoReabrir({ ...base, status }, true), undefined);
   assert.equal(aoReabrir({ ...base, status: "error", retryable: false }, true), undefined);
+});
+
+test("#423 atualização: gravando ou pausada vira a captura perdida, com o tempo congelado", () => {
+  const gravando: RecState = { ...base, status: "recording", startedAt: 10_000, accumulatedMs: 60_000 };
+  const r = aoAtualizar(gravando, false, 40_000)!;
+  assert.equal(r.status, "error");
+  assert.equal(r.error, MSG_CAPTURA_PERDIDA);
+  assert.equal(r.retryable, false);
+  assert.equal(r.accumulatedMs, 90_000);
+  assert.equal(aoAtualizar({ ...base, status: "paused" }, true)!.error, MSG_CAPTURA_PERDIDA);
+});
+
+test("#423 atualização: pronta ou erro sem tentar de novo ficam como estão", () => {
+  const pronta: RecState = { ...base, status: "done", meetingId: "m1" };
+  assert.deepEqual(aoAtualizar(pronta, false), pronta);
+  const erro: RecState = { ...base, status: "error", error: "A gravação ficou vazia.", retryable: false };
+  assert.deepEqual(aoAtualizar(erro, false), erro);
+  assert.equal(aoAtualizar(undefined, true), undefined);
+});
+
+test("#423 atualização: com a gravação guardada, segue a regra de reabrir", () => {
+  const erro: RecState = { ...base, status: "error", error: "Sem internet.", retryable: true, downloadUrl: "blob:x" };
+  assert.deepEqual(aoAtualizar(erro, true), aoReabrir(erro, true));
+  assert.equal(aoAtualizar(base, true)!.error, MSG_CHROME_FECHOU);
+});
+
+test("#423 atualização: enviando ou erro sem gravação guardada não tem o que reenviar", () => {
+  for (const r of [base, { ...base, status: "error" as const, retryable: true, downloadUrl: "blob:x" }]) {
+    const x = aoAtualizar(r, false)!;
+    assert.equal(x.error, MSG_CAPTURA_PERDIDA);
+    assert.equal(x.retryable, false);
+    assert.equal(x.downloadUrl, undefined);
+  }
 });
