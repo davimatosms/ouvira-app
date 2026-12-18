@@ -14,6 +14,7 @@ import { abrirMicrofone } from "./microfone";
 import { apagarGuardada, guardar, guardarTrecho, guardaTrechos, GUARDAR_TRECHOS_MS, lerGuardada } from "./guardada";
 import { DetectorSilencio, MEDIR_A_CADA_MS, nivelRms } from "./silencio";
 import type { MeetingType, Msg } from "./types";
+import { turnosValidos, type Turno } from "./turnos";
 
 const TRECHO_AO_VIVO_MS = 5_000;
 const BATIDA_MS = 30_000;
@@ -193,20 +194,20 @@ function cleanup() {
 // A reunião ao vivo parcial (se o ao vivo falhou) vai junto: o ping segue enquanto a gravação está pendente,
 // e ela só é apagada depois que a inteira subir (#180). Descartar a pendente fecha o offscreen e o ping para:
 // o servidor fecha a parcial em 15 min e ela é transcrita, então o áudio não se perde.
-let pendente: { blob: Blob; title: string; meetingType: MeetingType; parcial: LiveUploader | null } | null = null;
+let pendente: { blob: Blob; title: string; meetingType: MeetingType; parcial: LiveUploader | null; falantes?: Turno[] } | null = null;
 
 async function enviar(blob: Blob, title: string, meetingType: MeetingType, token: string | null, apiUrl: string,
-                      parcial: LiveUploader | null) {
+                      parcial: LiveUploader | null, falantes?: Turno[]) {
   if (blob.size === 0) { send({ to: "background", type: "upload-error", error: "A gravação ficou vazia." }); return; }
-  pendente = { blob, title, meetingType, parcial };
+  pendente = { blob, title, meetingType, parcial, falantes };
   soltarArquivo();
-  await guardar({ blob, title, meetingType }).catch(() => {}); // #417: sobrevive ao Chrome fechar
+  await guardar({ blob, title, meetingType, falantes }).catch(() => {}); // #417: sobrevive ao Chrome fechar
   try {
     // 429 (limite de envios): espera o Retry-After e tenta de novo, no máximo 3 vezes (#185).
     // Depois que a inteira sobe, a reunião ao vivo parcial (se houver) é apagada (#180).
     const { id } = await enviarInteira(() => enviarComEspera(
       () => uploadMeeting(
-        blob, { title, type: meetingType, token, apiUrl },
+        blob, { title, type: meetingType, token, apiUrl, speakers: falantes },
         (loaded, total) => send({ to: "background", type: "upload-progress", loaded, total }),
       ),
       { onAdiado: (until, attempt) => send({ to: "background", type: "upload-delayed", until, attempt }) },
@@ -229,6 +230,19 @@ function soltarArquivo() {
   arquivo = null;
 }
 
+// #471: o content script guarda quem falou a cada 2 s e uma última vez quando a gravação para. Espera um
+// instante por essa última, que sai ao mesmo tempo que o pedido de parar chega aqui.
+const ESPERA_FALANTES_MS = 500;
+async function falantesDoFim(): Promise<Turno[]> {
+  await new Promise((ok) => setTimeout(ok, ESPERA_FALANTES_MS));
+  return lerFalantes();
+}
+/** Quem falou, pelo background (o offscreen não tem chrome.storage). Sem resposta, vai sem nomes. */
+async function lerFalantes(): Promise<Turno[]> {
+  const r = await chrome.runtime.sendMessage({ to: "background", type: "falantes" } satisfies Msg).catch(() => undefined);
+  return turnosValidos((r as { falantes?: unknown } | undefined)?.falantes);
+}
+
 function stop(p: Extract<Msg, { to: "offscreen"; type: "stop" }>) {
   const r = recorder;
   if (!r) { send({ to: "background", type: "upload-error", error: "Nenhuma gravação ativa." }); return; }
@@ -238,11 +252,12 @@ function stop(p: Extract<Msg, { to: "offscreen"; type: "stop" }>) {
     cleanup();
     const l = live;
     live = null;
+    const falantes = await falantesDoFim();
     if (l && !l.lost) {
       l.onProgress = (acked, total) => send({ to: "background", type: "upload-progress", loaded: acked, total });
       l.onLost = () => {}; // aqui quem decide é o catch abaixo
       try {
-        const { id } = await l.finish();
+        const { id } = await l.finish(undefined, falantes);
         pararBatida();
         send({ to: "background", type: "upload-done", meetingId: id });
         return;
@@ -256,7 +271,7 @@ function stop(p: Extract<Msg, { to: "offscreen"; type: "stop" }>) {
         /* senão, cai para o envio da gravação inteira */
       }
     }
-    await enviar(blob, p.title, p.meetingType, p.token, p.apiUrl, l);
+    await enviar(blob, p.title, p.meetingType, p.token, p.apiUrl, l, falantes);
   };
   if (r.state !== "inactive") r.stop(); else r.onstop(new Event("stop"));
 }
@@ -288,10 +303,11 @@ async function reenviar(token: string | null, apiUrl: string): Promise<boolean> 
   if (!pendente) {
     const g = await lerGuardada().catch(() => undefined);
     if (!g) return false;
-    pendente = { ...g, parcial: null };
+    // Os trechos de antes do Chrome fechar (#439) não trazem quem falou: vem do que o content script guardou.
+    pendente = { ...g, parcial: null, falantes: g.falantes ?? await lerFalantes() };
   }
   pendente.parcial?.trocarToken(token); // os próximos pings usam o login novo (#202)
-  void enviar(pendente.blob, pendente.title, pendente.meetingType, token, apiUrl, pendente.parcial);
+  void enviar(pendente.blob, pendente.title, pendente.meetingType, token, apiUrl, pendente.parcial, pendente.falantes);
   return true;
 }
 

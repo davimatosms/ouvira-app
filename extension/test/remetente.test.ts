@@ -10,7 +10,7 @@ const pilula = (tab: number) => ({ id: ID, url: "https://meet.google.com/abc-def
 const bg = (type: string) => ({ to: "background", type });
 
 test("mensagens do offscreen só valem vindas do offscreen.html", () => {
-  for (const t of ["upload-done", "upload-error", "upload-progress", "upload-delayed", "live-on", "live-off", "sem-som", "selo", "nivel", "microfone-padrao"]) {
+  for (const t of ["upload-done", "upload-error", "upload-progress", "upload-delayed", "live-on", "live-off", "sem-som", "selo", "nivel", "microfone-padrao", "falantes"]) {
     assert.equal(remetentePermitido(bg(t), offscreen, ctx), true, `${t} do offscreen`);
     assert.equal(remetentePermitido(bg(t), popup, ctx), false, `${t} do popup`);
     assert.equal(remetentePermitido(bg(t), pilula(7), ctx), false, `${t} da pílula`);

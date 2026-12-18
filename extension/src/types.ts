@@ -80,6 +80,7 @@ export type Msg =
   | { to: "offscreen"; type: "retry"; token: string | null; apiUrl: string }
   | { to: "offscreen"; type: "stop"; token: string | null; title: string; meetingType: MeetingType; apiUrl: string }
   | { to: "background"; type: "whoami" }
+  | { to: "background"; type: "falantes" }
   /** Nível do áudio (RMS 0 a 1) para o medidor da pílula, no máximo 4 por segundo (#253). */
   | { to: "background"; type: "nivel"; nivel: number }
   | { to: "background"; type: "microfone-padrao" }

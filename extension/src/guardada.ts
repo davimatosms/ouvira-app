@@ -3,8 +3,10 @@
 // dispensa o erro ou descarta, e quando começa uma gravação nova.
 import { capturaPerdida } from "./captura-perdida";
 import { elapsedMs, type MeetingType, type RecState } from "./types";
+import type { Turno } from "./turnos";
 
-export interface Guardada { blob: Blob; title: string; meetingType: MeetingType }
+/** falantes (#471): quem o Meet mostrou falando, para o "Tentar de novo" mandar igual. */
+export interface Guardada { blob: Blob; title: string; meetingType: MeetingType; falantes?: Turno[] }
 
 const BANCO = "ouvira";
 const LOJA = "gravacao";

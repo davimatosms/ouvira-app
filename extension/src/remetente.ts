@@ -8,7 +8,7 @@ type TipoBackground = Extract<Msg, { to: "background" }>["type"];
 /** Só o documento offscreen manda estas (progresso do envio, ao vivo, nível do som...). */
 const SO_DO_OFFSCREEN: ReadonlySet<TipoBackground> = new Set<TipoBackground>([
   "upload-progress", "upload-done", "upload-error", "upload-delayed",
-  "live-on", "live-off", "sem-som", "selo", "nivel", "microfone-padrao",
+  "live-on", "live-off", "sem-som", "selo", "nivel", "microfone-padrao", "falantes",
 ]);
 
 /** O content script (pílula na página da reunião) só manda estas. */

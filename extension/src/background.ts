@@ -8,6 +8,7 @@ import { CHAVE_ULTIMA_REUNIAO } from "./pronta";
 import { aoAtualizar, aoReabrir, apagarGuardada, capturaPerdidaOuGuardada, lerMeta, temGuardada } from "./guardada";
 import { textoDoSelo } from "./selo";
 import { CHAVE_MICROFONE } from "./microfone";
+import { CHAVE_FALANTES, turnosValidos } from "./turnos";
 import { aposPausaRecusada, reenvioNaoComecou, respondeuOk } from "./captura-perdida";
 import { outraConta } from "./dono";
 import { cotaRestanteMs, elapsedMs, type Auth, type LoginPendente, type Msg, type RecState } from "./types";
@@ -48,6 +49,8 @@ async function iniciar(rec: RecState | undefined, m: Inicio): Promise<{ ok: bool
   await renovarSessao(); // a gravação pode durar horas: começa com o token mais novo (#230)
   const auth = (await chrome.storage.local.get("auth")).auth as Auth | undefined;
   const token = auth?.token ?? null;
+  // #471: quem falou na gravação anterior não vale para esta.
+  await chrome.storage.local.remove(CHAVE_FALANTES);
   // O estado nasce antes do offscreen abrir a reunião ao vivo, para o "live-on" ter onde gravar.
   await setRec({
     status: "recording", tabId: m.tabId, platform: m.platform, title: m.title, type: m.meetingType,
@@ -82,6 +85,8 @@ async function handle(m: Msg, sender: chrome.runtime.MessageSender): Promise<unk
   const rec = await getRec();
   switch (m.type) {
     case "whoami": return { tabId: sender.tab?.id ?? null };
+    // #471: o offscreen não tem chrome.storage; pede aqui quem falou, que o content script guardou.
+    case "falantes": return { falantes: turnosValidos((await chrome.storage.local.get(CHAVE_FALANTES))[CHAVE_FALANTES]) };
     case "microfone-padrao":
       // O microfone guardado sumiu: a gravação seguiu com o padrão. Volta a escolha pro padrão e o popup avisa.
       await chrome.storage.local.set({ [CHAVE_MICROFONE]: "", microfoneSumiu: true });

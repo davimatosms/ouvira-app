@@ -6,6 +6,7 @@
 // POST /live/ping quando faz tempo que nada chega. Se o ao vivo falhou e a gravação inteira subiu do jeito antigo,
 // discard() apaga a reunião parcial com DELETE /live, para não ficarem duas.
 // Sem imports de chrome.*: roda no documento offscreen e nos testes (node --test).
+import { corpoFalantes, type Turno } from "./turnos";
 
 export interface LiveDeps {
   apiUrl: string;
@@ -268,7 +269,7 @@ export class LiveUploader {
    * Espera a fila esvaziar (até timeoutMs) e fecha a reunião com POST /live/stop, que põe o áudio na fila
    * de transcrição. Devolve o id; lança se não deu, e a extensão envia a gravação inteira do jeito antigo.
    */
-  async finish(timeoutMs = 180_000): Promise<{ id: string }> {
+  async finish(timeoutMs = 180_000, speakers?: Turno[]): Promise<{ id: string }> {
     const fim = Date.now() + timeoutMs;
     while (this.queue.length && !this.lost) {
       if (Date.now() > fim) throw new Error("A internet não voltou a tempo de enviar o fim da gravação.");
@@ -278,7 +279,7 @@ export class LiveUploader {
     for (let tentativa = 0; ; tentativa++) {
       try {
         const res = await this.f(`${this.deps.apiUrl}/api/meetings/${encodeURIComponent(this.meetingId)}/live/stop`, {
-          method: "POST", headers: this.auth(),
+          method: "POST", ...comFalantes(this.auth(), speakers),
         });
         // 409 = já saiu de LIVE (parada no app ou abandonada): a reunião já está na fila.
         if (res.ok || res.status === 409) { this.terminou = true; return { id: this.meetingId }; }
@@ -290,6 +291,12 @@ export class LiveUploader {
       await this.sleep(Math.min(1_000 * 2 ** tentativa, ESPERA_MAX_MS));
     }
   }
+}
+
+/** #471: quem falou vai no corpo do /live/stop, em JSON (#470). Sem trechos, o pedido fica como antes. */
+function comFalantes(headers: Record<string, string>, speakers?: Turno[]): { headers: Record<string, string>; body?: string } {
+  const body = corpoFalantes(speakers);
+  return body ? { headers: { ...headers, "Content-Type": "application/json" }, body } : { headers };
 }
 
 /**
