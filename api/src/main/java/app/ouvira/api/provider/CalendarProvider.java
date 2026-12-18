@@ -16,9 +16,18 @@ public interface CalendarProvider {
 
     record Attendee(String email, String name, boolean self) {}
 
-    /** Evento já normalizado. {@code meetingUrl} é null quando o evento não tem link de reunião. */
+    /**
+     * Evento já normalizado. {@code meetingUrl} é null quando o evento não tem link de reunião. {@code seriesKey} é o id
+     * da série quando a reunião se repete (Google recurringEventId, Outlook seriesMasterId), null quando é avulsa.
+     */
     record EventData(String externalId, String title, Instant startsAt, Instant endsAt, String meetingUrl,
-                     String organizerEmail, boolean organizerSelf, List<Attendee> attendees, boolean cancelled) {}
+                     String organizerEmail, boolean organizerSelf, List<Attendee> attendees, boolean cancelled, String seriesKey) {
+
+        public EventData(String externalId, String title, Instant startsAt, Instant endsAt, String meetingUrl,
+                         String organizerEmail, boolean organizerSelf, List<Attendee> attendees, boolean cancelled) {
+            this(externalId, title, startsAt, endsAt, meetingUrl, organizerEmail, organizerSelf, attendees, cancelled, null);
+        }
+    }
 
     /**
      * Resultado de uma sincronização. {@code fullSync}: a lista é completa (não incremental), então o que não veio

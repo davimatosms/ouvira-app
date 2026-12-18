@@ -59,6 +59,14 @@ public class CalendarEvent {
     /** O e-mail do robô está entre os convidados (#472). */
     private boolean botInvited;
 
+    /** Id da série no fornecedor (#422). null = reunião avulsa. */
+    @Column(name = "series_key")
+    private String seriesKey;
+
+    /** Escolha feita para a série inteira (cópia de calendar_series_choice). null = sem escolha. */
+    @Column(name = "series_auto_join")
+    private Boolean seriesAutoJoin;
+
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt = OffsetDateTime.now();
 
@@ -103,4 +111,12 @@ public class CalendarEvent {
     public void setAutoJoin(Boolean autoJoin) { this.autoJoin = autoJoin; }
     public boolean isBotInvited() { return botInvited; }
     public void setBotInvited(boolean botInvited) { this.botInvited = botInvited; }
+
+    public String getSeriesKey() { return seriesKey; }
+    public void setSeriesKey(String seriesKey) { this.seriesKey = seriesKey; }
+    public Boolean getSeriesAutoJoin() { return seriesAutoJoin; }
+    public void setSeriesAutoJoin(Boolean seriesAutoJoin) { this.seriesAutoJoin = seriesAutoJoin; }
+
+    /** Escolha que vale para esta data: a dela vence a da série; null = vale a regra do usuário. */
+    public Boolean effectiveChoice() { return autoJoin != null ? autoJoin : seriesAutoJoin; }
 }

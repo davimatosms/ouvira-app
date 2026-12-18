@@ -70,6 +70,7 @@ class MeetingControllerTest {
     @MockitoBean TaskService tasks;
     @MockitoBean MeetingEventsService events;
     @MockitoBean app.ouvira.api.service.AudioService audio;
+    @MockitoBean app.ouvira.api.service.SummaryRetryService summaryRetry;
 
     private static RequestPostProcessor ana() {
         return authentication(new UsernamePasswordAuthenticationToken(new AuthUser(1L, "ana@x.com"), null, List.of()));

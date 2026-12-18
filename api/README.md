@@ -45,6 +45,8 @@ As migrações Flyway (`src/main/resources/db/migration`) rodam na subida. Stack
 | `OUVIRA_AUDIO_FFMPEG_ENABLED` | `false` | `true` usa ffmpeg/ffprobe (`FFMPEG_PATH`, `FFPROBE_PATH`); `false` usa conversor falso |
 | `GROQ_API_KEY` | vazio | com chave: transcrição real (Whisper na Groq); vazio: `SpeechToText` falso |
 | `GROQ_STT_MODEL` | `whisper-large-v3` | modelo de transcrição |
+| `DEEPGRAM_ENABLED` / `DEEPGRAM_API_KEY` | `false` / vazio | com os dois: transcrição e falantes pela Deepgram (Nova-3, `mip_opt_out=true`), na frente da Groq e do sherpa, que viram reserva se a Deepgram falhar. O resumo continua na Groq |
+| `DEEPGRAM_MODEL` / `DEEPGRAM_LANGUAGE` | `nova-3` / `pt-BR` | modelo e idioma da Deepgram |
 | `OUVIRA_DIARIZATION_ENABLED` | `false` | `true` ativa o sherpa-onnx, se os modelos existirem |
 | `OUVIRA_DIARIZATION_MODELS_DIR` / `OUVIRA_DIARIZATION_LIBS_DIR` | `/opt/sherpa/models` / `/opt/sherpa/libs` | modelos e jars do sherpa-onnx |
 | `SPRING_PROFILES_ACTIVE` | `local` | `prod` em produção (logs em JSON, uma linha por evento, com `requestId`/`jobId`/`meetingId`) |

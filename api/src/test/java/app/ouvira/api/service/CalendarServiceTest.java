@@ -18,6 +18,8 @@ import app.ouvira.api.provider.CalendarProvider.SyncResult;
 import app.ouvira.api.provider.CalendarProvider.Tokens;
 import app.ouvira.api.repository.CalendarConnectionRepository;
 import app.ouvira.api.repository.CalendarEventRepository;
+import app.ouvira.api.repository.CalendarSeriesChoiceRepository;
+import app.ouvira.api.model.CalendarSeriesChoice;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
 import java.time.Instant;
@@ -41,6 +43,7 @@ class CalendarServiceTest {
     CalendarProvider provider = mock(CalendarProvider.class);
     CalendarConnectionRepository connections = mock(CalendarConnectionRepository.class);
     CalendarEventRepository events = mock(CalendarEventRepository.class);
+    CalendarSeriesChoiceRepository seriesChoices = mock(CalendarSeriesChoiceRepository.class);
     BotService bots = mock(BotService.class);
     BotInvitePolicy invites = mock(BotInvitePolicy.class);
     TokenCipher cipher = new TokenCipher(Base64.getEncoder().encodeToString(new byte[32]));
@@ -52,7 +55,7 @@ class CalendarServiceTest {
     void setUp() {
         when(provider.type()).thenReturn(CalendarType.GOOGLE);
         when(provider.available()).thenReturn(true);
-        service = new CalendarService(List.of(provider), connections, events, bots, invites, cipher, states, new ObjectMapper(),
+        service = new CalendarService(List.of(provider), connections, events, seriesChoices, bots, invites, cipher, states, new ObjectMapper(),
                 Clock.fixed(NOW, ZoneOffset.UTC), mock(PlatformTransactionManager.class),
                 "segredo-de-teste-com-mais-de-32-caracteres", "https://app.test", "https://api.test", 5);
         conn = new CalendarConnection(7L, CalendarType.GOOGLE);
@@ -262,6 +265,93 @@ class CalendarServiceTest {
         assertFalse(service.list(7L).get(0).needsEditScope());
     }
 
+    CalendarEvent date(long id, String externalId, long startsInSeconds, String series) {
+        CalendarEvent ev = new CalendarEvent(7L, 3L, externalId);
+        ev.update("Daily", OffsetDateTime.ofInstant(NOW.plusSeconds(startsInSeconds), ZoneOffset.UTC),
+                OffsetDateTime.ofInstant(NOW.plusSeconds(startsInSeconds + 900), ZoneOffset.UTC),
+                MEET, MeetingPlatform.MEET, "x@y.com", false, false, "[]");
+        ev.setSeriesKey(series);
+        ReflectionTestUtils.setField(ev, "id", id);
+        return ev;
+    }
+
+    @Test
+    void escolhaDaSerieValeParaTodasAsDatasMasADaDataVence() {
+        CalendarEvent hoje = date(9L, "d1", 600, "daily");
+        CalendarEvent amanha = date(10L, "d2", 86400, "daily");
+        amanha.setAutoJoin(true);   // a pessoa já tinha ligado o robô só nesta data
+        CalendarEvent ontem = date(11L, "d0", -86400, "daily");
+        when(events.findByIdAndOwnerId(9L, 7L)).thenReturn(Optional.of(hoje));
+        when(events.findByConnectionIdAndSeriesKey(3L, "daily")).thenReturn(List.of(ontem, hoje, amanha));
+        when(seriesChoices.findById(new CalendarSeriesChoice.Key(3L, "daily"))).thenReturn(Optional.empty());
+        when(bots.forEvent(anyLong())).thenReturn(Optional.empty());
+        when(connections.findById(3L)).thenReturn(Optional.of(conn));
+
+        var response = service.toggleSeries(7L, 9L, false);
+
+        ArgumentCaptor<CalendarSeriesChoice> saved = ArgumentCaptor.forClass(CalendarSeriesChoice.class);
+        verify(seriesChoices).save(saved.capture());
+        assertFalse(saved.getValue().isAutoJoin());
+        assertEquals(Boolean.FALSE, response.seriesAutoJoin());
+        assertFalse(response.willJoin());
+        assertNotNull(response.seriesId());
+        assertEquals(Boolean.FALSE, amanha.getSeriesAutoJoin());
+        assertEquals(Boolean.TRUE, amanha.effectiveChoice(), "a escolha da data vence a da série");
+        verify(bots).reconcile(eq(hoje), eq(AutoJoinRule.TODAS), any());
+        verify(bots).reconcile(eq(amanha), eq(AutoJoinRule.TODAS), any());
+        verify(bots, never()).reconcile(eq(ontem), any(), any());
+    }
+
+    @Test
+    void serieDeVoltaARegraGeralApagaAEscolha() {
+        CalendarEvent hoje = date(9L, "d1", 600, "daily");
+        hoje.setSeriesAutoJoin(false);
+        CalendarSeriesChoice antes = new CalendarSeriesChoice(3L, "daily", false);
+        when(events.findByIdAndOwnerId(9L, 7L)).thenReturn(Optional.of(hoje));
+        when(events.findByConnectionIdAndSeriesKey(3L, "daily")).thenReturn(List.of(hoje));
+        when(seriesChoices.findById(new CalendarSeriesChoice.Key(3L, "daily"))).thenReturn(Optional.of(antes));
+        when(bots.forEvent(anyLong())).thenReturn(Optional.empty());
+        when(connections.findById(3L)).thenReturn(Optional.of(conn));
+
+        var response = service.toggleSeries(7L, 9L, null);
+
+        verify(seriesChoices).delete(antes);
+        assertNull(hoje.getSeriesAutoJoin());
+        assertTrue(response.willJoin(), "volta a regra geral (TODAS)");
+    }
+
+    @Test
+    void reuniaoAvulsaNaoTemEscolhaDeSerie() {
+        when(events.findByIdAndOwnerId(9L, 7L)).thenReturn(Optional.of(date(9L, "d1", 600, null)));
+        assertThrows(app.ouvira.api.exception.BadRequestException.class, () -> service.toggleSeries(7L, 9L, true));
+        verifyNoInteractions(seriesChoices);
+    }
+
+    @Test
+    void dataNovaDaSerieChegaComAEscolhaDaSerie() {
+        when(seriesChoices.findByConnectionId(3L)).thenReturn(List.of(new CalendarSeriesChoice(3L, "daily", false)));
+        EventData nova = new EventData("d9", "Daily", NOW.plusSeconds(600), NOW.plusSeconds(1500), MEET, "ana@empresa.com", true,
+                List.of(), false, "daily");
+        providerReturns(false, nova);
+
+        service.sync(conn);
+
+        ArgumentCaptor<CalendarEvent> c = ArgumentCaptor.forClass(CalendarEvent.class);
+        verify(events).save(c.capture());
+        assertEquals("daily", c.getValue().getSeriesKey());
+        assertEquals(Boolean.FALSE, c.getValue().getSeriesAutoJoin());
+        assertEquals(Boolean.FALSE, c.getValue().effectiveChoice());
+    }
+
+    @Test
+    void seriesIdEOMesmoEmTodasAsDatasESemOIdDoFornecedor() {
+        String a = CalendarService.seriesId(date(1L, "d1", 0, "daily"));
+        assertEquals(a, CalendarService.seriesId(date(2L, "d2", 86400, "daily")));
+        assertNotEquals(a, CalendarService.seriesId(date(3L, "d3", 0, "weekly")));
+        assertFalse(a.contains("daily"));
+        assertNull(CalendarService.seriesId(date(4L, "d4", 0, null)));
+    }
+
     @Test
     void avisoDoGoogleSoVaiComOTokenDoCanal() {
         conn.setWatch("canal-1", "res", OffsetDateTime.ofInstant(NOW.plusSeconds(86400 * 3), ZoneOffset.UTC));
@@ -350,7 +440,7 @@ class CalendarServiceTest {
         assertTrue(service.unavailableReason(CalendarType.GOOGLE).contains("GOOGLE_OAUTH_CLIENT_ID"));
 
         when(provider.available()).thenReturn(true);
-        CalendarService semChave = new CalendarService(List.of(provider), connections, events, bots, invites, new TokenCipher("abc123"),
+        CalendarService semChave = new CalendarService(List.of(provider), connections, events, seriesChoices, bots, invites, new TokenCipher("abc123"),
                 states, new ObjectMapper(), Clock.fixed(NOW, ZoneOffset.UTC), mock(PlatformTransactionManager.class),
                 "segredo-de-teste-com-mais-de-32-caracteres", "https://app.test", "https://api.test", 5);
         assertTrue(semChave.unavailableReason(CalendarType.GOOGLE).contains("INTEGRATIONS_ENC_KEY"));

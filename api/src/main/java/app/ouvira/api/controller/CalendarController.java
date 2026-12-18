@@ -86,6 +86,13 @@ public class CalendarController {
         return calendars.inviteBot(user.id(), ids.calendarEvent(rawId), request.invited());
     }
 
+    /** Reunião que se repete (#422): a escolha vale para todas as datas da série. {@code id} é o de qualquer data. */
+    @PatchMapping("/api/calendar/events/{id}/series")
+    public CalendarEventResponse toggleSeries(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId,
+                                              @Valid @RequestBody EventToggleRequest request) {
+        return calendars.toggleSeries(user.id(), ids.calendarEvent(rawId), request.autoJoin());
+    }
+
     // ---- avisos em tempo real (públicos; a validação é o token do canal) ----
 
     @PostMapping("/api/public/calendar/google/push")
