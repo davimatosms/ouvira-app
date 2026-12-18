@@ -84,13 +84,25 @@ class BotControllerTest {
 
     @Test
     void enviarRoboAgoraValidaOLink() throws Exception {
-        when(bots.join(1L, "https://meet.google.com/abc-defg-hij")).thenReturn(session("AGENDADO"));
+        when(bots.join(1L, "https://meet.google.com/abc-defg-hij", null)).thenReturn(session("AGENDADO"));
         mvc.perform(post("/api/bot/join").with(ana()).contentType(MediaType.APPLICATION_JSON).content("{\"meetingUrl\":\"https://meet.google.com/abc-defg-hij\"}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("AGENDADO"));
         mvc.perform(post("/api/bot/join").with(ana()).contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isBadRequest());
-        when(bots.join(1L, "https://zoom.us/j/123456789")).thenThrow(new BadRequestException("O robô do Ouvira ainda não entra em reuniões do Zoom."));
+        when(bots.join(1L, "https://zoom.us/j/123456789", null)).thenThrow(new BadRequestException("O robô do Ouvira ainda não entra em reuniões do Zoom."));
         mvc.perform(post("/api/bot/join").with(ana()).contentType(MediaType.APPLICATION_JSON).content("{\"meetingUrl\":\"https://zoom.us/j/123456789\"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("O robô do Ouvira ainda não entra em reuniões do Zoom."));
+    }
+
+    @Test
+    void enviarRoboAgoraAceitaEmailsDosParticipantes() throws Exception {
+        when(bots.join(1L, "https://meet.google.com/abc-defg-hij", java.util.List.of("ana@cliente.com"))).thenReturn(session("AGENDADO"));
+        mvc.perform(post("/api/bot/join").with(ana()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"meetingUrl\":\"https://meet.google.com/abc-defg-hij\",\"participantEmails\":[\"ana@cliente.com\"]}"))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/api/bot/join").with(ana()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"meetingUrl\":\"https://meet.google.com/abc-defg-hij\",\"participantEmails\":[\"nao-e-email\"]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Um dos e-mails de participantes não é válido."));
     }
 
     @Test

@@ -40,11 +40,12 @@ class MeetingServiceTest {
     QueueService queue = mock(QueueService.class);
     PlanService plans = mock(PlanService.class);
     AskHistoryRepository askHistory = mock(AskHistoryRepository.class);
+    app.ouvira.api.repository.BotSessionRepository botSessions = mock(app.ouvira.api.repository.BotSessionRepository.class);
     MeetingService service;
 
     @BeforeEach
     void setUp() {
-        service = new MeetingService(meetings, speakers, segments, summaries, tasks, jobs, storage, queue, plans, askHistory);
+        service = new MeetingService(meetings, speakers, segments, summaries, tasks, jobs, storage, queue, plans, askHistory, botSessions);
     }
 
     private Meeting meeting(String status) {
@@ -266,6 +267,37 @@ class MeetingServiceTest {
 
         when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(m));
         assertTrue(service.get(1L, 10L).mine());
+    }
+
+    private app.ouvira.api.model.BotSession sessao(String participantsJson) {
+        app.ouvira.api.model.BotSession s = mock(app.ouvira.api.model.BotSession.class);
+        when(s.getParticipantsJson()).thenReturn(participantsJson);
+        return s;
+    }
+
+    @Test
+    void detalheSugereOsNomesDaChamadaSoParaADonaSemRepetirESemORobo() {
+        Meeting m = meeting(Meeting.DONE);
+        when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(m));
+        List<app.ouvira.api.model.BotSession> sessoes = List.of(
+                sessao("[\"Ana Lima\", \"  Bruno  Costa \", \"Ouvira Notetaker\"]"),
+                sessao("[\"ana lima\", \"Carla\"]"),
+                sessao("não é json"),
+                sessao(null));
+        when(botSessions.findByMeetingId(10L)).thenReturn(sessoes);
+        assertEquals(List.of("Ana Lima", "Bruno Costa", "Carla"), service.get(1L, 10L).participants());
+
+        when(meetings.findByIdAndOwnerId(10L, 2L)).thenReturn(Optional.empty());
+        when(meetings.findSharedWithMember(10L, 2L)).thenReturn(Optional.of(m));
+        assertEquals(List.of(), service.get(2L, 10L).participants());
+    }
+
+    @Test
+    void detalheSemRoboNaoTemNomesDaChamada() {
+        Meeting m = meeting(Meeting.DONE);
+        when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(m));
+        when(botSessions.findByMeetingId(10L)).thenReturn(List.of());
+        assertEquals(List.of(), service.get(1L, 10L).participants());
     }
 
     @Test

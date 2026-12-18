@@ -22,8 +22,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 /**
- * Manda a transcrição a quem participou de uma reunião agendada (#317), quando o processamento acaba.
- * Não depende do dono. Só vale para reunião em que o robô entrou pela agenda e informou quem viu.
+ * Manda a transcrição a quem participou de uma reunião (#317), quando o processamento acaba.
+ * Não depende do dono. Só vale quando o robô informou quem viu e há uma lista de quem pode receber: os convidados do
+ * evento da agenda ou, no "Enviar robô agora", os e-mails que a pessoa informou.
  * Fica de fora: o dono, quem só foi convidado e não entrou, quem se descadastrou e quem já recebeu.
  * Respeita um limite de e-mails por dia (a cota grátis do SMTP é dividida com os códigos de login).
  * Falha só vira log: nunca derruba o job.
@@ -80,17 +81,20 @@ public class ParticipantMailer {
     }
 
     private int send(long ownerId, long meetingId, String title) {
+        // a reunião precisa da lista de quem o robô viu e de quem pode receber: os convidados do evento da agenda
+        // ou, no "Enviar robô agora" sem evento, os e-mails que a pessoa informou
         Optional<BotSession> session = sessions.findByMeetingId(meetingId).stream()
-                .filter(s -> s.getCalendarEventId() != null && s.getParticipantsJson() != null)
+                .filter(s -> s.getParticipantsJson() != null && (s.getCalendarEventId() != null || s.getInvitedJson() != null))
                 .findFirst();
-        if (session.isEmpty()) return 0;   // sem agenda ou sem a lista do robô: ninguém recebe
-        Optional<CalendarEvent> ev = events.findById(session.get().getCalendarEventId());
-        if (ev.isEmpty()) return 0;
+        if (session.isEmpty()) return 0;
+        BotSession s = session.get();
+        Optional<CalendarEvent> ev = s.getCalendarEventId() == null ? Optional.empty() : events.findById(s.getCalendarEventId());
+        if (ev.isEmpty() && s.getInvitedJson() == null) return 0;
 
-        List<String> seen = read(session.get().getParticipantsJson(), NAMES);
-        List<Attendee> invited = read(ev.get().getAttendeesJson(), ATTENDEES);
+        List<String> seen = read(s.getParticipantsJson(), NAMES);
+        List<Attendee> invited = ev.isPresent() ? read(ev.get().getAttendeesJson(), ATTENDEES) : read(s.getInvitedJson(), ATTENDEES);
         String ownerEmail = users.findById(ownerId).map(u -> ParticipantEmailTokens.normalize(u.getEmail())).orElse("");
-        Instant at = ev.get().getStartsAt().toInstant();
+        Instant at = (ev.isPresent() ? ev.get().getStartsAt() : s.getStartsAt()).toInstant();
 
         OffsetDateTime startOfDay = OffsetDateTime.now(clock).atZoneSameInstant(zone).toLocalDate()
                 .atStartOfDay(zone).toOffsetDateTime();
