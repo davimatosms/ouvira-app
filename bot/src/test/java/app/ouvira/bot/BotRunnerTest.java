@@ -656,6 +656,21 @@ class BotRunnerTest {
             return volume;
         }
 
+        /** O que a medição ao vivo devolve, e quantas vezes ela rodou. */
+        java.util.OptionalDouble live = java.util.OptionalDouble.of(Double.NEGATIVE_INFINITY);
+        int probes;
+
+        @Override
+        public java.util.OptionalDouble probeMaxVolume(int seconds) {
+            probes++;
+            return live;
+        }
+
+        @Override
+        public String routingDebug() {
+            return "sinks: teste";
+        }
+
         /** O corte pedido no fim do áudio, se houve. */
         Duration trimmed;
 
@@ -977,6 +992,28 @@ class BotRunnerTest {
                 new SpeakerTimeline.Turn("Bruno", 21_000, 25_000))), api.speakers);
         assertEquals(List.of(0), api.uploadsBeforeSpeakers, "os nomes chegam antes do áudio, para o processamento já usar");
         assertEquals(List.of(recorder.output()), api.uploads);
+    }
+
+    @Test
+    void comGenteFalandoNaTelaConfereSeOSomChegaAoGravador() throws Exception {
+        inCallFor(150);
+        meeting.speaking.add(new Object[] {"Ana Souza", 10L, 20L});
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertTrue(recorder.probes >= 1, "mediu o som ao vivo porque a tela mostrou alguém falando");
+        assertEquals(List.of(recorder.output()), api.uploads, "medir não atrapalha a gravação nem o envio");
+    }
+
+    @Test
+    void semNinguemFalandoNaTelaNaoMedeOSom() throws Exception {
+        inCallFor(150);
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals(0, recorder.probes, "sala quieta não é som perdido");
     }
 
     @Test

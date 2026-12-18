@@ -41,6 +41,9 @@ public class BotRunner {
     private static final Set<String> REPORTABLE = Set.of("ENTRANDO", "SALA_DE_ESPERA", "GRAVANDO", "NAO_ADMITIDO", "REMOVIDO", "ERRO");
     private static final Duration LOOP = Duration.ofSeconds(2);
     static final Duration SPEAKERS_EVERY = Duration.ofSeconds(5);
+    /** De quanto em quanto tempo o robô confere, ao vivo, se o som da chamada chega ao gravador (#465). */
+    static final Duration SOUND_EVERY = Duration.ofSeconds(90);
+    static final int SOUND_PROBE_SECONDS = 3;
     static final Duration SPEAKERS_SILENT = Duration.ofMinutes(3);
     private static final Duration HEARTBEAT = Duration.ofSeconds(20);
     /** Sozinho na chamada por este tempo: o robô sai (alguém pode ter caído e voltado). */
@@ -201,18 +204,21 @@ public class BotRunner {
             throws InterruptedException {
         PeopleSeen people = new PeopleSeen(claim, bot, page);
         Speakers speakers = new Speakers(claim, bot, page);
-        Step last = drive(claim, machine, bot, page, recorder, people, speakers);
+        SoundWatch sound = new SoundWatch();
+        Step last = drive(claim, machine, bot, page, recorder, people, speakers, sound);
         // Se a interrupção chegou depois de o laço já ter terminado, limpa o sinal aqui também: sair da chamada, fechar
         // o ffmpeg com "q" e enviar o áudio esperam, e falhariam na hora com a thread interrompida.
         Thread.interrupted();
         finish(claim, last, machine, bot, page, recorder, people, speakers);
+        if (last.outcome() == Outcome.UPLOAD) log.info("Sessão {}: som da chamada: {}", claim.sessionId(), sound.summary());
         return last.outcome();
     }
 
     /** Laço principal: devolve o passo que encerrou a sessão. */
     private Step drive(ApiClient.Claim claim, SessionMachine machine, MeetingBot bot, Page page, AudioRecorder recorder,
-                       PeopleSeen people, Speakers speakers) {
+                       PeopleSeen people, Speakers speakers, SoundWatch sound) {
         long id = claim.sessionId();
+        Instant lastProbe = clock.get();
         Step failed = join(claim, machine, bot, page, recorder);
         if (failed != null) return failed;
         CountLog counts = new CountLog(id, bot, page);
@@ -258,6 +264,15 @@ public class BotRunner {
                 notice.post(clock.get());   // o robô se anuncia antes de qualquer coisa
                 if (people.read(clock.get(), false)) machine.othersSeen();   // o painel mostrou alguém além do robô
                 speakers.tick(clock.get());
+                Instant t = clock.get();
+                if (Duration.between(lastProbe, t).compareTo(SOUND_EVERY) >= 0) {
+                    lastProbe = t;
+                    if (speakers.spokeSince(t.minus(SOUND_EVERY)) && sound.record(recorder.probeMaxVolume(SOUND_PROBE_SECONDS))) {
+                        log.error("Sessão {}: o Meet mostra gente falando, mas o som da chamada não chega ao gravador ({} medições"
+                                + " seguidas em silêncio). Roteamento: {}", id, SoundWatch.ALERT_AFTER, recorder.routingDebug());
+                        screenshot(page, id, "som-mudo");
+                    }
+                }
             }
             try {
                 sleeper.accept(LOOP);
@@ -564,6 +579,13 @@ public class BotRunner {
                 log.info("Sessão {}: ninguém apareceu falando na tela até agora ({})", id, bot.speakersDebug(page));
                 screenshot(page, id, "quem-fala");
             }
+        }
+
+        /** O Meet mostrou alguém (além do robô) falando de {@code since} para cá? */
+        boolean spokeSince(Instant since) {
+            if (timeline == null) return false;
+            long ms = Duration.between(started, since).toMillis();
+            return timeline.turns().stream().anyMatch(t -> t.endMs() >= ms);
         }
 
         void send() {
