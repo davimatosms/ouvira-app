@@ -45,9 +45,11 @@ public class LiveMeetingController {
     }
 
     @PostMapping("/{id}/live/stop")
-    public ResponseEntity<QueueResponse> stop(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
+    public ResponseEntity<QueueResponse> stop(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId,
+                                              @RequestBody(required = false) String body) {
         long id = ids.meeting(rawId);
-        return ResponseEntity.status(HttpStatus.CREATED).body(live.stop(user.id(), id));
+        String speakersJson = app.ouvira.api.service.MeetSpeakers.fromClient(body);   // quem falou, da extensão (#470)
+        return ResponseEntity.status(HttpStatus.CREATED).body(live.stop(user.id(), id, speakersJson));
     }
 
     /** Sinal de vida durante a pausa: a reunião não é fechada como abandonada (#180). */

@@ -159,8 +159,19 @@ class LiveMeetingControllerTest {
 
     @Test
     void stopEnfileira201() throws Exception {
-        when(live.stop(1L, 9L)).thenReturn(new QueueResponse(new java.util.UUID(0, 9L), "QUEUED", 1, "em alguns minutos"));
+        when(live.stop(1L, 9L, null)).thenReturn(new QueueResponse(new java.util.UUID(0, 9L), "QUEUED", 1, "em alguns minutos"));
         mvc.perform(post("/api/meetings/" + u(9) + "/live/stop").with(usuario(1)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("QUEUED"));
+    }
+
+    @Test
+    void stopGuardaQuemFalouQueAExtensaoMandou() throws Exception {
+        when(live.stop(1L, 9L, "[{\"name\":\"Ana\",\"startMs\":10,\"endMs\":20}]"))
+                .thenReturn(new QueueResponse(new java.util.UUID(0, 9L), "QUEUED", 1, "em alguns minutos"));
+        mvc.perform(post("/api/meetings/" + u(9) + "/live/stop").with(usuario(1))
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"turns\":[{\"name\":\"Ana\",\"startMs\":10,\"endMs\":20}]}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("QUEUED"));
     }
