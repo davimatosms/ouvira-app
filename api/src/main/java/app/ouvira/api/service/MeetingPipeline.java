@@ -200,7 +200,6 @@ public class MeetingPipeline {
         }
     }
 
-    /** Texto no lugar do resumo quando a IA falha: a transcrição continua salva e a reunião não volta para a fila. */
     /**
      * Abaixo disto a transcrição é silêncio ou ruído: sem fala não há o que resumir, e a IA inventaria um resumo vazio
      * ("sem detalhes disponíveis"). A reunião falha com {@code NO_SPEECH}, sem e-mail de "pronta" nem para participantes.
@@ -217,6 +216,7 @@ public class MeetingPipeline {
         return n;
     }
 
+    /** Texto no lugar do resumo quando a IA falha: a transcrição continua salva e a reunião não volta para a fila. */
     static final String SUMMARY_FAILED_PREFIX = "O resumo desta reunião não ficou pronto";
     static final String SUMMARY_FAILED = SUMMARY_FAILED_PREFIX + ": a IA falhou ao resumir. "
             + "A transcrição está completa abaixo. Para tentar de novo, use Refazer resumo.";

@@ -39,11 +39,11 @@ class LiveTranscriptionPostgresIT extends PostgresIT {
     void falso() {
         jdbc.update("DELETE FROM subscription");
         List<Transcript.Segment> segs = List.of(
-                new Transcript.Segment(0, 12_000, "um"),
-                new Transcript.Segment(12_000, 30_000, "dois"),
-                new Transcript.Segment(30_000, 48_000, "três"),
-                new Transcript.Segment(48_000, 70_000, "quatro"));
-        when(stt.transcribe(any(), anyString())).thenReturn(new Transcript("pt", "um dois três quatro", segs));
+                new Transcript.Segment(0, 12_000, "um a"),
+                new Transcript.Segment(12_000, 30_000, "dois b"),
+                new Transcript.Segment(30_000, 48_000, "três c"),
+                new Transcript.Segment(48_000, 70_000, "quatro d"));
+        when(stt.transcribe(any(), anyString())).thenReturn(new Transcript("pt", "um a dois b três c quatro d", segs));
     }
 
     @AfterEach
