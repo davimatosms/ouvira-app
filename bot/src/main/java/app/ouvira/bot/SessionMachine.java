@@ -14,6 +14,7 @@ import java.time.Instant;
  *    +-----------(recusado | tempo de admissão esgotado)--> FINISHED(NOT_ADMITTED)
  *    qualquer fase: /sair-ouvira --> FINISHED(OPT_OUT)    pessoa tirou o robô --> FINISHED(DISCARD)    erro --> FINISHED(FAILED|UPLOAD)
  *    RECORDING: gravador falhou --> FINISHED(UPLOAD do que já foi gravado, se houver)
+ *    RECORDING: ninguém além do robô contado na chamada por NOBODY_CAME --> FINISHED(DISCARD), nada é enviado
  *    RECORDING: fora da chamada (tela não reconhecida, de espera ou de recusa) por OUT_OF_CALL_GRACE --> FINISHED(UPLOAD), como o fim da reunião
  *    qualquer fase: o navegador caiu --> FINISHED(UPLOAD gravando | FAILED antes), na hora
  *    qualquer fase: robô desligando (deploy, reinício) --> FINISHED(UPLOAD gravando | FAILED antes)
@@ -64,6 +65,13 @@ public final class SessionMachine {
      * reconhece): não é culpa do anfitrião, então não vira "ninguém admitiu".
      */
     public static final String NO_LOBBY_DETAIL = "O robô não conseguiu chegar à sala de espera desta reunião. Use a extensão nesta reunião.";
+    /**
+     * Com o robô no convite ele entra direto, sem ninguém admitir (#466). Se a contagem mostra zero pessoas por este
+     * tempo e ninguém apareceu, a reunião não aconteceu (ou mudou de link): ele sai sem gravar silêncio até o tempo máximo.
+     */
+    public static final Duration NOBODY_CAME = Duration.ofMinutes(15);
+    public static final String NOBODY_CAME_DETAIL = "Ninguém entrou na reunião nos primeiros 15 minutos, então o Ouvira saiu. "
+            + "Nada foi gravado.";
     public static final String SHUTDOWN_BEFORE_DETAIL = "O robô foi reiniciado antes de ser admitido na reunião. Use a extensão nesta reunião.";
 
     /** Como a sessão termina: o que fazer com o áudio. */
@@ -105,6 +113,8 @@ public final class SessionMachine {
     private boolean sawOthers;
     /** Desde quando a contagem está ilegível (-1), depois que alguém já esteve na chamada. */
     private Instant unknownSince;
+    /** Desde quando a contagem mostra zero pessoas sem ninguém ter aparecido ainda; zera com contagem ilegível. */
+    private Instant nobodySince;
     private Instant outOfCallSince;
     /** Quando a chamada ficou sem ninguém para ouvir, se a sessão acabou por isso (sala vazia ou fora da chamada). */
     private Instant emptySince;
@@ -192,6 +202,7 @@ public final class SessionMachine {
         sawOthers = true;
         aloneSince = null;
         unknownSince = null;
+        nobodySince = null;
     }
 
     public Step tick(Instant now, int others) {
@@ -216,7 +227,7 @@ public final class SessionMachine {
                 if (others < 0) {
                     // Já teve gente e a contagem sumiu de vez: o Meet costuma esconder tudo quando só sobra o robô.
                     // Ilegível por UNKNOWN_AS_ALONE seguidos conta como sala vazia; antes disso, não decide nada.
-                    if (!sawOthers) return Step.NONE;
+                    if (!sawOthers) return nobodyYet(now, others);
                     if (unknownSince == null) unknownSince = now;
                     if (Duration.between(unknownSince, now).compareTo(UNKNOWN_AS_ALONE) < 0) return Step.NONE;
                 } else {
@@ -227,7 +238,7 @@ public final class SessionMachine {
                     aloneSince = null;
                     return Step.NONE;
                 }
-                if (!sawOthers) return Step.NONE;
+                if (!sawOthers) return nobodyYet(now, others);
                 if (aloneSince == null) {
                     aloneSince = now;
                     aloneFromUnknown = others < 0;
@@ -240,6 +251,21 @@ public final class SessionMachine {
                         : "ficou sozinho na chamada por " + aloneGrace.toSeconds() + " s";
                 return finish(null, Outcome.UPLOAD, null);
         }
+    }
+
+    /**
+     * Ninguém além do robô apareceu ainda. Só uma contagem de zero, seguida, por {@link #NOBODY_CAME} encerra:
+     * contagem ilegível (-1) pode ser gente que o robô não conseguiu ver, então zera o relógio.
+     */
+    private Step nobodyYet(Instant now, int others) {
+        if (others < 0) {
+            nobodySince = null;
+            return Step.NONE;
+        }
+        if (nobodySince == null) nobodySince = now;
+        if (Duration.between(nobodySince, now).compareTo(NOBODY_CAME) < 0) return Step.NONE;
+        exitRule = "ninguém além do robô apareceu na chamada em " + NOBODY_CAME.toMinutes() + " min";
+        return finish("ERRO", Outcome.DISCARD, NOBODY_CAME_DETAIL);
     }
 
     private Step backInCall() {

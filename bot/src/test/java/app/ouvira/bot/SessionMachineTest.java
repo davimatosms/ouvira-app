@@ -64,6 +64,36 @@ class SessionMachineTest {
     }
 
     @Test
+    void ninguemApareceuEm15MinutosSaiSemEnviar() {
+        m.on(Signal.ADMITTED, at(0));                           // entrou direto, robô no convite
+        assertFalse(m.tick(at(60), 0).changed());
+        assertFalse(m.tick(at(899), 0).changed(), "ainda dentro dos 15 min");
+        Step end = m.tick(at(960), 0);
+        assertEquals(Outcome.DISCARD, end.outcome(), "não há reunião para enviar");
+        assertEquals("ERRO", end.report());
+        assertEquals(SessionMachine.NOBODY_CAME_DETAIL, end.detail());
+        assertTrue(m.exitRule().contains("ninguém além do robô"));
+    }
+
+    @Test
+    void contagemIlegivelZeraORelogioDeNinguemApareceu() {
+        m.on(Signal.ADMITTED, at(0));
+        m.tick(at(60), 0);
+        m.tick(at(600), -1);                                    // pode ser gente que o robô não vê
+        assertFalse(m.tick(at(960), 0).changed(), "recomeçou a contar em 960");
+        assertFalse(m.tick(at(1800), 0).changed());
+        assertTrue(m.tick(at(1860), 0).finished());
+    }
+
+    @Test
+    void alguemNoPainelCancelaONinguemApareceu() {
+        m.on(Signal.ADMITTED, at(0));
+        m.tick(at(60), 0);
+        m.othersSeen();
+        assertFalse(m.tick(at(1000), -1).changed(), "já teve gente: vale a regra de sala vazia, não a de ninguém apareceu");
+    }
+
+    @Test
     void salaVaziaGuardaQuandoAChamadaEsvaziou() {
         m.on(Signal.ADMITTED, at(0));
         m.tick(at(10), 2);
