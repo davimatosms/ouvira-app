@@ -195,6 +195,22 @@ dc restart api
 dc exec db psql -U ouvira ouvira
 ```
 
+### Deploy sem cortar a reunião do robô
+
+O deploy só recria o robô quando a imagem dele mudou de verdade (mesmas camadas = nada muda no robô;
+um deploy só da API não toca nele). Quando mudou, a troca roda em segundo plano (`scripts/bot-update.sh`):
+espera não haver sessão do robô ativa nem uma começando nos próximos 5 minutos e só então recria o
+contêiner. Acompanhe com `tail -f bot-update.log`. Para aplicar uma mudança do `.env` no robô sem cortar
+reunião, rode o mesmo script com a imagem que está no ar:
+
+```bash
+img=$(docker inspect -f '{{.Config.Image}}' ouvira-bot-1)
+./scripts/bot-update.sh "${img%:*}" "${img##*:}"
+```
+
+Se o robô parar mesmo assim (reboot, `dc restart bot`), ele sai da reunião e envia o áudio gravado até
+ali; o contêiner tem 90 s para isso (`stop_grace_period`).
+
 ### Conta Google do robô (login uma vez, #405)
 
 O Meet não deixa o robô entrar como convidado sem conta, então ele entra numa conta Google só dele

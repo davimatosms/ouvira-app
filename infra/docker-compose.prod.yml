@@ -110,6 +110,8 @@ services:
       MS_OAUTH_CLIENT_SECRET: ${MS_OAUTH_CLIENT_SECRET:-}
       BOT_API_TOKEN: ${BOT_API_TOKEN:-}
       BOT_MAX_CONCURRENT: ${BOT_MAX_CONCURRENT:-2}
+      # E-mail da conta Google do robô, mostrado na Agenda para pôr no convite (#466). Vazio esconde a dica.
+      BOT_INVITE_EMAIL: ${BOT_INVITE_EMAIL:-}
     ports:
       # Só local: quem expõe para a internet é o Nginx (ou o Caddy, no perfil caddy).
       - "127.0.0.1:${API_HOST_PORT:-8080}:8080"
@@ -146,6 +148,8 @@ services:
       - bot_debug:/data/bot/debug
       - bot_google:/data/bot/google
     shm_size: 1gb
+    # Ao parar, o robô sai da reunião e envia o áudio gravado até ali (Main.SHUTDOWN_WAIT); o padrão de 10 s matava antes.
+    stop_grace_period: 90s
     mem_limit: ${BOT_MEM_LIMIT:-3g}
     cpus: ${BOT_CPUS:-1.5}
     logging: *logging

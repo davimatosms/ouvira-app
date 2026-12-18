@@ -108,6 +108,10 @@ public final class SessionMachine {
     private Instant outOfCallSince;
     /** Quando a chamada ficou sem ninguém para ouvir, se a sessão acabou por isso (sala vazia ou fora da chamada). */
     private Instant emptySince;
+    /** A sala vazia de agora começou pela contagem ilegível (e não por contar zero pessoas). */
+    private boolean aloneFromUnknown;
+    /** Qual regra encerrou a sessão, em palavras, só para o log. */
+    private String exitRule;
 
     public SessionMachine(Instant startedAt, Duration maxDuration, Duration admitTimeout, Duration aloneGrace) {
         this.startedAt = startedAt;
@@ -125,8 +129,20 @@ public final class SessionMachine {
      */
     public Instant emptySince() { return emptySince; }
 
+    /**
+     * Qual regra encerrou a sessão (sozinho, contagem ilegível, fora da chamada, tempo máximo, sinal da tela...),
+     * para o log dizer por que o robô saiu. Nulo enquanto a sessão não terminou.
+     */
+    public String exitRule() { return exitRule; }
+
     public Step on(Signal signal, Instant now) {
         if (phase == Phase.FINISHED) return Step.NONE;
+        Step step = react(signal, now);
+        if (step.finished() && exitRule == null) exitRule = "sinal " + signal;
+        return step;
+    }
+
+    private Step react(Signal signal, Instant now) {
         return switch (signal) {
             case IN_LOBBY -> switch (phase) {
                 case JOINING -> move(Phase.WAITING, "SALA_DE_ESPERA", null, null);
@@ -185,6 +201,8 @@ public final class SessionMachine {
             case JOINING:
             case WAITING:
                 if (Duration.between(startedAt, now).compareTo(admitTimeout) >= 0) {
+                    exitRule = (phase == Phase.JOINING ? "não chegou à sala de espera em " : "ninguém admitiu em ")
+                            + admitTimeout.toSeconds() + " s";
                     if (phase == Phase.JOINING) return finish("ERRO", Outcome.FAILED, NO_LOBBY_DETAIL);
                     return notAdmitted("Ninguém admitiu o Ouvira Notetaker a tempo. Peça ao anfitrião para admitir o robô ou use a extensão nesta reunião.");
                 }
@@ -192,6 +210,7 @@ public final class SessionMachine {
             case RECORDING:
             default:
                 if (Duration.between(recordingSince, now).compareTo(maxDuration) >= 0) {
+                    exitRule = "tempo máximo de gravação (" + maxDuration.toMinutes() + " min)";
                     return finish(null, Outcome.UPLOAD, "A reunião passou do tempo máximo do robô.");
                 }
                 if (others < 0) {
@@ -209,9 +228,16 @@ public final class SessionMachine {
                     return Step.NONE;
                 }
                 if (!sawOthers) return Step.NONE;
-                if (aloneSince == null) aloneSince = now;
+                if (aloneSince == null) {
+                    aloneSince = now;
+                    aloneFromUnknown = others < 0;
+                }
                 if (Duration.between(aloneSince, now).compareTo(aloneGrace) < 0) return Step.NONE;
                 emptySince = aloneSince;
+                exitRule = aloneFromUnknown
+                        ? "não deu para contar as pessoas por " + UNKNOWN_AS_ALONE.toMinutes() + " min (contei como sala vazia) e mais "
+                                + aloneGrace.toSeconds() + " s"
+                        : "ficou sozinho na chamada por " + aloneGrace.toSeconds() + " s";
                 return finish(null, Outcome.UPLOAD, null);
         }
     }
@@ -225,6 +251,7 @@ public final class SessionMachine {
         if (outOfCallSince == null) outOfCallSince = now;
         if (Duration.between(outOfCallSince, now).compareTo(OUT_OF_CALL_GRACE) < 0) return Step.NONE;
         emptySince = outOfCallSince;
+        exitRule = "a tela ficou fora da chamada, sem estado reconhecido, por " + OUT_OF_CALL_GRACE.toSeconds() + " s";
         return finish(null, Outcome.UPLOAD, OUT_OF_CALL_DETAIL);
     }
 

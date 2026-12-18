@@ -368,4 +368,47 @@ class SessionMachineTest {
         assertEquals(SessionMachine.BROWSER_GONE_BEFORE_DETAIL, step.detail());
         assertEquals(Outcome.FAILED, step.outcome(), "sem esperar o tempo de admissão");
     }
+
+    @Test
+    void registraARegraDeSaidaSozinho() {
+        m.on(Signal.ADMITTED, at(0));
+        m.tick(at(10), 2);
+        m.tick(at(100), 0);
+        assertNull(m.exitRule(), "ainda não terminou");
+        m.tick(at(220), 0);
+        assertEquals("ficou sozinho na chamada por 120 s", m.exitRule());
+    }
+
+    @Test
+    void registraARegraDeSaidaContagemIlegivel() {
+        m.on(Signal.ADMITTED, at(0));
+        m.tick(at(10), 2);
+        m.tick(at(100), -1);
+        m.tick(at(280), -1);
+        m.tick(at(400), -1);
+        assertEquals("não deu para contar as pessoas por 3 min (contei como sala vazia) e mais 120 s", m.exitRule());
+    }
+
+    @Test
+    void registraARegraDeSaidaForaDaChamadaETempoMaximoESinal() {
+        m.on(Signal.ADMITTED, at(0));
+        m.on(Signal.OUT_OF_CALL, at(100));
+        m.on(Signal.OUT_OF_CALL, at(220));
+        assertEquals("a tela ficou fora da chamada, sem estado reconhecido, por 120 s", m.exitRule());
+
+        SessionMachine max = new SessionMachine(T0, Duration.ofHours(2), Duration.ofMinutes(10), Duration.ofSeconds(120));
+        max.on(Signal.ADMITTED, at(0));
+        max.tick(at(7200), 5);
+        assertEquals("tempo máximo de gravação (120 min)", max.exitRule());
+
+        SessionMachine ended = new SessionMachine(T0, Duration.ofHours(2), Duration.ofMinutes(10), Duration.ofSeconds(120));
+        ended.on(Signal.ADMITTED, at(0));
+        ended.on(Signal.MEETING_ENDED, at(60));
+        assertEquals("sinal MEETING_ENDED", ended.exitRule());
+
+        SessionMachine lobby = new SessionMachine(T0, Duration.ofHours(2), Duration.ofMinutes(10), Duration.ofSeconds(120));
+        lobby.on(Signal.IN_LOBBY, at(5));
+        lobby.tick(at(600), -1);
+        assertEquals("ninguém admitiu em 600 s", lobby.exitRule());
+    }
 }
