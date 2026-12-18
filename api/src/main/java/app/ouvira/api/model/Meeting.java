@@ -21,6 +21,10 @@ public class Meeting {
     @Column(name = "public_id", nullable = false, updatable = false, unique = true)
     private UUID publicId = UUID.randomUUID();
 
+    /** Quem o Meet mostrou falando, enviado pela extensão (#470): lista JSON de {@link app.ouvira.api.service.MeetSpeakers.Turn}. */
+    @Column(name = "speakers_json")
+    private String speakersJson;
+
     @Column(name = "owner_id", nullable = false, updatable = false)
     private Long ownerId;
 
@@ -81,6 +85,8 @@ public class Meeting {
     }
 
     public UUID getPublicId() { return publicId; }
+    public String getSpeakersJson() { return speakersJson; }
+    public void setSpeakersJson(String speakersJson) { this.speakersJson = speakersJson; }
 
     public Long getId() { return id; }
     public Long getOwnerId() { return ownerId; }

@@ -189,6 +189,11 @@ public class LiveMeetingService {
 
     /** "Parar": a reunião sai de {@code LIVE} e entra na fila com o arquivo inteiro, como um upload. */
     public QueueResponse stop(long userId, long meetingId) {
+        return stop(userId, meetingId, null);
+    }
+
+    /** Fecha a reunião ao vivo; {@code speakersJson} é a linha do tempo de quem falou, já limpa, ou null (#470). */
+    public QueueResponse stop(long userId, long meetingId, String speakersJson) {
         return tx.execute(status -> {
             LiveRow row = lockLive(userId, meetingId);
             if (row.lastSeq() < 0) {
@@ -200,7 +205,8 @@ public class LiveMeetingService {
                     || (duration == null && todaySec >= dailyMinutes * 60L)) {
                 throw QuotaExceededException.daily(dailyMinutes);
             }
-            jdbc.update("UPDATE meeting SET status = 'QUEUED', live_audio_key = NULL WHERE id = ?", meetingId);
+            jdbc.update("UPDATE meeting SET status = 'QUEUED', live_audio_key = NULL, speakers_json = coalesce(CAST(? AS text), speakers_json) WHERE id = ?",
+                    speakersJson, meetingId);
             Meeting meeting = meetings.findById(meetingId).orElseThrow();
             Job newJob = new Job(meetingId, row.audioKey());
             newJob.setAudioSeconds(duration);

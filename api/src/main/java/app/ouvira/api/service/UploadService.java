@@ -59,15 +59,21 @@ public class UploadService {
     }
 
     public QueueResponse upload(long userId, MultipartFile file, String title, String type, String source) {
-        return doUpload(userId, file, title, type, source, SOURCES);
+        return upload(userId, file, title, type, source, null);
+    }
+
+    /** Upload com a linha do tempo de quem falou, já limpa ({@link MeetSpeakers#fromClient}), ou null (#470). */
+    public QueueResponse upload(long userId, MultipartFile file, String title, String type, String source, String speakersJson) {
+        return doUpload(userId, file, title, type, source, SOURCES, speakersJson);
     }
 
     /** Áudio gravado pelo robô: mesmo caminho do upload (cota, fila, pipeline), com a origem "bot_meet" ou "bot_teams". */
     public QueueResponse uploadFromBot(long userId, MultipartFile file, String title, String source) {
-        return doUpload(userId, file, title, "geral", source, BOT_SOURCES);
+        return doUpload(userId, file, title, "geral", source, BOT_SOURCES, null);
     }
 
-    private QueueResponse doUpload(long userId, MultipartFile file, String title, String type, String source, Set<String> allowedSources) {
+    private QueueResponse doUpload(long userId, MultipartFile file, String title, String type, String source, Set<String> allowedSources,
+                                   String speakersJson) {
         if (file == null || file.isEmpty()) {
             throw new InvalidUploadException("Envie um arquivo de áudio.");
         }
@@ -107,7 +113,9 @@ public class UploadService {
         }
         try {
             return tx.execute(status -> {
-                Meeting meeting = meetings.save(new Meeting(userId, titleOf(title, original), meetingType, meetingSource));
+                Meeting draft = new Meeting(userId, titleOf(title, original), meetingType, meetingSource);
+                draft.setSpeakersJson(speakersJson);
+                Meeting meeting = meetings.save(draft);
                 Job newJob = new Job(meeting.getId(), key);
                 newJob.setAudioSeconds(duration);
                 Job job = jobs.save(newJob);

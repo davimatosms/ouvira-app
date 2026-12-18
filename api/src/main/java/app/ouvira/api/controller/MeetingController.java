@@ -60,8 +60,10 @@ public class MeetingController {
                                                 @RequestPart("file") MultipartFile file,
                                                 @RequestParam(value = "title", required = false) String title,
                                                 @RequestParam(value = "type", required = false) String type,
-                                                @RequestParam(value = "source", required = false) String source) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(uploads.upload(user.id(), file, title, type, source));
+                                                @RequestParam(value = "source", required = false) String source,
+                                                @RequestParam(value = "speakers", required = false) String speakers) {
+        String speakersJson = app.ouvira.api.service.MeetSpeakers.fromClient(speakers);   // quem falou, da extensão (#470)
+        return ResponseEntity.status(HttpStatus.CREATED).body(uploads.upload(user.id(), file, title, type, source, speakersJson));
     }
 
     /**

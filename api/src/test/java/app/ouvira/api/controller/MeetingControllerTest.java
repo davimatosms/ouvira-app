@@ -3,6 +3,7 @@ package app.ouvira.api.controller;
 import static app.ouvira.api.support.IdsDeTeste.u;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -87,7 +88,7 @@ class MeetingControllerTest {
 
     @Test
     void uploadCriado201() throws Exception {
-        when(uploads.upload(eq(1L), any(), eq("Daily"), eq("daily"), eq("upload")))
+        when(uploads.upload(eq(1L), any(), eq("Daily"), eq("daily"), eq("upload"), isNull()))
                 .thenReturn(new QueueResponse(new java.util.UUID(0, 7L), "QUEUED", 1, "em alguns minutos"));
         mvc.perform(multipart("/api/meetings").file(audio()).param("title", "Daily").param("type", "daily")
                         .param("source", "upload").with(ana()))
@@ -99,6 +100,17 @@ class MeetingControllerTest {
     }
 
     @Test
+    void uploadGuardaQuemFalouQueAExtensaoMandou() throws Exception {
+        String limpo = "[{\"name\":\"Ana Souza\",\"startMs\":0,\"endMs\":4000}]";
+        when(uploads.upload(eq(1L), any(), any(), any(), any(), eq(limpo)))
+                .thenReturn(new QueueResponse(new java.util.UUID(0, 7L), "QUEUED", 1, "em alguns minutos"));
+        mvc.perform(multipart("/api/meetings").file(audio())
+                        .param("speakers", "{\"turns\":[{\"name\":\"  Ana   Souza \",\"startMs\":0,\"endMs\":4000},{\"name\":\"\",\"startMs\":1,\"endMs\":2}]}")
+                        .with(ana()))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
     void uploadSemArquivoRetorna400() throws Exception {
         mvc.perform(multipart("/api/meetings").param("title", "x").with(ana()))
                 .andExpect(status().isBadRequest())
@@ -107,7 +119,7 @@ class MeetingControllerTest {
 
     @Test
     void uploadInvalidoRetorna400EmPortugues() throws Exception {
-        when(uploads.upload(eq(1L), any(), any(), any(), any()))
+        when(uploads.upload(eq(1L), any(), any(), any(), any(), any()))
                 .thenThrow(new InvalidUploadException("Formato não suportado."));
         mvc.perform(multipart("/api/meetings").file(audio()).with(ana()))
                 .andExpect(status().isBadRequest())
@@ -116,7 +128,7 @@ class MeetingControllerTest {
 
     @Test
     void uploadAcimaDaCotaRetorna403() throws Exception {
-        when(uploads.upload(eq(1L), any(), any(), any(), any())).thenThrow(new QuotaExceededException(600));
+        when(uploads.upload(eq(1L), any(), any(), any(), any(), any())).thenThrow(new QuotaExceededException(600));
         mvc.perform(multipart("/api/meetings").file(audio()).with(ana()))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("Você atingiu o limite de 600 minutos de áudio neste mês."));
