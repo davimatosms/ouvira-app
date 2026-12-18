@@ -55,6 +55,9 @@ class RelatorioEmailsTest {
                 .contains("TAREFAS\n- Enviar a proposta - Ana (até 2026-12-11)")
                 .contains("PERGUNTAS EM ABERTO\n- Quem aprova a verba?")
                 .contains("https://ouvira.app/app/reuniao?id=7");
+        assertThat(m.html() + m.text()).doesNotContain("já foi apagado");
+        assertThat(m.html()).contains("O áudio fica guardado na sua conta pelo prazo do seu plano");
+        assertThat(m.text()).contains("O áudio fica guardado na sua conta pelo prazo do seu plano");
     }
 
     @Test
