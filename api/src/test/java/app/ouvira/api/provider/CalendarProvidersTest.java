@@ -154,9 +154,12 @@ class CalendarProvidersTest {
     @Test
     void googleSoPedeAPermissaoDeEditarQuandoPodePorORoboNoConvite() {
         GoogleCalendarProvider google = new GoogleCalendarProvider(RestClient.builder(), "cid", "secret");
-        assertFalse(google.authorizationUrl("st", "https://api/cb", false).contains("calendar.events.owned"));
+        String full = java.net.URLEncoder.encode(GoogleCalendarProvider.EDIT_SCOPE, java.nio.charset.StandardCharsets.UTF_8) + "&";
+        assertEquals("https://www.googleapis.com/auth/calendar.events", GoogleCalendarProvider.EDIT_SCOPE);   // escopo amplo (#466)
+        assertFalse(google.authorizationUrl("st", "https://api/cb", false).contains(full));
         String url = google.authorizationUrl("st", "https://api/cb", true);
-        assertTrue(url.contains("calendar.events.owned") && url.contains("calendar.events.readonly"));
+        assertTrue(url.contains(full) && url.contains("calendar.events.readonly"));
+        assertFalse(google.canEditEvents(GoogleCalendarProvider.SCOPE + " https://www.googleapis.com/auth/calendar.events.owned"));
         assertTrue(google.canEditEvents(GoogleCalendarProvider.SCOPE + " " + GoogleCalendarProvider.EDIT_SCOPE));
         assertFalse(google.canEditEvents(GoogleCalendarProvider.SCOPE));
         assertFalse(google.canEditEvents(null));
@@ -167,7 +170,7 @@ class CalendarProvidersTest {
         RestClient.Builder b = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(b).build();
         GoogleCalendarProvider google = new GoogleCalendarProvider(b, "cid", "secret", "https://g.test", "https://o.test");
-        server.expect(requestTo("https://g.test/calendar/v3/calendars/primary/events/ev1?fields=attendees"))
+        server.expect(requestTo(org.hamcrest.Matchers.startsWith("https://g.test/calendar/v3/calendars/primary/events/ev1?fields=attendees")))
                 .andExpect(method(org.springframework.http.HttpMethod.GET))
                 .andExpect(header("Authorization", "Bearer tok"))
                 .andRespond(withSuccess("{\"attendees\":[{\"email\":\"ana@empresa.com\",\"responseStatus\":\"accepted\"}]}",
@@ -202,6 +205,29 @@ class CalendarProvidersTest {
         server.expect(requestTo(org.hamcrest.Matchers.containsString("fields=attendees")))
                 .andRespond(withSuccess("{\"attendees\":[{\"email\":\"ana@empresa.com\"}]}", MediaType.APPLICATION_JSON));
         google.setGuest("tok", "ev1", "robo@exemplo.com", false);   // já não estava: só a leitura
+        server.verify();
+    }
+
+    @Test
+    void googleNaoMexeNoConviteDeOutraPessoaQuandoOOrganizadorNaoDeixa() {
+        RestClient.Builder b = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(b).build();
+        GoogleCalendarProvider google = new GoogleCalendarProvider(b, "cid", "secret", "https://g.test", "https://o.test");
+        server.expect(requestTo(org.hamcrest.Matchers.containsString("guestsCanInviteOthers")))
+                .andRespond(withSuccess("{\"attendees\":[{\"email\":\"ana@empresa.com\"}],"
+                        + "\"organizer\":{\"email\":\"bia@outra.com\"},\"guestsCanInviteOthers\":false}", MediaType.APPLICATION_JSON));
+        assertThrows(CalendarProvider.GuestInviteNotAllowedException.class,
+                () -> google.setGuest("tok", "ev1", "robo@exemplo.com", true));
+        server.verify();   // sem PATCH
+
+        server.reset();
+        server.expect(requestTo(org.hamcrest.Matchers.containsString("guestsCanInviteOthers")))
+                .andRespond(withSuccess("{\"attendees\":[{\"email\":\"ana@empresa.com\"}],"
+                        + "\"organizer\":{\"email\":\"bia@outra.com\"}}", MediaType.APPLICATION_JSON));   // omitido = pode
+        server.expect(requestTo(org.hamcrest.Matchers.containsString("sendUpdates=none")))
+                .andExpect(jsonPath("$.attendees.length()").value(2))
+                .andRespond(withSuccess());
+        google.setGuest("tok", "ev1", "robo@exemplo.com", true);
         server.verify();
     }
 

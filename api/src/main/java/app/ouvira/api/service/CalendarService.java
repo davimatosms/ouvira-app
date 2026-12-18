@@ -416,20 +416,27 @@ public class CalendarService {
 
     /**
      * Põe ou tira o robô dos convidados do evento na agenda da pessoa (#472), sem avisar os outros convidados. Pôr o robô
-     * também liga o robô neste evento. Só para quem tem a função, em evento que a própria pessoa organiza, com a permissão dada.
+     * também liga o robô neste evento. Só para quem tem a função e deu a permissão. Vale nas reuniões que a pessoa organiza e
+     * nas que ela foi convidada (#466), quando o organizador deixa os convidados chamarem outras pessoas.
      */
     @Transactional
     public CalendarEventResponse inviteBot(long userId, long eventId, boolean invited) {
         if (!invites.availableFor(userId)) throw new NotFoundException("Reunião não encontrada.");
         CalendarEvent ev = events.findByIdAndOwnerId(eventId, userId).orElseThrow(() -> new NotFoundException("Reunião não encontrada."));
         CalendarConnection c = connections.findById(ev.getConnectionId()).orElseThrow(() -> new NotFoundException("Reunião não encontrada."));
-        if (!ev.isOrganizerSelf()) throw new ConflictException("Só dá para pôr o robô no convite das reuniões que você organiza.");
         if (!canEditEvents(c)) throw new ConflictException("Conecte a agenda de novo e aceite a permissão de mudar os convidados.");
         try {
             providers.get(c.getProvider()).setGuest(accessToken(c), ev.getExternalId(), invites.email(), invited);
         } catch (AccessRevokedException e) {
             c.setLastError("RECONNECT");
             throw new ConflictException("Conecte a agenda de novo para pôr o robô no convite.");
+        } catch (CalendarProvider.GuestInviteNotAllowedException e) {
+            throw new ConflictException("O organizador desta reunião não deixa os convidados chamarem outras pessoas. "
+                    + "O robô continua indo e pede para entrar.");
+        } catch (IntegrationProviderException e) {
+            if (ev.isOrganizerSelf() || e.getKind() != IntegrationProviderException.Kind.AUTH) throw e;
+            throw new ConflictException("O Google não deixou pôr o robô no convite desta reunião, que é de outra pessoa. "
+                    + "O robô continua indo e pede para entrar.");
         }
         ev.setBotInvited(invited);
         if (invited) ev.setAutoJoin(true);
@@ -486,7 +493,7 @@ public class CalendarService {
     private CalendarEventResponse response(CalendarEvent ev, AutoJoinRule rule, boolean inviteOn) {
         MeetingPlatform p = ev.getPlatform();
         CalendarConnection conn = connections.findById(ev.getConnectionId()).orElse(null);
-        Boolean botInvited = inviteOn && conn != null && ev.isOrganizerSelf() && canEditEvents(conn) ? ev.isBotInvited() : null;
+        Boolean botInvited = inviteOn && conn != null && canEditEvents(conn) ? ev.isBotInvited() : null;
         Optional<BotSessionResponse> session = bots.forEvent(ev.getId());
         int attendees = 0;
         try {

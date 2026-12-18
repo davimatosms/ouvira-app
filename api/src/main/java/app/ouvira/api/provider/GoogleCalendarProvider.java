@@ -37,7 +37,8 @@ public class GoogleCalendarProvider implements CalendarProvider {
 
     static final String SCOPE = "https://www.googleapis.com/auth/calendar.events.readonly";
     /** Só agendas da própria pessoa: ver, criar, mudar e apagar eventos. Usado só para pôr o robô no convite (#472). */
-    static final String EDIT_SCOPE = "https://www.googleapis.com/auth/calendar.events.owned";
+    /** Escopo amplo (#466): deixa pôr o robô também nas reuniões em que a pessoa é convidada, não só nas que organiza. */
+    static final String EDIT_SCOPE = "https://www.googleapis.com/auth/calendar.events";
     private static final String SERVICE = "Google Calendar";
     private static final String API = "https://www.googleapis.com";
 
@@ -88,12 +89,14 @@ public class GoogleCalendarProvider implements CalendarProvider {
 
     /**
      * Lê os convidados atuais e grava a lista com o e-mail a mais (ou a menos). {@code sendUpdates=none}: ninguém recebe
-     * e-mail do Google por causa disso. Quem já está na lista fica como está (resposta, nome, opcional).
+     * e-mail do Google por causa disso. Quem já está na lista fica como está (resposta, nome, opcional). Em reunião de
+     * outra pessoa, só muda se o organizador deixou os convidados chamarem outras pessoas ({@code guestsCanInviteOthers},
+     * que o Google omite quando é {@code true}).
      */
     @Override
     public void setGuest(String accessToken, String externalId, String email, boolean present) {
         JsonNode event = ProviderCalls.run(SERVICE, () -> http.get()
-                .uri(b -> b.path("/calendar/v3/calendars/primary/events/{id}").queryParam("fields", "attendees").build(externalId))
+                .uri(b -> b.path("/calendar/v3/calendars/primary/events/{id}").queryParam("fields", "attendees,organizer,guestsCanInviteOthers").build(externalId))
                 .header("Authorization", "Bearer " + accessToken).retrieve().body(JsonNode.class));
         List<Object> attendees = new ArrayList<>();
         boolean already = false;
@@ -103,6 +106,9 @@ public class GoogleCalendarProvider implements CalendarProvider {
             if (!same || present) attendees.add(a);
         }
         if (already == present) return;   // nada a mudar
+        if (!event.path("organizer").path("self").asBoolean(false) && !event.path("guestsCanInviteOthers").asBoolean(true)) {
+            throw new GuestInviteNotAllowedException();
+        }
         if (present) attendees.add(Map.of("email", email));
         Map<String, Object> patch = Map.of("attendees", attendees);
         ProviderCalls.run(SERVICE, () -> http.patch()
