@@ -41,11 +41,12 @@ class MeetingServiceTest {
     PlanService plans = mock(PlanService.class);
     AskHistoryRepository askHistory = mock(AskHistoryRepository.class);
     app.ouvira.api.repository.BotSessionRepository botSessions = mock(app.ouvira.api.repository.BotSessionRepository.class);
+    app.ouvira.api.repository.BotSettingsRepository botSettings = mock(app.ouvira.api.repository.BotSettingsRepository.class);
     MeetingService service;
 
     @BeforeEach
     void setUp() {
-        service = new MeetingService(meetings, speakers, segments, summaries, tasks, jobs, storage, queue, plans, askHistory, botSessions);
+        service = new MeetingService(meetings, speakers, segments, summaries, tasks, jobs, storage, queue, plans, askHistory, botSessions, botSettings);
     }
 
     private Meeting meeting(String status) {
@@ -290,6 +291,18 @@ class MeetingServiceTest {
         when(meetings.findByIdAndOwnerId(10L, 2L)).thenReturn(Optional.empty());
         when(meetings.findSharedWithMember(10L, 2L)).thenReturn(Optional.of(m));
         assertEquals(List.of(), service.get(2L, 10L).participants());
+    }
+
+    @Test
+    void detalheTiraORoboComONomeQueADonaDeuAEle() {
+        Meeting m = meeting(Meeting.DONE);
+        when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(m));
+        app.ouvira.api.model.BotSettings cfg = new app.ouvira.api.model.BotSettings(1L);
+        cfg.update(null, "  Anotador  da Ana ");
+        when(botSettings.findById(1L)).thenReturn(Optional.of(cfg));
+        List<app.ouvira.api.model.BotSession> sessoes = List.of(sessao("[\"Ana Lima\", \"anotador da ana\", \"Ouvira Notetaker\"]"));
+        when(botSessions.findByMeetingId(10L)).thenReturn(sessoes);
+        assertEquals(List.of("Ana Lima"), service.get(1L, 10L).participants());
     }
 
     @Test

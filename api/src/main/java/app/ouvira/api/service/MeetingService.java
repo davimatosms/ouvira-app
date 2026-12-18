@@ -54,6 +54,7 @@ public class MeetingService {
     private final PlanService plans;
     private final AskHistoryRepository askHistory;
     private final BotSessionRepository botSessions;
+    private final app.ouvira.api.repository.BotSettingsRepository botSettings;
     private static final com.fasterxml.jackson.databind.ObjectMapper JSON = new com.fasterxml.jackson.databind.ObjectMapper();
     private static final com.fasterxml.jackson.core.type.TypeReference<List<String>> NAMES =
             new com.fasterxml.jackson.core.type.TypeReference<>() {};
@@ -61,9 +62,11 @@ public class MeetingService {
     public MeetingService(MeetingRepository meetings, SpeakerRepository speakers, SegmentRepository segments,
                           SummaryRepository summaries, TaskRepository tasks, JobQueueRepository jobs,
                           AudioStorage storage, QueueService queue, PlanService plans,
-                          AskHistoryRepository askHistory, BotSessionRepository botSessions) {
+                          AskHistoryRepository askHistory, BotSessionRepository botSessions,
+                          app.ouvira.api.repository.BotSettingsRepository botSettings) {
         this.meetings = meetings;
         this.botSessions = botSessions;
+        this.botSettings = botSettings;
         this.speakers = speakers;
         this.segments = segments;
         this.summaries = summaries;
@@ -297,15 +300,23 @@ public class MeetingService {
                 summary == null ? List.of() : List.copyOf(summary.getOpenQuestions()),
                 SpeakerStats.compute(speakerList, segmentList), mine,
                 audio && plans.has(m.getOwnerId(), app.ouvira.api.model.Entitlement.AUDIO_REPLAY),
-                mine ? participants(m.getId()) : List.of());
+                mine ? participants(m.getId(), m.getOwnerId()) : List.of());
     }
 
     /**
      * Nomes que o robô viu na chamada (#454), para sugerir no lugar de "Falante N". Só para a dona: em reunião
-     * compartilhada e no link público a lista fica vazia. Sem repetir (maiúsculas não contam) e sem o robô.
+     * compartilhada e no link público a lista fica vazia. Sem repetir (maiúsculas não contam) e sem o robô, nem
+     * com o nome padrão nem com o nome que a dona deu a ele nas configurações.
      */
-    List<String> participants(long meetingId) {
+    List<String> participants(long meetingId, Long ownerId) {
         Map<String, String> out = new LinkedHashMap<>();
+        java.util.Set<String> robot = new java.util.HashSet<>();
+        robot.add(app.ouvira.api.model.BotSettings.DEFAULT_NAME.toLowerCase(java.util.Locale.ROOT));
+        if (ownerId != null) {
+            botSettings.findById(ownerId).map(app.ouvira.api.model.BotSettings::getBotName)
+                    .map(n -> n.strip().replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT))
+                    .ifPresent(robot::add);
+        }
         for (app.ouvira.api.model.BotSession s : botSessions.findByMeetingId(meetingId)) {
             String raw = s.getParticipantsJson();
             if (raw == null || raw.isBlank()) continue;
@@ -319,8 +330,9 @@ public class MeetingService {
             for (String n : names) {
                 if (n == null) continue;
                 String name = n.strip().replaceAll("\\s+", " ");
-                if (name.isEmpty() || name.equalsIgnoreCase(app.ouvira.api.model.BotSettings.DEFAULT_NAME)) continue;
-                out.putIfAbsent(name.toLowerCase(java.util.Locale.ROOT), name);
+                String key = name.toLowerCase(java.util.Locale.ROOT);
+                if (name.isEmpty() || robot.contains(key)) continue;
+                out.putIfAbsent(key, name);
             }
         }
         return List.copyOf(out.values());
