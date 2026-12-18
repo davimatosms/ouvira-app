@@ -196,8 +196,14 @@ public class MeetingPipeline {
     }
 
     /** Texto no lugar do resumo quando a IA falha: a transcrição continua salva e a reunião não volta para a fila. */
-    static final String SUMMARY_FAILED = "O resumo desta reunião não ficou pronto: a IA falhou ao resumir. "
-            + "A transcrição está completa abaixo. Para tentar o resumo de novo, use Reprocessar.";
+    static final String SUMMARY_FAILED_PREFIX = "O resumo desta reunião não ficou pronto";
+    static final String SUMMARY_FAILED = SUMMARY_FAILED_PREFIX + ": a IA falhou ao resumir. "
+            + "A transcrição está completa abaixo. Para tentar de novo, use Refazer resumo.";
+
+    /** O resumo gravado é o aviso de falha (também o texto antigo, que mandava usar Reprocessar)? */
+    static boolean isSummaryFailed(String summaryMd) {
+        return summaryMd != null && summaryMd.startsWith(SUMMARY_FAILED_PREFIX);
+    }
 
     /**
      * Resumo da reunião. Se a IA falhar (erro da Groq, limite ou JSON inválido), a reunião é salva com a
@@ -260,25 +266,34 @@ public class MeetingPipeline {
             }
             segments.saveAll(rows);
 
-            String model = summaryService.modelName();
-            Summary summary = summaries.findById(meetingId).orElse(null);
-            if (summary == null) {
-                Summary created = new Summary(meetingId, result.summaryMd(), result.decisions(), model);
-                created.replace(result.summaryMd(), result.decisions(), result.topics(), result.openQuestions(), model);
-                created.setSentiment(result.sentiment());
-                summaries.save(created);
-            } else {
-                summary.replace(result.summaryMd(), result.decisions(), result.topics(), result.openQuestions(), model);
-                summary.setSentiment(result.sentiment());
-            }
-
-            LocalDate date = meetingDate(meetings.findById(meetingId).orElse(null));
-            for (MeetingSummary.Task draft : result.tasks()) {
-                Integer startMs = draft.startSec() == null ? null : draft.startSec() * 1000;
-                tasks.save(new Task(meetingId, draft.owner(), draft.text().trim(), fixDue(parseDate(draft.due()), date), startMs));
-            }
+            writeSummary(meetingId, result);
             meetings.findById(meetingId).ifPresent(m -> m.setDurationS(durationSec));
         });
+    }
+
+    /**
+     * Grava o resumo e troca as tarefas da reunião. Chamar dentro de uma transação: o pipeline usa ao salvar,
+     * e o Refazer resumo usa sozinho, sem mexer em falantes e trechos.
+     */
+    void writeSummary(Long meetingId, MeetingSummary result) {
+        tasks.deleteAllByMeeting(meetingId);
+        String model = summaryService.modelName();
+        Summary summary = summaries.findById(meetingId).orElse(null);
+        if (summary == null) {
+            Summary created = new Summary(meetingId, result.summaryMd(), result.decisions(), model);
+            created.replace(result.summaryMd(), result.decisions(), result.topics(), result.openQuestions(), model);
+            created.setSentiment(result.sentiment());
+            summaries.save(created);
+        } else {
+            summary.replace(result.summaryMd(), result.decisions(), result.topics(), result.openQuestions(), model);
+            summary.setSentiment(result.sentiment());
+        }
+
+        LocalDate date = meetingDate(meetings.findById(meetingId).orElse(null));
+        for (MeetingSummary.Task draft : result.tasks()) {
+            Integer startMs = draft.startSec() == null ? null : draft.startSec() * 1000;
+            tasks.save(new Task(meetingId, draft.owner(), draft.text().trim(), fixDue(parseDate(draft.due()), date), startMs));
+        }
     }
 
     /** Indexa para o Perguntar. Melhor esforço: se falhar, a reunião fica pronta mesmo assim. */

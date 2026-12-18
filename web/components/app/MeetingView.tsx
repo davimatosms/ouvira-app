@@ -644,6 +644,9 @@ function TranscriptPanel({ m, pos, playing, seekTo, onSeekDone, onSeek }: { m: M
 }
 
 /* ------------------------------------------------------------ Abas da direita */
+/** Começo do aviso que a API grava quando a IA falha ao resumir (MeetingPipeline.SUMMARY_FAILED_PREFIX). */
+const SUMMARY_FAILED_PREFIX = "O resumo desta reunião não ficou pronto";
+
 function parseSummary(s: string) {
   const lines = s.split("\n").map((l) => l.trim()).filter(Boolean);
   return { para: lines.filter((l) => !l.startsWith("- ")).join(" "), bullets: lines.filter((l) => l.startsWith("- ")).map((l) => l.slice(2)) };
@@ -655,6 +658,29 @@ function SummaryTab({ m, onChange }: { m: Meeting; onChange: (fn: (m: Meeting) =
   const [draft, setDraft] = useState(m.summary);
   const [saving, setSaving] = useState(false);
   const { para, bullets } = parseSummary(m.summary);
+  const summaryFailed = m.summary.startsWith(SUMMARY_FAILED_PREFIX);
+  const [retrying, setRetrying] = useState(false);
+
+  async function retrySummary() {
+    setRetrying(true);
+    try {
+      let s = await api.retrySummary(m.id);
+      while (s.running) {
+        await new Promise((r) => setTimeout(r, 8000));
+        s = await api.summaryRetryStatus(m.id);
+      }
+      if (s.failed) {
+        toast({ text: "A IA falhou de novo ao resumir. Tente daqui a alguns minutos.", tone: "err" });
+      } else {
+        const fresh = await api.getMeeting(m.id);
+        if (fresh) onChange(() => fresh);
+        toast({ text: "Resumo pronto.", tone: "ok" });
+      }
+    } catch (e) {
+      toast({ text: e instanceof ApiError ? e.message : "Não foi possível refazer o resumo. Tente de novo.", tone: "err" });
+    }
+    setRetrying(false);
+  }
 
   async function save() {
     setSaving(true);
@@ -704,6 +730,12 @@ function SummaryTab({ m, onChange }: { m: Meeting; onChange: (fn: (m: Meeting) =
                   <li key={i} className="flex gap-2.5"><span aria-hidden className="mt-[7px] size-1 shrink-0 rounded-full bg-mute" />{b}</li>
                 ))}
               </ul>
+            )}
+            {summaryFailed && m.mine && (
+              <div className="mt-3">
+                <Button onClick={() => void retrySummary()} disabled={retrying}>{retrying ? <Spinner /> : null} {retrying ? "Refazendo o resumo…" : "Refazer resumo"}</Button>
+                <p className="mt-1.5 text-[12px] text-mute">Usa a transcrição salva, sem transcrever de novo. Pode levar alguns minutos.</p>
+              </div>
             )}
           </>
         )}
