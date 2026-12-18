@@ -742,16 +742,41 @@ function SummaryTab({ m, onChange }: { m: Meeting; onChange: (fn: (m: Meeting) =
       </section>
       <section aria-labelledby="falantes-t" className="border-t border-line pt-4">
         <SectionLabel className="mb-1"><span id="falantes-t">Falantes</span></SectionLabel>
-        {m.mine && <p className="mb-3 text-[12px] text-mute">Dê um nome e a transcrição inteira se atualiza.</p>}
+        {m.mine && <p className="mb-3 text-[12px] text-mute">{(m.participants?.length ?? 0) > 0 ? "Toque em quem estava na chamada ou digite o nome. A transcrição inteira se atualiza." : "Dê um nome e a transcrição inteira se atualiza."}</p>}
         <ul className="flex flex-col gap-2">
           {m.speakers.map((s) => (
-            <li key={s.label} className="flex items-center gap-2.5">
+            <li key={s.label} className="flex flex-col gap-1.5">
+              {m.mine && /^SPEAKER_/.test(s.name) && (m.participants?.length ?? 0) > 0 && (
+                <NameChips names={m.participants ?? []} speakers={m.speakers} self={s.label} onPick={(n) => void renameSpeaker(s.label, n)} />
+              )}
+              <div className="flex items-center gap-2.5">
               <Avatar letter={initials(spName(s, s.label))} speaker={s.color % 6} size={24} />
-              <input defaultValue={/^SPEAKER_/.test(s.name) ? "" : s.name} placeholder={m.mine ? "Digite o nome…" : ""} readOnly={!m.mine} aria-label={`Nome do ${s.label}`} maxLength={60} onBlur={(e) => { if (e.target.value.trim() !== (/^SPEAKER_/.test(s.name) ? "" : s.name)) void renameSpeaker(s.label, e.target.value); }} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} className={cx(inputClass, "h-8 text-[13px]")} />
+              <input key={s.name} defaultValue={/^SPEAKER_/.test(s.name) ? "" : s.name} placeholder={m.mine ? "Digite o nome…" : ""} readOnly={!m.mine} aria-label={`Nome do ${s.label}`} maxLength={60} onBlur={(e) => { if (e.target.value.trim() !== (/^SPEAKER_/.test(s.name) ? "" : s.name)) void renameSpeaker(s.label, e.target.value); }} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} className={cx(inputClass, "h-8 text-[13px]")} />
+              </div>
             </li>
           ))}
         </ul>
       </section>
+    </div>
+  );
+}
+
+/** Nomes da chamada como sugestão para um falante sem nome (#454). Um toque renomeia; nome já usado fica apagado. */
+function NameChips({ names, speakers, self, onPick }: { names: string[]; speakers: Speaker[]; self: string; onPick: (name: string) => void }) {
+  return (
+    <div className="flex flex-wrap gap-1.5 pl-[34px]" role="group" aria-label={`Quem estava na chamada, para o ${spName(undefined, self)}`}>
+      {names.map((n) => {
+        const dono = speakers.find((x) => x.label !== self && x.name.trim().toLowerCase() === n.trim().toLowerCase());
+        return dono ? (
+          <span key={n} className="inline-flex h-7 items-center rounded-full border border-line px-2.5 text-[12px] text-mute">
+            {n} · já é o {spName(undefined, dono.label)}
+          </span>
+        ) : (
+          <button key={n} type="button" onClick={() => onPick(n)} className="inline-flex h-7 items-center rounded-full border border-track bg-white px-2.5 text-[12px] font-medium text-ink-2 hover:border-azul hover:text-azul focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-azul">
+            {n}
+          </button>
+        );
+      })}
     </div>
   );
 }

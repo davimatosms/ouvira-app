@@ -150,6 +150,8 @@ export type Meeting = {
   topics: Topic[];
   openQuestions: string[];
   speakerStats: SpeakerStat[];
+  /** Nomes que o robô viu na chamada, para sugerir no lugar de "Falante N" (#454). Só para a dona; vazio ou ausente fora disso. */
+  participants?: string[];
 };
 export type Topic = { title: string; startSec: number; endSec: number };
 /** `label` é o falante (SPEAKER_01); `seconds` o tempo total de fala; `turns` quantas vezes falou. */
