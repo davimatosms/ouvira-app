@@ -20,6 +20,7 @@ import app.ouvira.api.model.Task;
 import app.ouvira.api.provider.AudioStorage;
 import app.ouvira.api.repository.AskHistoryRepository;
 import app.ouvira.api.repository.JobQueueRepository;
+import app.ouvira.api.repository.BotSessionRepository;
 import app.ouvira.api.repository.MeetingRepository;
 import app.ouvira.api.repository.SegmentRepository;
 import app.ouvira.api.repository.SpeakerRepository;
@@ -52,12 +53,17 @@ public class MeetingService {
     private final QueueService queue;
     private final PlanService plans;
     private final AskHistoryRepository askHistory;
+    private final BotSessionRepository botSessions;
+    private static final com.fasterxml.jackson.databind.ObjectMapper JSON = new com.fasterxml.jackson.databind.ObjectMapper();
+    private static final com.fasterxml.jackson.core.type.TypeReference<List<String>> NAMES =
+            new com.fasterxml.jackson.core.type.TypeReference<>() {};
 
     public MeetingService(MeetingRepository meetings, SpeakerRepository speakers, SegmentRepository segments,
                           SummaryRepository summaries, TaskRepository tasks, JobQueueRepository jobs,
                           AudioStorage storage, QueueService queue, PlanService plans,
-                          AskHistoryRepository askHistory) {
+                          AskHistoryRepository askHistory, BotSessionRepository botSessions) {
         this.meetings = meetings;
+        this.botSessions = botSessions;
         this.speakers = speakers;
         this.segments = segments;
         this.summaries = summaries;
@@ -290,7 +296,34 @@ public class MeetingService {
                         .map(t -> new TopicResponse(t.title(), t.startSec(), t.endSec())).toList(),
                 summary == null ? List.of() : List.copyOf(summary.getOpenQuestions()),
                 SpeakerStats.compute(speakerList, segmentList), mine,
-                audio && plans.has(m.getOwnerId(), app.ouvira.api.model.Entitlement.AUDIO_REPLAY));
+                audio && plans.has(m.getOwnerId(), app.ouvira.api.model.Entitlement.AUDIO_REPLAY),
+                mine ? participants(m.getId()) : List.of());
+    }
+
+    /**
+     * Nomes que o robô viu na chamada (#454), para sugerir no lugar de "Falante N". Só para a dona: em reunião
+     * compartilhada e no link público a lista fica vazia. Sem repetir (maiúsculas não contam) e sem o robô.
+     */
+    List<String> participants(long meetingId) {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (app.ouvira.api.model.BotSession s : botSessions.findByMeetingId(meetingId)) {
+            String raw = s.getParticipantsJson();
+            if (raw == null || raw.isBlank()) continue;
+            List<String> names;
+            try {
+                names = JSON.readValue(raw, NAMES);
+            } catch (Exception e) {
+                continue;
+            }
+            if (names == null) continue;
+            for (String n : names) {
+                if (n == null) continue;
+                String name = n.strip().replaceAll("\\s+", " ");
+                if (name.isEmpty() || name.equalsIgnoreCase(app.ouvira.api.model.BotSettings.DEFAULT_NAME)) continue;
+                out.putIfAbsent(name.toLowerCase(java.util.Locale.ROOT), name);
+            }
+        }
+        return List.copyOf(out.values());
     }
 
     /** {@code errorCode} só quando a reunião falhou; falha antiga sem código vira {@code INTERNAL}. */
