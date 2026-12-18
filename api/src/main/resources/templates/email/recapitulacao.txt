@@ -13,6 +13,6 @@ TAREFAS
 {{link}}
 
 Você recebeu este e-mail porque a recapitulação após cada reunião está ligada. Para desligar, ajuste suas preferências: {{preferencias}}
-O áudio já foi apagado; o conteúdo fica só no seu perfil.
+O áudio fica guardado na sua conta pelo prazo do seu plano e você pode apagá-lo quando quiser.
 
 Equipe Ouvira
