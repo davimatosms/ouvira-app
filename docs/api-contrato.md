@@ -65,6 +65,7 @@ Gravado quando o processamento falha de vez (`status: FAILED`) e apagado quando 
 | `DIARIZATION_FAILED` | A separação por falante falhou nas 3 tentativas | "A separação por falante falhou. Tente reprocessar." | Sim |
 | `SUMMARY_FAILED` | O resumo/decisões/tarefas (Groq) falharam nas 3 tentativas | "O resumo falhou. Tente reprocessar." | Sim |
 | `QUOTA_EXCEEDED` | O limite gratuito da Groq (da conta, compartilhado) ficou esgotado nas 3 tentativas | "Estamos no limite de uso da IA agora. Tente reprocessar mais tarde." | Sim, mais tarde |
+| `NO_SPEECH` | A transcrição veio sem fala (menos de 5 palavras): silêncio, microfones fechados ou o robô sem som da chamada. Não chama a IA do resumo nem manda e-mail de "pronta" | "Não encontramos fala no áudio desta reunião." | Não (reenviar outro arquivo) |
 | `INTERNAL` | Qualquer outra falha (inclui processamento travado) | "Algo deu errado ao processar. Tente reprocessar." | Sim |
 
 Falta de cota da Groq na transcrição normalmente **não** vira falha: o job volta para a fila (`QUEUED`) e espera a próxima janela.

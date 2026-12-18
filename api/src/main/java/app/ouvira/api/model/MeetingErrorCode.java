@@ -12,6 +12,8 @@ public enum MeetingErrorCode {
     DIARIZATION_FAILED,
     SUMMARY_FAILED,
     QUOTA_EXCEEDED,
+    /** O áudio não tem fala que dê para transcrever (silêncio, microfones fechados ou o robô sem som da chamada). */
+    NO_SPEECH,
     INTERNAL;
 
     /** Código para uma falha comum (não permanente) na etapa {@code step} do pipeline. */

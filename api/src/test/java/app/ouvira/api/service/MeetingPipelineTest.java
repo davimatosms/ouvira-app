@@ -73,8 +73,8 @@ class MeetingPipelineTest {
         when(meetings.findById(10L)).thenReturn(Optional.of(meeting));
         when(jobs.findById(5L)).thenReturn(Optional.of(job));
         when(speakers.save(any(Speaker.class))).thenAnswer(i -> i.getArgument(0));
-        when(stt.transcribe(any(), eq("pt"))).thenReturn(new Transcript("pt", "Oi. Tchau.", List.of(
-                new Transcript.Segment(0, 5000, "Oi."), new Transcript.Segment(5000, 61_500, "Tchau."))));
+        when(stt.transcribe(any(), eq("pt"))).thenReturn(new Transcript("pt", "Oi, tudo bem? Tchau, até amanhã.", List.of(
+                new Transcript.Segment(0, 5000, "Oi, tudo bem?"), new Transcript.Segment(5000, 61_500, "Tchau, até amanhã."))));
         when(diarizer.diarize(any())).thenReturn(List.of(
                 new SpeakerSegment(0, 5000, "SPEAKER_00"), new SpeakerSegment(5000, 61_500, "SPEAKER_01")));
         when(summaryService.modelName()).thenReturn("modelo-x");
@@ -99,6 +99,25 @@ class MeetingPipelineTest {
         org.springframework.test.util.ReflectionTestUtils.setField(m, "createdAt",
                 java.time.OffsetDateTime.parse("2026-12-14T01:30:00Z"));
         assertEquals(LocalDate.of(2026, 12, 13), MeetingPipeline.meetingDate(m));
+    }
+
+    @Test
+    void semFalaFalhaComNoSpeechSemResumoNemEmail() {
+        when(stt.transcribe(any(), eq("pt"))).thenReturn(new Transcript("pt", "Obrigado.", List.of(
+                new Transcript.Segment(0, 5000, "Obrigado."), new Transcript.Segment(5000, 9000, " ... "))));
+        app.ouvira.api.exception.PermanentJobException e =
+                org.junit.jupiter.api.Assertions.assertThrows(app.ouvira.api.exception.PermanentJobException.class, () -> pipeline.run(job));
+        assertEquals(app.ouvira.api.model.MeetingErrorCode.NO_SPEECH, e.getCode());
+        verify(summaryService, never()).summarize(anyList(), anyString(), any());
+        verify(usage, never()).addSeconds(anyLong(), org.mockito.ArgumentMatchers.anyInt());
+        verify(notifier, never()).meetingReady(anyLong(), anyLong(), any(), any());
+    }
+
+    @Test
+    void contaSoPalavrasDeVerdade() {
+        assertEquals(0, MeetingPipeline.words(new Transcript("pt", "", List.of())));
+        assertEquals(4, MeetingPipeline.words(new Transcript("pt", "x", List.of(
+                new Transcript.Segment(0, 1, "  Bom dia, pessoal - 2026 "), new Transcript.Segment(1, 2, "...")))));
     }
 
     @Test

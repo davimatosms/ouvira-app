@@ -10,6 +10,7 @@ export type FailureCode =
   | "DIARIZATION_FAILED"
   | "SUMMARY_FAILED"
   | "QUOTA_EXCEEDED"
+  | "NO_SPEECH"
   | "INTERNAL";
 
 /** O que a ação principal faz: reprocessar o mesmo áudio, enviar outro arquivo ou reprocessar depois de esperar a cota. */
@@ -44,6 +45,7 @@ export const FAILURES: Record<FailureCode, Failure> = {
   DIARIZATION_FAILED: f("DIARIZATION_FAILED", "A separação por falante falhou", "A transcrição ficou pronta, mas não conseguimos separar quem falou o quê. Seu áudio continua guardado: é só reprocessar.", "reprocess", "Reprocessar", 2),
   SUMMARY_FAILED: f("SUMMARY_FAILED", "O resumo falhou", "A transcrição e os falantes ficaram prontos, mas o resumo, as decisões e as tarefas não. Reprocesse para tentar de novo.", "reprocess", "Reprocessar", 3),
   QUOTA_EXCEEDED: f("QUOTA_EXCEEDED", "A IA está no limite de uso", "O limite gratuito da IA que usamos acabou por agora. Ele é compartilhado e volta sozinho: aguarde alguns minutos e reprocesse.", "wait", "Reprocessar mais tarde", null),
+  NO_SPEECH: f("NO_SPEECH", "A gravação não tem fala", "Não encontramos fala no áudio desta reunião. Se foi o robô, confira se alguém falou com o microfone ligado enquanto ele estava na chamada. Se foi um arquivo, envie outro.", "upload", "Enviar outro áudio", 1),
   INTERNAL: f("INTERNAL", "Algo deu errado", "Tivemos um problema do nosso lado ao processar esta reunião. Seu áudio continua guardado: tente reprocessar.", "reprocess", "Reprocessar", null),
 };
 
