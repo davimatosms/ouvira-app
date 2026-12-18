@@ -2,6 +2,7 @@
 
 import { EXTENSION_URL } from "@/lib/extension";
 import { useApp } from "./AppProvider";
+import { DailyLeft } from "./DailyLeft";
 import { MicIcon } from "./icons";
 import { Button, Modal, Notice } from "./ui";
 
@@ -22,6 +23,7 @@ export function RecordModal() {
         <span className="grid size-10 shrink-0 place-items-center rounded-md bg-azul-soft text-azul"><MicIcon className="size-5" /></span>
         <p className="text-[14px] leading-[1.5] text-ink-2">Você não precisa enviar nada. A reunião aparece em “Reuniões” sozinha, com o status “Transcrevendo…”, e fica pronta em alguns minutos.</p>
       </div>
+      <DailyLeft className="mt-3" />
       <ol className="mt-4 flex flex-col gap-2.5 text-[14px] leading-[1.5]">
         {STEPS.map((t, i) => (
           <li key={i} className="flex gap-3"><span className="grid size-6 shrink-0 place-items-center rounded-full bg-azul-soft text-[12px] font-bold text-azul">{i + 1}</span><span>{t}{i === 0 && EXTENSION_URL ? <> <a href={EXTENSION_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-azul underline">Instalar a extensão</a></> : null}</span></li>

@@ -8,7 +8,7 @@ export type MeetingType = "geral" | "daily" | "1:1" | "entrevista" | "aula" | "c
 /** onboarded: já passou pelas boas-vindas (ausente em API antiga ou no modo demo). */
 export type User = { id: string; name: string | null; email: string; avatarUrl: string | null; onboarded?: boolean };
 export type Me = User & {
-  usage: { minutesUsed: number; minutesLimit: number };
+  usage: { minutesUsed: number; minutesLimit: number; minutesToday?: number; dailyLimit?: number };
   notifyEmail?: boolean;
   /** O e-mail está em ADMIN_EMAILS: o menu mostra o painel do admin. A API continua decidindo o acesso. */
   admin?: boolean;

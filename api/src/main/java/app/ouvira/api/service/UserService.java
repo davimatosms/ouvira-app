@@ -22,9 +22,12 @@ public class UserService {
     private final AudioService audio;
     private final AdminAccess admins;
     private final TokenVersions sessions;
+    private final int dailyMinutes;
 
     public UserService(AppUserRepository users, UsageService usage, AudioService audio, PlanService plans,
-                       AdminAccess admins, TokenVersions sessions) {
+                       AdminAccess admins, TokenVersions sessions,
+                       @Value("${ouvira.limits.daily-minutes-per-user:120}") int dailyMinutes) {
+        this.dailyMinutes = dailyMinutes;
         this.users = users;
         this.audio = audio;
         this.usage = usage;
@@ -39,7 +42,8 @@ public class UserService {
     }
 
     private MeResponse me(AppUser user, long userId) {
-        return MeResponse.of(user, plans.monthlyMinutes(userId), admins.isAdmin(user.getEmail()));
+        return MeResponse.of(user, plans.monthlyMinutes(userId), usage.secondsEnqueuedToday(userId), dailyMinutes,
+                admins.isAdmin(user.getEmail()));
     }
 
     /** Marca as boas-vindas como vistas (idempotente: guarda só a primeira vez). */

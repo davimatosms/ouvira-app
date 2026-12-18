@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Avatar } from "@/components/ui/primitives";
+import { Avatar, cx } from "@/components/ui/primitives";
 import { ApiError, IS_DEMO, api } from "@/lib/api";
 import { hoursText, initials } from "@/lib/format";
 import type { Preferences } from "@/lib/types";
+import { DAILY_LOW_MIN, dailyLeft } from "@/lib/usage";
 import { useLoad } from "@/lib/useLoad";
 import { useApp } from "./AppProvider";
 import { CoachTrendsCard, IntegrationsCard, TeamsCard } from "./AccountExtras";
@@ -109,6 +110,9 @@ export function AccountView() {
   const used = me?.usage.minutesUsed ?? 0;
   const limit = me?.usage.minutesLimit ?? 600;
   const pct = limit ? Math.min(100, Math.round((used / limit) * 100)) : 0;
+  const todayLimit = me?.usage.dailyLimit ?? 0;
+  const todayUsed = Math.min(todayLimit, me?.usage.minutesToday ?? 0);
+  const todayLeft = dailyLeft(me);
   const month = new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
   const next = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" }).replace(/\./g, "");
   const left = Math.max(0, 6 - confirm.length);
@@ -152,6 +156,18 @@ export function AccountView() {
               </div>
               <ProgressBar value={limit ? used / limit : 0} label="Minutos usados no mês" className="mt-3 h-1.5" />
               <p className="mt-3 text-[12px] text-mute">Restam {hoursText(Math.max(0, limit - used))} em {month}. Os minutos são contados pela duração do áudio enviado.</p>
+              {todayLeft !== null && (
+                <div className="mt-5 border-t border-line pt-4">
+                  <div className="flex items-baseline justify-between">
+                    <p className="text-[13px] font-semibold">Hoje</p>
+                    <span className="text-[13px] text-ink-2">{todayUsed} de {todayLimit} min</span>
+                  </div>
+                  <ProgressBar value={todayLimit ? todayUsed / todayLimit : 0} label="Minutos usados hoje" className="mt-2 h-1.5" />
+                  <p className={cx("mt-2 text-[12px]", todayLeft < DAILY_LOW_MIN ? "font-medium text-err" : "text-mute")}>
+                    {todayLeft ? `Restam ${todayLeft} min hoje. ` : "Os minutos de hoje acabaram. "}O limite do dia recomeça à meia-noite (horário de Brasília).
+                  </p>
+                </div>
+              )}
             </div>
           </Card>
 
