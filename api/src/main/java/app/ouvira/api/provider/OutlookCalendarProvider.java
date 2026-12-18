@@ -183,7 +183,9 @@ public class OutlookCalendarProvider implements CalendarProvider {
                 String email = a.path("emailAddress").path("address").asText("");
                 if (!email.isBlank()) attendees.add(new Attendee(email, a.path("emailAddress").path("name").asText(null), same(email, accountEmail)));
             }
-            out.add(new EventData(id, e.path("subject").asText(null), start, end, url, organizer, same(organizer, accountEmail), attendees, false));
+            String series = e.path("seriesMasterId").asText(null);
+            out.add(new EventData(id, e.path("subject").asText(null), start, end, url, organizer, same(organizer, accountEmail), attendees, false,
+                    series == null || series.isBlank() ? null : series));
         }
         return out;
     }
