@@ -10,7 +10,17 @@ import app.ouvira.api.model.AppUser;
 public record MeResponse(long id, String name, String email, String avatarUrl, Usage usage, boolean notifyEmail,
                          boolean onboarded, boolean admin) {
 
-    public record Usage(int minutesUsed, int minutesLimit) {}
+    /**
+     * {@code minutesToday} e {@code dailyLimit}: o teto do dia (#455). {@code minutesToday} vem da mesma conta que o envio
+     * usa para recusar ({@code UsageService.secondsEnqueuedToday}), arredondada para cima, para a tela nunca prometer
+     * minutos que o envio recusaria.
+     */
+    public record Usage(int minutesUsed, int minutesLimit, int minutesToday, int dailyLimit) {
+
+        public Usage(int minutesUsed, int minutesLimit) {
+            this(minutesUsed, minutesLimit, 0, 0);
+        }
+    }
 
     public MeResponse(long id, String name, String email, String avatarUrl, Usage usage) {
         this(id, name, email, avatarUrl, usage, true, true, false);
@@ -21,8 +31,13 @@ public record MeResponse(long id, String name, String email, String avatarUrl, U
     }
 
     public static MeResponse of(AppUser u, int minutesLimit, boolean admin) {
+        return of(u, minutesLimit, 0, 0, admin);
+    }
+
+    public static MeResponse of(AppUser u, int minutesLimit, long secondsToday, int dailyLimit, boolean admin) {
+        int minutesToday = (int) ((Math.max(0, secondsToday) + 59) / 60);
         return new MeResponse(u.getId(), u.getName(), u.getEmail(), u.getAvatarUrl(),
-                new Usage(u.getMonthlySecondsUsed() / 60, minutesLimit), u.isNotifyEmail(), u.getOnboardedAt() != null,
-                admin);
+                new Usage(u.getMonthlySecondsUsed() / 60, minutesLimit, minutesToday, dailyLimit), u.isNotifyEmail(),
+                u.getOnboardedAt() != null, admin);
     }
 }

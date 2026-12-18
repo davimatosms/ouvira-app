@@ -146,7 +146,7 @@ export function demoInviteCheck(code: string | undefined, email: string | null):
 
 export const demo = {
   async me(user: User): Promise<Me> {
-    return { ...user, usage: { minutesUsed: usageMinutes, minutesLimit: 600 } };
+    return { ...user, usage: { minutesUsed: usageMinutes, minutesLimit: 600, minutesToday: 38, dailyLimit: 120 } };
   },
   async list(q = "", status = "", scope = "minhas"): Promise<MeetingSummary[]> {
     await delay(250);

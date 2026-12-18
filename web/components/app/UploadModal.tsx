@@ -6,7 +6,9 @@ import { cx } from "@/components/ui/primitives";
 import { ApiError, UPLOAD_MIME, api } from "@/lib/api";
 import { duration, hoursText, plural } from "@/lib/format";
 import type { MeetingType } from "@/lib/types";
+import { dailyLeft } from "@/lib/usage";
 import { useApp } from "./AppProvider";
+import { DailyLeft } from "./DailyLeft";
 import { CheckIcon, MicIcon, UploadIcon } from "./icons";
 import { Button, Chips, Modal, Notice, ProgressBar, Spinner, inputClass } from "./ui";
 
@@ -104,6 +106,11 @@ export function UploadModal() {
         patch(it.id, { dur: d, problem: "Passa de 500 MB ou 2 horas" });
         continue;
       }
+      const today = dailyLeft(me);
+      if (today !== null && d && reserved + d / 60 > today) {
+        patch(it.id, { dur: d, problem: today ? `Passa dos ${today} min que restam hoje` : "Os minutos de hoje acabaram" });
+        continue;
+      }
       if (me && d && me.usage.minutesUsed + reserved + d / 60 > me.usage.minutesLimit) {
         patch(it.id, { dur: d, problem: `Passa das ${hoursText(me.usage.minutesLimit)} grátis do mês` });
         continue;
@@ -172,6 +179,7 @@ export function UploadModal() {
           Arraste os arquivos aqui ou <button type="button" onClick={() => input.current?.click()} disabled={sending} className="text-azul-2 underline underline-offset-2">selecione do computador</button>
         </p>
         <p className="mt-1 text-[12px] text-mute">MP3, M4A, WAV, WEBM, OGG ou MP4 · até 500 MB e 2 horas por arquivo</p>
+        <DailyLeft className="mt-1" />
       </div>
 
       {items.length > 0 && (
