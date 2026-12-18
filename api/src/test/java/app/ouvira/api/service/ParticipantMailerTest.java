@@ -99,6 +99,23 @@ class ParticipantMailerTest {
     }
 
     @Test
+    void enviarAgoraSemAgendaUsaOsEmailsInformados() {
+        when(session.getCalendarEventId()).thenReturn(null);
+        when(session.getStartsAt()).thenReturn(OffsetDateTime.parse("2026-12-17T14:00:00Z"));
+        when(session.getInvitedJson()).thenReturn("""
+                [{"email":"ana.souza@cliente.com","name":null,"self":false},
+                 {"email":"carla@cliente.com","name":null,"self":false}]""");
+
+        int n = mailer(200).meetingReady(1L, 10L, "Reunião no Google Meet");
+
+        assertThat(n).isEqualTo(1);   // Ana foi vista (casa pelo e-mail); Carla não estava na reunião
+        verify(email).sendParticipantTranscript(eq("ana.souza@cliente.com"), eq("Reunião no Google Meet"),
+                eq(Instant.parse("2026-12-17T14:00:00Z")), any(), any());
+        verify(email, never()).sendParticipantTranscript(eq("carla@cliente.com"), any(), any(), any(), any());
+        verifyNoInteractions(events);
+    }
+
+    @Test
     void falhaNoEnvioNaoDerrubaOJob() {
         doThrow(new RuntimeException("smtp fora")).when(email).sendParticipantTranscript(any(), any(), any(), any(), any());
         assertThat(mailer(200).meetingReady(1L, 10L, "Kickoff")).isZero();

@@ -488,6 +488,33 @@ class BotServiceTest {
     }
 
     @Test
+    void enviarRoboAgoraGuardaOsEmailsInformadosSemRepetir() {
+        bots.join(7, MEET, List.of("Ana.Souza@Cliente.com", "bruno@cliente.com", "ana.souza@cliente.com"));
+
+        BotSession s = saved();
+        assertNull(s.getCalendarEventId());
+        assertEquals("[{\"email\":\"ana.souza@cliente.com\",\"name\":null,\"self\":false},"
+                + "{\"email\":\"bruno@cliente.com\",\"name\":null,\"self\":false}]", s.getInvitedJson());
+    }
+
+    @Test
+    void novaTentativaDepoisDaFalhaLevaOsConvidadosDoEvento() {
+        CalendarEvent agora = event(42, 7, MeetingPlatform.MEET, MEET, Duration.ofMinutes(-40), true, false);
+        ReflectionTestUtils.setField(agora, "attendeesJson", "[{\"email\":\"ana@cliente.com\",\"name\":\"Ana Souza\",\"self\":false}]");
+        when(events.findByOwnerIdAndEndsAtAfterOrderByStartsAtAsc(7L, T0.minusMinutes(15))).thenReturn(List.of(agora));
+        BotSession falhou = new BotSession(7L, MeetingPlatform.MEET, MEET, "MEET:abc-defg-hij", "Daily", T0.minusMinutes(40), null, T0.minusMinutes(41), false);
+        falhou.moveTo(BotStatus.ERRO, null, "[]", T0.minusMinutes(30));
+        when(sessions.findFirstByCalendarEventIdAndStatusNot(42L, BotStatus.CANCELADO)).thenReturn(Optional.of(falhou));
+
+        bots.join(7, MEET, List.of("bruno@cliente.com"));
+
+        BotSession s = saved();
+        assertNull(s.getCalendarEventId());
+        assertEquals("[{\"email\":\"ana@cliente.com\",\"name\":\"Ana Souza\",\"self\":false},"
+                + "{\"email\":\"bruno@cliente.com\",\"name\":null,\"self\":false}]", s.getInvitedJson());
+    }
+
+    @Test
     void enviarRoboAgoraSemEventoParecidoFicaSemAgenda() {
         CalendarEvent longe = event(40, 7, MeetingPlatform.MEET, MEET, Duration.ofHours(3), true, false);
         when(events.findByOwnerIdAndEndsAtAfterOrderByStartsAtAsc(7L, T0.minusMinutes(15))).thenReturn(List.of(longe));

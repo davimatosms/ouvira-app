@@ -38,7 +38,7 @@ public class BotController {
     @PostMapping("/api/bot/join")
     @ResponseStatus(HttpStatus.CREATED)
     public BotSessionResponse join(@AuthenticationPrincipal AuthUser user, @Valid @RequestBody BotJoinRequest request) {
-        return bots.join(user.id(), request.meetingUrl());
+        return bots.join(user.id(), request.meetingUrl(), request.participantEmails());
     }
 
     @GetMapping("/api/bot/sessions")
