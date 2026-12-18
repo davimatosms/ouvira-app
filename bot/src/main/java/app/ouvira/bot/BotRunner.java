@@ -468,6 +468,12 @@ public class BotRunner {
         private final Set<String> keys = new HashSet<>();
         private final List<String> names = new ArrayList<>();
         private Instant last;
+        /** Para o log quando o painel nunca deu nomes: quantas leituras, quantas vazias, quantas com erro e o último erro. */
+        private int reads;
+        private int empty;
+        private int errors;
+        private String lastError;
+        private boolean debugged;
 
         PeopleSeen(ApiClient.Claim claim, MeetingBot bot, Page page) {
             this.id = claim.sessionId();
@@ -481,10 +487,23 @@ public class BotRunner {
             if (!force && last != null && Duration.between(last, now).compareTo(PARTICIPANTS_EVERY) < 0) return false;
             last = now;
             List<String> found;
+            reads++;
             try {
                 found = bot.participantNames(page, botName);
             } catch (RuntimeException e) {
+                errors++;
+                lastError = e.getClass().getSimpleName() + ": " + e.getMessage();
                 found = List.of();
+            }
+            if (found.isEmpty()) {
+                empty++;
+                if (!debugged) {
+                    // primeira leitura sem ninguém: o que a tela mostra, para ajustar os seletores do painel do Meet
+                    debugged = true;
+                    log.info("Sessão {}: o painel de pessoas veio vazio{}; botões na tela: {}", id,
+                            lastError == null ? "" : " (erro: " + lastError + ")", bot.peopleDebug(page));
+                    screenshot(page, id, "painel-pessoas-vazio");
+                }
             }
             for (String name : found) {
                 if (names.size() < Participants.MAX_NAMES && keys.add(name.toLowerCase(Locale.ROOT))) names.add(name);
@@ -494,7 +513,8 @@ public class BotRunner {
 
         void send() {
             if (names.isEmpty()) {
-                log.info("Sessão {}: não consegui ler o painel de pessoas; não envio participantes", id);
+                log.info("Sessão {}: não consegui ler o painel de pessoas ({} leitura(s): {} sem nomes, {} delas com erro{}); "
+                        + "não envio participantes", id, reads, empty, errors, lastError == null ? "" : "; último erro: " + lastError);
                 return;
             }
             try {
@@ -619,7 +639,8 @@ public class BotRunner {
             case DISCARD -> recorder.discard();
             case NOT_ADMITTED, FAILED -> recorder.discard();
         }
-        log.info("Sessão {} terminou: {}", id, outcome);
+        log.info("Sessão {} terminou: {} (regra: {})", id, outcome,
+                machine.exitRule() == null ? "sem regra registrada" : machine.exitRule());
     }
 
     /** O arquivo inteiro ficou abaixo de {@link AudioRecorder#SILENCE_DB}? Se não deu para medir, segue como gravado. */
