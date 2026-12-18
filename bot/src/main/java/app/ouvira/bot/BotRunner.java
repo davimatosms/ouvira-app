@@ -43,6 +43,11 @@ public class BotRunner {
     static final Duration SPEAKERS_EVERY = Duration.ofSeconds(5);
     /** De quanto em quanto tempo o robô confere, ao vivo, se o som da chamada chega ao gravador (#465). */
     static final Duration SOUND_EVERY = Duration.ofSeconds(90);
+    /**
+     * O Meet mostrou alguém (que não o robô) falando nesse intervalo: há gente na chamada, mesmo que o painel de
+     * pessoas conte zero ou não dê para ler. Evita o robô sair de uma reunião viva porque o painel mudou.
+     */
+    static final Duration SPEAKING_MEANS_PRESENT = Duration.ofSeconds(20);
     static final int SOUND_PROBE_SECONDS = 3;
     static final Duration SPEAKERS_SILENT = Duration.ofMinutes(3);
     private static final Duration HEARTBEAT = Duration.ofSeconds(20);
@@ -265,6 +270,7 @@ public class BotRunner {
                 if (people.read(clock.get(), false)) machine.othersSeen();   // o painel mostrou alguém além do robô
                 speakers.tick(clock.get());
                 Instant t = clock.get();
+                if (speakers.spokeSince(t.minus(SPEAKING_MEANS_PRESENT))) machine.othersSeen();   // alguém falando na tela
                 if (Duration.between(lastProbe, t).compareTo(SOUND_EVERY) >= 0) {
                     lastProbe = t;
                     if (speakers.spokeSince(t.minus(SOUND_EVERY)) && sound.record(recorder.probeMaxVolume(SOUND_PROBE_SECONDS))) {

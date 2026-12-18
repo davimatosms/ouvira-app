@@ -94,6 +94,33 @@ class BotRunnerTest {
     }
 
     @Test
+    void alguemFalandoNaTelaSeguraORoboMesmoComOPainelContandoZero() throws Exception {
+        meeting.states(PageState.IN_CALL);
+        meeting.othersFirst.add(2);
+        meeting.others = 0;                                       // o painel passou a contar errado
+        meeting.speaking.add(new Object[] {"Ana Souza", 0L, 600L});   // mas a tela mostra a Ana falando
+
+        assertEquals(Outcome.UPLOAD, run(recorder(true), Duration.ofMinutes(5)));
+
+        assertTrue(Duration.between(T0, now).compareTo(Duration.ofMinutes(5)) >= 0,
+                "não saiu pelos 30 s de sala vazia enquanto havia gente falando");
+    }
+
+    @Test
+    void depoisQueParamDeFalarASalaVaziaVoltaAValer() throws Exception {
+        meeting.states(PageState.IN_CALL);
+        meeting.othersFirst.add(2);
+        meeting.others = 0;
+        meeting.speaking.add(new Object[] {"Ana Souza", 0L, 60L});
+
+        assertEquals(Outcome.UPLOAD, run(recorder(true), Duration.ofMinutes(10)));
+
+        Duration took = Duration.between(T0, now);
+        assertTrue(took.compareTo(Duration.ofSeconds(60)) > 0 && took.compareTo(Duration.ofMinutes(3)) < 0,
+                "saiu logo depois que a fala acabou, foi " + took);
+    }
+
+    @Test
     void semConseguirContarAsPessoasNaoSaiPorFicarSozinho() throws Exception {
         meeting.states(PageState.IN_CALL);
         meeting.others = -1;
