@@ -122,12 +122,13 @@ def aviso_erro(x, y, w, texto):
 # ------------------------------------------------------------ cards
 def card_agendas(y, conectada, permissao=False):
     p, hh = cabeca(y, "Agendas conectadas", "Atualizar agora" if conectada else None)
-    t, _ = linhas(X0 + 20, y + hh + 30, "O Ouvira só lê os eventos (nunca cria nem altera nada) e guarda o acesso cifrado. "
-                  "Você pode desconectar quando quiser.", CW - 40)
+    t, n0 = linhas(X0 + 20, y + hh + 30, "O Ouvira lê os eventos e só muda um convite quando você pede: põe o robô como convidado nas "
+                  "reuniões que você organiza. O acesso fica cifrado e você pode desconectar quando quiser.", CW - 40)
     p.append(t)
-    yy = y + hh + 46
+    extra = (n0 - 1) * 18
+    yy = y + hh + 46 + extra
     if not conectada:  # enquanto o Google não verifica o app (#346)
-        t, n = linhas(X0 + 20, y + hh + 50, "Ao conectar o Google Agenda, o Google pode avisar que não verificou o app. A verificação do "
+        t, n = linhas(X0 + 20, y + hh + 50 + extra, "Ao conectar o Google Agenda, o Google pode avisar que não verificou o app. A verificação do "
                       "Ouvira está em andamento. Para seguir, clique em Avançado e depois em Acessar ouvira.app.", CW - 40)
         p.append(t)
         yy += n * 18 + 4

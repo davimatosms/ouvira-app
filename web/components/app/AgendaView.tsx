@@ -253,7 +253,7 @@ export function AgendaView() {
             <h2 id="ag-conn" className="text-[14px] font-semibold">Agendas conectadas</h2>
             {anyConnected && <Button size="sm" variant="secondary" disabled={refreshing} onClick={() => void refresh()}>{refreshing && <Spinner />} Atualizar agora</Button>}
           </div>
-          <p className="px-5 pt-4 text-[12px] leading-[1.5] text-mute">O Ouvira só lê os eventos (nunca cria nem altera nada) e guarda o acesso cifrado. Você pode desconectar quando quiser.</p>
+          <p className="px-5 pt-4 text-[12px] leading-[1.5] text-mute">O Ouvira lê os eventos e só muda um convite quando você pede: põe o robô como convidado nas reuniões que você organiza. O acesso fica cifrado e você pode desconectar quando quiser.</p>
           {(conns.data ?? []).some((c) => c.tipo === "google" && c.available && !c.connected) && <GoogleUnverifiedNote className="px-5 pt-2" />}
           {conns.loading && !conns.data ? <SkeletonRows rows={2} label="Carregando agendas" className="mt-2" /> : conns.error ? <Notice tone="error" className="m-5">Não foi possível carregar as agendas.</Notice> : (
             <ul className="divide-y divide-line px-5">
