@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { ApiError, api } from "@/lib/api";
 import type { AutoJoinRule, BotSession, BotStatus, CalendarConnection, CalendarEvent, CalendarId } from "@/lib/types";
 import { agruparPorSerie } from "@/lib/agendaSeries";
+import { erroEmails, lerEmails } from "@/lib/emailsParticipantes";
 import { useLoad } from "@/lib/useLoad";
 import { cx } from "@/components/ui/primitives";
 import { useApp } from "./AppProvider";
@@ -30,6 +31,34 @@ const BOT_CHIP: Record<BotStatus, { label: string; cls: string; pulse?: boolean 
   LIMITE: { label: "Sem vaga", cls: "bg-warn-soft text-warn" },
   ERRO: { label: "Erro", cls: "bg-err-soft text-err" },
 };
+
+/**
+ * Robô como convidado (#466): com o e-mail dele no convite, o Meet deixa entrar direto, sem sala de espera.
+ * Só aparece quando a API devolve o e-mail (BOT_INVITE_EMAIL configurado).
+ */
+function InviteEmailTip({ email }: { email: string }) {
+  const { toast } = useApp();
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText(email);
+      toast({ text: "E-mail do robô copiado.", tone: "ok" });
+    } catch {
+      toast({ text: "Não foi possível copiar. Selecione o e-mail e copie à mão.", tone: "err" });
+    }
+  }
+  return (
+    <div className="border-t border-line px-5 py-3">
+      <p className="text-[13px] font-medium">Para o robô entrar sem esperar</p>
+      <p className="mt-0.5 text-[12px] leading-[1.5] text-mute">
+        Nas reuniões que você organiza, adicione este e-mail como convidado. Assim o robô entra direto, sem ninguém precisar admitir. Sem ele no convite, o robô pede para entrar, como sempre.
+      </p>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <code className="select-all rounded-md bg-bg px-2 py-1 text-[12.5px] text-ink-2">{email}</code>
+        <Button variant="secondary" size="sm" onClick={() => void copyEmail()}>Copiar</Button>
+      </div>
+    </div>
+  );
+}
 
 export function BotChip({ status, className }: { status: BotStatus; className?: string }) {
   const { label, cls, pulse } = BOT_CHIP[status];
@@ -79,6 +108,8 @@ export function AgendaView() {
   const [url, setUrl] = useState("");
   const [sending, setSending] = useState(false);
   const [joinError, setJoinError] = useState("");
+  const [emails, setEmails] = useState("");
+  const [emailsError, setEmailsError] = useState("");
 
   const { reload: reloadEvents } = events;
   const { reload: reloadSessions } = sessions;
@@ -169,10 +200,15 @@ export function AgendaView() {
   async function sendNow(e: React.FormEvent) {
     e.preventDefault();
     setJoinError("");
+    const lidos = lerEmails(emails);
+    const erro = erroEmails(lidos);
+    setEmailsError(erro ?? "");
+    if (erro) return;
     setSending(true);
     try {
-      await api.joinBot(url);
+      await api.joinBot(url, lidos.emails);
       setUrl("");
+      setEmails("");
       sessions.reload();
       toast({ text: "Robô a caminho. Ele pede para entrar e o anfitrião precisa admitir.", tone: "ok" });
     } catch (err) {
@@ -247,6 +283,7 @@ export function AgendaView() {
             O robô entra cerca de 1 minuto antes, como convidado, e espera o anfitrião admitir. Ele avisa no chat que está gravando e qualquer pessoa pode mandá-lo embora digitando <span className="font-medium text-ink-2">/sair-ouvira</span>: ele sai e apaga tudo.
             {settings.data ? ` Até ${settings.data.maxConcurrent} robôs entram ao mesmo tempo; se todos estiverem ocupados, você recebe um aviso e pode usar a extensão.` : ""}
           </p>
+          {settings.data?.inviteEmail && <InviteEmailTip email={settings.data.inviteEmail} />}
         </Card>
 
         {/* ---- enviar agora */}
@@ -258,6 +295,21 @@ export function AgendaView() {
               <input id="ag-link" type="url" inputMode="url" value={url} onChange={(e) => { setUrl(e.target.value); setJoinError(""); }} placeholder="https://meet.google.com/abc-defg-hij" className={inputClass} />
               <Button type="submit" disabled={sending || !url.trim()} className="shrink-0">{sending && <Spinner />} Enviar robô</Button>
             </div>
+            <label htmlFor="ag-emails" className="mt-2 text-[12px] font-medium text-ink-2">E-mails dos participantes <span className="font-normal text-mute">(opcional)</span></label>
+            <textarea
+              id="ag-emails"
+              rows={2}
+              value={emails}
+              onChange={(e) => { setEmails(e.target.value); setEmailsError(""); }}
+              placeholder="ana@cliente.com, bruno@cliente.com"
+              aria-describedby="ag-emails-dica"
+              aria-invalid={emailsError ? true : undefined}
+              className={cx(inputClass.replace("h-9 ", ""), "min-h-[60px] resize-y py-2 leading-[1.5]")}
+            />
+            <p id="ag-emails-dica" className="text-[12px] text-mute">
+              Separe por vírgula ou linha. Depois da reunião, quem está nesta lista e o robô viu na chamada recebe a transcrição por e-mail. Quem não entrar na reunião não recebe.
+            </p>
+            {emailsError && <Notice tone="error">{emailsError}</Notice>}
             {joinError && <Notice tone="error">{joinError}</Notice>}
           </form>
         </Card>

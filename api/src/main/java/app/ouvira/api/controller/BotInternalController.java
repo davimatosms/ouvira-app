@@ -59,6 +59,15 @@ public class BotInternalController {
         return ResponseEntity.noContent().build();
     }
 
+    /** Quem o Meet mostrou falando durante a gravação (#443). Chega antes do áudio; substitui a lista anterior. */
+    @PostMapping("/sessions/{id}/speakers")
+    public ResponseEntity<Void> speakers(@RequestHeader(value = "X-Bot-Token", required = false) String given,
+                                         @PathVariable long id, @Valid @RequestBody BotInternalDtos.Speakers body) {
+        authorize(given);
+        bots.reportSpeakers(id, body.turns());
+        return ResponseEntity.noContent().build();
+    }
+
     /** Alguém pediu para o robô sair: apaga tudo desta reunião. */
     @PostMapping("/sessions/{id}/opt-out")
     public ResponseEntity<Void> optOut(@RequestHeader(value = "X-Bot-Token", required = false) String given, @PathVariable long id) {

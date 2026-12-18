@@ -40,11 +40,13 @@ As migrações Flyway (`src/main/resources/db/migration`) rodam na subida. Stack
 | `DAILY_MINUTES_PER_USER` | `120` | teto diário de áudio por usuário (403 ao passar), para ninguém consumir a cota de todos |
 | `APP_URL` | `http://localhost:3000` | base do link do e-mail "reunião pronta" (`/app/reuniao?id=`) |
 | `OUVIRA_TIMEZONE` | `America/Sao_Paulo` | fuso do "dia" do usuário, do reset mensal e dos textos da previsão |
-| `GROQ_STT_AUDIO_PER_HOUR` / `GROQ_STT_AUDIO_PER_DAY` | `7200` / `28800` | cota de áudio do Whisper (segundos) |
+| `GROQ_STT_AUDIO_PER_HOUR` / `GROQ_STT_AUDIO_PER_DAY` | `1800` / `28800` | cota de áudio do Whisper (segundos). A Groq mede a hora em janela móvel |
 | `GROQ_LLM_TPD` (e `_TPM`, `_RPM`, `_RPD`) | `200000` (`8000`, `30`, `1000`) | cota do LLM; todos os limites ficam em `ouvira.groq.limits.*` |
 | `OUVIRA_AUDIO_FFMPEG_ENABLED` | `false` | `true` usa ffmpeg/ffprobe (`FFMPEG_PATH`, `FFPROBE_PATH`); `false` usa conversor falso |
 | `GROQ_API_KEY` | vazio | com chave: transcrição real (Whisper na Groq); vazio: `SpeechToText` falso |
 | `GROQ_STT_MODEL` | `whisper-large-v3` | modelo de transcrição |
+| `DEEPGRAM_ENABLED` / `DEEPGRAM_API_KEY` | `false` / vazio | com os dois: transcrição e falantes pela Deepgram (Nova-3, `mip_opt_out=true`), na frente da Groq e do sherpa, que viram reserva se a Deepgram falhar. O resumo continua na Groq |
+| `DEEPGRAM_MODEL` / `DEEPGRAM_LANGUAGE` | `nova-3` / `pt-BR` | modelo e idioma da Deepgram |
 | `OUVIRA_DIARIZATION_ENABLED` | `false` | `true` ativa o sherpa-onnx, se os modelos existirem |
 | `OUVIRA_DIARIZATION_MODELS_DIR` / `OUVIRA_DIARIZATION_LIBS_DIR` | `/opt/sherpa/models` / `/opt/sherpa/libs` | modelos e jars do sherpa-onnx |
 | `SPRING_PROFILES_ACTIVE` | `local` | `prod` em produção (logs em JSON, uma linha por evento, com `requestId`/`jobId`/`meetingId`) |

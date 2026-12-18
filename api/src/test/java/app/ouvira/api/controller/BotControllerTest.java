@@ -73,10 +73,11 @@ class BotControllerTest {
 
     @Test
     void configuracoesLeemEGravamARegra() throws Exception {
-        when(bots.settings(1L)).thenReturn(new BotSettingsResponse("TODAS", "Ouvira Notetaker", 2));
+        when(bots.settings(1L)).thenReturn(new BotSettingsResponse("TODAS", "Ouvira Notetaker", 2, "robo@exemplo.com"));
         mvc.perform(get("/api/bot/settings").with(ana()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.rule").value("TODAS")).andExpect(jsonPath("$.maxConcurrent").value(2));
-        when(bots.updateSettings(1L, new BotSettingsRequest("EXTERNOS", null))).thenReturn(new BotSettingsResponse("EXTERNOS", "Ouvira Notetaker", 2));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.rule").value("TODAS")).andExpect(jsonPath("$.maxConcurrent").value(2))
+                .andExpect(jsonPath("$.inviteEmail").value("robo@exemplo.com"));
+        when(bots.updateSettings(1L, new BotSettingsRequest("EXTERNOS", null))).thenReturn(new BotSettingsResponse("EXTERNOS", "Ouvira Notetaker", 2, null));
         mvc.perform(put("/api/bot/settings").with(ana()).contentType(MediaType.APPLICATION_JSON).content("{\"rule\":\"EXTERNOS\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.rule").value("EXTERNOS"));
     }
@@ -166,6 +167,14 @@ class BotControllerTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.meetingId").value(77));
 
         mvc.perform(post("/api/internal/bot/sessions/9/opt-out").header("X-Bot-Token", "segredo-do-robo")).andExpect(status().isNoContent());
+        mvc.perform(post("/api/internal/bot/sessions/9/speakers").header("X-Bot-Token", "segredo-do-robo")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"turns\":[{\"name\":\"Davi Matos\",\"startMs\":0,\"endMs\":4000}]}"))
+                .andExpect(status().isNoContent());
+        verify(bots).reportSpeakers(9L, List.of(new BotInternalDtos.SpeakerTurn("Davi Matos", 0, 4000)));
+        mvc.perform(post("/api/internal/bot/sessions/9/speakers").header("X-Bot-Token", "errado")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"turns\":[]}"))
+                .andExpect(status().isUnauthorized());
         verify(bots).optOut(9L);
     }
 

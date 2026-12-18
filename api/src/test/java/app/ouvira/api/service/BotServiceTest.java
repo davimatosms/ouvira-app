@@ -66,7 +66,16 @@ class BotServiceTest {
     BotService service(int maxConcurrent) {
         return new BotService(sessions, settings, events, meetings, meetingService, uploads, usage, teamMembers, meetingTeams,
                 new ObjectMapper(), Clock.fixed(NOW, ZoneOffset.UTC), mock(PlatformTransactionManager.class),
-                maxConcurrent, 60, 15, 3, 5, 240, 10, 600);
+                maxConcurrent, 60, 15, 3, 5, 240, 10, 600, "");
+    }
+
+    @Test
+    void emailDoConviteVemDaConfiguracaoOuFicaNulo() {
+        assertNull(service(2).settings(1L).inviteEmail());
+        BotService comEmail = new BotService(sessions, settings, events, meetings, meetingService, uploads, usage, teamMembers, meetingTeams,
+                new ObjectMapper(), Clock.fixed(NOW, ZoneOffset.UTC), mock(PlatformTransactionManager.class),
+                2, 60, 15, 3, 5, 240, 10, 600, " robo@exemplo.com ");
+        assertEquals("robo@exemplo.com", comEmail.settings(1L).inviteEmail());
     }
 
     static CalendarEvent event(long id, long owner, MeetingPlatform platform, String url, Duration startsIn, boolean organizer, boolean external) {

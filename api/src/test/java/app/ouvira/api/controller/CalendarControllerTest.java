@@ -46,7 +46,8 @@ class CalendarControllerTest {
     private static CalendarEventResponse event(boolean willJoin, String status) {
         return new CalendarEventResponse(java.util.UUID.fromString(EVENTO), "google", "Daily", OffsetDateTime.parse("2026-12-08T10:00:00Z"),
                 OffsetDateTime.parse("2026-12-08T10:30:00Z"), "MEET", "Google Meet", "https://meet.google.com/abc-defg-hij",
-                true, false, 3, null, willJoin, true, java.util.UUID.fromString("00000000-0000-4000-8000-000000000009"), status, null, null);
+                true, false, 3, null, willJoin, true, java.util.UUID.fromString("00000000-0000-4000-8000-000000000009"), status, null, null,
+                "serie-1", null);
     }
 
     @Test
@@ -93,6 +94,19 @@ class CalendarControllerTest {
         when(calendars.toggle(1L, 5L, null)).thenReturn(event(true, null));
         mvc.perform(patch("/api/calendar/events/" + EVENTO).with(ana()).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.willJoin").value(true)).andExpect(jsonPath("$.id").value(EVENTO));
+    }
+
+    @Test
+    void escolhaDaSerieInteira() throws Exception {
+        mvc.perform(patch("/api/calendar/events/" + EVENTO + "/series").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+        when(ids.calendarEvent(EVENTO)).thenReturn(5L);
+        when(calendars.toggleSeries(1L, 5L, false)).thenReturn(event(false, null));
+        mvc.perform(patch("/api/calendar/events/" + EVENTO + "/series").with(ana()).contentType(MediaType.APPLICATION_JSON).content("{\"autoJoin\":false}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.seriesId").value("serie-1")).andExpect(jsonPath("$.willJoin").value(false));
+        when(calendars.toggleSeries(1L, 5L, true)).thenThrow(new app.ouvira.api.exception.BadRequestException("Esta reunião não se repete."));
+        mvc.perform(patch("/api/calendar/events/" + EVENTO + "/series").with(ana()).contentType(MediaType.APPLICATION_JSON).content("{\"autoJoin\":true}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Esta reunião não se repete."));
     }
 
     @Test

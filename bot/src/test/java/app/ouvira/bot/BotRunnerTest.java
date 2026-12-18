@@ -723,6 +723,16 @@ class BotRunnerTest {
             if (participantsError != null) throw participantsError;
             participants.add(names);
         }
+
+        final List<List<SpeakerTimeline.Turn>> speakers = new ArrayList<>();
+        /** Quantos áudios já tinham sido enviados quando chegou quem falou (deve ser 0: os nomes vão antes). */
+        final List<Integer> uploadsBeforeSpeakers = new ArrayList<>();
+
+        @Override
+        public void reportSpeakers(long sessionId, List<SpeakerTimeline.Turn> turns) {
+            uploadsBeforeSpeakers.add(uploads.size());
+            speakers.add(turns);
+        }
     }
 
     /** Reunião falsa: a tela segue uma lista de estados (o último se repete). */
@@ -790,6 +800,31 @@ class BotRunnerTest {
             chatAttempts.add(clock.get());
             if (chatFailures < 0 || chatAttempts.size() <= chatFailures) throw new IllegalStateException("chat ainda carregando");
             sent.add(text);
+        }
+
+        Instant watchedAt;
+        String watchedBotName;
+        /** Trechos de fala que a tela mostra, em segundos depois do início do observador: {nome, início, fim}. */
+        final List<Object[]> speaking = new ArrayList<>();
+        int speakerDrains;
+
+        @Override
+        public void watchSpeakers(Page page, String botName) {
+            watchedAt = clock.get();
+            watchedBotName = botName;
+        }
+
+        @Override
+        public List<app.ouvira.bot.platform.SpeakerTurn> speakerTurns(Page page, boolean flush) {
+            speakerDrains++;
+            if (watchedAt == null) return List.of();
+            long base = watchedAt.toEpochMilli();
+            List<app.ouvira.bot.platform.SpeakerTurn> out = new ArrayList<>();
+            for (Object[] t : speaking) {
+                out.add(new app.ouvira.bot.platform.SpeakerTurn((String) t[0], base + (long) t[1] * 1000, base + (long) t[2] * 1000));
+            }
+            speaking.clear();
+            return out;
         }
 
         @Override
@@ -922,5 +957,37 @@ class BotRunnerTest {
 
         assertTrue(options.args.stream().noneMatch(a -> a.startsWith("--mute-audio")), "qualquer --mute-audio silencia: " + options.args);
         assertEquals(List.of("--mute-audio"), options.ignoreDefaultArgs, "tira o --mute-audio padrão do Playwright");
+    }
+
+    @Test
+    void mandaQuemFalouAntesDoAudioContandoDoInicioDaGravacao() throws Exception {
+        inCallFor(150);
+        meeting.speaking.add(new Object[] {"Ana Souza", 10L, 14L});
+        meeting.speaking.add(new Object[] {"Ouvira Notetaker", 15L, 16L});   // o próprio robô não conta
+        meeting.speaking.add(new Object[] {"Ana Souza", 14L, 20L});          // continuação junta com o trecho anterior
+        meeting.speaking.add(new Object[] {"Bruno (You)", 21L, 25L});
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertNotNull(meeting.watchedAt, "o observador liga quando a gravação começa");
+        assertEquals("Ouvira Notetaker", meeting.watchedBotName);
+        assertEquals(List.of(List.of(
+                new SpeakerTimeline.Turn("Ana Souza", 10_000, 20_000),
+                new SpeakerTimeline.Turn("Bruno", 21_000, 25_000))), api.speakers);
+        assertEquals(List.of(0), api.uploadsBeforeSpeakers, "os nomes chegam antes do áudio, para o processamento já usar");
+        assertEquals(List.of(recorder.output()), api.uploads);
+    }
+
+    @Test
+    void semNinguemFalandoNaTelaNaoMandaNada() throws Exception {
+        inCallFor(150);
+        FakeRecorder recorder = recorder(true);
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertTrue(api.speakers.isEmpty(), "sem leitura, a transcrição fica com Falante 1, 2...");
+        assertTrue(meeting.speakerDrains > 1, "lê a tela durante a gravação e uma última vez no fim");
+        assertEquals(List.of(recorder.output()), api.uploads);
     }
 }

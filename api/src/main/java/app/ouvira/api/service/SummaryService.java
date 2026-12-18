@@ -123,12 +123,18 @@ public class SummaryService {
 
     // ---- divisão ----
 
-    /** Uma linha por trecho: "[mm:ss] Falante N: texto". Falantes numerados pela ordem em que aparecem. */
+    /**
+     * Uma linha por trecho: "[mm:ss] Falante N: texto". Falantes numerados pela ordem em que aparecem. Com o nome do
+     * Meet (#443), "Falante N (Nome)": o número continua para o sentimento por falante, e o nome vai para as tarefas.
+     */
     static List<String> lines(List<Aligner.Turn> turns) {
         Map<String, String> names = new LinkedHashMap<>();
         List<String> out = new ArrayList<>();
         for (Aligner.Turn t : turns) {
-            String name = names.computeIfAbsent(t.speakerId(), k -> "Falante " + (names.size() + 1));
+            String name = names.computeIfAbsent(t.speakerId(), k -> {
+                String real = MeetSpeakers.nameOf(k);
+                return "Falante " + (names.size() + 1) + (real == null ? "" : " (" + real + ")");
+            });
             long sec = t.startMs() / 1000;
             out.add(String.format(Locale.ROOT, "[%02d:%02d] %s: %s", sec / 60, sec % 60, name, t.text()));
         }

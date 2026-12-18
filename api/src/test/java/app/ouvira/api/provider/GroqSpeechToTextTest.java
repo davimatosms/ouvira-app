@@ -127,6 +127,22 @@ class GroqSpeechToTextTest {
     }
 
     @Test
+    void tiraFrasesInventadasNoSilencio() {
+        String silencio = "{\"id\":3,\"start\":72.0,\"end\":80.0,\"text\":\" Tchau.\",\"no_speech_prob\":0.95,\"avg_logprob\":-1.4}";
+        server.expect(requestTo(URL)).andRespond(withSuccess(
+                json(seg(0, 5, "Bom dia, pessoal."), seg(80, 84, "Legenda por Sônia Ruberti"), silencio),
+                MediaType.APPLICATION_JSON));
+        server.expect(requestTo(URL)).andRespond(withSuccess(
+                json(seg(1, 3, "Legenda por Sônia Ruberti")), MediaType.APPLICATION_JSON));
+
+        Transcript t = stt.transcribe(Path.of("/tmp/a.mp3"), "pt");
+
+        assertEquals(List.of(new Transcript.Segment(0, 5000, "Bom dia, pessoal.")), t.segments());
+        assertEquals("Bom dia, pessoal.", t.text());
+        server.verify();
+    }
+
+    @Test
     void em429EsperaORetryAfterETentaDeNovo() {
         server.expect(requestTo(URL)).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).header("retry-after", "7"));
         server.expect(requestTo(URL)).andRespond(withSuccess(json(seg(0, 1, "a")), MediaType.APPLICATION_JSON));
@@ -156,5 +172,49 @@ class GroqSpeechToTextTest {
         var ex = assertThrows(RateLimitedException.class, () -> stt.transcribe(Path.of("/tmp/a.mp3"), "pt"));
         assertEquals(900, ex.getRetryAfterSec());
         assertTrue(sleeps.isEmpty());
+    }
+
+    @Test
+    void mensagemDo429DizQualLimiteEstourou() {
+        String body = "{\"error\":{\"message\":\"Rate limit reached for model `whisper-large-v3` on seconds of audio per hour (ASH):\\n Limit 7200, Used 6900, Requested 600. Please try again in 1m30s.\",\"type\":\"seconds\",\"code\":\"rate_limit_exceeded\"}}";
+        assertEquals("Rate limit reached for model `whisper-large-v3` on seconds of audio per hour (ASH): Limit 7200, Used 6900, "
+                + "Requested 600. Please try again in 1m30s.", GroqSpeechToText.limitMessage(body));
+        assertEquals("sem mensagem", GroqSpeechToText.limitMessage(""));
+        assertEquals("sem mensagem", GroqSpeechToText.limitMessage("<html>"));
+    }
+
+    @Test
+    void novaTentativaDepoisDo429NaoPagaDeNovoOPedacoQueJaDeuCerto() throws Exception {
+        Path audio = java.nio.file.Files.write(dir.resolve("reuniao.webm"), new byte[]{1, 2, 3});
+        server.expect(requestTo(URL)).andRespond(withSuccess(json(seg(0, 1, "a")), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(URL)).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).header("retry-after", "900"));
+        assertThrows(RateLimitedException.class, () -> stt.transcribe(audio, "pt"));
+        server.verify();
+
+        // a nova tentativa só pede o pedaço 2 à Groq
+        server.reset();
+        server.expect(requestTo(URL)).andRespond(withSuccess(json(seg(5, 6, "b")), MediaType.APPLICATION_JSON));
+        Transcript t = stt.transcribe(audio, "pt");
+
+        assertEquals("a b", t.text());
+        server.verify();
+    }
+
+    @Test
+    void pedacoGuardadoExpiraDepoisDeTresHoras() throws Exception {
+        Path audio = java.nio.file.Files.write(dir.resolve("reuniao.webm"), new byte[]{1, 2, 3});
+        long[] clock = {1_000_000L};
+        stt.now = () -> clock[0];
+        server.expect(requestTo(URL)).andRespond(withSuccess(json(seg(0, 1, "a")), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(URL)).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).header("retry-after", "900"));
+        assertThrows(RateLimitedException.class, () -> stt.transcribe(audio, "pt"));
+        assertEquals(1, stt.cachedChunks());
+
+        clock[0] += GroqSpeechToText.CACHE_TTL_MS + 1;
+        server.reset();
+        server.expect(requestTo(URL)).andRespond(withSuccess(json(seg(0, 1, "a")), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(URL)).andRespond(withSuccess(json(seg(5, 6, "b")), MediaType.APPLICATION_JSON));
+        assertEquals("a b", stt.transcribe(audio, "pt").text());
+        server.verify();
     }
 }

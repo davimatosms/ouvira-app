@@ -40,6 +40,8 @@ public class BotRunner {
     private static final Logger log = LoggerFactory.getLogger(BotRunner.class);
     private static final Set<String> REPORTABLE = Set.of("ENTRANDO", "SALA_DE_ESPERA", "GRAVANDO", "NAO_ADMITIDO", "REMOVIDO", "ERRO");
     private static final Duration LOOP = Duration.ofSeconds(2);
+    static final Duration SPEAKERS_EVERY = Duration.ofSeconds(5);
+    static final Duration SPEAKERS_SILENT = Duration.ofMinutes(3);
     private static final Duration HEARTBEAT = Duration.ofSeconds(20);
     /** Sozinho na chamada por este tempo: o robô sai (alguém pode ter caído e voltado). */
     static final Duration ALONE_GRACE = Duration.ofSeconds(30);
@@ -198,17 +200,18 @@ public class BotRunner {
     Outcome session(ApiClient.Claim claim, SessionMachine machine, MeetingBot bot, Page page, AudioRecorder recorder)
             throws InterruptedException {
         PeopleSeen people = new PeopleSeen(claim, bot, page);
-        Step last = drive(claim, machine, bot, page, recorder, people);
+        Speakers speakers = new Speakers(claim, bot, page);
+        Step last = drive(claim, machine, bot, page, recorder, people, speakers);
         // Se a interrupção chegou depois de o laço já ter terminado, limpa o sinal aqui também: sair da chamada, fechar
         // o ffmpeg com "q" e enviar o áudio esperam, e falhariam na hora com a thread interrompida.
         Thread.interrupted();
-        finish(claim, last, machine, bot, page, recorder, people);
+        finish(claim, last, machine, bot, page, recorder, people, speakers);
         return last.outcome();
     }
 
     /** Laço principal: devolve o passo que encerrou a sessão. */
     private Step drive(ApiClient.Claim claim, SessionMachine machine, MeetingBot bot, Page page, AudioRecorder recorder,
-                       PeopleSeen people) {
+                       PeopleSeen people, Speakers speakers) {
         long id = claim.sessionId();
         Step failed = join(claim, machine, bot, page, recorder);
         if (failed != null) return failed;
@@ -254,6 +257,7 @@ public class BotRunner {
             if (machine.phase() == Phase.RECORDING) {
                 notice.post(clock.get());   // o robô se anuncia antes de qualquer coisa
                 if (people.read(clock.get(), false)) machine.othersSeen();   // o painel mostrou alguém além do robô
+                speakers.tick(clock.get());
             }
             try {
                 sleeper.accept(LOOP);
@@ -464,6 +468,12 @@ public class BotRunner {
         private final Set<String> keys = new HashSet<>();
         private final List<String> names = new ArrayList<>();
         private Instant last;
+        /** Para o log quando o painel nunca deu nomes: quantas leituras, quantas vazias, quantas com erro e o último erro. */
+        private int reads;
+        private int empty;
+        private int errors;
+        private String lastError;
+        private boolean debugged;
 
         PeopleSeen(ApiClient.Claim claim, MeetingBot bot, Page page) {
             this.id = claim.sessionId();
@@ -477,10 +487,23 @@ public class BotRunner {
             if (!force && last != null && Duration.between(last, now).compareTo(PARTICIPANTS_EVERY) < 0) return false;
             last = now;
             List<String> found;
+            reads++;
             try {
                 found = bot.participantNames(page, botName);
             } catch (RuntimeException e) {
+                errors++;
+                lastError = e.getClass().getSimpleName() + ": " + e.getMessage();
                 found = List.of();
+            }
+            if (found.isEmpty()) {
+                empty++;
+                if (!debugged) {
+                    // primeira leitura sem ninguém: o que a tela mostra, para ajustar os seletores do painel do Meet
+                    debugged = true;
+                    log.info("Sessão {}: o painel de pessoas veio vazio{}; botões na tela: {}", id,
+                            lastError == null ? "" : " (erro: " + lastError + ")", bot.peopleDebug(page));
+                    screenshot(page, id, "painel-pessoas-vazio");
+                }
             }
             for (String name : found) {
                 if (names.size() < Participants.MAX_NAMES && keys.add(name.toLowerCase(Locale.ROOT))) names.add(name);
@@ -490,7 +513,8 @@ public class BotRunner {
 
         void send() {
             if (names.isEmpty()) {
-                log.info("Sessão {}: não consegui ler o painel de pessoas; não envio participantes", id);
+                log.info("Sessão {}: não consegui ler o painel de pessoas ({} leitura(s): {} sem nomes, {} delas com erro{}); "
+                        + "não envio participantes", id, reads, empty, errors, lastError == null ? "" : "; último erro: " + lastError);
                 return;
             }
             try {
@@ -498,6 +522,64 @@ public class BotRunner {
                 log.info("Sessão {}: {} participante(s) enviados", id, names.size());
             } catch (Exception e) {
                 log.warn("Sessão {}: a API não recebeu os participantes: {}", id, e.getMessage());
+            }
+        }
+    }
+
+    /**
+     * Quem falou e quando (#443). Na primeira volta gravando, marca o início da gravação e liga o observador da tela;
+     * a cada {@link #SPEAKERS_EVERY} junta os trechos lidos; no fim manda tudo para a API, antes do áudio. Se depois de
+     * {@link #SPEAKERS_SILENT} ninguém apareceu falando, deixa no log o que a tela mostra e uma captura.
+     */
+    private final class Speakers {
+        private final long id;
+        private final String botName;
+        private final MeetingBot bot;
+        private final Page page;
+        private SpeakerTimeline timeline;
+        private Instant started;
+        private Instant lastRead;
+        private boolean debugged;
+
+        Speakers(ApiClient.Claim claim, MeetingBot bot, Page page) {
+            this.id = claim.sessionId();
+            this.botName = claim.botName();
+            this.bot = bot;
+            this.page = page;
+        }
+
+        void tick(Instant now) {
+            if (timeline == null) {
+                timeline = new SpeakerTimeline(now, botName);
+                started = now;
+                lastRead = now;
+                bot.watchSpeakers(page, botName);
+                return;
+            }
+            if (Duration.between(lastRead, now).compareTo(SPEAKERS_EVERY) < 0) return;
+            lastRead = now;
+            timeline.add(bot.speakerTurns(page, false));
+            if (!debugged && timeline.turns().isEmpty() && Duration.between(started, now).compareTo(SPEAKERS_SILENT) >= 0) {
+                debugged = true;
+                log.info("Sessão {}: ninguém apareceu falando na tela até agora ({})", id, bot.speakersDebug(page));
+                screenshot(page, id, "quem-fala");
+            }
+        }
+
+        void send() {
+            if (timeline == null) return;
+            timeline.add(bot.speakerTurns(page, true));
+            List<SpeakerTimeline.Turn> turns = timeline.turns();
+            if (turns.isEmpty()) {
+                log.info("Sessão {}: não li na tela quem falou; a transcrição fica com Falante 1, 2... ({})",
+                        id, bot.speakersDebug(page));
+                return;
+            }
+            try {
+                api.reportSpeakers(id, turns);
+                log.info("Sessão {}: {} trecho(s) de fala de {} pessoa(s) enviados", id, turns.size(), timeline.people());
+            } catch (Exception e) {
+                log.warn("Sessão {}: a API não recebeu quem falou: {}", id, e.getMessage());
             }
         }
     }
@@ -517,12 +599,13 @@ public class BotRunner {
     }
 
     private void finish(ApiClient.Claim claim, Step last, SessionMachine machine, MeetingBot bot, Page page, AudioRecorder recorder,
-                        PeopleSeen people) throws InterruptedException {
+                        PeopleSeen people, Speakers speakers) throws InterruptedException {
         long id = claim.sessionId();
         Outcome outcome = last.outcome();
         if (outcome == Outcome.UPLOAD) {
             people.read(clock.get(), true);   // quem ainda está na chamada, antes de sair
             people.send();
+            speakers.send();
         }
         if (outcome == Outcome.OPT_OUT) {
             try {
@@ -556,7 +639,8 @@ public class BotRunner {
             case DISCARD -> recorder.discard();
             case NOT_ADMITTED, FAILED -> recorder.discard();
         }
-        log.info("Sessão {} terminou: {}", id, outcome);
+        log.info("Sessão {} terminou: {} (regra: {})", id, outcome,
+                machine.exitRule() == null ? "sem regra registrada" : machine.exitRule());
     }
 
     /** O arquivo inteiro ficou abaixo de {@link AudioRecorder#SILENCE_DB}? Se não deu para medir, segue como gravado. */

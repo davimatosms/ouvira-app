@@ -72,6 +72,9 @@ public class BotSession {
     /** Quem pode receber a transcrição sem evento da agenda, em JSON ([{email, name, self}]). null = ninguém (#317). */
     @Column(name = "invited_json")
     private String invitedJson;
+    /** Quem o Meet mostrou falando, em JSON (lista de {name, startMs, endMs}). null = o robô não informou (#443). */
+    @Column(name = "speakers_json")
+    private String speakersJson;
 
     @Column(name = "claimed_at")
     private OffsetDateTime claimedAt;
@@ -114,6 +117,8 @@ public class BotSession {
     public void setParticipantsJson(String json) { this.participantsJson = json; this.updatedAt = OffsetDateTime.now(); }
     public String getInvitedJson() { return invitedJson; }
     public void setInvitedJson(String json) { this.invitedJson = json; }
+    public String getSpeakersJson() { return speakersJson; }
+    public void setSpeakersJson(String json) { this.speakersJson = json; this.updatedAt = OffsetDateTime.now(); }
     public void setMeetingId(Long meetingId) { this.meetingId = meetingId; }
     public Long getHostSessionId() { return hostSessionId; }
     public void setHostSessionId(Long id) { this.hostSessionId = id; }

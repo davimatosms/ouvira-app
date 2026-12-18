@@ -1,6 +1,7 @@
 package app.ouvira.api.service;
 
 import app.ouvira.api.dto.MeetingSummary;
+import app.ouvira.api.exception.LlmException;
 import app.ouvira.api.exception.PermanentJobException;
 import app.ouvira.api.model.Job;
 import app.ouvira.api.model.Meeting;
@@ -69,6 +70,7 @@ public class MeetingPipeline {
     private final PlanService plans;
     private final LiveTranscriptionService live;
     private final ParticipantMailer participantMailer;
+    private final MeetSpeakers meetSpeakers;
 
     /** O áudio que fica guardado: chave no storage, tamanho e tipo. */
     record KeptAudio(String key, long sizeBytes, String contentType) {}
@@ -79,8 +81,10 @@ public class MeetingPipeline {
                            SummaryRepository summaries, TaskRepository tasks, JobQueueRepository jobs,
                            UsageService usage, MeetingNotifier notifier, WebhookService webhooks, ChunkIndexer indexer,
                            PlatformTransactionManager txManager,
-                           PlanService plans, LiveTranscriptionService live, ParticipantMailer participantMailer) {
+                           PlanService plans, LiveTranscriptionService live, ParticipantMailer participantMailer,
+                           MeetSpeakers meetSpeakers) {
         this.participantMailer = participantMailer;
+        this.meetSpeakers = meetSpeakers;
         this.plans = plans;
         this.live = live;
         this.speechToText = speechToText;
@@ -121,7 +125,7 @@ public class MeetingPipeline {
             List<SpeakerSegment> speakerSegments = diarize(wav);
 
             progress(job, "ALIGN", 60);
-            List<Aligner.Turn> turns = align(transcript, speakerSegments);
+            List<Aligner.Turn> turns = align(transcript, meetSpeakers(job.getMeetingId()), speakerSegments);
 
             progress(job, "SUMMARIZE", 70);
             MeetingSummary result = summarize(job.getMeetingId(), turns);
@@ -176,10 +180,45 @@ public class MeetingPipeline {
         return Aligner.align(transcript, speakerSegments);
     }
 
+    List<Aligner.Turn> align(Transcript transcript, List<SpeakerSegment> named, List<SpeakerSegment> speakerSegments) {
+        return Aligner.align(transcript, named, speakerSegments);
+    }
+
+    /** Quem o Meet mostrou falando (robô). Melhor esforço: sem isso, a transcrição sai com "Falante N". */
+    List<SpeakerSegment> meetSpeakers(Long meetingId) {
+        if (meetSpeakers == null) return List.of();
+        try {
+            return meetSpeakers.timeline(meetingId);
+        } catch (RuntimeException e) {
+            log.warn("Reunião {}: sem os nomes do Meet: {}", meetingId, e.getMessage());
+            return List.of();
+        }
+    }
+
+    /** Texto no lugar do resumo quando a IA falha: a transcrição continua salva e a reunião não volta para a fila. */
+    static final String SUMMARY_FAILED_PREFIX = "O resumo desta reunião não ficou pronto";
+    static final String SUMMARY_FAILED = SUMMARY_FAILED_PREFIX + ": a IA falhou ao resumir. "
+            + "A transcrição está completa abaixo. Para tentar de novo, use Refazer resumo.";
+
+    /** O resumo gravado é o aviso de falha (também o texto antigo, que mandava usar Reprocessar)? */
+    static boolean isSummaryFailed(String summaryMd) {
+        return summaryMd != null && summaryMd.startsWith(SUMMARY_FAILED_PREFIX);
+    }
+
+    /**
+     * Resumo da reunião. Se a IA falhar (erro da Groq, limite ou JSON inválido), a reunião é salva com a
+     * transcrição e um aviso no lugar do resumo, sem decisões nem tarefas. Repetir o job inteiro gastaria a
+     * transcrição de novo e, com o mesmo erro, terminaria sem nada para a pessoa.
+     */
     MeetingSummary summarize(Long meetingId, List<Aligner.Turn> turns) {
         Meeting meeting = meetings.findById(meetingId).orElse(null);
         String type = meeting == null ? "geral" : meeting.getType();
-        return summaryService.summarize(turns, type, meetingDate(meeting));
+        try {
+            return summaryService.summarize(turns, type, meetingDate(meeting));
+        } catch (LlmException e) {
+            log.error("Reunião {}: resumo falhou, salvando só a transcrição: {}", meetingId, e.getMessage());
+            return new MeetingSummary(SUMMARY_FAILED, List.of(), List.of());
+        }
     }
 
     static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
@@ -214,7 +253,11 @@ public class MeetingPipeline {
 
             Map<String, Speaker> bySpeaker = new LinkedHashMap<>();
             for (Aligner.Turn turn : turns) {
-                bySpeaker.computeIfAbsent(turn.speakerId(), label -> speakers.save(new Speaker(meetingId, label)));
+                bySpeaker.computeIfAbsent(turn.speakerId(), label -> {
+                    Speaker speaker = new Speaker(meetingId, label);
+                    speaker.setDisplayName(MeetSpeakers.nameOf(label));   // nome do Meet; editável na tela
+                    return speakers.save(speaker);
+                });
             }
             List<Segment> rows = new ArrayList<>();
             for (Aligner.Turn turn : turns) {
@@ -223,25 +266,34 @@ public class MeetingPipeline {
             }
             segments.saveAll(rows);
 
-            String model = summaryService.modelName();
-            Summary summary = summaries.findById(meetingId).orElse(null);
-            if (summary == null) {
-                Summary created = new Summary(meetingId, result.summaryMd(), result.decisions(), model);
-                created.replace(result.summaryMd(), result.decisions(), result.topics(), result.openQuestions(), model);
-                created.setSentiment(result.sentiment());
-                summaries.save(created);
-            } else {
-                summary.replace(result.summaryMd(), result.decisions(), result.topics(), result.openQuestions(), model);
-                summary.setSentiment(result.sentiment());
-            }
-
-            LocalDate date = meetingDate(meetings.findById(meetingId).orElse(null));
-            for (MeetingSummary.Task draft : result.tasks()) {
-                Integer startMs = draft.startSec() == null ? null : draft.startSec() * 1000;
-                tasks.save(new Task(meetingId, draft.owner(), draft.text().trim(), fixDue(parseDate(draft.due()), date), startMs));
-            }
+            writeSummary(meetingId, result);
             meetings.findById(meetingId).ifPresent(m -> m.setDurationS(durationSec));
         });
+    }
+
+    /**
+     * Grava o resumo e troca as tarefas da reunião. Chamar dentro de uma transação: o pipeline usa ao salvar,
+     * e o Refazer resumo usa sozinho, sem mexer em falantes e trechos.
+     */
+    void writeSummary(Long meetingId, MeetingSummary result) {
+        tasks.deleteAllByMeeting(meetingId);
+        String model = summaryService.modelName();
+        Summary summary = summaries.findById(meetingId).orElse(null);
+        if (summary == null) {
+            Summary created = new Summary(meetingId, result.summaryMd(), result.decisions(), model);
+            created.replace(result.summaryMd(), result.decisions(), result.topics(), result.openQuestions(), model);
+            created.setSentiment(result.sentiment());
+            summaries.save(created);
+        } else {
+            summary.replace(result.summaryMd(), result.decisions(), result.topics(), result.openQuestions(), model);
+            summary.setSentiment(result.sentiment());
+        }
+
+        LocalDate date = meetingDate(meetings.findById(meetingId).orElse(null));
+        for (MeetingSummary.Task draft : result.tasks()) {
+            Integer startMs = draft.startSec() == null ? null : draft.startSec() * 1000;
+            tasks.save(new Task(meetingId, draft.owner(), draft.text().trim(), fixDue(parseDate(draft.due()), date), startMs));
+        }
     }
 
     /** Indexa para o Perguntar. Melhor esforço: se falhar, a reunião fica pronta mesmo assim. */

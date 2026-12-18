@@ -167,4 +167,12 @@ class SummaryServiceTest {
         assertEquals("geral", SummaryService.normalizeType("desconhecido"));
         assertEquals("geral", SummaryService.normalizeType(null));
     }
+
+    @Test
+    void linhasMostramONomeDoMeetJuntoDoNumero() {
+        List<String> lines = SummaryService.lines(List.of(
+                new Aligner.Turn("nome:Davi Matos", 0, 1000, "Oi."),
+                new Aligner.Turn("SPEAKER_01", 61_000, 62_000, "Olá.")));
+        assertEquals(List.of("[00:00] Falante 1 (Davi Matos): Oi.", "[01:01] Falante 2: Olá."), lines);
+    }
 }

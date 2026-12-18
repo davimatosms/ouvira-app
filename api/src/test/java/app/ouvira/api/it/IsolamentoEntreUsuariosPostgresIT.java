@@ -46,6 +46,7 @@ class IsolamentoEntreUsuariosPostgresIT extends PostgresIT {
             "/api/internal/bot/sessions/{id}/opt-out",
             "/api/internal/bot/sessions/{id}/status",
             "/api/internal/bot/sessions/{id}/participants",
+            "/api/internal/bot/sessions/{id}/speakers",
             "/api/public/share/{token}",             // link público por desenho
             "/api/public/transcricao/{token}",       // transcrição para quem participou (#317), por desenho
             "/api/calendar/{tipo}",                  // {tipo} = google/microsoft da própria pessoa
@@ -90,8 +91,8 @@ class IsolamentoEntreUsuariosPostgresIT extends PostgresIT {
         long robo = id("INSERT INTO bot_session (owner_id, platform, meeting_url, meeting_key, starts_at, run_at)"
                 + " VALUES (?, 'meet', 'https://meet.google.com/abc-defg-hij', 'abc-defg-hij', now() + interval '1 day', now() + interval '1 day') RETURNING id", ana);
         long agenda = id("INSERT INTO calendar_connection (owner_id, provider, access_token_enc) VALUES (?, 'google', 'x') RETURNING id", ana);
-        long evento = id("INSERT INTO calendar_event (owner_id, connection_id, external_id, title, starts_at, ends_at, meeting_url, platform)"
-                + " VALUES (?, ?, 'ev-ana', ?, now() + interval '1 day', now() + interval '1 day 1 hour', 'https://meet.google.com/abc-defg-hij', 'meet') RETURNING id",
+        long evento = id("INSERT INTO calendar_event (owner_id, connection_id, external_id, title, starts_at, ends_at, meeting_url, platform, series_key)"
+                + " VALUES (?, ?, 'ev-ana', ?, now() + interval '1 day', now() + interval '1 day 1 hour', 'https://meet.google.com/abc-defg-hij', 'meet', 'serie-ana') RETURNING id",
                 ana, agenda, SEGREDO);
 
         // --- o que é da Bia (para os casos que misturam as duas) ---
@@ -107,6 +108,8 @@ class IsolamentoEntreUsuariosPostgresIT extends PostgresIT {
                 caso("DELETE", "/api/meetings/{id}/audio", "/api/meetings/" + reuniao + "/audio", null),
                 caso("GET", "/api/meetings/{id}/events", "/api/meetings/" + reuniao + "/events", null),
                 caso("POST", "/api/meetings/{id}/reprocess", "/api/meetings/" + reuniao + "/reprocess", null),
+                caso("POST", "/api/meetings/{id}/summary/retry", "/api/meetings/" + reuniao + "/summary/retry", null),
+                caso("GET", "/api/meetings/{id}/summary/retry", "/api/meetings/" + reuniao + "/summary/retry", null),
                 caso("POST", "/api/meetings/{id}/tasks", "/api/meetings/" + reuniao + "/tasks", "{\"text\":\"invadido\"}"),
                 caso("GET", "/api/meetings/{id}/coach", "/api/meetings/" + reuniao + "/coach", null),
                 caso("GET", "/api/meetings/{id}/engajamento", "/api/meetings/" + reuniao + "/engajamento", null),
@@ -141,6 +144,7 @@ class IsolamentoEntreUsuariosPostgresIT extends PostgresIT {
                 caso("GET", "/api/bot/sessions/{id}", "/api/bot/sessions/" + robo, null),
                 caso("DELETE", "/api/bot/sessions/{id}", "/api/bot/sessions/" + robo, null),
                 caso("PATCH", "/api/calendar/events/{id}", "/api/calendar/events/" + evento, "{\"autoJoin\":true}"),
+                caso("PATCH", "/api/calendar/events/{id}/series", "/api/calendar/events/" + evento + "/series", "{\"autoJoin\":true}"),
                 caso("DELETE", "/api/mcp/tokens/{id}", "/api/mcp/tokens/" + mcp, null),
                 caso("PATCH", "/api/webhooks/{id}", "/api/webhooks/" + webhook, "{\"active\":false}"),
                 caso("DELETE", "/api/webhooks/{id}", "/api/webhooks/" + webhook, null),

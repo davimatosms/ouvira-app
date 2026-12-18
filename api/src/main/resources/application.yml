@@ -96,7 +96,7 @@ ouvira:
     # Limites do plano gratuito, conferidos em 29/11/2026 em https://console.groq.com/docs/rate-limits
     # (aba Free Plan). Valores por conta, compartilhados por todos os usuários.
     limits:
-      stt-audio-seconds-per-hour: ${GROQ_STT_AUDIO_PER_HOUR:7200}   # whisper-large-v3: 7,2K ASH
+      stt-audio-seconds-per-hour: ${GROQ_STT_AUDIO_PER_HOUR:1800}   # whisper-large-v3: 1.800 ASPH (janela móvel; visto no 429 em 17/12/2026)
       stt-audio-seconds-per-day: ${GROQ_STT_AUDIO_PER_DAY:28800}    # 28,8K ASD
       stt-requests-per-minute: ${GROQ_STT_RPM:20}
       stt-requests-per-day: ${GROQ_STT_RPD:2000}
@@ -107,6 +107,11 @@ ouvira:
     estimate:
       tokens-per-audio-second: 5     # fala em PT-BR ~ 5 tokens por segundo (entrada + saída do resumo)
       overhead-tokens: 3000          # prompts fixos e resposta
+  deepgram:   # teste da Deepgram (crédito grátis): transcrição e falantes numa chamada só, no lugar da Groq e do sherpa
+    enabled: ${DEEPGRAM_ENABLED:false}       # só liga com true E a chave preenchida; desligada, nada muda
+    api-key: ${DEEPGRAM_API_KEY:}
+    model: ${DEEPGRAM_MODEL:nova-3}
+    language: ${DEEPGRAM_LANGUAGE:pt-BR}
   diarization:
     enabled: ${OUVIRA_DIARIZATION_ENABLED:false}
     models-dir: ${OUVIRA_DIARIZATION_MODELS_DIR:/opt/sherpa/models}
@@ -155,6 +160,7 @@ ouvira:
     stale-minutes: 5                               # sem sinal de vida do robô por esse tempo: sessão com erro
     max-duration-minutes: ${BOT_MAX_DURATION_MINUTES:240}
     admit-timeout-minutes: ${BOT_ADMIT_TIMEOUT_MINUTES:10}
+    invite-email: ${BOT_INVITE_EMAIL:}             # e-mail do robô para pôr no convite (entra sem sala de espera, #466); vazio esconde a dica
   share:
     rate-limit-per-minute: ${SHARE_RATE_LIMIT_PER_MINUTE:30}   # GET /api/public/share/{token}, por IP
   participant-email:                       # #317: transcrição a quem participou de reunião agendada

@@ -195,9 +195,14 @@ public class GoogleCalendarProvider implements CalendarProvider {
             }
             JsonNode org = e.path("organizer");
             out.add(new EventData(id, e.path("summary").asText(null), start, end, url,
-                    org.path("email").asText(null), org.path("self").asBoolean(false), attendees, false));
+                    org.path("email").asText(null), org.path("self").asBoolean(false), attendees, false,
+                    blankToNull(e.path("recurringEventId").asText(null))));
         }
         return out;
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s;
     }
 
     private static Instant time(JsonNode node) {

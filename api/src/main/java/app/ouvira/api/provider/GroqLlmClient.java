@@ -8,6 +8,7 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -88,7 +89,7 @@ public class GroqLlmClient implements LlmClient {
         List<Map<String, String>> messages = new ArrayList<>();
         messages.add(Map.of("role", "user", "content", prompt));
 
-        String content = complete(messages, useModel);
+        String content = completeJson(messages, useModel);
         try {
             return parse(content, schema);
         } catch (InvalidJson first) {
@@ -98,19 +99,32 @@ public class GroqLlmClient implements LlmClient {
                     "Seu JSON está inválido: " + first.getMessage()
                             + ". Responda de novo apenas com o JSON corrigido, seguindo o formato pedido."));
             try {
-                return parse(complete(messages, useModel), schema);
+                return parse(completeJson(messages, useModel), schema);
             } catch (InvalidJson second) {
                 throw new LlmException("O modelo não devolveu um JSON válido: " + second.getMessage());
             }
         }
     }
 
-    private String complete(List<Map<String, String>> messages, String useModel) {
-        Map<String, Object> body = Map.of(
-                "model", useModel,
-                "temperature", 0.2,
-                "response_format", Map.of("type", "json_object"),
-                "messages", messages);
+    /**
+     * Pede a resposta no modo JSON. Se a Groq recusar com {@code json_validate_failed} (o modelo não fechou um
+     * JSON válido, comum em resumos longos), pede de novo sem o modo JSON: o {@link #parse} lê e valida o texto.
+     */
+    private String completeJson(List<Map<String, String>> messages, String useModel) {
+        try {
+            return complete(messages, useModel, true);
+        } catch (JsonModeFailed e) {
+            log.warn("A Groq não conseguiu gerar JSON no modo JSON; tentando sem ele");
+            return complete(messages, useModel, false);
+        }
+    }
+
+    private String complete(List<Map<String, String>> messages, String useModel, boolean jsonMode) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("model", useModel);
+        body.put("temperature", 0.2);
+        if (jsonMode) body.put("response_format", Map.of("type", "json_object"));
+        body.put("messages", messages);
 
         for (int attempt = 1; ; attempt++) {
             ResponseEntity<String> res = http.post().uri(URL).body(body).retrieve().toEntity(String.class);
@@ -126,7 +140,11 @@ public class GroqLlmClient implements LlmClient {
                 continue;
             }
             if (status / 100 != 2) {
-                throw new LlmException("A Groq respondeu com erro HTTP " + status + ".");
+                GroqError err = groqError(res.getBody());
+                log.warn("Groq respondeu HTTP {} ({}): {}", status, err.code(), err.message());
+                if (status == 400 && jsonMode && "json_validate_failed".equals(err.code())) throw new JsonModeFailed();
+                throw new LlmException("A Groq respondeu com erro HTTP " + status
+                        + (err.code().isEmpty() ? "" : " (" + err.code() + ")") + ".");
             }
             JsonNode text;
             try {
@@ -180,6 +198,32 @@ public class GroqLlmClient implements LlmClient {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new LlmException("Interrompido enquanto esperava a Groq.", e);
+        }
+    }
+
+    /** Código e mensagem do erro da Groq, para o log. Nunca o {@code failed_generation}, que traz o texto da reunião. */
+    record GroqError(String code, String message) {}
+
+    GroqError groqError(String body) {
+        if (body == null || body.isBlank()) return new GroqError("", "");
+        try {
+            JsonNode error = mapper.readTree(body).path("error");
+            String code = error.path("code").asText("");
+            if (code.isEmpty()) code = error.path("type").asText("");
+            return new GroqError(clip(code, 60), clip(error.path("message").asText(""), 300));
+        } catch (Exception e) {
+            return new GroqError("", "");
+        }
+    }
+
+    private static String clip(String s, int max) {
+        String t = s.replaceAll("\\s+", " ").strip();
+        return t.length() <= max ? t : t.substring(0, max) + "…";
+    }
+
+    private static final class JsonModeFailed extends RuntimeException {
+        JsonModeFailed() {
+            super("json_validate_failed", null, false, false);
         }
     }
 

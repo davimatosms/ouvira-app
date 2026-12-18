@@ -93,6 +93,7 @@ public class BotService {
     private final int maxMinutes;
     private final int admitTimeoutMinutes;
     private final int monthlyMinutes;
+    private final String inviteEmail;
 
     public BotService(BotSessionRepository sessions, BotSettingsRepository settings, CalendarEventRepository events,
                       MeetingRepository meetings, MeetingService meetingService, UploadService uploads, UsageService usage,
@@ -105,7 +106,8 @@ public class BotService {
                       @Value("${ouvira.bot.stale-minutes:5}") long staleMinutes,
                       @Value("${ouvira.bot.max-duration-minutes:240}") int maxMinutes,
                       @Value("${ouvira.bot.admit-timeout-minutes:10}") int admitTimeoutMinutes,
-                      @Value("${ouvira.limits.monthly-minutes:600}") int monthlyMinutes) {
+                      @Value("${ouvira.limits.monthly-minutes:600}") int monthlyMinutes,
+                      @Value("${ouvira.bot.invite-email:}") String inviteEmail) {
         this.sessions = sessions;
         this.settings = settings;
         this.events = events;
@@ -126,6 +128,7 @@ public class BotService {
         this.maxMinutes = maxMinutes;
         this.admitTimeoutMinutes = admitTimeoutMinutes;
         this.monthlyMinutes = monthlyMinutes;
+        this.inviteEmail = inviteEmail == null || inviteEmail.isBlank() ? null : inviteEmail.trim();
     }
 
     // ---- configurações ----
@@ -133,7 +136,7 @@ public class BotService {
     @Transactional(readOnly = true)
     public BotSettingsResponse settings(long userId) {
         BotSettings s = settings.findById(userId).orElseGet(() -> new BotSettings(userId));
-        return new BotSettingsResponse(s.getRule().name(), s.getBotName(), maxConcurrent);
+        return new BotSettingsResponse(s.getRule().name(), s.getBotName(), maxConcurrent, inviteEmail);
     }
 
     @Transactional
@@ -152,7 +155,7 @@ public class BotService {
         // a regra mudou: o que já está agendado precisa refletir
         OffsetDateTime now = now();
         for (CalendarEvent ev : events.findByOwnerIdAndEndsAtAfterOrderByStartsAtAsc(userId, now)) reconcile(ev, s.getRule(), now);
-        return new BotSettingsResponse(s.getRule().name(), s.getBotName(), maxConcurrent);
+        return new BotSettingsResponse(s.getRule().name(), s.getBotName(), maxConcurrent, inviteEmail);
     }
 
     AutoJoinRule ruleOf(long userId) {
@@ -247,7 +250,7 @@ public class BotService {
     /** Alinha a sessão de um evento com a regra e a escolha da pessoa (chamado ao sincronizar, ao alternar e no agendador). */
     @Transactional
     public void reconcile(CalendarEvent ev, AutoJoinRule rule, OffsetDateTime now) {
-        boolean should = ev.getEndsAt().isAfter(now) && AutoJoinPolicy.shouldJoin(rule, ev.getAutoJoin(), ev);
+        boolean should = ev.getEndsAt().isAfter(now) && AutoJoinPolicy.shouldJoin(rule, ev.effectiveChoice(), ev);
         Optional<BotSession> existing = sessions.findFirstByCalendarEventIdAndStatusNot(ev.getId(), BotStatus.CANCELADO);
         if (existing.isPresent()) {
             BotSession s = existing.get();
@@ -417,6 +420,28 @@ public class BotService {
         }
         sessions.save(s);
         log.info("Sessão {}: robô viu {} participante(s)", sessionId, clean.size());
+    }
+
+    /**
+     * Quem o Meet mostrou falando (#443). Guarda só nome e tempos, em ordem, sem trechos vazios. O nome não vai para o
+     * log: ele é dado de quem estava na reunião.
+     */
+    @Transactional
+    public void reportSpeakers(long sessionId, List<app.ouvira.api.dto.BotInternalDtos.SpeakerTurn> turns) {
+        BotSession s = find(sessionId);
+        List<MeetSpeakers.Turn> clean = turns.stream()
+                .filter(t -> t.name() != null && t.endMs() > t.startMs())
+                .map(t -> new MeetSpeakers.Turn(t.name().strip().replaceAll("\\s+", " "), t.startMs(), t.endMs()))
+                .filter(t -> !t.name().isEmpty())
+                .sorted(java.util.Comparator.comparingLong(MeetSpeakers.Turn::startMs))
+                .toList();
+        try {
+            s.setSpeakersJson(json.writeValueAsString(clean));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+        sessions.save(s);
+        log.info("Sessão {}: robô registrou {} trecho(s) de fala com nome", sessionId, clean.size());
     }
 
     /** Alguém digitou o comando de saída no chat: apaga tudo desta reunião, como o read.ai. */

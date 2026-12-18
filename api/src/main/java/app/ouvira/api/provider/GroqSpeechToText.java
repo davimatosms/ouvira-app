@@ -2,12 +2,16 @@ package app.ouvira.api.provider;
 
 import app.ouvira.api.exception.RateLimitedException;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.LongSupplier;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,13 +50,28 @@ public class GroqSpeechToText implements SpeechToText {
      */
     static final String PROMPT_PT = "Transcrição de uma reunião em português do Brasil, com acentuação e pontuação corretas.";
 
+    /**
+     * Pedaços já transcritos ficam na memória por este tempo. Assim, quando a Groq recusa um pedaço no meio e o job
+     * volta para a fila, a nova tentativa continua de onde parou e não paga de novo os pedaços que já deram certo.
+     * Sem isso, uma reunião maior que a cota de uma hora (1.800 s) nunca terminava.
+     */
+    static final long CACHE_TTL_MS = 3 * 60 * 60 * 1000L;
+    static final int CACHE_MAX = 300;
+
+    record CachedChunk(List<Transcript.Segment> segments, long at) {}
+
+    private final Map<String, CachedChunk> done = new ConcurrentHashMap<>();
+    LongSupplier now = System::currentTimeMillis;
+
     @FunctionalInterface
     interface Sleeper {
         void sleep(long millis) throws InterruptedException;
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record GroqSegment(double start, double end, String text) {}
+    record GroqSegment(double start, double end, String text,
+                       @com.fasterxml.jackson.annotation.JsonProperty("no_speech_prob") Double noSpeechProb,
+                       @com.fasterxml.jackson.annotation.JsonProperty("avg_logprob") Double avgLogprob) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record GroqResponse(String text, Double duration, List<GroqSegment> segments) {}
@@ -88,8 +107,23 @@ public class GroqSpeechToText implements SpeechToText {
             tmp = Files.createTempDirectory("ouvira-stt-");
             List<AudioConverter.Chunk> chunks = converter.splitForTranscription(audio, tmp);
             List<List<Transcript.Segment>> parts = new ArrayList<>();
-            for (AudioConverter.Chunk chunk : chunks) {
-                parts.add(transcribeChunk(chunk, language));
+            String base = cacheBase(audio, language);
+            int reused = 0;
+            for (int i = 0; i < chunks.size(); i++) {
+                AudioConverter.Chunk chunk = chunks.get(i);
+                String key = base == null ? null : base + "|" + i + "|" + chunk.offsetMs();
+                List<Transcript.Segment> cached = cached(key);
+                if (cached != null) {
+                    parts.add(cached);
+                    reused++;
+                    continue;
+                }
+                List<Transcript.Segment> part = transcribeChunk(chunk, language);
+                remember(key, part);
+                parts.add(part);
+            }
+            if (reused > 0) {
+                log.info("Reaproveitei {} de {} pedaço(s) já transcritos numa tentativa anterior", reused, chunks.size());
             }
             List<Transcript.Segment> merged = merge(chunks, parts);
             String text = String.join(" ", merged.stream().map(Transcript.Segment::text).toList());
@@ -99,6 +133,42 @@ public class GroqSpeechToText implements SpeechToText {
         } finally {
             deleteTree(tmp);
         }
+    }
+
+    /** Identifica o áudio (caminho, tamanho e data) e o pedido. Sem conseguir ler o arquivo, não guarda nada. */
+    private String cacheBase(Path audio, String language) {
+        try {
+            return audio.toAbsolutePath() + "|" + Files.size(audio) + "|" + Files.getLastModifiedTime(audio).toMillis()
+                    + "|" + model + "|" + language;
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    private List<Transcript.Segment> cached(String key) {
+        if (key == null) return null;
+        CachedChunk c = done.get(key);
+        if (c == null) return null;
+        if (now.getAsLong() - c.at() > CACHE_TTL_MS) {
+            done.remove(key);
+            return null;
+        }
+        return c.segments();
+    }
+
+    private void remember(String key, List<Transcript.Segment> segments) {
+        if (key == null) return;
+        long t = now.getAsLong();
+        done.entrySet().removeIf(e -> t - e.getValue().at() > CACHE_TTL_MS);
+        while (done.size() >= CACHE_MAX) {
+            done.entrySet().stream().min(Comparator.comparingLong(e -> e.getValue().at()))
+                    .ifPresent(e -> done.remove(e.getKey()));
+        }
+        done.put(key, new CachedChunk(List.copyOf(segments), t));
+    }
+
+    int cachedChunks() {
+        return done.size();
     }
 
     /**
@@ -138,13 +208,20 @@ public class GroqSpeechToText implements SpeechToText {
                 GroqResponse response = entity.getBody();
                 quota.recordAudio(seconds(response), entity.getHeaders());
                 if (response == null || response.segments() == null) return List.of();
-                return response.segments().stream()
-                        .filter(s -> s.text() != null && !s.text().isBlank())
+                List<GroqSegment> kept = response.segments().stream()
+                        .filter(s -> !WhisperHallucinations.isHallucination(s.text(), s.noSpeechProb(), s.avgLogprob()))
+                        .toList();
+                if (kept.size() < response.segments().size()) {
+                    log.info("Tirei {} trecho(s) inventado(s) pelo Whisper em silêncio", response.segments().size() - kept.size());
+                }
+                return kept.stream()
                         .map(s -> new Transcript.Segment(Math.round(s.start() * 1000), Math.round(s.end() * 1000), s.text()))
                         .toList();
             } catch (HttpClientErrorException e) {
                 if (!e.getStatusCode().isSameCodeAs(HttpStatusCode.valueOf(429))) throw e;
                 long wait = retryAfterSec(e);
+                // A mensagem da Groq diz qual limite estourou (ex.: segundos de áudio por hora, com limite e uso).
+                log.warn("Groq recusou a transcrição (429, tentar em {} s): {}", wait, limitMessage(e.getResponseBodyAsString()));
                 if (attempt >= MAX_ATTEMPTS || wait > MAX_INLINE_WAIT_SEC) {
                     throw new RateLimitedException("Cota da Groq esgotada; tentar de novo em " + wait + " s.", wait);
                 }
@@ -165,6 +242,20 @@ public class GroqSpeechToText implements SpeechToText {
         if (r.duration() != null) return (int) Math.ceil(r.duration());
         if (r.segments() == null || r.segments().isEmpty()) return 0;
         return (int) Math.ceil(r.segments().get(r.segments().size() - 1).end());
+    }
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    /** O {@code error.message} da resposta 429 da Groq, curto e numa linha (não traz nada da reunião). */
+    static String limitMessage(String body) {
+        if (body == null || body.isBlank()) return "sem mensagem";
+        try {
+            String m = MAPPER.readTree(body).path("error").path("message").asText("").replaceAll("\\s+", " ").strip();
+            if (m.isEmpty()) return "sem mensagem";
+            return m.length() <= 300 ? m : m.substring(0, 300) + "…";
+        } catch (Exception ex) {
+            return "sem mensagem";
+        }
     }
 
     private static long retryAfterSec(HttpClientErrorException e) {

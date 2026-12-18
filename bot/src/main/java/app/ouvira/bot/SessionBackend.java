@@ -25,6 +25,12 @@ public interface SessionBackend {
      */
     default void reportParticipants(long sessionId, List<String> names) throws IOException, InterruptedException {}
 
+    /**
+     * Quem falou e quando, contado a partir do início da gravação (#443), para a transcrição trazer nomes. A lista
+     * substitui a anterior. Sem implementação, não manda nada: a transcrição fica com "Falante 1, 2...".
+     */
+    default void reportSpeakers(long sessionId, List<SpeakerTimeline.Turn> turns) throws IOException, InterruptedException {}
+
     /** {@code true} quando o áudio deve ficar na pasta de trabalho depois de "entregue" (modo de ensaio). */
     default boolean keepsAudio() { return false; }
 }

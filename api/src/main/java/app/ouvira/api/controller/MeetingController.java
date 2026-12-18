@@ -6,6 +6,7 @@ import app.ouvira.api.dto.MeetingDetailResponse;
 import app.ouvira.api.dto.MeetingPage;
 import app.ouvira.api.dto.MeetingSummaryResponse;
 import app.ouvira.api.dto.QueueResponse;
+import app.ouvira.api.dto.SummaryRetryResponse;
 import app.ouvira.api.dto.TaskRequest;
 import app.ouvira.api.dto.TaskResponse;
 import app.ouvira.api.dto.UpdateMeetingRequest;
@@ -15,6 +16,7 @@ import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import app.ouvira.api.service.MeetingService;
+import app.ouvira.api.service.SummaryRetryService;
 import app.ouvira.api.service.TaskService;
 import app.ouvira.api.service.UploadService;
 import jakarta.validation.Valid;
@@ -39,10 +41,13 @@ public class MeetingController {
     private final MeetingEventsService events;
 
     private final AudioService audio;
+    private final SummaryRetryService summaryRetry;
 
     public MeetingController(UploadService uploads, MeetingService meetings, TaskService tasks,
-                             MeetingEventsService events, AudioService audio, PublicIds ids) {
+                             MeetingEventsService events, AudioService audio, PublicIds ids,
+                             SummaryRetryService summaryRetry) {
         this.ids = ids;
+        this.summaryRetry = summaryRetry;
         this.audio = audio;
         this.uploads = uploads;
         this.meetings = meetings;
@@ -120,6 +125,20 @@ public class MeetingController {
     public ResponseEntity<QueueResponse> reprocess(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId) {
         long id = ids.meeting(rawId);
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(meetings.reprocess(user.id(), id));
+    }
+
+    /** Refazer resumo: refaz só o resumo a partir da transcrição salva, em segundo plano (#462). */
+    @PostMapping("/{id}/summary/retry")
+    public ResponseEntity<SummaryRetryResponse> retrySummary(@AuthenticationPrincipal AuthUser user,
+                                                             @PathVariable("id") String rawId) {
+        long id = ids.meeting(rawId);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(summaryRetry.start(user.id(), id));
+    }
+
+    @GetMapping("/{id}/summary/retry")
+    public SummaryRetryResponse summaryRetryStatus(@AuthenticationPrincipal AuthUser user,
+                                                   @PathVariable("id") String rawId) {
+        return summaryRetry.status(user.id(), ids.meeting(rawId));
     }
 
     @GetMapping(value = "/{id}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)

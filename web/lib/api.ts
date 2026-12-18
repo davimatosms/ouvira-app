@@ -245,6 +245,9 @@ const toBotSession = (b: RawBotSession): BotSession => ({ ...b, id: id(b.id), me
 /** Tamanho da página no modo demonstração (a API usa 50 por padrão). */
 const PAGINA_REUNIOES = 50;
 
+/** Refazer resumo: `running` enquanto a IA resume; `failed` quando a última tentativa falhou de novo. */
+export type SummaryRetry = { running: boolean; failed: boolean };
+
 export const api = {
   // ---- autenticação
   async loginGoogle(idToken: string, inviteCode?: string): Promise<User> {
@@ -684,10 +687,14 @@ export const api = {
     if (IS_DEMO) return demoExtras.saveBotRule(rule);
     return req<BotSettings>("/api/bot/settings", { method: "PUT", json: { rule } });
   },
-  /** POST /api/bot/join { meetingUrl }: "Enviar robô agora". */
-  async joinBot(meetingUrl: string): Promise<BotSession> {
-    if (IS_DEMO) return demoExtras.joinBot(meetingUrl);
-    return toBotSession(await req<RawBotSession>("/api/bot/join", { method: "POST", json: { meetingUrl } }));
+  /**
+   * POST /api/bot/join { meetingUrl, participantEmails? }: "Enviar robô agora".
+   * participantEmails (#317) é opcional: só vai na requisição quando a pessoa digitou algum e-mail.
+   */
+  async joinBot(meetingUrl: string, participantEmails: string[] = []): Promise<BotSession> {
+    if (IS_DEMO) return demoExtras.joinBot(meetingUrl, participantEmails);
+    const json = participantEmails.length ? { meetingUrl, participantEmails } : { meetingUrl };
+    return toBotSession(await req<RawBotSession>("/api/bot/join", { method: "POST", json }));
   },
   /** GET /api/bot/sessions: robôs recentes e em andamento. */
   async botSessions(): Promise<BotSession[]> {
@@ -795,6 +802,15 @@ export const api = {
       return { id };
     }
     return toQueue(await req<{ id: string; queuePosition: number; etaText: string }>(`/api/meetings/${encodeURIComponent(id)}/reprocess`, { method: "POST" }));
+  },
+  /** Refazer resumo (#462): refaz só o resumo a partir da transcrição salva, em segundo plano. */
+  async retrySummary(id: string): Promise<SummaryRetry> {
+    if (IS_DEMO) return { running: false, failed: false };
+    return req<SummaryRetry>(`/api/meetings/${encodeURIComponent(id)}/summary/retry`, { method: "POST" });
+  },
+  async summaryRetryStatus(id: string): Promise<SummaryRetry> {
+    if (IS_DEMO) return { running: false, failed: false };
+    return req<SummaryRetry>(`/api/meetings/${encodeURIComponent(id)}/summary/retry`);
   },
   /** Link ativo da reunião (`GET /share`): `null` quando não há link ou ele expirou (404). */
   async getShare(id: string): Promise<ShareInfo | null> {

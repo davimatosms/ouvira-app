@@ -38,6 +38,21 @@ public interface MeetingBot {
      */
     default List<String> participantNames(Page page, String botName) { return List.of(); }
 
+    /**
+     * Começa a observar na tela quem está falando (legendas e blocos de vídeo), para a transcrição trazer nomes. Liga
+     * as legendas da reunião só para o robô. Sem implementação, não observa. Nunca lança.
+     */
+    default void watchSpeakers(Page page, String botName) {}
+
+    /**
+     * Os trechos de fala que terminaram desde a última chamada. Com {@code flush}, fecha também os que estão abertos
+     * (no fim da gravação). Lista vazia se não há nada ou se a leitura falhou. Nunca lança.
+     */
+    default List<SpeakerTurn> speakerTurns(Page page, boolean flush) { return List.of(); }
+
+    /** Uma linha para o log quando ninguém aparece falando (o que a tela mostra). Nunca lança. */
+    default String speakersDebug(Page page) { return ""; }
+
     /** Posta uma mensagem no chat de todos. */
     void sendChat(Page page, String text);
 
