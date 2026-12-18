@@ -43,6 +43,11 @@ public interface CalendarProvider {
         public AccessRevokedException(String message) { super(message); }
     }
 
+    /** O organizador não deixa os convidados chamarem outras pessoas: o robô não pode entrar no convite (#466). */
+    class GuestInviteNotAllowedException extends RuntimeException {
+        public GuestInviteNotAllowedException() { super("O organizador não deixa os convidados chamarem outras pessoas."); }
+    }
+
     CalendarType type();
 
     /** false quando faltam as variáveis de ambiente do fornecedor. */
@@ -50,7 +55,7 @@ public interface CalendarProvider {
 
     String authorizationUrl(String state, String callbackUrl);
 
-    /** Com {@code editEvents}, pede também a permissão de mudar os convidados dos eventos da própria pessoa (#472). */
+    /** Com {@code editEvents}, pede também a permissão de mudar os convidados dos eventos da agenda (#472, #466). */
     default String authorizationUrl(String state, String callbackUrl, boolean editEvents) {
         return authorizationUrl(state, callbackUrl);
     }
@@ -58,7 +63,10 @@ public interface CalendarProvider {
     /** A permissão de mudar convidados foi dada nesta conexão ({@code scopes} é o que o fornecedor devolveu). */
     default boolean canEditEvents(String scopes) { return false; }
 
-    /** Põe ({@code present}) ou tira {@code email} dos convidados do evento, sem avisar os outros convidados. */
+    /**
+     * Põe ({@code present}) ou tira {@code email} dos convidados do evento, sem avisar os outros convidados. Num evento em
+     * que a pessoa é convidada e o organizador não deixa convidar outras pessoas, lança {@link GuestInviteNotAllowedException}.
+     */
     default void setGuest(String accessToken, String externalId, String email, boolean present) {
         throw new UnsupportedOperationException("Esta agenda não muda convidados.");
     }

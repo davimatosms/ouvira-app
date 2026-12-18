@@ -225,7 +225,7 @@ class CalendarServiceTest {
     }
 
     @Test
-    void roboNoConviteSoParaQuemTemAFuncaoNoEventoQueOrganizaComPermissao() {
+    void roboNoConviteSoParaQuemTemAFuncaoComPermissao() {
         eventoDaAna(true);
         assertThrows(app.ouvira.api.exception.NotFoundException.class, () -> service.inviteBot(7L, 9L, true));   // função desligada
 
@@ -233,10 +233,44 @@ class CalendarServiceTest {
         assertThrows(app.ouvira.api.exception.ConflictException.class, () -> service.inviteBot(7L, 9L, true));   // sem a permissão
         assertNull(service.toggle(7L, 9L, null).botInvited());
 
-        eventoDaAna(false);
-        when(provider.canEditEvents(any())).thenReturn(true);
-        assertThrows(app.ouvira.api.exception.ConflictException.class, () -> service.inviteBot(7L, 9L, true));   // não organiza
         verify(provider, never()).setGuest(any(), any(), any(), anyBoolean());
+    }
+
+    @Test
+    void roboNoConviteTambemNaReuniaoEmQueEConvidada() {
+        roboNoConviteLigado(true);
+        CalendarEvent ev = eventoDaAna(false);
+
+        var response = service.inviteBot(7L, 9L, true);
+
+        verify(provider).setGuest("access", "e1", "robo@exemplo.com", true);
+        assertTrue(ev.isBotInvited());
+        assertEquals(Boolean.TRUE, response.botInvited());
+    }
+
+    @Test
+    void organizadorQueNaoDeixaConvidarRecusaComMensagemClara() {
+        roboNoConviteLigado(true);
+        CalendarEvent ev = eventoDaAna(false);
+        org.mockito.Mockito.doThrow(new app.ouvira.api.provider.CalendarProvider.GuestInviteNotAllowedException())
+                .when(provider).setGuest(any(), any(), any(), anyBoolean());
+
+        var e = assertThrows(app.ouvira.api.exception.ConflictException.class, () -> service.inviteBot(7L, 9L, true));
+
+        assertTrue(e.getMessage().contains("não deixa os convidados chamarem outras pessoas"));
+        assertFalse(ev.isBotInvited());
+    }
+
+    @Test
+    void googleRecusandoNaReuniaoDeOutraPessoaNaoPedeParaConectarDeNovo() {
+        roboNoConviteLigado(true);
+        eventoDaAna(false);
+        org.mockito.Mockito.doThrow(new app.ouvira.api.exception.IntegrationProviderException(
+                app.ouvira.api.exception.IntegrationProviderException.Kind.AUTH, "x"))
+                .when(provider).setGuest(any(), any(), any(), anyBoolean());
+
+        var e = assertThrows(app.ouvira.api.exception.ConflictException.class, () -> service.inviteBot(7L, 9L, true));
+        assertTrue(e.getMessage().contains("é de outra pessoa"));
     }
 
     @Test
