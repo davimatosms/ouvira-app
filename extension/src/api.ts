@@ -135,7 +135,7 @@ export async function loginWithGoogle(): Promise<Auth> {
 }
 
 export async function getUsage(): Promise<Usage> {
-  if (isDemo()) return { minutesUsed: 192, minutesLimit: 600 };
+  if (isDemo()) return { minutesUsed: 192, minutesLimit: 600, minutesToday: 48, dailyLimit: 90 };
   return (await call<{ usage: Usage }>("GET", "/api/me")).usage;
 }
 
