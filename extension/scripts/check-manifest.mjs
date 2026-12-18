@@ -26,6 +26,7 @@ const SITES_DA_PILULA = new Set([
   "https://meet.google.com/*",
   "https://teams.microsoft.com/*",
   "https://teams.live.com/*",
+  "https://teams.cloud.microsoft/*", // endereço novo do Teams no navegador (#397)
   "https://app.zoom.us/*",
 ]);
 

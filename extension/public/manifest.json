@@ -18,7 +18,7 @@
   "permissions": ["tabCapture", "offscreen", "storage", "activeTab", "identity"],
   "content_scripts": [
     {
-      "matches": ["https://meet.google.com/*", "https://teams.microsoft.com/*", "https://teams.live.com/*", "https://app.zoom.us/*"],
+      "matches": ["https://meet.google.com/*", "https://teams.microsoft.com/*", "https://teams.live.com/*", "https://teams.cloud.microsoft/*", "https://app.zoom.us/*"],
       "js": ["content.js"],
       "run_at": "document_idle"
     }
