@@ -218,6 +218,10 @@ Se o documento offscreen fecha no meio da gravação e a pessoa pausa, retoma ou
 
 No fim da tela "Pronto para gravar" há o botão **Enviar feedback**. Ele abre uma tela com um campo de texto (até 2000 caracteres) e manda para `POST /api/feedback` o texto e um contexto curto: a versão da extensão e a plataforma da aba atual (`meet`, `teams`, `zoom` ou "fora de reunião"). Se o envio falhar, o texto continua no campo para tentar de novo. Depois de enviar, a tela de início mostra "Obrigado, recebemos seu feedback." uma vez. Design: `docs/design/extensao/02h-feedback.svg`.
 
+## Minutos que restam hoje (#474)
+
+Abaixo do uso do mês, o popup mostra "Restam 42 minutos hoje.", lido de `minutesToday` e `dailyLimit` em `GET /api/me` (rota da #455). Com menos de 15 minutos (o mesmo limite do app web), a linha fica em tom de aviso e diz que uma gravação mais longa vai ser recusada no envio; zerado, diz que o limite do dia recomeça amanhã. Sem esses campos (API antiga), a linha não aparece. O aviso de fim de cota na pílula passa a usar o menor entre o que resta do mês e o que resta hoje.
+
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`). Até lá, fora do demo, a tela Entrar mostra só o e-mail (#338, `mostrarGoogle` em `src/config.ts`).
 - Login por e-mail com o captcha ligado: falta testar de ponta a ponta com a site key real (o domínio do app precisa estar na lista de hostnames do Turnstile).

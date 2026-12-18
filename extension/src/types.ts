@@ -10,12 +10,26 @@ export const MEETING_TYPES: { value: MeetingType; label: string }[] = [
 
 export interface User { id: string; name: string | null; email: string; avatarUrl: string | null }
 export interface Auth { token: string; user: User }
-export interface Usage { minutesUsed: number; minutesLimit: number }
+/** Uso que vem em `GET /api/me`. `minutesToday` e `dailyLimit` são o teto do dia (#455); API antiga não manda. */
+export interface Usage { minutesUsed: number; minutesLimit: number; minutesToday?: number; dailyLimit?: number }
 
-/** Quanto falta da cota do mês, em ms, para a pílula avisar (#215). Limite 0 ou negativo = sem limite. */
+/** Minutos que restam hoje, pela conta que a API usa para recusar o envio (#474). null sem o teto do dia. */
+export function restamHoje(u: Usage | null | undefined): number | null {
+  if (!u || !Number.isFinite(u.dailyLimit) || !u.dailyLimit || u.dailyLimit <= 0) return null;
+  const hoje = Number.isFinite(u.minutesToday) ? Math.max(0, u.minutesToday ?? 0) : 0;
+  return Math.max(0, Math.floor(u.dailyLimit - hoje));
+}
+
+/**
+ * Quanto falta da cota, em ms, para a pílula avisar (#215): o menor entre o que resta do mês e o que resta
+ * hoje (#474), porque o envio recusa o que passar de qualquer um dos dois. Sem limite nenhum = undefined.
+ */
 export function cotaRestanteMs(u: Usage | null | undefined): number | undefined {
-  if (!u || !Number.isFinite(u.minutesLimit) || u.minutesLimit <= 0) return undefined;
-  return Math.max(0, u.minutesLimit - u.minutesUsed) * 60_000;
+  if (!u) return undefined;
+  const mes = Number.isFinite(u.minutesLimit) && u.minutesLimit > 0 ? Math.max(0, u.minutesLimit - u.minutesUsed) : undefined;
+  const dia = restamHoje(u) ?? undefined;
+  if (mes === undefined && dia === undefined) return undefined;
+  return Math.min(mes ?? Infinity, dia ?? Infinity) * 60_000;
 }
 
 export type RecStatus = "recording" | "paused" | "uploading" | "done" | "error";

@@ -153,7 +153,7 @@ def pronto(h):
         ui.botao(16, 244 + d, "Começar a gravar", "primario", "lg", "microfone", w=328, id="comecar"),
         ui.divisor(16, 322 + d, 328, id="uso-divisor"),
         ui.barra_progresso(16, 340 + d, 328, 32, "Uso do mês · 3h 12min de 10h", id="uso-mes"),
-        txt(16, 392 + d, "Faltam 6h 48min até renovar, em 01/12.", 12, 400, COR["texto_sec"], id="uso-nota"),
+        txt(16, 392 + d, "Restam 42 minutos hoje.", 12, 400, COR["texto_sec"], id="uso-hoje"),  # teto do dia (#474)
         ui.icone("cadeado", 16, 418 + d, 14, COR["texto_mudo"], 2, "privacidade-icone"),
         txt(36, 430 + d, "Só a aba é gravada. Seu microfone fica de fora.", 12, 400, COR["texto_mudo"], id="privacidade-nota"),
         # Atalho de teclado (#194): a tecla atual vem de chrome.commands.
