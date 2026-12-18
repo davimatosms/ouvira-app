@@ -120,6 +120,11 @@ public class MeetingPipeline {
 
             progress(job, "TRANSCRIBE", 15);
             Transcript transcript = transcribe(job.getMeetingId(), audio, durationSec);
+            if (words(transcript) < MIN_WORDS) {
+                throw new PermanentJobException(MeetingErrorCode.NO_SPEECH,
+                        "Não encontramos fala no áudio desta reunião (" + words(transcript) + " palavra(s) em "
+                                + durationSec + " s).");
+            }
 
             progress(job, "DIARIZE", 45);
             List<SpeakerSegment> speakerSegments = diarize(wav);
@@ -196,6 +201,22 @@ public class MeetingPipeline {
     }
 
     /** Texto no lugar do resumo quando a IA falha: a transcrição continua salva e a reunião não volta para a fila. */
+    /**
+     * Abaixo disto a transcrição é silêncio ou ruído: sem fala não há o que resumir, e a IA inventaria um resumo vazio
+     * ("sem detalhes disponíveis"). A reunião falha com {@code NO_SPEECH}, sem e-mail de "pronta" nem para participantes.
+     */
+    static final int MIN_WORDS = 5;
+
+    static int words(Transcript transcript) {
+        if (transcript == null || transcript.segments() == null) return 0;
+        int n = 0;
+        for (Transcript.Segment s : transcript.segments()) {
+            if (s == null || s.text() == null) continue;
+            for (String w : s.text().strip().split("\\s+")) if (w.chars().anyMatch(Character::isLetterOrDigit)) n++;
+        }
+        return n;
+    }
+
     static final String SUMMARY_FAILED_PREFIX = "O resumo desta reunião não ficou pronto";
     static final String SUMMARY_FAILED = SUMMARY_FAILED_PREFIX + ": a IA falhou ao resumir. "
             + "A transcrição está completa abaixo. Para tentar de novo, use Refazer resumo.";
