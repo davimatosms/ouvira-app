@@ -57,7 +57,11 @@ Para conferir o que foi empacotado: `unzip -l extension/ouvira-extensao-*.zip`.
 >
 > Atalhos: Alt+Shift+O começa ou para a gravação, e Alt+Shift+P pausa ou retoma. Dá para trocar as teclas em chrome://extensions/shortcuts.
 >
-> O áudio fica na sua conta e você apaga quando quiser. A Ouvira não usa as suas reuniões para treinar IA, a não ser que você ative essa opção (ela vem desligada).
+> Se o envio falhar ou o Chrome fechar no meio da gravação, o áudio fica guardado neste computador até você enviar ou descartar, e o ícone da Ouvira mostra o botão para tentar de novo ou baixar o arquivo.
+>
+> Para contar um problema ou dar uma ideia, use "Enviar feedback" no ícone da Ouvira.
+>
+> Depois de enviado, o áudio fica na sua conta por 7 dias no plano Grátis e por 1 ano nos planos pagos, e você apaga quando quiser. A Ouvira não usa as suas reuniões para treinar IA, a não ser que você ative essa opção (ela vem desligada).
 >
 > Precisa de uma conta na Ouvira (tem plano grátis).
 
@@ -87,7 +91,7 @@ A loja pede uma frase por permissão. Use estas:
 |---|---|
 | `tabCapture` | Gravar o áudio da aba da reunião (Meet, Teams ou Zoom web) quando a pessoa clica em gravar. Só a aba ativa, só depois do clique. |
 | `offscreen` | O Chrome só deixa o `MediaRecorder` rodar num documento offscreen na Manifest V3; é ali que o áudio da aba e do microfone é gravado. |
-| `storage` | Guardar a sessão da pessoa (token de acesso) e o estado da gravação em andamento, para a pílula e o popup mostrarem o tempo certo. |
+| `storage` | Guardar a sessão da pessoa (token de acesso) e o estado da gravação em andamento, para a pílula e o popup mostrarem o tempo certo. O áudio que ainda não foi enviado fica no IndexedDB da própria extensão, neste computador, e é apagado quando a pessoa envia ou descarta. |
 | `activeTab` | Saber qual aba a pessoa quer gravar no momento do clique, sem pedir acesso a todas as abas. |
 | `identity` | Entrar com a conta Google (`chrome.identity.launchWebAuthFlow`) e abrir a verificação anti-robô do cadastro, quando ligada. |
 | Content script em `meet.google.com`, `teams.microsoft.com`, `teams.live.com`, `app.zoom.us` | Mostrar, só nessas páginas, a pílula com o tempo de gravação e o botão de parar. O script não lê o conteúdo da reunião. |
@@ -104,7 +108,7 @@ Marque como coletados:
 
 - **Informações de identificação pessoal:** e-mail e nome da conta, para entrar.
 - **Informações de autenticação:** o token de acesso da Ouvira, guardado no `chrome.storage`.
-- **Comunicações pessoais:** o áudio da reunião que a pessoa escolheu gravar.
+- **Comunicações pessoais:** o áudio da reunião que a pessoa escolheu gravar, e o texto que ela escreve em "Enviar feedback" (vai junto a versão da extensão e se a aba é do Meet, do Teams ou do Zoom, sem o endereço da reunião).
 
 Não coletados: dados de saúde, financeiros, localização, histórico de navegação, atividade do usuário (cliques, teclas) e conteúdo de sites fora da gravação.
 
