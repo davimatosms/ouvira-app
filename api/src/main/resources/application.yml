@@ -155,6 +155,7 @@ ouvira:
     stale-minutes: 5                               # sem sinal de vida do robô por esse tempo: sessão com erro
     max-duration-minutes: ${BOT_MAX_DURATION_MINUTES:240}
     admit-timeout-minutes: ${BOT_ADMIT_TIMEOUT_MINUTES:10}
+    invite-email: ${BOT_INVITE_EMAIL:}             # e-mail do robô para pôr no convite (entra sem sala de espera, #466); vazio esconde a dica
   share:
     rate-limit-per-minute: ${SHARE_RATE_LIMIT_PER_MINUTE:30}   # GET /api/public/share/{token}, por IP
   participant-email:                       # #317: transcrição a quem participou de reunião agendada

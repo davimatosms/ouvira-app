@@ -305,13 +305,13 @@ export const demoExtras = {
   },
   async botSettings(): Promise<BotSettings> {
     await delay(150);
-    return { rule: botRule, botName: "Ouvira Notetaker", maxConcurrent: 2 };
+    return { rule: botRule, botName: "Ouvira Notetaker", maxConcurrent: 2, inviteEmail: "robo@exemplo.com" };
   },
   async saveBotRule(rule: AutoJoinRule): Promise<BotSettings> {
     await delay(200);
     botRule = rule;
     refreshAgenda();
-    return { rule, botName: "Ouvira Notetaker", maxConcurrent: 2 };
+    return { rule, botName: "Ouvira Notetaker", maxConcurrent: 2, inviteEmail: "robo@exemplo.com" };
   },
   async joinBot(meetingUrl: string, participantEmails: string[] = []): Promise<BotSession> {
     await delay(400);

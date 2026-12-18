@@ -32,6 +32,34 @@ const BOT_CHIP: Record<BotStatus, { label: string; cls: string; pulse?: boolean 
   ERRO: { label: "Erro", cls: "bg-err-soft text-err" },
 };
 
+/**
+ * Robô como convidado (#466): com o e-mail dele no convite, o Meet deixa entrar direto, sem sala de espera.
+ * Só aparece quando a API devolve o e-mail (BOT_INVITE_EMAIL configurado).
+ */
+function InviteEmailTip({ email }: { email: string }) {
+  const { toast } = useApp();
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText(email);
+      toast({ text: "E-mail do robô copiado.", tone: "ok" });
+    } catch {
+      toast({ text: "Não foi possível copiar. Selecione o e-mail e copie à mão.", tone: "err" });
+    }
+  }
+  return (
+    <div className="border-t border-line px-5 py-3">
+      <p className="text-[13px] font-medium">Para o robô entrar sem esperar</p>
+      <p className="mt-0.5 text-[12px] leading-[1.5] text-mute">
+        Nas reuniões que você organiza, adicione este e-mail como convidado. Assim o robô entra direto, sem ninguém precisar admitir. Sem ele no convite, o robô pede para entrar, como sempre.
+      </p>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <code className="select-all rounded-md bg-bg px-2 py-1 text-[12.5px] text-ink-2">{email}</code>
+        <Button variant="secondary" size="sm" onClick={() => void copyEmail()}>Copiar</Button>
+      </div>
+    </div>
+  );
+}
+
 export function BotChip({ status, className }: { status: BotStatus; className?: string }) {
   const { label, cls, pulse } = BOT_CHIP[status];
   return (
@@ -255,6 +283,7 @@ export function AgendaView() {
             O robô entra cerca de 1 minuto antes, como convidado, e espera o anfitrião admitir. Ele avisa no chat que está gravando e qualquer pessoa pode mandá-lo embora digitando <span className="font-medium text-ink-2">/sair-ouvira</span>: ele sai e apaga tudo.
             {settings.data ? ` Até ${settings.data.maxConcurrent} robôs entram ao mesmo tempo; se todos estiverem ocupados, você recebe um aviso e pode usar a extensão.` : ""}
           </p>
+          {settings.data?.inviteEmail && <InviteEmailTip email={settings.data.inviteEmail} />}
         </Card>
 
         {/* ---- enviar agora */}
