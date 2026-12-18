@@ -125,6 +125,40 @@ public class AudioRecorder implements AutoCloseable {
     }
 
     /**
+     * Ouve o monitor do sink da sessão por {@code seconds} segundos, ao lado da gravação, e devolve o volume máximo em
+     * dB (vazio se não deu para medir). Serve para perceber, no meio da reunião, que o som da chamada não chega.
+     */
+    public OptionalDouble probeMaxVolume(int seconds) {
+        try {
+            return parseMaxVolume(run(probeCommand(sinkName, seconds)));
+        } catch (IOException e) {
+            log.warn("Não consegui medir o som ao vivo de {}: {}", sinkName, e.getMessage());
+            return OptionalDouble.empty();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return OptionalDouble.empty();
+        }
+    }
+
+    /** Os sinks e quem toca em cada um ({@code pactl list short ...}), para o log quando o som não chega. */
+    public String routingDebug() {
+        try {
+            return "sinks: " + run(List.of("pactl", "list", "short", "sinks")).strip().replace('\n', ';')
+                    + " | entradas: " + run(List.of("pactl", "list", "short", "sink-inputs")).strip().replace('\n', ';');
+        } catch (IOException e) {
+            return "pactl falhou: " + e.getMessage();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return "interrompido";
+        }
+    }
+
+    static List<String> probeCommand(String sinkName, int seconds) {
+        return List.of("ffmpeg", "-hide_banner", "-nostats", "-f", "pulse", "-i", sinkName + ".monitor",
+                "-t", String.valueOf(seconds), "-af", "volumedetect", "-f", "null", "-");
+    }
+
+    /**
      * Tira do fim do arquivo os {@code tail} de espera em silêncio (sala vazia), deixando {@link #TRIM_MARGIN} de folga.
      * Copia o Opus sem recodificar. Se algo falhar, o arquivo fica como estava: cortar é bom, perder a gravação não.
      */
