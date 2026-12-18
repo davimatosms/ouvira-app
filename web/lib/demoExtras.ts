@@ -296,6 +296,12 @@ export const demoExtras = {
     refreshAgenda();
     return structuredClone(agenda.find((e) => e.id === eventId)!);
   },
+  async setEventBotInvite(eventId: string, invited: boolean): Promise<CalendarEvent> {
+    await delay(300);
+    agenda = agenda.map((e) => (e.id === eventId ? { ...e, botInvited: invited, autoJoin: invited ? true : e.autoJoin } : e));
+    refreshAgenda();
+    return structuredClone(agenda.find((e) => e.id === eventId)!);
+  },
   async setSeriesAutoJoin(eventId: string, autoJoin: boolean | null): Promise<CalendarEvent> {
     await delay(200);
     const sid = agenda.find((e) => e.id === eventId)?.seriesId;

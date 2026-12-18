@@ -58,8 +58,11 @@ export type MeetingSource = "upload" | "extension" | "bot_meet" | "bot_teams" | 
 // ---- agenda e robô (Ouvira Notetaker)
 /** `tipo` das agendas na API. `demo` é a agenda de mentira (só dev e demonstração). */
 export type CalendarId = "google" | "outlook" | "demo";
-/** GET /api/calendar/connections. `needsReconnect`: o acesso foi revogado e precisa conectar de novo. */
-export type CalendarConnection = { tipo: CalendarId; label: string; available: boolean; connected: boolean; accountEmail: string | null; lastSyncedAt: string | null; needsReconnect: boolean };
+/**
+ * GET /api/calendar/connections. `needsReconnect`: o acesso foi revogado e precisa conectar de novo.
+ * `needsEditScope`: dá para pôr o robô no convite, mas falta conectar de novo para dar a permissão (#472).
+ */
+export type CalendarConnection = { tipo: CalendarId; label: string; available: boolean; connected: boolean; accountEmail: string | null; lastSyncedAt: string | null; needsReconnect: boolean; needsEditScope?: boolean };
 /** Quando o robô entra sozinho (`GET/PUT /api/bot/settings`). */
 export type AutoJoinRule = "TODAS" | "ORGANIZO" | "EXTERNOS" | "NENHUMA";
 export type BotSettings = { rule: AutoJoinRule; botName: string; maxConcurrent: number; inviteEmail: string | null };
@@ -74,6 +77,8 @@ export type CalendarEvent = {
   sessionId: string | null; botStatus: BotStatus | null; botDetail: string | null; meetingId: string | null;
   /** Série da reunião repetida (#422); null quando não repete. `seriesAutoJoin`: escolha feita para a série toda (null = regra geral). */
   seriesId: string | null; seriesAutoJoin: boolean | null;
+  /** O robô está entre os convidados (#472); null ou ausente quando não dá para pôr o robô no convite deste evento. */
+  botInvited?: boolean | null;
 };
 export type BotSession = {
   id: string; platform: MeetingPlatform; platformLabel: string; title: string; startsAt: string; status: BotStatus; detail: string | null;

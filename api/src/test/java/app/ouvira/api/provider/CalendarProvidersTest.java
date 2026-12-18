@@ -151,6 +151,60 @@ class CalendarProvidersTest {
         assertFalse(url.contains("calendar.readonly") && !url.contains("events.readonly"));
     }
 
+    @Test
+    void googleSoPedeAPermissaoDeEditarQuandoPodePorORoboNoConvite() {
+        GoogleCalendarProvider google = new GoogleCalendarProvider(RestClient.builder(), "cid", "secret");
+        assertFalse(google.authorizationUrl("st", "https://api/cb", false).contains("calendar.events.owned"));
+        String url = google.authorizationUrl("st", "https://api/cb", true);
+        assertTrue(url.contains("calendar.events.owned") && url.contains("calendar.events.readonly"));
+        assertTrue(google.canEditEvents(GoogleCalendarProvider.SCOPE + " " + GoogleCalendarProvider.EDIT_SCOPE));
+        assertFalse(google.canEditEvents(GoogleCalendarProvider.SCOPE));
+        assertFalse(google.canEditEvents(null));
+    }
+
+    @Test
+    void googlePoeORoboNoConviteSemAvisarNinguemEMantemQuemJaEstava() {
+        RestClient.Builder b = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(b).build();
+        GoogleCalendarProvider google = new GoogleCalendarProvider(b, "cid", "secret", "https://g.test", "https://o.test");
+        server.expect(requestTo("https://g.test/calendar/v3/calendars/primary/events/ev1?fields=attendees"))
+                .andExpect(method(org.springframework.http.HttpMethod.GET))
+                .andExpect(header("Authorization", "Bearer tok"))
+                .andRespond(withSuccess("{\"attendees\":[{\"email\":\"ana@empresa.com\",\"responseStatus\":\"accepted\"}]}",
+                        MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://g.test/calendar/v3/calendars/primary/events/ev1?sendUpdates=none"))
+                .andExpect(method(org.springframework.http.HttpMethod.PATCH))
+                .andExpect(jsonPath("$.attendees.length()").value(2))
+                .andExpect(jsonPath("$.attendees[0].responseStatus").value("accepted"))
+                .andExpect(jsonPath("$.attendees[1].email").value("robo@exemplo.com"))
+                .andRespond(withSuccess());
+
+        google.setGuest("tok", "ev1", "robo@exemplo.com", true);
+        server.verify();
+    }
+
+    @Test
+    void googleTiraORoboENaoGravaQuandoNadaMuda() {
+        RestClient.Builder b = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(b).build();
+        GoogleCalendarProvider google = new GoogleCalendarProvider(b, "cid", "secret", "https://g.test", "https://o.test");
+        server.expect(requestTo(org.hamcrest.Matchers.containsString("fields=attendees")))
+                .andRespond(withSuccess("{\"attendees\":[{\"email\":\"ana@empresa.com\"},{\"email\":\"Robo@Exemplo.com\"}]}",
+                        MediaType.APPLICATION_JSON));
+        server.expect(requestTo(org.hamcrest.Matchers.containsString("sendUpdates=none")))
+                .andExpect(jsonPath("$.attendees.length()").value(1))
+                .andExpect(jsonPath("$.attendees[0].email").value("ana@empresa.com"))
+                .andRespond(withSuccess());
+        google.setGuest("tok", "ev1", "robo@exemplo.com", false);
+        server.verify();
+
+        server.reset();
+        server.expect(requestTo(org.hamcrest.Matchers.containsString("fields=attendees")))
+                .andRespond(withSuccess("{\"attendees\":[{\"email\":\"ana@empresa.com\"}]}", MediaType.APPLICATION_JSON));
+        google.setGuest("tok", "ev1", "robo@exemplo.com", false);   // já não estava: só a leitura
+        server.verify();
+    }
+
     static final String GRAPH_DELTA = """
             {"@odata.deltaLink":"https://graph.test/v1.0/me/calendarView/delta?$deltatoken=D2","value":[
               {"id":"m1","subject":"Reunião com cliente","isCancelled":false,"isAllDay":false,"seriesMasterId":"serie-m",

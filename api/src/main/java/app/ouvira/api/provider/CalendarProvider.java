@@ -5,7 +5,10 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
-/** Fornecedor de agenda (Google Calendar, Outlook). Só leitura: o Ouvira nunca cria nem altera eventos. */
+/**
+ * Fornecedor de agenda (Google Calendar, Outlook). Lê os eventos; a única escrita é pôr ou tirar o robô da lista de
+ * convidados de um evento que a própria pessoa organiza, quando ela pede (#472).
+ */
 public interface CalendarProvider {
 
     /** Tokens do OAuth. {@code refreshToken} pode ser null quando o fornecedor não devolve de novo. */
@@ -46,6 +49,19 @@ public interface CalendarProvider {
     boolean available();
 
     String authorizationUrl(String state, String callbackUrl);
+
+    /** Com {@code editEvents}, pede também a permissão de mudar os convidados dos eventos da própria pessoa (#472). */
+    default String authorizationUrl(String state, String callbackUrl, boolean editEvents) {
+        return authorizationUrl(state, callbackUrl);
+    }
+
+    /** A permissão de mudar convidados foi dada nesta conexão ({@code scopes} é o que o fornecedor devolveu). */
+    default boolean canEditEvents(String scopes) { return false; }
+
+    /** Põe ({@code present}) ou tira {@code email} dos convidados do evento, sem avisar os outros convidados. */
+    default void setGuest(String accessToken, String externalId, String email, boolean present) {
+        throw new UnsupportedOperationException("Esta agenda não muda convidados.");
+    }
 
     Tokens exchange(String code, String callbackUrl);
 

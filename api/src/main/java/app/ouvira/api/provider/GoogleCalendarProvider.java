@@ -36,6 +36,8 @@ import org.springframework.web.client.RestClient;
 public class GoogleCalendarProvider implements CalendarProvider {
 
     static final String SCOPE = "https://www.googleapis.com/auth/calendar.events.readonly";
+    /** Só agendas da própria pessoa: ver, criar, mudar e apagar eventos. Usado só para pôr o robô no convite (#472). */
+    static final String EDIT_SCOPE = "https://www.googleapis.com/auth/calendar.events.owned";
     private static final String SERVICE = "Google Calendar";
     private static final String API = "https://www.googleapis.com";
 
@@ -68,9 +70,45 @@ public class GoogleCalendarProvider implements CalendarProvider {
 
     @Override
     public String authorizationUrl(String state, String callbackUrl) {
+        return authorizationUrl(state, callbackUrl, false);
+    }
+
+    @Override
+    public String authorizationUrl(String state, String callbackUrl, boolean editEvents) {
+        String scope = editEvents ? SCOPE + " " + EDIT_SCOPE : SCOPE;
         return "https://accounts.google.com/o/oauth2/v2/auth?client_id=" + enc(clientId)
-                + "&redirect_uri=" + enc(callbackUrl) + "&response_type=code&scope=" + enc(SCOPE)
+                + "&redirect_uri=" + enc(callbackUrl) + "&response_type=code&scope=" + enc(scope)
                 + "&access_type=offline&prompt=consent&state=" + enc(state);
+    }
+
+    @Override
+    public boolean canEditEvents(String scopes) {
+        return scopes != null && List.of(scopes.split(" ")).contains(EDIT_SCOPE);
+    }
+
+    /**
+     * Lê os convidados atuais e grava a lista com o e-mail a mais (ou a menos). {@code sendUpdates=none}: ninguém recebe
+     * e-mail do Google por causa disso. Quem já está na lista fica como está (resposta, nome, opcional).
+     */
+    @Override
+    public void setGuest(String accessToken, String externalId, String email, boolean present) {
+        JsonNode event = ProviderCalls.run(SERVICE, () -> http.get()
+                .uri(b -> b.path("/calendar/v3/calendars/primary/events/{id}").queryParam("fields", "attendees").build(externalId))
+                .header("Authorization", "Bearer " + accessToken).retrieve().body(JsonNode.class));
+        List<Object> attendees = new ArrayList<>();
+        boolean already = false;
+        for (JsonNode a : event.path("attendees")) {
+            boolean same = email.equalsIgnoreCase(a.path("email").asText(""));
+            already |= same;
+            if (!same || present) attendees.add(a);
+        }
+        if (already == present) return;   // nada a mudar
+        if (present) attendees.add(Map.of("email", email));
+        Map<String, Object> patch = Map.of("attendees", attendees);
+        ProviderCalls.run(SERVICE, () -> http.patch()
+                .uri(b -> b.path("/calendar/v3/calendars/primary/events/{id}").queryParam("sendUpdates", "none").build(externalId))
+                .header("Authorization", "Bearer " + accessToken).contentType(MediaType.APPLICATION_JSON)
+                .body(patch).retrieve().toBodilessEntity());
     }
 
     @Override

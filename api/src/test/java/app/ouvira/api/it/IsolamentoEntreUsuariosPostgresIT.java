@@ -144,6 +144,7 @@ class IsolamentoEntreUsuariosPostgresIT extends PostgresIT {
                 caso("GET", "/api/bot/sessions/{id}", "/api/bot/sessions/" + robo, null),
                 caso("DELETE", "/api/bot/sessions/{id}", "/api/bot/sessions/" + robo, null),
                 caso("PATCH", "/api/calendar/events/{id}", "/api/calendar/events/" + evento, "{\"autoJoin\":true}"),
+                caso("PUT", "/api/calendar/events/{id}/bot-invite", "/api/calendar/events/" + evento + "/bot-invite", "{\"invited\":true}"),
                 caso("PATCH", "/api/calendar/events/{id}/series", "/api/calendar/events/" + evento + "/series", "{\"autoJoin\":true}"),
                 caso("DELETE", "/api/mcp/tokens/{id}", "/api/mcp/tokens/" + mcp, null),
                 caso("PATCH", "/api/webhooks/{id}", "/api/webhooks/" + webhook, "{\"active\":false}"),

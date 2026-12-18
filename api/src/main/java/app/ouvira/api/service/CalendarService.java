@@ -5,6 +5,7 @@ import app.ouvira.api.dto.CalendarConnectionResponse;
 import app.ouvira.api.dto.CalendarEventResponse;
 import app.ouvira.api.dto.ConnectUrlResponse;
 import app.ouvira.api.exception.BadRequestException;
+import app.ouvira.api.exception.ConflictException;
 import app.ouvira.api.exception.IntegrationProviderException;
 import app.ouvira.api.exception.IntegrationProviderException.Kind;
 import app.ouvira.api.exception.IntegrationUnavailableException;
@@ -75,6 +76,7 @@ public class CalendarService {
     private final CalendarEventRepository events;
     private final CalendarSeriesChoiceRepository seriesChoices;
     private final BotService bots;
+    private final BotInvitePolicy invites;
     private final TokenCipher cipher;
     private final OAuthStateService states;
     private final ObjectMapper json;
@@ -86,7 +88,8 @@ public class CalendarService {
     private final TransactionTemplate tx;
 
     public CalendarService(List<CalendarProvider> providers, CalendarConnectionRepository connections, CalendarEventRepository events,
-                           CalendarSeriesChoiceRepository seriesChoices, BotService bots, TokenCipher cipher, OAuthStateService states, ObjectMapper json, Clock clock,
+                           CalendarSeriesChoiceRepository seriesChoices, BotService bots, BotInvitePolicy invites, TokenCipher cipher,
+                           OAuthStateService states, ObjectMapper json, Clock clock,
                            PlatformTransactionManager txManager,
                            @Value("${ouvira.auth.jwt-secret}") String secret,
                            @Value("${ouvira.app-url:http://localhost:3000}") String appUrl,
@@ -97,6 +100,7 @@ public class CalendarService {
         this.events = events;
         this.seriesChoices = seriesChoices;
         this.bots = bots;
+        this.invites = invites;
         this.cipher = cipher;
         this.states = states;
         this.json = json;
@@ -114,6 +118,7 @@ public class CalendarService {
     public List<CalendarConnectionResponse> list(long userId) {
         Map<CalendarType, CalendarConnection> mine = new EnumMap<>(CalendarType.class);
         connections.findByOwnerId(userId).forEach(c -> mine.put(c.getProvider(), c));
+        boolean inviteOn = invites.availableFor(userId);
         List<CalendarConnectionResponse> out = new ArrayList<>();
         for (CalendarType t : CalendarType.values()) {
             boolean available = isAvailable(t);
@@ -121,7 +126,8 @@ public class CalendarService {
             if (t == CalendarType.DEMO && !available && c == null) continue;   // a demonstração só aparece onde está ligada
             out.add(new CalendarConnectionResponse(t.path(), t.label(), available, c != null,
                     c == null ? null : c.getAccountEmail(), c == null ? null : c.getLastSyncedAt(),
-                    c != null && "RECONNECT".equals(c.getLastError())));   // falha passageira (FAILED) não pede reconexão
+                    c != null && "RECONNECT".equals(c.getLastError()),   // falha passageira (FAILED) não pede reconexão
+                    c != null && inviteOn && available && t == CalendarType.GOOGLE && !canEditEvents(c)));
         }
         return out;
     }
@@ -129,7 +135,8 @@ public class CalendarService {
     public ConnectUrlResponse connectUrl(long userId, String tipo) {
         CalendarType type = type(tipo);
         CalendarProvider provider = available(type);
-        return new ConnectUrlResponse(provider.authorizationUrl(states.issueRaw(userId, STATE_PREFIX + type.name()), callbackUrl(type)));
+        return new ConnectUrlResponse(provider.authorizationUrl(states.issueRaw(userId, STATE_PREFIX + type.name()), callbackUrl(type),
+                invites.availableFor(userId)));
     }
 
     /** Volta do OAuth (sem JWT; o usuário vem do state). Devolve a URL do front com status ok, negado ou erro. */
@@ -244,14 +251,24 @@ public class CalendarService {
             return existing.isPresent();
         }
         CalendarEvent ev = existing.orElseGet(() -> new CalendarEvent(c.getOwnerId(), c.getId(), data.externalId()));
-        ev.update(data.title(), at(data.startsAt()), at(data.endsAt()), link.url(), link.platform(), data.organizerEmail(),
-                data.organizerSelf(), hasExternalGuests(c.getAccountEmail(), data), attendeesJson(data));
+        // o robô no convite não é participante: não conta como convidado de fora nem recebe o e-mail da transcrição
+        ev.setBotInvited(data.attendees().stream().anyMatch(a -> invites.isBot(a.email())));
+        EventData guests = withoutBot(data);
+        ev.update(guests.title(), at(guests.startsAt()), at(guests.endsAt()), link.url(), link.platform(), guests.organizerEmail(),
+                guests.organizerSelf(), hasExternalGuests(c.getAccountEmail(), guests), attendeesJson(guests));
         // reunião repetida (#422): a data nova já chega com a escolha feita para a série
         ev.setSeriesKey(data.seriesKey());
         ev.setSeriesAutoJoin(data.seriesKey() == null ? null : series.get(data.seriesKey()));
         ev = events.save(ev);
         bots.reconcile(ev, rule, now);
         return true;
+    }
+
+    private EventData withoutBot(EventData data) {
+        if (data.attendees().stream().noneMatch(a -> invites.isBot(a.email()))) return data;
+        return new EventData(data.externalId(), data.title(), data.startsAt(), data.endsAt(), data.meetingUrl(), data.organizerEmail(),
+                data.organizerSelf(), data.attendees().stream().filter(a -> !invites.isBot(a.email())).toList(), data.cancelled(),
+                data.seriesKey());
     }
 
     private void remove(CalendarEvent ev) {
@@ -383,7 +400,8 @@ public class CalendarService {
         AutoJoinRule rule = bots.ruleOf(userId);
         OffsetDateTime now = OffsetDateTime.now(clock);
         List<CalendarEventResponse> out = new ArrayList<>();
-        for (CalendarEvent ev : events.findByOwnerIdAndEndsAtAfterOrderByStartsAtAsc(userId, now)) out.add(response(ev, rule));
+        boolean inviteOn = invites.availableFor(userId);
+        for (CalendarEvent ev : events.findByOwnerIdAndEndsAtAfterOrderByStartsAtAsc(userId, now)) out.add(response(ev, rule, inviteOn));
         return out;
     }
 
@@ -393,7 +411,36 @@ public class CalendarService {
         ev.setAutoJoin(autoJoin);
         AutoJoinRule rule = bots.ruleOf(userId);
         bots.reconcile(ev, rule, OffsetDateTime.now(clock));
-        return response(ev, rule);
+        return response(ev, rule, invites.availableFor(userId));
+    }
+
+    /**
+     * Põe ou tira o robô dos convidados do evento na agenda da pessoa (#472), sem avisar os outros convidados. Pôr o robô
+     * também liga o robô neste evento. Só para quem tem a função, em evento que a própria pessoa organiza, com a permissão dada.
+     */
+    @Transactional
+    public CalendarEventResponse inviteBot(long userId, long eventId, boolean invited) {
+        if (!invites.availableFor(userId)) throw new NotFoundException("Reunião não encontrada.");
+        CalendarEvent ev = events.findByIdAndOwnerId(eventId, userId).orElseThrow(() -> new NotFoundException("Reunião não encontrada."));
+        CalendarConnection c = connections.findById(ev.getConnectionId()).orElseThrow(() -> new NotFoundException("Reunião não encontrada."));
+        if (!ev.isOrganizerSelf()) throw new ConflictException("Só dá para pôr o robô no convite das reuniões que você organiza.");
+        if (!canEditEvents(c)) throw new ConflictException("Conecte a agenda de novo e aceite a permissão de mudar os convidados.");
+        try {
+            providers.get(c.getProvider()).setGuest(accessToken(c), ev.getExternalId(), invites.email(), invited);
+        } catch (AccessRevokedException e) {
+            c.setLastError("RECONNECT");
+            throw new ConflictException("Conecte a agenda de novo para pôr o robô no convite.");
+        }
+        ev.setBotInvited(invited);
+        if (invited) ev.setAutoJoin(true);
+        AutoJoinRule rule = bots.ruleOf(userId);
+        bots.reconcile(ev, rule, OffsetDateTime.now(clock));
+        return response(ev, rule, true);
+    }
+
+    private boolean canEditEvents(CalendarConnection c) {
+        CalendarProvider p = providers.get(c.getProvider());
+        return p != null && p.canEditEvents(c.getScopes());
     }
 
     /**
@@ -421,7 +468,7 @@ public class CalendarService {
             date.setSeriesAutoJoin(autoJoin);
             if (date.getEndsAt().isAfter(now)) bots.reconcile(date, rule, now);
         }
-        return response(ev, rule);
+        return response(ev, rule, invites.availableFor(userId));
     }
 
     /** Id da série que sai na API: o mesmo em todas as datas, sem revelar o id do fornecedor. */
@@ -436,8 +483,10 @@ public class CalendarService {
         }
     }
 
-    private CalendarEventResponse response(CalendarEvent ev, AutoJoinRule rule) {
+    private CalendarEventResponse response(CalendarEvent ev, AutoJoinRule rule, boolean inviteOn) {
         MeetingPlatform p = ev.getPlatform();
+        CalendarConnection conn = connections.findById(ev.getConnectionId()).orElse(null);
+        Boolean botInvited = inviteOn && conn != null && ev.isOrganizerSelf() && canEditEvents(conn) ? ev.isBotInvited() : null;
         Optional<BotSessionResponse> session = bots.forEvent(ev.getId());
         int attendees = 0;
         try {
@@ -445,16 +494,12 @@ public class CalendarService {
         } catch (Exception ignored) {
             // lista inválida conta como vazia
         }
-        return new CalendarEventResponse(ev.getPublicId(), providerOf(ev), ev.getTitle(), ev.getStartsAt(), ev.getEndsAt(), p.name(), p.label(),
+        return new CalendarEventResponse(ev.getPublicId(), conn == null ? null : conn.getProvider().path(), ev.getTitle(), ev.getStartsAt(), ev.getEndsAt(), p.name(), p.label(),
                 ev.getMeetingUrl(), ev.isOrganizerSelf(), ev.isExternalGuests(), attendees, ev.getAutoJoin(),
                 AutoJoinPolicy.shouldJoin(rule, ev.effectiveChoice(), ev), p.supported(),
                 session.map(BotSessionResponse::id).orElse(null), session.map(BotSessionResponse::status).orElse(null),
                 session.map(BotSessionResponse::detail).orElse(null), session.map(BotSessionResponse::meetingId).orElse(null),
-                seriesId(ev), ev.getSeriesAutoJoin());
-    }
-
-    private String providerOf(CalendarEvent ev) {
-        return connections.findById(ev.getConnectionId()).map(c -> c.getProvider().path()).orElse(null);
+                botInvited, seriesId(ev), ev.getSeriesAutoJoin());
     }
 
     // ---- tokens ----

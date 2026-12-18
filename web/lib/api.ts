@@ -672,6 +672,11 @@ export const api = {
     if (IS_DEMO) return demoExtras.setEventAutoJoin(eventId, autoJoin);
     return toCalendarEvent(await req<RawCalendarEvent>(`/api/calendar/events/${encodeURIComponent(eventId)}`, { method: "PATCH", json: { autoJoin } }));
   },
+  /** PUT /api/calendar/events/{id}/bot-invite { invited } (#472): põe ou tira o robô dos convidados, sem avisar ninguém. */
+  async setEventBotInvite(eventId: string, invited: boolean): Promise<CalendarEvent> {
+    if (IS_DEMO) return demoExtras.setEventBotInvite(eventId, invited);
+    return toCalendarEvent(await req<RawCalendarEvent>(`/api/calendar/events/${encodeURIComponent(eventId)}/bot-invite`, { method: "PUT", json: { invited } }));
+  },
   /** PATCH /api/calendar/events/{id}/series { autoJoin } (#422): a escolha vale para todas as datas da série, inclusive as que vão chegar. */
   async setSeriesAutoJoin(eventId: string, autoJoin: boolean | null): Promise<CalendarEvent> {
     if (IS_DEMO) return demoExtras.setSeriesAutoJoin(eventId, autoJoin);

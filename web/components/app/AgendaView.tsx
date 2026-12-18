@@ -187,6 +187,17 @@ export function AgendaView() {
     }
     setBusy(null);
   }
+  async function inviteBot(ev: CalendarEvent, invited: boolean) {
+    setBusy(`convite-${ev.id}`);
+    try {
+      await api.setEventBotInvite(ev.id, invited);
+      events.reload();
+      toast({ text: invited ? "Robô adicionado ao convite. Ninguém foi avisado." : "Robô tirado do convite.", tone: "ok" });
+    } catch (e) {
+      toast({ text: e instanceof ApiError && e.status === 409 ? e.message : "Não foi possível mudar o convite agora.", tone: "err" });
+    }
+    setBusy(null);
+  }
   async function toggleSeries(ev: CalendarEvent, value: boolean | null) {
     setBusy(`serie-${ev.seriesId}`);
     try {
@@ -242,7 +253,7 @@ export function AgendaView() {
             <h2 id="ag-conn" className="text-[14px] font-semibold">Agendas conectadas</h2>
             {anyConnected && <Button size="sm" variant="secondary" disabled={refreshing} onClick={() => void refresh()}>{refreshing && <Spinner />} Atualizar agora</Button>}
           </div>
-          <p className="px-5 pt-4 text-[12px] leading-[1.5] text-mute">O Ouvira só lê os eventos (nunca cria nem altera nada) e guarda o acesso cifrado. Você pode desconectar quando quiser.</p>
+          <p className="px-5 pt-4 text-[12px] leading-[1.5] text-mute">O Ouvira lê os eventos e só muda um convite quando você pede: põe o robô como convidado nas reuniões que você organiza. O acesso fica cifrado e você pode desconectar quando quiser.</p>
           {(conns.data ?? []).some((c) => c.tipo === "google" && c.available && !c.connected) && <GoogleUnverifiedNote className="px-5 pt-2" />}
           {conns.loading && !conns.data ? <SkeletonRows rows={2} label="Carregando agendas" className="mt-2" /> : conns.error ? <Notice tone="error" className="m-5">Não foi possível carregar as agendas.</Notice> : (
             <ul className="divide-y divide-line px-5">
@@ -253,8 +264,16 @@ export function AgendaView() {
                     <p className="truncate text-[12px] text-mute">
                       {!c.available ? "Ainda não disponível neste servidor" : c.needsReconnect ? "O acesso expirou. Conecte de novo." : c.connected ? `Conectada${c.accountEmail ? ` · ${c.accountEmail}` : ""}` : "Não conectada"}
                     </p>
+                    {c.connected && !c.needsReconnect && c.needsEditScope && (
+                      <p className="mt-0.5 text-[12px] text-ink-2">Para pôr o robô no convite das suas reuniões, conecte de novo e aceite a permissão de mudar convidados.</p>
+                    )}
                   </div>
-                  {!c.available ? null : c.connected && !c.needsReconnect ? (
+                  {!c.available ? null : c.connected && !c.needsReconnect && c.needsEditScope ? (
+                    <div className="flex shrink-0 gap-2">
+                      <Button size="sm" disabled={busy === c.tipo} onClick={() => void connect(c.tipo)}>{busy === c.tipo && <Spinner />} Dar permissão</Button>
+                      <Button size="sm" variant="secondary" disabled={busy === c.tipo} onClick={() => void disconnect(c.tipo)}>Desconectar</Button>
+                    </div>
+                  ) : c.connected && !c.needsReconnect ? (
                     <Button size="sm" variant="secondary" disabled={busy === c.tipo} onClick={() => void disconnect(c.tipo)}>Desconectar</Button>
                   ) : (
                     <Button size="sm" disabled={busy === c.tipo} onClick={() => void connect(c.tipo)}>{busy === c.tipo && <Spinner />} {c.needsReconnect ? "Reconectar" : "Conectar"}</Button>
@@ -325,6 +344,7 @@ export function AgendaView() {
                 <li key={it.evento.id} className="grid gap-2 px-5 py-3.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4">
                   <EventLine ev={it.evento} when={timeFmt(it.evento.startsAt)} title />
                   <EventActions ev={it.evento} onToggle={(v) => void toggle(it.evento, v)} />
+                  <BotInviteLine ev={it.evento} busy={busy === `convite-${it.evento.id}`} onChange={(v) => void inviteBot(it.evento, v)} />
                   {it.evento.supported && it.evento.autoJoin !== null && (
                     <p className="text-[12px] text-mute sm:col-span-2">
                       Escolha feita só nesta reunião.{" "}
@@ -334,7 +354,8 @@ export function AgendaView() {
                 </li>
               ) : (
                 <SeriesRow key={`serie-${it.seriesId}`} proxima={it.proxima} datas={it.datas} frequencia={it.frequencia} busy={busy}
-                  onToggleSeries={(v) => void toggleSeries(it.proxima, v)} onToggleDate={(ev, v) => void toggle(ev, v)} />
+                  onToggleSeries={(v) => void toggleSeries(it.proxima, v)} onToggleDate={(ev, v) => void toggle(ev, v)}
+                  onInvite={(ev, v) => void inviteBot(ev, v)} />
               ))}
             </ul>
           )}
@@ -405,12 +426,33 @@ function EventActions({ ev, onToggle, label }: { ev: CalendarEvent; onToggle: (v
 }
 
 /**
+ * "Pôr o robô no convite" (#472): só aparece em reunião que a pessoa organiza, com a permissão dada. Põe o e-mail do robô
+ * na lista de convidados do evento, sem avisar ninguém, e o robô entra direto, sem sala de espera.
+ */
+function BotInviteLine({ ev, busy, onChange }: { ev: CalendarEvent; busy: boolean; onChange: (v: boolean) => void }) {
+  if (ev.botInvited === null || ev.botInvited === undefined || !ev.supported) return null;
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-md bg-bg px-3 py-2 sm:col-span-2">
+      <p className="text-[12px] text-ink-2">
+        {ev.botInvited ? "O robô está no convite e entra direto, sem sala de espera." : "Pôr o robô no convite: ele entra direto, sem ninguém precisar admitir. Os convidados não recebem aviso."}
+      </p>
+      <div className="flex shrink-0 items-center gap-2">
+        {busy && <Spinner />}
+        <span className="text-[12px] text-ink-2" aria-hidden>No convite</span>
+        <Switch checked={ev.botInvited} label={`Robô no convite de ${ev.title || "esta reunião"}`} onChange={(v) => { if (!busy) onChange(v); }} />
+      </div>
+    </div>
+  );
+}
+
+/**
  * Reunião repetida (#422): uma linha com o selo de frequência e a próxima data. A chave vale para a série toda,
  * inclusive as datas que ainda vão chegar; "Ver as datas" abre cada uma, e a escolha de uma data vence a da série.
  */
-function SeriesRow({ proxima, datas, frequencia, busy, onToggleSeries, onToggleDate }: {
+function SeriesRow({ proxima, datas, frequencia, busy, onToggleSeries, onToggleDate, onInvite }: {
   proxima: CalendarEvent; datas: CalendarEvent[]; frequencia: string; busy: string | null;
   onToggleSeries: (v: boolean | null) => void; onToggleDate: (ev: CalendarEvent, v: boolean | null) => void;
+  onInvite: (ev: CalendarEvent, v: boolean) => void;
 }) {
   const [aberta, setAberta] = useState(false);
   const nome = proxima.title || "Reunião sem título";
@@ -459,6 +501,7 @@ function SeriesRow({ proxima, datas, frequencia, busy, onToggleSeries, onToggleD
             <li key={d.id} className="grid gap-2 px-4 py-2.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4">
               <EventLine ev={d} when={timeFmt(d.startsAt)} />
               <EventActions ev={d} label={`Ouvira entra em ${nome}, ${timeFmt(d.startsAt)}`} onToggle={(v) => onToggleDate(d, v)} />
+              <BotInviteLine ev={d} busy={busy === `convite-${d.id}`} onChange={(v) => onInvite(d, v)} />
               {d.supported && d.autoJoin !== null && (
                 <p className="text-[12px] text-mute sm:col-span-2">
                   Escolha feita só nesta data.{" "}

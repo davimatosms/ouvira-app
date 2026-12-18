@@ -56,6 +56,9 @@ public class CalendarEvent {
     @Column(name = "auto_join")
     private Boolean autoJoin;
 
+    /** O e-mail do robô está entre os convidados (#472). */
+    private boolean botInvited;
+
     /** Id da série no fornecedor (#422). null = reunião avulsa. */
     @Column(name = "series_key")
     private String seriesKey;
@@ -106,6 +109,9 @@ public class CalendarEvent {
     public String getAttendeesJson() { return attendeesJson; }
     public Boolean getAutoJoin() { return autoJoin; }
     public void setAutoJoin(Boolean autoJoin) { this.autoJoin = autoJoin; }
+    public boolean isBotInvited() { return botInvited; }
+    public void setBotInvited(boolean botInvited) { this.botInvited = botInvited; }
+
     public String getSeriesKey() { return seriesKey; }
     public void setSeriesKey(String seriesKey) { this.seriesKey = seriesKey; }
     public Boolean getSeriesAutoJoin() { return seriesAutoJoin; }

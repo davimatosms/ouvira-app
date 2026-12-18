@@ -3,6 +3,7 @@ package app.ouvira.api.controller;
 import app.ouvira.api.config.security.AuthUser;
 import app.ouvira.api.dto.CalendarConnectionResponse;
 import app.ouvira.api.dto.CalendarEventResponse;
+import app.ouvira.api.dto.BotInviteRequest;
 import app.ouvira.api.dto.ConnectUrlResponse;
 import app.ouvira.api.dto.EventToggleRequest;
 import app.ouvira.api.service.CalendarService;
@@ -76,6 +77,13 @@ public class CalendarController {
     public CalendarEventResponse toggle(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId,
                                         @Valid @RequestBody EventToggleRequest request) {
         return calendars.toggle(user.id(), ids.calendarEvent(rawId), request.autoJoin());
+    }
+
+    /** "Pôr o robô no convite" (#472): muda a lista de convidados do evento na agenda da pessoa, sem avisar ninguém. */
+    @PutMapping("/api/calendar/events/{id}/bot-invite")
+    public CalendarEventResponse inviteBot(@AuthenticationPrincipal AuthUser user, @PathVariable("id") String rawId,
+                                           @Valid @RequestBody BotInviteRequest request) {
+        return calendars.inviteBot(user.id(), ids.calendarEvent(rawId), request.invited());
     }
 
     /** Reunião que se repete (#422): a escolha vale para todas as datas da série. {@code id} é o de qualquer data. */
