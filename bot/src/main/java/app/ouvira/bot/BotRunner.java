@@ -277,6 +277,8 @@ public class BotRunner {
                         log.error("Sessão {}: o Meet mostra gente falando, mas o som da chamada não chega ao gravador ({} medições"
                                 + " seguidas em silêncio). Roteamento: {}", id, SoundWatch.ALERT_AFTER, recorder.routingDebug());
                         screenshot(page, id, "som-mudo");
+                        int moved = recorder.rescueOrphanInputs();
+                        log.warn("Sessão {}: movi {} entrada(s) de som perdida(s) para o gravador desta sessão", id, moved);
                     }
                 }
             }
