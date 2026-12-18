@@ -153,6 +153,57 @@ public class AudioRecorder implements AutoCloseable {
         }
     }
 
+    /**
+     * Quando o som não chega: entradas de som (o que o Chromium toca) que estão num sink que nenhuma sessão grava
+     * (fora dos {@code ouvira_*}, em geral o padrão, quando o Chromium ignorou o PULSE_SINK) vão para o sink desta
+     * sessão. Não mexe em entradas de outras sessões. Devolve quantas moveu (0 se nada a mover ou se o pactl falhou).
+     */
+    public int rescueOrphanInputs() {
+        try {
+            List<String> orphans = orphanInputs(run(List.of("pactl", "list", "short", "sinks")),
+                    run(List.of("pactl", "list", "short", "sink-inputs")));
+            int moved = 0;
+            for (String input : orphans) {
+                try {
+                    run(List.of("pactl", "move-sink-input", input, sinkName));
+                    moved++;
+                } catch (IOException e) {
+                    log.warn("Não consegui mover a entrada de som {} para {}: {}", input, sinkName, e.getMessage());
+                }
+            }
+            return moved;
+        } catch (IOException e) {
+            log.warn("Não consegui ver as entradas de som para corrigir {}: {}", sinkName, e.getMessage());
+            return 0;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return 0;
+        }
+    }
+
+    /**
+     * Índices das entradas ({@code pactl list short sink-inputs}: índice, índice do sink, ...) cujo sink
+     * ({@code pactl list short sinks}: índice, nome, ...) não é de uma sessão do Ouvira. Com mais de uma sessão
+     * gravando, não devolve nada: a entrada perdida pode ser de outra reunião, e o som dela não pode cair nesta.
+     */
+    static List<String> orphanInputs(String sinks, String inputs) {
+        java.util.Map<String, String> names = new java.util.HashMap<>();
+        for (String line : sinks.split("\\R")) {
+            String[] c = line.trim().split("\\s+");
+            if (c.length >= 2) names.put(c[0], c[1]);
+        }
+        long sessions = names.values().stream().filter(n -> n.startsWith("ouvira_") && !n.endsWith("_mudo")).count();
+        if (sessions != 1) return List.of();
+        List<String> out = new java.util.ArrayList<>();
+        for (String line : inputs.split("\\R")) {
+            String[] c = line.trim().split("\\s+");
+            if (c.length < 2 || !c[0].matches("\\d+")) continue;
+            String sink = names.get(c[1]);
+            if (sink == null || !sink.startsWith("ouvira_")) out.add(c[0]);
+        }
+        return out;
+    }
+
     static List<String> probeCommand(String sinkName, int seconds) {
         return List.of("ffmpeg", "-hide_banner", "-nostats", "-f", "pulse", "-i", sinkName + ".monitor",
                 "-t", String.valueOf(seconds), "-af", "volumedetect", "-f", "null", "-");

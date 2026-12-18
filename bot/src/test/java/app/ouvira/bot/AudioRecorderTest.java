@@ -133,4 +133,21 @@ class AudioRecorderTest {
         assertEquals("não é ogg", java.nio.file.Files.readString(audio));
         assertFalse(java.nio.file.Files.exists(dir.resolve("a.ogg.corte.ogg")));
     }
+
+    @Test
+    void achaAsEntradasDeSomForaDosSinksDoOuvira() {
+        String sinks = "0\tauto_null\tmodule-null-sink.c\ts16le 2ch 44100Hz\tIDLE\n"
+                + "3\touvira_7\tmodule-null-sink.c\ts16le 2ch 44100Hz\tRUNNING\n"
+                + "5\touvira_8\tmodule-null-sink.c\ts16le 2ch 44100Hz\tRUNNING\n";
+        String inputs = "11\t0\t20\tprotocol-native.c\tfloat32le 2ch 48000Hz\n"   // no padrão: ninguém grava
+                + "12\t3\t21\tprotocol-native.c\tfloat32le 2ch 48000Hz\n"        // sessão 7: certo
+                + "13\t5\t22\tprotocol-native.c\tfloat32le 2ch 48000Hz\n";       // outra sessão: não mexe
+        assertEquals(List.of(), AudioRecorder.orphanInputs(sinks, inputs),
+                "duas sessões gravando: a entrada perdida pode ser da outra reunião, não mexe");
+
+        String uma = "0\tauto_null\tm\ts\tIDLE\n3\touvira_7\tm\ts\tRUNNING\n4\touvira_7_mudo\tm\ts\tIDLE\n";
+        String entradas = "11\t0\t20\tp\tf\n12\t3\t21\tp\tf\n";
+        assertEquals(List.of("11"), AudioRecorder.orphanInputs(uma, entradas), "uma sessão só: traz o som perdido para ela");
+        assertEquals(List.of(), AudioRecorder.orphanInputs(uma, ""));
+    }
 }

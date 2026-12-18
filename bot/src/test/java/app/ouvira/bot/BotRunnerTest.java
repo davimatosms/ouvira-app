@@ -698,6 +698,14 @@ class BotRunnerTest {
             return "sinks: teste";
         }
 
+        int rescues;
+
+        @Override
+        public int rescueOrphanInputs() {
+            rescues++;
+            return 1;
+        }
+
         /** O corte pedido no fim do áudio, se houve. */
         Duration trimmed;
 
@@ -1030,6 +1038,8 @@ class BotRunnerTest {
         assertEquals(Outcome.UPLOAD, run(recorder));
 
         assertTrue(recorder.probes >= 1, "mediu o som ao vivo porque a tela mostrou alguém falando");
+        assertEquals(recorder.probes >= SoundWatch.ALERT_AFTER ? 1 : 0, recorder.rescues,
+                "tenta trazer o som de volta uma vez, quando o aviso dispara");
         assertEquals(List.of(recorder.output()), api.uploads, "medir não atrapalha a gravação nem o envio");
     }
 
