@@ -175,6 +175,12 @@ export async function statusDaReuniao(id: string): Promise<string> {
   return (await call<{ status: string }>("GET", `/api/meetings/${encodeURIComponent(id)}`)).status;
 }
 
+/** #473: feedback do popup (POST /api/feedback). `context` leva a versão da extensão e a plataforma da aba. */
+export async function enviarFeedback(text: string, context: string): Promise<void> {
+  if (isDemo()) { await wait(400); return; }
+  await call("POST", "/api/feedback", { text: text.trim(), context });
+}
+
 export async function logout(): Promise<void> {
   if (!isDemo()) { try { await call("POST", "/api/auth/logout"); } catch { /* segue */ } }
   await clearAuth();

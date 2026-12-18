@@ -6,6 +6,7 @@ import { barraEnvio, porcentagem } from "./barra-envio";
 import { htmlDoUso } from "./uso";
 import { reenviarAoEntrar } from "./ao-entrar";
 import { msgOutraConta, outraConta } from "./dono";
+import { contextoFeedback, erroDoFeedback, FEEDBACK_MAX, MSG_FEEDBACK_OBRIGADO } from "./feedback";
 import { comoBaixar, lerGuardada, MSG_GUARDADA, temGuardada } from "./guardada";
 import { faseDoLogin } from "./login-pendente";
 import { DIGITOS_CODIGO, distribuirDigitos, UmaPorVez } from "./codigo";
@@ -32,7 +33,7 @@ const GOOGLE_G = `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="t
 const LOCK = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
 const VIDEO = `<svg width="20" height="20" viewBox="0 0 24 24" fill="#4A5A70" aria-hidden="true"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3z"/></svg>`;
 
-type View = "auto" | "codigo" | "consent" | "erro-captura";
+type View = "auto" | "codigo" | "consent" | "erro-captura" | "feedback";
 let view: View = "auto";
 let auth: Auth | null = null;
 let rec: RecState | undefined;
@@ -230,7 +231,10 @@ async function telaPronto() {
     ${htmlDoUso(usage)}
     <p class="nota">${LOCK}<span>${mic ? "A aba e o seu microfone são gravados." : "Só a aba é gravada. Seu microfone fica de fora."}</span></p>
     ${teclaGravar ? `<p class="nota atalho">Atalho: <kbd>${esc(teclaGravar)}</kbd> começa e para a gravação.</p>` : ""}
-    <div id="ultimas-reunioes">${htmlBlocoRecentes(recentes)}</div>`);
+    <div id="ultimas-reunioes">${htmlBlocoRecentes(recentes)}</div>
+    ${feedbackEnviado ? `<p class="msg" role="status">${esc(MSG_FEEDBACK_OBRIGADO)}</p>` : `<button class="btn gho md" id="abrir-feedback">Enviar feedback</button>`}`);
+  feedbackEnviado = false; // o agradecimento aparece uma vez
+  on("#abrir-feedback", () => { view = "feedback"; feedbackErro = ""; render(); });
   on("#titulo", (e) => (titulo = (e.target as HTMLInputElement).value), "input");
   // Trocar o tipo refaz a tela: se o título ainda é o padrão, ele acompanha o tipo novo.
   on("#tipo", (e) => { meetingType = (e.target as HTMLSelectElement).value as MeetingType; render(); }, "change");
@@ -250,6 +254,36 @@ async function telaPronto() {
     await chrome.storage.local.set({ [CHAVE_MICROFONE]: micId });
   }, "change");
   on("#comecar", () => { view = "consent"; formError = ""; avisoDescarte = null; render(); });
+}
+
+// ---------------------------------------------------------------- enviar feedback (#473)
+let feedbackTexto = "";
+let feedbackErro = "";
+let feedbackEnviado = false;
+let enviandoFeedback = false;
+function telaFeedback() {
+  app.innerHTML = shell(`
+    <h1 style="margin-top:8px">Enviar feedback</h1>
+    <p class="sec">Conte o que deu errado ou o que poderia ser melhor. A versão da extensão e a plataforma da reunião vão junto.</p>
+    <label class="f">Seu feedback<textarea id="feedback-texto" rows="6" maxlength="${FEEDBACK_MAX}">${esc(feedbackTexto)}</textarea></label>
+    ${feedbackErro ? `<p class="erro-msg" role="alert">${esc(feedbackErro)}</p>` : ""}
+    <button class="btn pri" id="feedback-enviar" ${enviandoFeedback ? "disabled" : ""}>${enviandoFeedback ? "Enviando…" : "Enviar"}</button>
+    <button class="btn gho md" id="feedback-cancelar">Cancelar</button>`);
+  const campo = $("#feedback-texto") as HTMLTextAreaElement | null;
+  campo?.focus();
+  on("#feedback-texto", (e) => (feedbackTexto = (e.target as HTMLTextAreaElement).value), "input");
+  on("#feedback-cancelar", () => { view = "auto"; feedbackErro = ""; render(); });
+  on("#feedback-enviar", () => void enviarFeedback());
+}
+async function enviarFeedback() {
+  feedbackErro = erroDoFeedback(feedbackTexto);
+  if (feedbackErro || enviandoFeedback) return render();
+  enviandoFeedback = true; render();
+  try {
+    await api.enviarFeedback(feedbackTexto, contextoFeedback(chrome.runtime.getManifest().version, (await activeTab())?.url));
+    feedbackTexto = ""; feedbackEnviado = true; view = "auto";
+  } catch (e) { feedbackErro = (e as Error).message; }
+  enviandoFeedback = false; render();
 }
 
 /** Lista os microfones e confere a escolha guardada (#251). Se ela sumiu, volta pro padrão e avisa. */
@@ -558,6 +592,7 @@ function desenhar(): void | Promise<void> {
   }
   if (view === "erro-captura") return telaErro(captureError, () => { view = "consent"; render(); });
   if (view === "consent") return telaConsent();
+  if (view === "feedback") return telaFeedback();
   return telaPronto().then(focarConfirmacao);
 }
 

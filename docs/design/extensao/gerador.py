@@ -163,7 +163,25 @@ def pronto(h):
         txt(152, 462 + d, "começa e para a gravação.", 12, 400, COR["texto_sec"], id="atalho-nota"),
     ]
     p += recentes(16, 486 + d)  # abaixo da linha do atalho (#194)
+    # #473: no fim da tela, para quem testa o beta avisar quando algo dá errado.
+    p.append(ui.botao(16, 660 + d, "Enviar feedback", "fantasma", "md", None, w=328, id="abrir-feedback"))
     return p
+
+
+# ---------------------------------------------------------------- 02h (#473)
+def feedback(h):
+    texto = "A pílula sumiu quando troquei de aba no Meet e só voltou depois de recarregar."
+    return [
+        txt(16, 92, "Enviar feedback", 20, 800, COR["texto"], ls=-0.4, id="feedback-titulo"),
+        txt(16, 118, "\n".join(ui.quebrar("Conte o que deu errado ou o que poderia ser melhor. A versão da extensão e a plataforma da reunião vão junto.", 13, 328)),
+            13, 400, COR["texto_sec"], lh=1.45, id="feedback-explica"),
+        txt(16, 186, "Seu feedback", 13, 600, COR["texto_sec"], id="feedback-rotulo"),
+        retangulo(13, 195, 334, 134, 15, "none", COR["primaria"], 3, op=0.2, id="feedback-halo"),
+        retangulo(16, 198, 328, 128, 12, "#FFFFFF", COR["primaria"], 2, id="feedback-caixa"),
+        txt(30, 224, "\n".join(ui.quebrar(texto, 15, 300)), 15, 400, COR["texto"], lh=1.45, id="feedback-valor"),
+        ui.botao(16, 346, "Enviar", "primario", "lg", None, w=328, id="feedback-enviar"),
+        ui.botao(16, 410, "Cancelar", "fantasma", "md", None, w=328, id="feedback-cancelar"),
+    ]
 
 
 # Sair da conta pelo avatar (#268): um clique abre a confirmação; o foco começa em "Cancelar".
@@ -716,8 +734,9 @@ if __name__ == "__main__":
     popup("01b-codigo.svg", 460, "Ouvira · Digite o código", codigo, logado=False)
     popup("01d-sessao-expirada.svg", 560, "Ouvira · Sessão expirada", entrar_expirada, logado=False)
     verificacao()
-    popup("02-pronto.svg", 752, "Ouvira · Pronto para gravar", pronto)
-    popup("02f-sair-confirmar.svg", 752 + SAIR_D, "Ouvira · Sair da conta", pronto_sair, avatar="aberto")
+    popup("02-pronto.svg", 800, "Ouvira · Pronto para gravar", pronto)
+    popup("02h-feedback.svg", 470, "Ouvira · Enviar feedback", feedback)
+    popup("02f-sair-confirmar.svg", 800 + SAIR_D, "Ouvira · Sair da conta", pronto_sair, avatar="aberto")
     popup("02b-api-fora.svg", 460, "Ouvira · API fora do ar", pronto_api_fora)
     pronto_microfone()
     pronto_microfone(sumiu=True)

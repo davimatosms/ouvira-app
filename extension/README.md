@@ -214,6 +214,10 @@ Sem o ao vivo (plano Grátis), ou depois que ele caiu, o offscreen guarda no Ind
 
 Se o documento offscreen fecha no meio da gravação e a pessoa pausa, retoma ou para, a extensão olha os trechos guardados (#439). Com eles, a gravação vira o erro de envio com "Tentar de novo", "Baixar o arquivo" e "Descartar", com a mensagem "O Chrome fechou a captura do áudio no meio da gravação. O que foi gravado até ali ficou guardado e dá para enviar." Sem trechos (ao vivo de pé, ou menos de 30 s gravados), continua a captura perdida de antes. A tela é a mesma de `docs/design/extensao/07b-erro-envio.svg`.
 
+## Enviar feedback (#473)
+
+No fim da tela "Pronto para gravar" há o botão **Enviar feedback**. Ele abre uma tela com um campo de texto (até 2000 caracteres) e manda para `POST /api/feedback` o texto e um contexto curto: a versão da extensão e a plataforma da aba atual (`meet`, `teams`, `zoom` ou "fora de reunião"). Se o envio falhar, o texto continua no campo para tentar de novo. Depois de enviar, a tela de início mostra "Obrigado, recebemos seu feedback." uma vez. Design: `docs/design/extensao/02h-feedback.svg`.
+
 ## Pendências
 - Login com Google real: `launchWebAuthFlow` está pronto em `src/api.ts`; falta criar o client id (TODO em `src/config.ts`). Até lá, fora do demo, a tela Entrar mostra só o e-mail (#338, `mostrarGoogle` em `src/config.ts`).
 - Login por e-mail com o captcha ligado: falta testar de ponta a ponta com a site key real (o domínio do app precisa estar na lista de hostnames do Turnstile).
