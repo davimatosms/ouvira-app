@@ -154,6 +154,41 @@ class MeetingServiceTest {
     }
 
     @Test
+    void doisFalantesComOMesmoNomeViramUmSo() {
+        Meeting m = meeting(Meeting.DONE);
+        when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(m));
+        Speaker a = new Speaker(10L, "SPEAKER_00");
+        Speaker b = new Speaker(10L, "SPEAKER_01");
+        Speaker c = new Speaker(10L, "SPEAKER_02");
+        org.springframework.test.util.ReflectionTestUtils.setField(a, "id", 1L);
+        org.springframework.test.util.ReflectionTestUtils.setField(b, "id", 2L);
+        org.springframework.test.util.ReflectionTestUtils.setField(c, "id", 3L);
+        a.setDisplayName("Davi");
+        c.setDisplayName("Bia");
+        when(speakers.findByMeetingIdOrderByIdAsc(10L)).thenReturn(List.of(a, b, c));
+
+        service.update(1L, 10L, new UpdateMeetingRequest(null, null,
+                List.of(new UpdateMeetingRequest.SpeakerRename("SPEAKER_01", " davi "))));
+
+        verify(segments).moveSpeaker(10L, 2L, 1L);
+        verify(speakers).delete(b);
+        verify(speakers, org.mockito.Mockito.never()).delete(a);
+        verify(speakers, org.mockito.Mockito.never()).delete(c);
+    }
+
+    @Test
+    void falantesSemNomeNaoSeJuntam() {
+        Meeting m = meeting(Meeting.DONE);
+        when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(m));
+        when(speakers.findByMeetingIdOrderByIdAsc(10L)).thenReturn(List.of(new Speaker(10L, "SPEAKER_00"), new Speaker(10L, "SPEAKER_01")));
+
+        service.update(1L, 10L, new UpdateMeetingRequest(null, null, List.of()));
+
+        verify(segments, org.mockito.Mockito.never()).moveSpeaker(any(), any(), any());
+        verify(speakers, org.mockito.Mockito.never()).delete(any());
+    }
+
+    @Test
     void deleteApagaAudiosPendentes() {
         Meeting m = meeting(Meeting.FAILED);
         when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(m));

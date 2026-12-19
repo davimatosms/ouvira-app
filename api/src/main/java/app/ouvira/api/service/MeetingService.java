@@ -211,8 +211,26 @@ public class MeetingService {
                 current.stream().filter(s -> s.getLabel().equals(rename.label())).findFirst().ifPresent(s ->
                         s.setDisplayName(rename.name() == null || rename.name().isBlank() ? null : rename.name().trim()));
             }
+            mergeSameName(id, current);
         }
         return detail(meeting, true);
+    }
+
+    /**
+     * Dois falantes com o mesmo nome são a mesma pessoa (#444: a diarização separa a mesma voz quando ela muda de idioma).
+     * As falas passam para o primeiro falante com aquele nome e os outros saem da reunião. Nome comparado sem maiúsculas
+     * e sem espaços nas pontas.
+     */
+    private void mergeSameName(long meetingId, List<Speaker> current) {
+        Map<String, Speaker> first = new LinkedHashMap<>();
+        for (Speaker s : current) {
+            if (s.getDisplayName() == null || s.getDisplayName().isBlank()) continue;
+            String key = s.getDisplayName().trim().toLowerCase(Locale.ROOT);
+            Speaker keep = first.putIfAbsent(key, s);
+            if (keep == null) continue;
+            segments.moveSpeaker(meetingId, s.getId(), keep.getId());
+            speakers.delete(s);
+        }
     }
 
     @Transactional
@@ -311,10 +329,10 @@ public class MeetingService {
     List<String> participants(long meetingId, Long ownerId) {
         Map<String, String> out = new LinkedHashMap<>();
         java.util.Set<String> robot = new java.util.HashSet<>();
-        robot.add(app.ouvira.api.model.BotSettings.DEFAULT_NAME.toLowerCase(java.util.Locale.ROOT));
+        robot.add(app.ouvira.api.model.BotSettings.DEFAULT_NAME.toLowerCase(Locale.ROOT));
         if (ownerId != null) {
             botSettings.findById(ownerId).map(app.ouvira.api.model.BotSettings::getBotName)
-                    .map(n -> n.strip().replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT))
+                    .map(n -> n.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT))
                     .ifPresent(robot::add);
         }
         for (app.ouvira.api.model.BotSession s : botSessions.findByMeetingId(meetingId)) {
@@ -330,7 +348,7 @@ public class MeetingService {
             for (String n : names) {
                 if (n == null) continue;
                 String name = n.strip().replaceAll("\\s+", " ");
-                String key = name.toLowerCase(java.util.Locale.ROOT);
+                String key = name.toLowerCase(Locale.ROOT);
                 if (name.isEmpty() || robot.contains(key)) continue;
                 out.putIfAbsent(key, name);
             }

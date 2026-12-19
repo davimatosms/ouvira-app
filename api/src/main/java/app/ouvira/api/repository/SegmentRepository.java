@@ -13,6 +13,12 @@ public interface SegmentRepository extends JpaRepository<Segment, Long> {
 
     List<Segment> findByMeetingIdOrderByStartMsAsc(Long meetingId);
 
+    /** Passa as falas de um falante para outro da mesma reunião (#444: dois falantes que são a mesma pessoa). */
+    @Transactional
+    @Modifying
+    @Query("update Segment s set s.speakerId = :to where s.meetingId = :meetingId and s.speakerId = :from")
+    int moveSpeaker(@Param("meetingId") Long meetingId, @Param("from") Long from, @Param("to") Long to);
+
     @Transactional
     @Modifying
     @Query("delete from Segment s where s.meetingId = :meetingId")
