@@ -697,7 +697,15 @@ function SummaryTab({ m, onChange }: { m: Meeting; onChange: (fn: (m: Meeting) =
   async function renameSpeaker(label: string, name: string) {
     const speakers = m.speakers.map((s) => (s.label === label ? { ...s, name: name.trim() || s.label } : s));
     onChange((x) => ({ ...x, speakers }));
-    await api.patchMeeting(m.id, { speakers }).catch(() => toast({ text: "Não foi possível renomear o falante.", tone: "err" }));
+    const updated = await api.patchMeeting(m.id, { speakers }).catch(() => {
+      toast({ text: "Não foi possível renomear o falante.", tone: "err" });
+      return null;
+    });
+    // Mesmo nome em dois falantes junta os dois no servidor (#444): traz a lista e as falas já juntas.
+    if (updated && updated.speakers.length < speakers.length) {
+      onChange((x) => ({ ...x, speakers: updated.speakers, segments: updated.segments, speakerStats: updated.speakerStats }));
+      toast({ text: "Falantes com o mesmo nome viraram um só.", tone: "ok" });
+    }
   }
 
   return (
@@ -742,7 +750,7 @@ function SummaryTab({ m, onChange }: { m: Meeting; onChange: (fn: (m: Meeting) =
       </section>
       <section aria-labelledby="falantes-t" className="border-t border-line pt-4">
         <SectionLabel className="mb-1"><span id="falantes-t">Falantes</span></SectionLabel>
-        {m.mine && <p className="mb-3 text-[12px] text-mute">{(m.participants?.length ?? 0) > 0 ? "Toque em quem estava na chamada ou digite o nome. A transcrição inteira se atualiza." : "Dê um nome e a transcrição inteira se atualiza."}</p>}
+        {m.mine && <p className="mb-3 text-[12px] text-mute">{(m.participants?.length ?? 0) > 0 ? "Toque em quem estava na chamada ou digite o nome. A transcrição inteira se atualiza." : "Dê um nome e a transcrição inteira se atualiza."} Se a mesma pessoa aparecer duas vezes, dê o mesmo nome às duas e elas viram uma só.</p>}
         <ul className="flex flex-col gap-2">
           {m.speakers.map((s) => (
             <li key={s.label} className="flex flex-col gap-1.5">
