@@ -47,6 +47,8 @@ public class QueueService {
         Instant eta = ahead == 0 && quota.groqDeadlineStands(job)
                 ? now
                 : forecast(now, ahead + quota.audioToSend(job, (int) own), quota.remaining());
+        Instant released = now.plusSeconds(quota.sttAllBlockedSec());
+        if (released.isAfter(eta)) eta = released;
         OffsetDateTime runAfter = job.getRunAfter();
         if (runAfter != null && runAfter.toInstant().isAfter(eta)) eta = runAfter.toInstant();
         return text(now, eta, zone);

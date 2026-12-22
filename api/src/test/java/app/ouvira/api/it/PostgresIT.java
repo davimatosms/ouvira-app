@@ -61,7 +61,7 @@ public abstract class PostgresIT {
     @BeforeEach
     protected void limparDados() {
         // CASCADE limpa tudo que referencia app_user (meeting, job, speaker, segment, summary, task...).
-        jdbc.execute("TRUNCATE app_user, groq_usage RESTART IDENTITY CASCADE");
+        jdbc.execute("TRUNCATE app_user, groq_usage, groq_turbo_usage RESTART IDENTITY CASCADE");
     }
 
     @Autowired

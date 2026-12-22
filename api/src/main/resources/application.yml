@@ -109,6 +109,7 @@ ouvira:
       llm-requests-per-day: ${GROQ_LLM_RPD:1000}                    # 1K RPD
       llm-tokens-per-minute: ${GROQ_LLM_TPM:8000}                   # 8K TPM
       llm-tokens-per-day: ${GROQ_LLM_TPD:200000}                    # 200K TPD
+    stt-fallback-model: ${GROQ_STT_FALLBACK_MODEL:whisper-large-v3-turbo}  # cota própria; vazio desliga
     live-reserve-requests-per-day: 40        # pedidos do dia que o ao vivo não usa (ficam para as gravadas)
     estimate:
       tokens-per-audio-second: 5     # fala em PT-BR ~ 5 tokens por segundo (entrada + saída do resumo)

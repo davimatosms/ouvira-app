@@ -124,6 +124,7 @@ class LiveTranscriptionPostgresIT extends PostgresIT {
         HttpHeaders zerou = new HttpHeaders();
         zerou.add("x-ratelimit-remaining-requests", "0");
         quota.recordAudio(0, zerou);
+        quota.recordTurboAudio(0, zerou); // os dois modelos sem pedidos
         long id = interno(live.start(ana, null).id());
         trecho(ana, id, 0, 0);
         trecho(ana, id, 1, 30_000);
@@ -132,6 +133,18 @@ class LiveTranscriptionPostgresIT extends PostgresIT {
         verify(stt, never()).transcribe(any(), anyString());
         trecho(ana, id, 2, 35_000); // a gravação continua aceitando trechos
         assertEquals(2, jdbc.queryForObject("SELECT live_last_seq FROM meeting WHERE id = ?", Integer.class, id));
+    }
+
+    /** V41: o modelo reserva conta na própria tabela, sem mexer na que a versão anterior da API lê. */
+    @Test
+    void usoDoTurboContaSeparadoDoPrincipal(@Autowired app.ouvira.api.repository.GroqUsageRepository usage) {
+        var janela = java.time.OffsetDateTime.parse("2031-05-01T00:00Z");
+        usage.add("STT", "DAY", janela, 100, 1, 0, null, null);
+        usage.add("STT_TURBO", "DAY", janela, 40, 1, 0, 99L, null);
+        usage.add("STT_TURBO", "DAY", janela, 2, 1, 0, null, null);
+        assertEquals(100, usage.find("STT", "DAY", janela).audioSeconds());
+        assertEquals(42, usage.find("STT_TURBO", "DAY", janela).audioSeconds());
+        assertEquals(2, usage.find("STT_TURBO", "DAY", janela).requests());
     }
 
     /** A API devolve o id público (#161); o serviço ainda recebe a chave interna. */

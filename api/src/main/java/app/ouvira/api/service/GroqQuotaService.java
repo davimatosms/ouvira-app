@@ -6,9 +6,12 @@ import app.ouvira.api.provider.AudioConverter;
 import app.ouvira.api.provider.AudioStorage;
 import app.ouvira.api.repository.GroqUsageRepository;
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -33,6 +36,7 @@ public class GroqQuotaService {
     private static final Logger log = LoggerFactory.getLogger(GroqQuotaService.class);
 
     public static final String STT = "STT";
+    public static final String STT_TURBO = "STT_TURBO";
     public static final String LLM = "LLM";
     static final String HOUR = "HOUR";
     static final String DAY = "DAY";
@@ -107,7 +111,59 @@ public class GroqQuotaService {
         this.liveReserveRequests = requests;
     }
 
+    /** Há um modelo reserva de transcrição, com cota própria? */
+    private boolean turbo;
+
+    @Value("${ouvira.groq.stt-fallback-model:whisper-large-v3-turbo}")
+    void setFallbackModel(String model) {
+        this.turbo = !model.isBlank();
+    }
+
+    private List<String> sttKinds() {
+        return turbo ? List.of(STT_TURBO, STT) : List.of(STT);
+    }
+
+    /** Modelo que a Groq recusou: até quando, e se o prazo veio dela ({@code known}) ou é o nosso mínimo. */
+    private record Block(Instant until, boolean known) {}
+
+    /** A cota é da conta: a recusa vale para todos os jobs e para o ao vivo. */
+    private final Map<String, Block> blocks = new ConcurrentHashMap<>();
+
+    public void sttModelRefused(boolean turboModel, long retryAfterSec) {
+        blocks.put(turboModel ? STT_TURBO : STT, new Block(
+                clock.instant().plusSeconds(retryAfterSec > 0 ? retryAfterSec : MIN_BACKOFF_SEC), retryAfterSec > 0));
+    }
+
+    /** Segundos até o modelo liberar; 0 = pode chamar. */
+    public long sttBlockedSec(boolean turboModel) {
+        return blockedSec(turboModel ? STT_TURBO : STT);
+    }
+
+    private long blockedSec(String kind) {
+        Block b = blocks.get(kind);
+        if (b == null) return 0;
+        long millis = Duration.between(clock.instant(), b.until()).toMillis();
+        return millis <= 0 ? 0 : (millis + 999) / 1000;
+    }
+
+    /** Segundos até o primeiro modelo liberar; 0 se algum já está livre. A previsão usa o mesmo prazo. */
+    public long sttAllBlockedSec() {
+        return sttKinds().stream().mapToLong(this::blockedSec).min().orElse(0);
+    }
+
+    /** Para reagendar: o menor prazo entre os recusados; 0 quando a Groq não informou prazo nenhum. */
+    public long sttRetrySec() {
+        List<String> active = sttKinds().stream().filter(k -> blockedSec(k) > 0).toList();
+        if (active.stream().noneMatch(k -> blocks.get(k).known())) return 0;
+        return active.stream().mapToLong(this::blockedSec).min().orElse(0);
+    }
+
     // ---- registro (chamado pelos providers) ----
+
+    /** Uso do modelo reserva, contado à parte. */
+    public void recordTurboAudio(int audioSeconds, HttpHeaders headers) {
+        record(STT_TURBO, audioSeconds, 0, headers);
+    }
 
     public void recordAudio(int audioSeconds, HttpHeaders headers) {
         record(STT, audioSeconds, 0, headers);
@@ -169,18 +225,19 @@ public class GroqQuotaService {
         Cost cost = estimate(duration);
         OffsetDateTime hour = hourStart();
         OffsetDateTime day = dayStart();
-        GroqUsage sttHour = repo.find(STT, HOUR, hour);
-        GroqUsage sttDay = repo.find(STT, DAY, day);
         GroqUsage llmDay = repo.find(LLM, DAY, day);
 
         OffsetDateTime until = null;
         long toSend = audioToSend(job, duration);
-        if (!groqDeadlineStands(job) && !fits(sttHour.audioSeconds(), toSend, audioPerHour - liveReserve())) {
+        // basta um modelo ter cota; a reserva da hora para o ao vivo fica no modelo que ele usa primeiro
+        boolean hourOk = sttKinds().stream().anyMatch(k -> fits(repo.find(k, HOUR, hour).audioSeconds(), toSend,
+                audioPerHour - (k.equals(sttKinds().get(0)) ? liveReserve() : 0)));
+        if (!groqDeadlineStands(job) && !hourOk) {
             until = hour.plusHours(1);
         }
-        boolean dayFull = !fits(sttDay.audioSeconds(), toSend, audioPerDay)
-                || !fits(llmDay.tokens(), cost.tokens(), tokensPerDay)
-                || exhausted(sttDay) || exhausted(llmDay);
+        boolean sttDayOk = sttKinds().stream().map(k -> repo.find(k, DAY, day))
+                .anyMatch(u -> !exhausted(u) && fits(u.audioSeconds(), toSend, audioPerDay));
+        boolean dayFull = !sttDayOk || !fits(llmDay.tokens(), cost.tokens(), tokensPerDay) || exhausted(llmDay);
         if (dayFull) {
             until = day.plusDays(1);
         }
@@ -244,8 +301,17 @@ public class GroqQuotaService {
      * confere contra o limite inteiro. Para antes de chegar aos pedidos do dia reservados às gravadas. Sem cota, a transcrição fica para o fim da reunião.
      */
     public boolean liveAllowed(int audioSeconds) {
-        GroqUsage sttHour = repo.find(STT, HOUR, hourStart());
-        GroqUsage sttDay = repo.find(STT, DAY, dayStart());
+        return sttKinds().stream().anyMatch(k -> liveAllowed(k, audioSeconds));
+    }
+
+    /** O mesmo, para um modelo só: a reserva de pedidos vale em cada um. */
+    public boolean liveAllowed(boolean turboModel, int audioSeconds) {
+        return liveAllowed(turboModel ? STT_TURBO : STT, audioSeconds);
+    }
+
+    private boolean liveAllowed(String kind, int audioSeconds) {
+        GroqUsage sttHour = repo.find(kind, HOUR, hourStart());
+        GroqUsage sttDay = repo.find(kind, DAY, dayStart());
         return !exhausted(sttHour) && !exhausted(sttDay)
                 && sttDay.requests() < requestsPerDay - liveReserveRequests
                 && sttHour.audioSeconds() + audioSeconds <= audioPerHour
@@ -274,15 +340,22 @@ public class GroqQuotaService {
     public Remaining remaining() {
         OffsetDateTime hour = hourStart();
         OffsetDateTime day = dayStart();
-        long dayCapacity = Math.min(audioPerDay, Math.max(0, Math.round((tokensPerDay - overheadTokens) / tokensPerAudioSecond)));
-        GroqUsage sttHour = repo.find(STT, HOUR, hour);
-        GroqUsage sttDay = repo.find(STT, DAY, day);
+        // com o modelo reserva, a cota de áudio dos dois soma; os tokens do resumo continuam um teto só
+        int models = sttKinds().size();
+        long dayCapacity = Math.min(audioPerDay * models, Math.max(0, Math.round((tokensPerDay - overheadTokens) / tokensPerAudioSecond)));
         GroqUsage llmDay = repo.find(LLM, DAY, day);
+        long sttDayLeft = 0;
+        long sttHourLeft = 0;
+        for (String kind : sttKinds()) {
+            GroqUsage used = repo.find(kind, DAY, day);
+            if (exhausted(used)) continue;
+            sttDayLeft += Math.max(0, audioPerDay - used.audioSeconds());
+            sttHourLeft += Math.max(0, audioPerHour - repo.find(kind, HOUR, hour).audioSeconds());
+        }
         long tokenDayLeftAsAudio = Math.max(0, Math.round((tokensPerDay - llmDay.tokens()) / tokensPerAudioSecond));
-        long dayLeft = Math.min(Math.max(0, audioPerDay - sttDay.audioSeconds()), tokenDayLeftAsAudio);
-        if (exhausted(sttDay) || exhausted(llmDay)) dayLeft = 0;
-        long hourLeft = Math.min(Math.max(0, audioPerHour - sttHour.audioSeconds()), dayLeft);
-        return new Remaining(hourLeft, dayLeft, Math.min(audioPerHour, dayCapacity), dayCapacity,
+        long dayLeft = exhausted(llmDay) ? 0 : Math.min(sttDayLeft, tokenDayLeftAsAudio);
+        long hourLeft = Math.min(sttHourLeft, dayLeft);
+        return new Remaining(hourLeft, dayLeft, Math.min(audioPerHour * models, dayCapacity), dayCapacity,
                 hour.plusHours(1), day.plusDays(1));
     }
 
