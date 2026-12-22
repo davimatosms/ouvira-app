@@ -122,8 +122,8 @@ def aviso_erro(x, y, w, texto):
 # ------------------------------------------------------------ cards
 def card_agendas(y, conectada, permissao=False):
     p, hh = cabeca(y, "Agendas conectadas", "Atualizar agora" if conectada else None)
-    t, n0 = linhas(X0 + 20, y + hh + 30, "O Ouvira lê os eventos e só muda um convite quando você pede: põe o robô como convidado nas "
-                  "reuniões que você organiza. O acesso fica cifrado e você pode desconectar quando quiser.", CW - 40)
+    t, n0 = linhas(X0 + 20, y + hh + 30, "O Ouvira lê os eventos e só muda um convite quando você pede: põe o robô como convidado na "
+                  "reunião que você escolher. O acesso fica cifrado e você pode desconectar quando quiser.", CW - 40)
     p.append(t)
     extra = (n0 - 1) * 18
     yy = y + hh + 46 + extra
