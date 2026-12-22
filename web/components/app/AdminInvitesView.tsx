@@ -96,7 +96,7 @@ export function AdminInvitesView() {
             }}
           >
             <input type="number" min={1} max={200} value={count} onChange={(e) => setCount(Number(e.target.value))} aria-label="Quantas pessoas convidar" className={`${inputClass} w-24`} />
-            <Button type="submit" disabled={busy !== null}>{busy === "next" ? "Convidando..." : "Convidar próximos"}</Button>
+            <Button type="submit" disabled={busy !== null} className="shrink-0 whitespace-nowrap">{busy === "next" ? "Convidando..." : "Convidar próximos"}</Button>
           </form>
           {queue.data != null && (
             <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[13px] text-ink-2">

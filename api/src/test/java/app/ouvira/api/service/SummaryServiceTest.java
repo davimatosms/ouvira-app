@@ -8,6 +8,7 @@ import static org.mockito.Mockito.*;
 import app.ouvira.api.dto.MeetingSummary;
 import app.ouvira.api.provider.LlmClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -40,6 +41,17 @@ class SummaryServiceTest {
                     "x".repeat(charsEach)));
         }
         return out;
+    }
+
+    @Test
+    void calendarioListaOsProximos14DiasComViradaDeMesEDeAno() {
+        String c = SummaryService.calendar(LocalDate.of(2026, 12, 22));
+        assertTrue(c.contains("2026-12-25 (sexta-feira)\n2026-12-26 (sábado)"));
+        assertTrue(c.contains("2026-12-31 (quinta-feira)\n2027-01-01 (sexta-feira)"));
+        assertFalse(c.contains("2026-12-22"));
+        assertTrue(c.endsWith("2027-01-05 (terça-feira)"));
+        assertEquals(15, c.lines().count());
+        assertTrue(SummaryService.calendar(LocalDate.of(2026, 11, 29)).contains("2026-11-30 (segunda-feira)\n2026-12-01 (terça-feira)"));
     }
 
     @Test

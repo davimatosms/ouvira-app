@@ -33,3 +33,7 @@ test("copiarTarefas: falante sem nome vira 'Falante N'", () => {
   assert.equal(copiarTarefas([{ text: "Testar", owner: "SPEAKER_01", due: null, done: false }], falantes), "[ ] Testar (Falante 1)");
   assert.equal(copiarTarefas([], falantes), "");
 });
+
+test("copiarTarefas mostra prazo ISO como dd/mm/aaaa", () => {
+  assert.equal(copiarTarefas([{ text: "Enviar convites", owner: null, due: "2026-12-25", done: false }]), "[ ] Enviar convites (25/12/2026)");
+});

@@ -30,6 +30,8 @@ public class AdminWaitlistRepository {
     /**
      * Mais recentes primeiro. Os e-mails da lista já são guardados em minúsculas. O estado do convite segue
      * {@code Invite.status(now)}: usado, revogado, vencido ou pendente.
+     * Convite da pessoa = o ligado à inscrição ou enviado ao mesmo e-mail; havendo mais de um, vale o usado, depois o
+     * pendente, depois o mais recente (uma linha por inscrição).
      */
     public List<Row> page(Collection<String> teamEmails, OffsetDateTime now, int limit, int offset) {
         return jdbc.query("""
@@ -41,14 +43,18 @@ public class AdminWaitlistRepository {
                             else 'PENDING' end,
                        (select count(*) from waitlist r where r.referred_by = w.id and r.confirmed_at is not null)
                   from waitlist w
-                  left join invite i on i.waitlist_id = w.id
+                  left join lateral (
+                        select * from invite c where c.waitlist_id = w.id or c.email = w.email
+                         order by (c.used_at is not null) desc, (c.revoked_at is null and c.expires_at > ?) desc,
+                                  c.created_at desc, c.id desc
+                         limit 1) i on true
                  order by w.created_at desc, w.id desc
                  limit ? offset ?
                 """.formatted(TEAM),
                 (rs, n) -> new Row(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4),
                         rs.getString(5), rs.getString(6), rs.getObject(7, OffsetDateTime.class),
                         rs.getObject(8, OffsetDateTime.class), rs.getBoolean(9), rs.getString(10), rs.getLong(11)),
-                String.join(",", teamEmails), now, limit, offset);
+                String.join(",", teamEmails), now, now, limit, offset);
     }
 
     /** Até 20 origens, da que mais trouxe gente para a que menos. Cadastros da equipe ficam de fora. */

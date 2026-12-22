@@ -20,6 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 /**
@@ -78,7 +79,13 @@ public class SummaryService {
     }
 
     private String dateBlock(LocalDate meetingDate) {
-        return "DATA DA REUNIÃO: " + dateLine(meetingDate) + "\n" + template("datas") + "\n\n";
+        return "DATA DA REUNIÃO: " + dateLine(meetingDate) + "\n" + template("datas") + "\n" + calendar(meetingDate) + "\n\n";
+    }
+
+    /** O modelo erra a conta de "sexta-feira" (#502): damos a data de cada um dos próximos 14 dias para ele copiar. */
+    static String calendar(LocalDate meetingDate) {
+        return meetingDate.plusDays(1).datesUntil(meetingDate.plusDays(15)).map(SummaryService::dateLine)
+                .collect(Collectors.joining("\n", "CALENDÁRIO dos próximos dias:\n", ""));
     }
 
     String mapPrompt(String type, String text, int part, int total, LocalDate meetingDate) {

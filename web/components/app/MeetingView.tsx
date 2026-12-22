@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Avatar, cx } from "@/components/ui/primitives";
 import { ApiError, IS_DEMO, api } from "@/lib/api";
+import { prazoCsv } from "@/lib/csv";
 import { copiarDecisoes, copiarTarefas, nomeArquivo, reuniaoTxt, transcricaoSrt, transcricaoVtt } from "@/lib/exportarReuniao";
 import { FAILURES, FAILURE_STEPS, failureOf } from "@/lib/failures";
 import { FEATURES } from "@/lib/features";
@@ -628,7 +629,7 @@ function TranscriptPanel({ m, pos, playing, seekTo, onSeekDone, onSeek }: { m: M
           {m.speakers.map((s) => (
             <button key={s.label} type="button" aria-pressed={who === s.label} onClick={() => setWho(who === s.label ? "" : s.label)} className={cx("inline-flex h-[30px] items-center gap-1.5 rounded-md border px-2.5 text-[12px] font-medium", who === s.label ? "border-azul-line bg-azul-soft text-ink" : "border-line bg-white text-ink-2 hover:bg-sand")}>
               <span aria-hidden className="size-2 rounded-full" style={{ background: SPEAKERS[s.color % 6] }} />
-              {spName(s, s.label).split(" ")[0]}
+              {/^SPEAKER_/.test(s.name) ? spName(s, s.label) : s.name.split(" ")[0]}
             </button>
           ))}
         </div>
@@ -850,7 +851,7 @@ function TaskList({ tasks, m, onChange, seek }: { tasks: Task[]; m: Meeting; onC
               <p className={cx("text-[13px] leading-[19px]", t.done && "text-mute line-through")}>{t.text}</p>
               <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-mute">
                 {owner ? <><Avatar letter={initials(owner)} speaker={(sp?.color ?? 0) % 6} size={16} className="!text-[9px]" /> {owner}</> : "Sem responsável"}
-                {t.due && <span>· {t.due}</span>}
+                {t.due && <span>· {prazoCsv(t.due)}</span>}
                 {seek && <button type="button" onClick={() => seek(t.startSec)} className="inline-flex items-center gap-1 font-medium text-azul-2 hover:underline"><ClockIcon className="size-3" /> {clock(t.startSec)}</button>}
               </p>
             </div>
