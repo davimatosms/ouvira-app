@@ -118,7 +118,14 @@ public class GroqSpeechToText implements SpeechToText {
                     reused++;
                     continue;
                 }
-                List<Transcript.Segment> part = transcribeChunk(chunk, language);
+                List<Transcript.Segment> part;
+                try {
+                    part = transcribeChunk(chunk, language);
+                } catch (RateLimitedException e) {
+                    // os pedaços anteriores estão no cache: a retomada só precisa de cota para o que vem daqui em diante
+                    long pending = Math.max(1, converter.durationSec(audio) - chunk.offsetMs() / 1000);
+                    throw new RateLimitedException(e.getMessage(), e.getRetryAfterSec(), pending);
+                }
                 remember(key, part);
                 parts.add(part);
             }

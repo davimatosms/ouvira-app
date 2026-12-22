@@ -8,6 +8,7 @@ import app.ouvira.api.model.Meeting;
 import app.ouvira.api.model.MeetingErrorCode;
 import app.ouvira.api.repository.JobQueueRepository;
 import app.ouvira.api.repository.MeetingRepository;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -41,11 +42,13 @@ public class JobWorker {
     private final AdminAlertService alerts;
     private final WebhookService webhooks;
     private final TransactionTemplate tx;
+    private final Clock clock;
     private final boolean enabled;
     private final Duration stuckAfter;
 
     public JobWorker(JobQueueRepository jobs, MeetingRepository meetings, MeetingPipeline pipeline,
                      PlatformTransactionManager txManager, GroqQuotaService quota, AdminAlertService alerts, WebhookService webhooks,
+                     Clock clock,
                      @Value("${ouvira.worker.enabled:true}") boolean enabled,
                      @Value("${ouvira.worker.stuck-minutes:30}") long stuckMinutes) {
         this.jobs = jobs;
@@ -55,6 +58,7 @@ public class JobWorker {
         this.alerts = alerts;
         this.webhooks = webhooks;
         this.tx = new TransactionTemplate(txManager);
+        this.clock = clock;
         this.enabled = enabled;
         this.stuckAfter = Duration.ofMinutes(stuckMinutes);
     }
@@ -137,12 +141,14 @@ public class JobWorker {
         long id = job.getId();
         try {
             pipeline.run(job);
+            quota.forget(id);
             log.info("Job {} concluído", id);
         } catch (PermanentJobException e) {
             log.warn("Job {} falhou sem nova tentativa: {}", id, e.getMessage());
             failure(id, e.getMessage(), e.getCode(), true);
         } catch (RateLimitedException e) {
             log.warn("Job {} reagendado: cota do fornecedor esgotada ({} s)", id, e.getRetryAfterSec());
+            if (e.getPendingAudioSec() > 0) quota.sttRefused(id, e.getPendingAudioSec());
             reschedule(id, e.getRetryAfterSec());
         } catch (LlmRateLimitException e) {
             log.warn("Job {} falhou: limite da Groq no resumo", id);
@@ -159,7 +165,7 @@ public class JobWorker {
             job.setStatus(Job.QUEUED);
             job.setLockedAt(null);
             job.setAttempts(Math.max(0, job.getAttempts() - 1));
-            job.setRunAfter(OffsetDateTime.now().plusSeconds(Math.max(seconds, 1)));
+            job.setRunAfter(OffsetDateTime.now(clock).plusSeconds(Math.max(seconds, 1)));
             jobs.save(job);
             meetings.findById(job.getMeetingId()).ifPresent(m -> {
                 m.setStatus(Meeting.QUEUED);
@@ -175,7 +181,10 @@ public class JobWorker {
         Job failed = tx.execute(status -> jobs.findById(jobId)
                 .filter(job -> retryOrFail(job, message, code, permanent))
                 .orElse(null));
-        if (failed != null) alertFailed(failed, code, message);
+        if (failed != null) {
+            quota.forget(jobId);
+            alertFailed(failed, code, message);
+        }
     }
 
     /** Alerta ao admin quando o job falha de vez. Deduplicado por código de erro (uma vez por janela). */

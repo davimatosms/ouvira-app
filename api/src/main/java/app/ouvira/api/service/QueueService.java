@@ -42,8 +42,11 @@ public class QueueService {
         Instant now = clock.instant();
         if (Job.PROCESSING.equals(job.getStatus())) return text(now, now, zone);
         long own = job.getAudioSeconds() == null ? defaultAudioSeconds : job.getAudioSeconds();
-        long total = jobs.sumAudioSecondsAhead(job.getId(), defaultAudioSeconds) + own;
-        Instant eta = forecast(now, total, quota.remaining());
+        long ahead = jobs.sumAudioSecondsAhead(job.getId(), defaultAudioSeconds);
+        // sem ninguém na frente e com prazo dado pela Groq, a espera é o run_after (abaixo), não a nossa estimativa
+        Instant eta = ahead == 0 && quota.groqDeadlineStands(job)
+                ? now
+                : forecast(now, ahead + quota.audioToSend(job, (int) own), quota.remaining());
         OffsetDateTime runAfter = job.getRunAfter();
         if (runAfter != null && runAfter.toInstant().isAfter(eta)) eta = runAfter.toInstant();
         return text(now, eta, zone);

@@ -9,7 +9,9 @@ import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -53,6 +55,9 @@ public class GroqQuotaService {
     private final double tokensPerAudioSecond;
     private final long overheadTokens;
     private long liveReservePerMeeting = 900;
+
+    /** Jobs recusados pela Groq no meio da transcrição: segundos de áudio que ainda faltam. */
+    private final Map<Long, Long> pendingByJob = new ConcurrentHashMap<>();
 
     public GroqQuotaService(GroqUsageRepository repo, GroqQuotaAlert alert, AudioStorage storage,
                             AudioConverter converter, Clock clock,
@@ -146,16 +151,45 @@ public class GroqQuotaService {
         GroqUsage llmDay = repo.find(LLM, DAY, day);
 
         OffsetDateTime until = null;
-        if (!fits(sttHour.audioSeconds(), cost.audioSeconds(), audioPerHour - liveReserve())) {
+        long toSend = audioToSend(job, duration);
+        if (!groqDeadlineStands(job) && !fits(sttHour.audioSeconds(), toSend, audioPerHour - liveReserve())) {
             until = hour.plusHours(1);
         }
-        boolean dayFull = !fits(sttDay.audioSeconds(), cost.audioSeconds(), audioPerDay)
+        boolean dayFull = !fits(sttDay.audioSeconds(), toSend, audioPerDay)
                 || !fits(llmDay.tokens(), cost.tokens(), tokensPerDay)
                 || exhausted(sttDay) || exhausted(llmDay);
         if (dayFull) {
             until = day.plusDays(1);
         }
         return Optional.ofNullable(until);
+    }
+
+    /**
+     * A Groq recusou o job no meio da transcrição e disse quando voltar; {@code pendingSeconds} é o que falta enviar.
+     * Fica só na memória, como os pedaços já transcritos: se a API reiniciar, os dois se perdem juntos.
+     */
+    public void sttRefused(long jobId, long pendingSeconds) {
+        pendingByJob.put(jobId, pendingSeconds);
+    }
+
+    /** O job terminou (ou desistiu): esquece a recusa. */
+    public void forget(long jobId) {
+        pendingByJob.remove(jobId);
+    }
+
+    /** Áudio que o job ainda vai mandar para a Groq: tudo ou, depois de uma recusa, só o que falta. */
+    long audioToSend(Job job, int duration) {
+        Long pending = job.getId() == null ? null : pendingByJob.get(job.getId());
+        return pending == null ? duration : pending;
+    }
+
+    /**
+     * Depois de uma recusa, o prazo da Groq (já no {@code run_after}) vale mais que a nossa estimativa por hora cheia:
+     * a janela dela é móvel. Se ainda for cedo, ela recusa de novo com outro prazo. A reserva da transcrição ao vivo
+     * continua valendo.
+     */
+    boolean groqDeadlineStands(Job job) {
+        return job.getId() != null && pendingByJob.containsKey(job.getId()) && liveReserve() == 0;
     }
 
     /**
