@@ -8,6 +8,7 @@ import static org.mockito.Mockito.*;
 import app.ouvira.api.dto.MeetingSummary;
 import app.ouvira.api.provider.LlmClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -40,6 +41,29 @@ class SummaryServiceTest {
                     "x".repeat(charsEach)));
         }
         return out;
+    }
+
+    @Test
+    void calendarioListaOsProximos14DiasMarcandoASemana() {
+        String c = SummaryService.calendar(LocalDate.of(2026, 12, 22)); // terça
+        assertTrue(c.contains("2026-12-25 (sexta-feira) [esta semana]"));
+        assertTrue(c.contains("2026-12-27 (domingo) [esta semana]\n2026-12-28 (segunda-feira) [semana que vem]"));
+        assertTrue(c.contains("2026-12-31 (quinta-feira) [semana que vem]\n2027-01-01 (sexta-feira) [semana que vem]"));
+        assertFalse(c.contains("2026-12-22"));
+        assertTrue(c.endsWith("2027-01-05 (terça-feira) [daqui a duas semanas]"));
+        assertEquals(15, c.lines().count());
+        // segunda e domingo: os dois extremos ainda alcançam a semana que vem inteira
+        assertTrue(SummaryService.calendar(LocalDate.of(2026, 12, 21)).contains("2027-01-03 (domingo) [semana que vem]"));
+        assertTrue(SummaryService.calendar(LocalDate.of(2026, 11, 29)).contains("2026-11-30 (segunda-feira) [semana que vem]\n2026-12-01 (terça-feira) [semana que vem]"));
+    }
+
+    @Test
+    void promptSeparaQueVemDeDaSemanaQueVem() {
+        String p = service.mapPrompt("geral", "x", 1, 1, LocalDate.of(2026, 12, 22));
+        assertTrue(p.contains("inclusive quando a fala disser só \"que vem\" (\"sexta que vem\")"));
+        assertTrue(p.contains("Só com \"da semana que vem\" ou \"da próxima semana\""));
+        assertTrue(p.contains("2026-12-25 (sexta-feira) [esta semana]")); // "sexta que vem": primeira linha
+        assertTrue(p.contains("2027-01-01 (sexta-feira) [semana que vem]")); // "sexta da semana que vem"
     }
 
     @Test

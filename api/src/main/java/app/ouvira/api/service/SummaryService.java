@@ -9,7 +9,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.time.temporal.TemporalAdjusters;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -20,6 +23,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 /**
@@ -78,7 +82,18 @@ public class SummaryService {
     }
 
     private String dateBlock(LocalDate meetingDate) {
-        return "DATA DA REUNIÃO: " + dateLine(meetingDate) + "\n" + template("datas") + "\n\n";
+        return "DATA DA REUNIÃO: " + dateLine(meetingDate) + "\n" + template("datas") + "\n" + calendar(meetingDate) + "\n\n";
+    }
+
+    private static final List<String> WEEKS = List.of("esta semana", "semana que vem", "daqui a duas semanas");
+
+    /** O modelo erra a conta de "sexta-feira" (#502): damos a data de cada um dos próximos 14 dias para ele copiar. */
+    static String calendar(LocalDate meetingDate) {
+        // semana de segunda a domingo; 14 dias sempre alcançam o domingo da semana que vem
+        LocalDate monday = meetingDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        return meetingDate.plusDays(1).datesUntil(meetingDate.plusDays(15))
+                .map(d -> dateLine(d) + " [" + WEEKS.get((int) ChronoUnit.WEEKS.between(monday, d)) + "]")
+                .collect(Collectors.joining("\n", "CALENDÁRIO dos próximos dias:\n", ""));
     }
 
     String mapPrompt(String type, String text, int part, int total, LocalDate meetingDate) {

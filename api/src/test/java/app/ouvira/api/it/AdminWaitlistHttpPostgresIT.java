@@ -43,7 +43,7 @@ class AdminWaitlistHttpPostgresIT extends PostgresIT {
                 """, Long.class, email, quando, source);
     }
 
-    private void convite(long waitlistId, String email, String expira, boolean usado, boolean revogado) {
+    private void convite(Long waitlistId, String email, String expira, boolean usado, boolean revogado) {
         jdbc.update("""
                 INSERT INTO invite (waitlist_id, email, code_hash, expires_at, used_at, revoked_at)
                 VALUES (?, ?, md5(random()::text), ?::timestamptz,
@@ -115,6 +115,28 @@ class AdminWaitlistHttpPostgresIT extends PostgresIT {
         mvc.perform(post("/api/waitlist").contentType(MediaType.APPLICATION_JSON).content(json))
                 .andExpect(status().isCreated());
         Thread.sleep(5); // created_at diferente para a ordem ser estável
+    }
+
+    @Test
+    void conviteEnviadoPorEmailApareceSemDuplicarALinha() throws Exception {
+        String admin = "Bearer " + jwt.issue(users.save(new AppUser("davi@x.com")));
+        long ana = inscricao("ana@y.com", "2026-12-15T11:30:00Z", "hero");
+        inscricao("bia@z.com", "2026-12-15T11:45:00Z", "hero");
+        inscricao("caio@w.com", "2026-12-15T11:50:00Z", "hero");
+        // ana: convite da lista pendente e outro por e-mail já usado: vale o usado
+        convite(ana, "ana@y.com", "2999-01-01T00:00:00Z", false, false);
+        convite(null, "ana@y.com", "2999-01-01T00:00:00Z", true, false);
+        // bia: pendente vale mais que um revogado criado depois
+        convite(null, "bia@z.com", "2999-01-01T00:00:00Z", false, false);
+        convite(null, "bia@z.com", "2999-01-01T00:00:00Z", false, true);
+        convite(null, "caio@w.com", "2999-01-01T00:00:00Z", false, false);
+
+        mvc.perform(get("/api/admin/waitlist").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.entries.length()").value(3))
+                .andExpect(jsonPath("$.entries[0].inviteStatus").value("PENDING"))
+                .andExpect(jsonPath("$.entries[1].inviteStatus").value("PENDING"))
+                .andExpect(jsonPath("$.entries[2].inviteStatus").value("USED"));
     }
 
     @Test
