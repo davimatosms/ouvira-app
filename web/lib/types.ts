@@ -12,6 +12,8 @@ export type Me = User & {
   notifyEmail?: boolean;
   /** O e-mail está em ADMIN_EMAILS: o menu mostra o painel do admin. A API continua decidindo o acesso. */
   admin?: boolean;
+  /** A pergunta de feedback ainda pode abrir sozinha (uma vez por pessoa). */
+  feedbackPrompt?: boolean;
 };
 /** Planos e cobrança (GET /api/plans, GET /api/me/subscription). Preços em centavos de real, por usuário por mês. */
 export type PlanCode = "FREE" | "PRO" | "EQUIPE" | "EMPRESA";
@@ -230,11 +232,15 @@ export type AdminMetrics = {
   meetings: { created: number; byStatus: Record<string, number>; bySource: Record<string, number>; failuresByErrorCode: Record<string, number>; successRate: number | null };
   processing: { avgSeconds: number | null; p50Seconds: number | null; p95Seconds: number | null; avgAudioMinutes: number | null; queuedJobs: number; oldestQueuedSeconds: number | null };
   usage: { audioMinutes: number; groqAudioSecondsToday: number; groqAudioDailyQuotaSeconds: number };
-  feedback: { count: number; avgRating: number | null };
+  /** `byContext` falta em API antiga. */
+  feedback: { count: number; avgRating: number | null; byContext?: { context: string | null; count: number; avgRating: number | null }[] };
   /** Lista de espera de sempre; `external` sem os e-mails dos admins. */
   waitlist: { total: number; external: number; lastExternalAt: string | null };
   daily: { date: string; meetingsCreated: number; meetingsDone: number; meetingsFailed: number; newUsers: number }[];
 };
+
+/** GET /api/admin/feedback: `text` nulo quando a pessoa só deu a nota. */
+export type AdminFeedback = { id: number; userEmail: string; text: string | null; rating: number | null; context: string | null; createdAt: string };
 
 /** Convite do beta (rotas /api/admin/invites). `link` só vem ao criar ou reenviar. */
 /** GET /api/admin/waitlist: e-mails da lista de espera, mais recentes primeiro (só admin). */

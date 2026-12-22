@@ -7,6 +7,8 @@ import { Avatar, cx } from "@/components/ui/primitives";
 import { Logo } from "@/components/ui/Logo";
 import { SkipLink } from "@/components/ui/SkipLink";
 import { atalhoDeAjuda, atalhoDeBusca, rotuloAtalho } from "@/lib/atalhos";
+import { emCampoDeTexto } from "@/lib/campoDeTexto";
+import { telaDoFeedback } from "@/lib/feedback";
 import { FEATURES } from "@/lib/features";
 import { hoursText, initials } from "@/lib/format";
 import { ONBOARDING_SKIP_KEY, useApp } from "./AppProvider";
@@ -99,8 +101,7 @@ function SidebarBody({ path, onNavigate, onFeedback, onAtalhos }: { path: string
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname() ?? "/app/";
   const router = useRouter();
-  const { openRecord, unread, clearUnread } = useApp();
-  const [feedback, setFeedback] = useState(false);
+  const { openRecord, unread, clearUnread, feedbackOpen, openFeedback, closeFeedback } = useApp();
   const [atalhos, setAtalhos] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const search = useRef<HTMLInputElement>(null);
@@ -176,7 +177,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh bg-bg lg:pl-[232px]">
       <SkipLink />
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[232px] flex-col border-r border-line bg-white lg:flex">
-        <SidebarBody path={path} onFeedback={() => setFeedback(true)} onAtalhos={() => setAtalhos(true)} />
+        <SidebarBody path={path} onFeedback={openFeedback} onAtalhos={() => setAtalhos(true)} />
       </aside>
 
       {drawer && (
@@ -186,7 +187,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <button type="button" onClick={() => setDrawer(false)} aria-label="Fechar menu" className="absolute right-2 top-2 grid size-8 place-items-center rounded-md text-mute hover:bg-sand">
               <CloseIcon className="size-[18px]" />
             </button>
-            <SidebarBody path={path} onNavigate={() => setDrawer(false)} onFeedback={() => { setDrawer(false); setFeedback(true); }} onAtalhos={() => { setDrawer(false); setAtalhos(true); }} />
+            <SidebarBody path={path} onNavigate={() => setDrawer(false)} onFeedback={() => { setDrawer(false); openFeedback(); }} onAtalhos={() => { setDrawer(false); setAtalhos(true); }} />
           </aside>
         </div>
       )}
@@ -202,6 +203,15 @@ export function Shell({ children }: { children: ReactNode }) {
           <span aria-hidden className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 peer-focus:block"><Kbd>Esc</Kbd></span>
         </form>
         <div className="ml-auto flex items-center gap-2">
+          {FEATURES.feedback && !path.startsWith("/app/admin") && (
+            // Fica no canto do cabeçalho, que é fixo: assim nunca cobre conteúdo. Some com modal ou gaveta aberta;
+            // só fica transparente (e não oculto) para o foco poder voltar a ele quando o modal fecha.
+            <button type="button" aria-haspopup="dialog" onClick={(e) => { e.currentTarget.focus(); openFeedback(); }} className="group flex h-11 min-w-11 items-center justify-center rounded-md [body:has([aria-modal=true])_&]:pointer-events-none [body:has([aria-modal=true])_&]:opacity-0">
+              <span className="flex h-8 items-center gap-1.5 rounded-md border border-azul-line bg-azul-soft px-2.5 text-[13px] font-medium text-azul-2 group-hover:border-azul">
+                <FeedbackIcon className="size-4" /> <span className="max-[359px]:sr-only">O que achou?</span>
+              </span>
+            </button>
+          )}
           <Link href="/app/" onClick={clearUnread} aria-label={unread ? `${unread} reunião pronta` : "Notificações"} className="relative grid size-8 place-items-center rounded-md text-ink-2 hover:bg-sand">
             <BellIcon className="size-4" />
             {unread > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-azul ring-2 ring-white" />}
@@ -218,7 +228,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
       <RecordModal />
       <UploadModal />
-      {FEATURES.feedback && <FeedbackModal open={feedback} onClose={() => setFeedback(false)} />}
+      {FEATURES.feedback && <FeedbackModal key={telaDoFeedback(path).context} open={feedbackOpen} onClose={closeFeedback} />}
       <AtalhosModal open={atalhos} onClose={() => setAtalhos(false)} />
     </div>
   );
@@ -239,11 +249,3 @@ export function ShellGate({ children }: { children: ReactNode }) {
 }
 
 const semAssinatura = () => () => {};
-
-/** Campo onde "/" é texto: input de digitação, textarea, select ou área editável. */
-function emCampoDeTexto(alvo: EventTarget | null): boolean {
-  if (!(alvo instanceof HTMLElement)) return false;
-  if (alvo.isContentEditable || alvo instanceof HTMLTextAreaElement || alvo instanceof HTMLSelectElement) return true;
-  if (!(alvo instanceof HTMLInputElement)) return false;
-  return !["checkbox", "radio", "button", "submit", "reset", "range", "color", "file", "image"].includes(alvo.type);
-}

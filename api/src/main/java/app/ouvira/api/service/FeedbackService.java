@@ -1,10 +1,12 @@
 package app.ouvira.api.service;
 
 import app.ouvira.api.dto.AdminFeedbackResponse;
+import app.ouvira.api.dto.FeedbackPromptResponse;
 import app.ouvira.api.dto.FeedbackRequest;
 import app.ouvira.api.dto.FeedbackResponse;
 import app.ouvira.api.exception.NotFoundException;
 import app.ouvira.api.model.Feedback;
+import app.ouvira.api.repository.AppUserRepository;
 import app.ouvira.api.repository.FeedbackRepository;
 import app.ouvira.api.repository.MeetingRepository;
 import java.time.Clock;
@@ -21,12 +23,15 @@ public class FeedbackService {
 
     private final FeedbackRepository feedback;
     private final MeetingRepository meetings;
+    private final AppUserRepository users;
     private final PublicIds ids;
     private final Clock clock;
 
-    public FeedbackService(FeedbackRepository feedback, MeetingRepository meetings, PublicIds ids, Clock clock) {
+    public FeedbackService(FeedbackRepository feedback, MeetingRepository meetings, AppUserRepository users,
+                           PublicIds ids, Clock clock) {
         this.feedback = feedback;
         this.meetings = meetings;
+        this.users = users;
         this.ids = ids;
         this.clock = clock;
     }
@@ -37,9 +42,20 @@ public class FeedbackService {
         java.util.UUID meetingPublicId = meetingId == null ? null : meetings.findByIdAndOwnerId(meetingId, userId)
                 .orElseThrow(() -> new NotFoundException("Reunião não encontrada.")).getPublicId();
         String context = req.context() == null || req.context().isBlank() ? null : req.context().trim();
-        Feedback saved = feedback.save(new Feedback(userId, meetingId, req.text().trim(), req.rating(), context,
+        String text = req.text() == null || req.text().isBlank() ? null : req.text().trim();
+        Feedback saved = feedback.save(new Feedback(userId, meetingId, text, req.rating(), context,
                 clock.instant()));
         return FeedbackResponse.of(saved, meetingPublicId);
+    }
+
+    /**
+     * Pede para abrir a pergunta sozinha. Só diz sim uma vez por pessoa, e nunca a quem já mandou feedback.
+     * A marca é gravada antes de a tela abrir: se a resposta se perder, a pergunta não aparece, em vez de repetir.
+     */
+    @Transactional
+    public FeedbackPromptResponse claimPrompt(long userId) {
+        boolean first = users.claimFeedbackPrompt(userId, clock.instant()) == 1;
+        return new FeedbackPromptResponse(first && !feedback.existsByUserId(userId));
     }
 
     public List<AdminFeedbackResponse> latest(Integer limit) {

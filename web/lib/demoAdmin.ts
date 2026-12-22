@@ -1,4 +1,4 @@
-import type { AdminInvite, AdminMetrics, AdminWaitlist, AdminWaitlistEntry } from "./types";
+import type { AdminFeedback, AdminInvite, AdminMetrics, AdminWaitlist, AdminWaitlistEntry } from "./types";
 
 /** Modo demo: métricas de mentira, estáveis (sem aleatório), só para ver a tela. */
 export function demoAdminMetrics(days: number): AdminMetrics {
@@ -26,7 +26,7 @@ export function demoAdminMetrics(days: number): AdminMetrics {
     },
     processing: { avgSeconds: 142, p50Seconds: 118, p95Seconds: 410, avgAudioMinutes: 23.4, queuedJobs: 1, oldestQueuedSeconds: 35 },
     usage: { audioMinutes: Math.round(done * 23.4), groqAudioSecondsToday: 5400, groqAudioDailyQuotaSeconds: 28800 },
-    feedback: { count: 6, avgRating: 4.3 },
+    feedback: { count: 6, avgRating: 3.6, byContext: [{ context: "/app/reuniao/", count: 3, avgRating: 4.5 }, { context: "/app/agenda/", count: 2, avgRating: 2.5 }, { context: "extensao", count: 1, avgRating: null }] },
     waitlist: { total: 23, external: 19, lastExternalAt: new Date(Date.now() - 42 * 60_000).toISOString() },
     daily,
   };
@@ -34,6 +34,14 @@ export function demoAdminMetrics(days: number): AdminMetrics {
 
 /** Modo demo dos convites do beta: lista em memória, links de mentira. */
 const DAY = 86400000;
+export const demoAdminFeedback = (): AdminFeedback[] => [
+  { id: 6, userEmail: "ana@exemplo.com", text: "O resumo acertou as decisões, mas trocou o nome de duas pessoas.", rating: 4, context: "/app/reuniao/", createdAt: iso(-0.1) },
+  { id: 5, userEmail: "bruno@exemplo.com", text: null, rating: 2, context: "/app/agenda/", createdAt: iso(-0.4) },
+  { id: 4, userEmail: "carla@exemplo.com", text: "A legenda <b>some</b> quando troco de aba.\nAconteceu duas vezes.", rating: null, context: "extensao 0.3.0 · meet", createdAt: iso(-1) },
+  { id: 3, userEmail: "ana@exemplo.com", text: "Queria ver a semana inteira.", rating: 3, context: "/app/agenda/", createdAt: iso(-2) },
+  { id: 2, userEmail: "bruno@exemplo.com", text: null, rating: 5, context: "/app/reuniao/", createdAt: iso(-3) },
+  { id: 1, userEmail: "carla@exemplo.com", text: "Muito bom!", rating: null, context: "/app/reuniao/", createdAt: iso(-4) },
+];
 let demoInvitesList: AdminInvite[] | null = null;
 let demoInviteSeq = 100;
 const iso = (offsetDays: number) => new Date(Date.now() + offsetDays * DAY).toISOString();

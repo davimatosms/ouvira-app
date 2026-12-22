@@ -1,13 +1,13 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cx } from "@/components/ui/primitives";
 import { ApiError, api } from "@/lib/api";
+import { NOTAS, telaDoFeedback } from "@/lib/feedback";
 import { RequestId } from "./InviteViews";
 import { CheckIcon } from "./icons";
 import { Button, Modal, Notice, Spinner } from "./ui";
-
-const NOTAS = ["Ruim", "Fraco", "Ok", "Bom", "Ótimo"];
 
 /** Reunião aberta agora (/app/reuniao/?id=…), para anexar ao feedback. */
 function currentMeetingId(): string | null {
@@ -15,12 +15,13 @@ function currentMeetingId(): string | null {
   return new URLSearchParams(window.location.search).get("id");
 }
 
-/** Quadros 08 e 08b da página "10 · Beta fechado": nota opcional, texto, anexar a reunião; enviando, sucesso e erro. */
+/** Quadros 08 e 08b da página "10 · Beta fechado": a pergunta da tela, nota ou texto, anexar a reunião; enviando, sucesso e erro. */
 export function FeedbackModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { pergunta, context } = telaDoFeedback(usePathname() ?? "");
   const [rating, setRating] = useState<number | null>(null);
   const [text, setText] = useState("");
   const [meeting, setMeeting] = useState<{ id: string; title: string } | null>(null);
-  const [attach, setAttach] = useState(true);
+  const [attach, setAttach] = useState(false);
   const [state, setState] = useState<"form" | "sending" | "done" | "error">("form");
   const [fail, setFail] = useState<{ msg: string; rid: string }>({ msg: "", rid: "" });
 
@@ -40,32 +41,32 @@ export function FeedbackModal({ open, onClose }: { open: boolean; onClose: () =>
   function close() {
     if (state === "sending") return;
     setMeeting(null);
-    if (state === "done") {
-      setRating(null);
-      setText("");
-      setAttach(true);
-      setState("form");
-    }
+    // nada passa para a próxima tela: a resposta vale só para a pergunta que estava aberta
+    setRating(null);
+    setText("");
+    setAttach(false);
+    setState("form");
     onClose();
   }
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
-    if (!text.trim() || state === "sending") return;
+    if (vazio || state === "sending") return;
     setState("sending");
     try {
-      await api.sendFeedback({ rating, text: text.trim(), meetingId: meeting && attach ? meeting.id : undefined, context: window.location.pathname.slice(0, 100) });
+      await api.sendFeedback({ rating, text: text.trim(), meetingId: meeting && attach ? meeting.id : undefined, context });
       setState("done");
     } catch (err) {
       const e = err instanceof ApiError ? err : null;
-      setFail({ msg: e?.status === 429 ? "Você mandou muitos feedbacks seguidos. Espere um minuto e tente de novo." : "Não conseguimos enviar agora. Seu texto continua aqui: tente de novo em instantes.", rid: e?.requestId ?? "" });
+      setFail({ msg: e?.status === 429 ? "Você mandou muitos feedbacks seguidos. Espere um minuto e tente de novo." : "Não conseguimos enviar agora. Sua resposta continua aqui: tente de novo em instantes.", rid: e?.requestId ?? "" });
       setState("error");
     }
   }
 
+  const vazio = !rating && !text.trim();
   const sending = state === "sending";
   return (
-    <Modal open={open} onClose={close} title={state === "done" ? "Feedback enviado" : "Enviar feedback"} width={560} closable={!sending}>
+    <Modal open={open} onClose={close} title={state === "done" ? "Feedback enviado" : pergunta} width={560} closable={!sending}>
       {state === "done" ? (
         <div className="text-center">
           <span className="mx-auto grid size-16 place-items-center rounded-full bg-ok-soft text-ok"><CheckIcon className="size-8" /></span>
@@ -75,9 +76,9 @@ export function FeedbackModal({ open, onClose }: { open: boolean; onClose: () =>
         </div>
       ) : (
         <form onSubmit={send} noValidate>
-          <p className="-mt-2 text-[14px] text-ink-2">Você está no beta fechado: cada comentário vira ajuste.</p>
+          <p className="-mt-2 text-[14px] text-ink-2">Dê uma nota, escreva ou faça os dois. Cada resposta vira ajuste no beta.</p>
           <fieldset className="mt-5" disabled={sending}>
-            <legend className="mb-2 text-[13px] font-semibold text-ink-2">Como está sendo usar a Ouvira? (opcional)</legend>
+            <legend className="mb-2 text-[13px] font-semibold text-ink-2">Sua nota</legend>
             <div className="grid grid-cols-5 gap-2">
               {NOTAS.map((r, i) => {
                 const on = rating === i + 1;
@@ -90,7 +91,7 @@ export function FeedbackModal({ open, onClose }: { open: boolean; onClose: () =>
               })}
             </div>
           </fieldset>
-          <label htmlFor="feedback-texto" className="mt-5 block text-[13px] font-semibold text-ink-2">O que funcionou, o que travou, o que falta?</label>
+          <label htmlFor="feedback-texto" className="mt-5 block text-[13px] font-semibold text-ink-2">O que funcionou, o que travou, o que falta? (opcional)</label>
           <textarea
             id="feedback-texto"
             value={text}
@@ -116,7 +117,7 @@ export function FeedbackModal({ open, onClose }: { open: boolean; onClose: () =>
           {state === "error" && <Notice tone="error" className="mt-4">{fail.msg}<RequestId id={fail.rid} /></Notice>}
           <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
             <Button variant="ghost" size="lg" onClick={close} disabled={sending}>Cancelar</Button>
-            <Button type="submit" size="lg" disabled={sending || !text.trim()}>
+            <Button type="submit" size="lg" disabled={sending || vazio}>
               {sending ? <><Spinner /> Enviando…</> : state === "error" ? "Tentar de novo" : "Enviar feedback"}
             </Button>
           </div>

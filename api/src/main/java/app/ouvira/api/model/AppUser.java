@@ -63,10 +63,19 @@ public class AppUser {
     @Column(name = "onboarded_at")
     private Instant onboardedAt;
 
+    /**
+     * Quando o app abriu sozinho a pergunta de feedback; nulo = ainda não abriu. Só {@code claimFeedbackPrompt} grava:
+     * sem {@code updatable = false}, um save de quem leu a pessoa antes apagaria a marca e a pergunta abriria de novo.
+     */
+    @Column(name = "feedback_prompted_at", updatable = false)
+    private Instant feedbackPromptedAt;
+
     protected AppUser() {}
 
     public Instant getOnboardedAt() { return onboardedAt; }
     public void setOnboardedAt(Instant at) { this.onboardedAt = at; }
+
+    public Instant getFeedbackPromptedAt() { return feedbackPromptedAt; }
 
     public Instant getAudioShortenedAt() { return audioShortenedAt; }
     public void setAudioShortenedAt(Instant at) { this.audioShortenedAt = at; }

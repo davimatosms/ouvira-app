@@ -35,6 +35,11 @@ type Ctx = {
   recordOpen: boolean;
   openRecord: () => void;
   closeRecord: () => void;
+  feedbackOpen: boolean;
+  openFeedback: () => void;
+  closeFeedback: () => void;
+  /** A pergunta de feedback já abriu sozinha: não tenta de novo nesta visita (o servidor também lembra). */
+  feedbackPrompted: () => void;
   toast: (t: Omit<Toast, "id">) => void;
   /** Muda a cada vez que uma reunião termina (listas recarregam). */
   tick: number;
@@ -63,6 +68,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [recordOpen, setRecordOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [tick, setTick] = useState(0);
   const [unread, setUnread] = useState(0);
@@ -78,6 +84,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       /* mantém o último valor */
     }
   }, []);
+
+  const openFeedback = useCallback(() => setFeedbackOpen(true), []);
+  const feedbackPrompted = useCallback(() => setMe((m) => (m ? { ...m, feedbackPrompt: false } : m)), []);
 
   useEffect(() => {
     let alive = true;
@@ -216,6 +225,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       recordOpen,
       openRecord: () => setRecordOpen(true),
       closeRecord: () => setRecordOpen(false),
+      feedbackOpen,
+      openFeedback,
+      closeFeedback: () => setFeedbackOpen(false),
+      feedbackPrompted,
       toast,
       tick,
       unread,
@@ -224,7 +237,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       live,
       track,
     }),
-    [me, refreshMe, logout, uploadOpen, recordOpen, toast, tick, unread, live, track],
+    [me, refreshMe, logout, uploadOpen, recordOpen, feedbackOpen, openFeedback, feedbackPrompted, toast, tick, unread, live, track],
   );
 
   if (!ready) {

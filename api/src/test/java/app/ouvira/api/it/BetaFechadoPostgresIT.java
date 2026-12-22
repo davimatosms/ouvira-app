@@ -50,6 +50,9 @@ class BetaFechadoPostgresIT extends PostgresIT {
     @Autowired AppUserRepository users;
     @Autowired JwtService jwt;
     @Autowired GroqQuotaService quota;
+    @Autowired app.ouvira.api.service.FeedbackService feedback;
+    @Autowired app.ouvira.api.service.WeeklyDigestService digest;
+    @Autowired app.ouvira.api.service.LiveMeetingService live;
     @MockitoBean EmailSender email;
     @MockitoBean GoogleTokenVerifier google;
 
@@ -280,12 +283,73 @@ class BetaFechadoPostgresIT extends PostgresIT {
                 .andExpect(jsonPath("$[1].userEmail").value("ana@x.com"))
                 .andExpect(jsonPath("$[1].rating").value(5));
 
+        // a pergunta não abre sozinha para quem já mandou feedback
+        mvc.perform(post("/api/feedback/prompt").header(HttpHeaders.AUTHORIZATION, bearer))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.show").value(false));
+        // para os outros, só na primeira vez
+        AppUser nova = users.save(new AppUser("nova@x.com"));
+        String novaBearer = "Bearer " + jwt.issue(nova);
+        for (boolean show : new boolean[] {true, false}) {
+            mvc.perform(get("/api/me").header(HttpHeaders.AUTHORIZATION, novaBearer))
+                    .andExpect(jsonPath("$.feedbackPrompt").value(show));
+            mvc.perform(post("/api/feedback/prompt").header(HttpHeaders.AUTHORIZATION, novaBearer))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.show").value(show));
+        }
+        // só a nota basta; nada não vale, nem direto no banco
+        mvc.perform(post("/api/feedback").header(HttpHeaders.AUTHORIZATION, novaBearer).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rating\":3,\"context\":\"/app/agenda/\"}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.text").doesNotExist());
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+                () -> jdbc.update("INSERT INTO feedback (user_id) VALUES (?)", nova.getId()));
+        jdbc.update("DELETE FROM app_user WHERE id = ?", nova.getId());
+
         // apagar a reunião mantém o feedback, sem o vínculo
         jdbc.update("DELETE FROM meeting WHERE public_id = ?::uuid", minhaReuniao);
         assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM feedback WHERE meeting_id IS NULL AND rating = 5", Integer.class));
         // apagar a conta (LGPD) apaga o feedback
         jdbc.update("DELETE FROM app_user WHERE id = ?", ana.getId());
         assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM feedback", Integer.class));
+    }
+
+    @Test
+    void salvarAPessoaNaoReabreAPerguntaDeFeedback() {
+        long id = users.save(new AppUser("semanal@x.com")).getId();
+        jdbc.update("INSERT INTO meeting (owner_id, title, status) VALUES (?, 'Pronta', 'DONE')", id);
+        // a pergunta abre enquanto o resumo da semana está sendo enviado: ele leu a pessoa antes e salva depois
+        doAnswer(i -> {
+            assertTrue(feedback.claimPrompt(id).show());
+            return null;
+        }).when(email).sendWeeklyDigest(eq("semanal@x.com"), any());
+        digest.sendAll();
+        verify(email).sendWeeklyDigest(eq("semanal@x.com"), any());
+        assertNotNull(jdbc.queryForObject("SELECT weekly_sent_at FROM app_user WHERE id = ?", java.sql.Timestamp.class, id));
+        assertFalse(feedback.claimPrompt(id).show());
+        jdbc.update("DELETE FROM app_user WHERE id = ?", id);
+    }
+
+    @Test
+    void perguntaDeFeedbackEsperaAGravacaoTerminar() {
+        long id = users.save(new AppUser("gravando@x.com")).getId();
+        // plano Grátis: a extensão ouve 402 e continua gravando, sem reunião ao vivo
+        assertThrows(app.ouvira.api.exception.PaymentRequiredException.class, () -> live.start(id, "Reunião"));
+        assertFalse(feedback.claimPrompt(id).show());
+        // a gravação chegou, mas há outra ao vivo e depois um robô na sala
+        jdbc.update("INSERT INTO meeting (owner_id, title, source, status) VALUES (?, 'Pronta', 'extension', 'LIVE')", id);
+        assertFalse(feedback.claimPrompt(id).show());
+        jdbc.update("UPDATE meeting SET status = 'DONE' WHERE owner_id = ?", id);
+        jdbc.update("INSERT INTO bot_session (owner_id, platform, meeting_url, meeting_key, starts_at, run_at, status)"
+                + " VALUES (?, 'MEET', 'https://meet.google.com/x', 'meet:x', now(), now(), 'GRAVANDO')", id);
+        assertFalse(feedback.claimPrompt(id).show());
+        jdbc.update("UPDATE bot_session SET status = 'CONCLUIDO' WHERE owner_id = ?", id);
+        // nada disso gastou a única abertura
+        assertTrue(feedback.claimPrompt(id).show());
+        jdbc.update("DELETE FROM app_user WHERE id = ?", id);
+
+        // gravação que nunca chegou não bloqueia para sempre
+        long outra = users.save(new AppUser("descartou@x.com")).getId();
+        jdbc.update("UPDATE app_user SET extension_recording_at = now() - interval '13 hours' WHERE id = ?", outra);
+        assertTrue(feedback.claimPrompt(outra).show());
+        jdbc.update("DELETE FROM app_user WHERE id = ?", outra);
     }
 
     @Test
