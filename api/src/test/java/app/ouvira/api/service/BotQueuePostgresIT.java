@@ -69,8 +69,9 @@ class BotQueuePostgresIT extends PostgresIT {
     void soEntregaDuasSessoesEOTerceiroEsperaOuRecebeAviso() {
         long user = novoUsuario("limite@teste.dev");
         novaSessao(user, "aaa-bbbb-ccc", -10);
-        novaSessao(user, "ddd-eeee-fff", -10);
-        novaSessao(user, "ggg-hhhh-iii", -10);
+        // uma pessoa por reunião: aqui o limite é o de robôs, não o saldo de minutos de alguém
+        novaSessao(novoUsuario("limite2@teste.dev"), "ddd-eeee-fff", -10);
+        novaSessao(novoUsuario("limite3@teste.dev"), "ggg-hhhh-iii", -10);
 
         Optional<BotInternalDtos.Claim> a = bots.claim();
         Optional<BotInternalDtos.Claim> b = bots.claim();
