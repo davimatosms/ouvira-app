@@ -4,6 +4,7 @@ import app.ouvira.api.dto.LiveSegmentEvent;
 import app.ouvira.api.provider.AudioConverter;
 import app.ouvira.api.provider.AudioStorage;
 import app.ouvira.api.provider.SpeechToText;
+import app.ouvira.api.provider.SttScope;
 import app.ouvira.api.provider.Transcript;
 import jakarta.annotation.PreDestroy;
 import java.io.IOException;
@@ -27,7 +28,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Notas ao vivo, parte 2: transcreve a reunião enquanto ela acontece. A cada ~30 s de áudio novo, recorta a janela
+ * Notas ao vivo, parte 2: transcreve a reunião enquanto ela acontece. A cada ~2 min de áudio novo, recorta a janela
  * {@code [t − 2 s, t]}, manda para o {@link SpeechToText} e grava os trechos sem falante. No fim, o pipeline só
  * transcreve o que sobrou e dá os falantes pelo áudio inteiro. Sem cota da Groq, a reunião segue gravando e a
  * transcrição fica toda para o fim, sem erro para a pessoa.
@@ -38,9 +39,6 @@ public class LiveTranscriptionService {
     private static final Logger log = LoggerFactory.getLogger(LiveTranscriptionService.class);
 
     static final long OVERLAP_MS = 2000;
-    /** No máximo 2 pedidos por minuto por reunião. */
-    static final long MIN_INTERVAL_MS = 30_000;
-
     /** O que já foi transcrito ao vivo: os trechos (sem falante) e até onde eles cobrem o áudio. */
     public record Live(List<Transcript.Segment> segments, long coveredMs) {}
 
@@ -65,7 +63,7 @@ public class LiveTranscriptionService {
     public LiveTranscriptionService(JdbcTemplate jdbc, PlatformTransactionManager txManager, AudioStorage storage,
                                     AudioConverter converter, SpeechToText speechToText, GroqQuotaService quota,
                                     LiveNotesService notes, Clock clock,
-                                    @Value("${ouvira.live.transcribe-every-ms:30000}") long everyMs,
+                                    @Value("${ouvira.live.transcribe-every-ms:120000}") long everyMs,
                                     @Value("${ouvira.live.transcribe-enabled:true}") boolean enabled) {
         this.jdbc = jdbc;
         this.tx = new TransactionTemplate(txManager);
@@ -104,14 +102,17 @@ public class LiveTranscriptionService {
         long to = s.audioMs();
         if (to - s.transcribedMs() < everyMs) return 0;
         if (s.transcribedAt() != null
-                && s.transcribedAt().plusNanos(MIN_INTERVAL_MS * 1_000_000).isAfter(OffsetDateTime.now(clock))) return 0;
+                && s.transcribedAt().plusNanos(everyMs * 1_000_000).isAfter(OffsetDateTime.now(clock))) return 0;
         long from = Math.max(0, s.transcribedMs() - OVERLAP_MS);
         int seconds = (int) Math.ceil((to - from) / 1000.0);
         if (!quota.liveAllowed(seconds)) {
             log.info("Sem cota da Groq para a transcrição ao vivo da reunião {}; fica para o fim", meetingId);
             return 0;
         }
-        List<Transcript.Segment> fresh = window(storage.resolve(s.audioKey()), from, to, s.transcribedMs());
+        // marcado antes de chamar: se a Groq falhar, a próxima tentativa também espera o intervalo inteiro
+        jdbc.update("UPDATE meeting SET live_transcribed_at = ? WHERE id = ?", OffsetDateTime.now(clock), meetingId);
+        List<Transcript.Segment> fresh = SttScope.of(meetingId,
+                () -> window(storage.resolve(s.audioKey()), from, to, s.transcribedMs()));
         Integer saved = tx.execute(status -> {
             // grava só se a reunião ainda está ao vivo e ninguém transcreveu este pedaço enquanto isso
             int locked = jdbc.queryForList("""
@@ -127,6 +128,11 @@ public class LiveTranscriptionService {
             return fresh.size();
         });
         return saved == null ? 0 : saved;
+    }
+
+    /** Sem cota para o próximo bloco: a tela avisa que o texto completo sai no fim. */
+    public boolean paused() {
+        return !quota.liveAllowed((int) ((everyMs + OVERLAP_MS) / 1000));
     }
 
     /**

@@ -1,5 +1,8 @@
 package app.ouvira.api.service;
 
+import app.ouvira.api.provider.TranscriptsForgotten;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.beans.factory.annotation.Autowired;
 import app.ouvira.api.config.security.AdminAccess;
 import app.ouvira.api.config.security.TokenVersions;
 import app.ouvira.api.dto.MeResponse;
@@ -84,12 +87,20 @@ public class UserService {
         return PreferencesResponse.of(users.save(user));
     }
 
+    private ApplicationEventPublisher events = event -> {};
+
+    @Autowired
+    void setEvents(ApplicationEventPublisher events) {
+        this.events = events;
+    }
+
     /** O banco apaga reuniões e dados ligados em cascata (ON DELETE CASCADE). */
     @Transactional
     public void delete(long userId) {
         AppUser user = find(userId);
         audio.deleteAllOf(userId);
         users.delete(user);
+        events.publishEvent(new TranscriptsForgotten(null));
         sessions.forget(userId); // conta apagada: os tokens dela deixam de valer na hora (#174)
     }
 

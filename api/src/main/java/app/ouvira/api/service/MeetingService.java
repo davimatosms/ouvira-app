@@ -1,5 +1,8 @@
 package app.ouvira.api.service;
 
+import app.ouvira.api.provider.TranscriptsForgotten;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.beans.factory.annotation.Autowired;
 import app.ouvira.api.dto.MeetingDetailResponse;
 import app.ouvira.api.dto.MeetingStatusEvent;
 import app.ouvira.api.dto.MeetingSummaryResponse;
@@ -233,6 +236,13 @@ public class MeetingService {
         }
     }
 
+    private ApplicationEventPublisher events = event -> {};
+
+    @Autowired
+    void setEvents(ApplicationEventPublisher events) {
+        this.events = events;
+    }
+
     @Transactional
     public void delete(long userId, long id) {
         Meeting meeting = find(userId, id);
@@ -243,6 +253,7 @@ public class MeetingService {
         // As respostas do Perguntar guardam trechos literais da reunião: saem junto com ela.
         askHistory.deleteCitingMeeting(userId, id, meeting.getPublicId());
         meetings.delete(meeting);
+        events.publishEvent(new TranscriptsForgotten(id));
     }
 
     @Transactional

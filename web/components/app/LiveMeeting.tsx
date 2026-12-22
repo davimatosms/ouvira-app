@@ -56,6 +56,7 @@ export function LiveMeeting({ m, onEnded }: { m: Meeting; onEnded: () => void })
   const [segments, setSegments] = useState<LiveSegment[] | null>(null);
   const [notes, setNotes] = useState<{ md: string; at: string | null } | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
+  const [paused, setPaused] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -79,10 +80,12 @@ export function LiveMeeting({ m, onEnded }: { m: Meeting; onEnded: () => void })
     api.getLive(m.id).then((v) => {
       if (!alive) return;
       add(v.segments);
+      setPaused(Boolean(v.paused));
       if (v.notesMd) setNotes({ md: v.notesMd, at: v.notesUpdatedAt });
       stop = watchLive(m.id, {
         status: (e) => { if (e.status !== "LIVE") endRef.current(); },
         segment: (s) => add([s]),
+        paused: setPaused,
         notes: (n) => setNotes({ md: n.notesMd, at: n.updatedAt }),
       });
     }).catch((e: unknown) => {
@@ -146,12 +149,19 @@ export function LiveMeeting({ m, onEnded }: { m: Meeting; onEnded: () => void })
           <p className="text-[12px] text-mute">{last ? `${clock(last.endMs / 1000)} transcritos` : "Aguardando o primeiro trecho"}</p>
         </div>
         <p className="flex items-center gap-2 border-b border-line bg-ceu-2 px-5 py-2 text-[12px] text-ink-2">
-          <ClockIcon className="size-3.5 shrink-0" /> O texto chega com cerca de 30 a 60 segundos de atraso. Os nomes dos falantes aparecem no resumo final.
+          <ClockIcon className="size-3.5 shrink-0" /> O texto chega em blocos, a cada 2 minutos, com até uns 2 minutos e meio de atraso. Os nomes dos falantes aparecem no resumo final.
         </p>
+        {paused ? (
+          <p role="status" className="border-b border-line px-5 py-3 text-[13px] leading-[1.55] text-ink">A transcrição ao vivo está em pausa. A reunião continua sendo gravada e o texto completo sai no fim.</p>
+        ) : (
+          <p className="flex items-center gap-2 px-5 pt-3 text-[12px] text-mute">
+            <span aria-hidden className="size-2 shrink-0 animate-pulse rounded-full bg-azul" /> Ouvindo a reunião. O próximo bloco aparece em até 2 minutos.
+          </p>
+        )}
         {segments === null ? (
           <div className="flex flex-col gap-3 p-5"><Skeleton className="h-4 w-3/4" /><Skeleton className="h-4 w-2/3" /><Skeleton className="h-4 w-1/2" /></div>
         ) : segments.length === 0 ? (
-          <p className="m-auto max-w-[360px] px-5 py-10 text-center text-[13px] leading-[1.55] text-mute">Ainda não chegou nenhum trecho. Assim que a extensão mandar o primeiro minuto de áudio, o texto aparece aqui.</p>
+          <p className="m-auto max-w-[360px] px-5 py-10 text-center text-[13px] leading-[1.55] text-mute">Ainda não chegou nenhum trecho. Assim que a extensão mandar os primeiros 2 minutos de áudio, o texto aparece aqui.</p>
         ) : (
           <ol ref={listRef} aria-live="polite" aria-label="Trechos da transcrição" onScroll={(e) => { const el = e.currentTarget; follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48; }} className="flex max-h-[560px] flex-col gap-3 overflow-y-auto px-5 py-4">
             {segments.map((s) => (

@@ -79,7 +79,7 @@ NOTAS = [
 ]
 
 
-def corpo(trechos, notas):
+def corpo(trechos, notas, pausado=False):
     p = []
     x0, y0 = X0, 172
     wl, wr = 760, W - SB - 56 - 760 - 16
@@ -90,18 +90,24 @@ def corpo(trechos, notas):
     p.append(T(x0 + wl - 20, y0 + 32, "03:31 transcritos" if trechos else "Aguardando o primeiro trecho", 12, 400, C["texto_mudo"], "end"))
     p.append(LN(x0, y0 + 48, wl))
     p.append(R(x0 + 1, y0 + 49, wl - 2, 32, 0, C["ceu_2"]) + I("relogio", x0 + 20, y0 + 57, 14, C["texto_sec"]) +
-             T(x0 + 42, y0 + 69.5, "O texto chega com cerca de 30 a 60 segundos de atraso. Os nomes dos falantes aparecem no resumo final.",
+             T(x0 + 42, y0 + 69.5, "O texto chega em blocos, a cada 2 minutos, com até uns 2 minutos e meio de atraso. Os nomes dos falantes aparecem no resumo final.",
                12, 400, C["texto_sec"]))
     p.append(LN(x0, y0 + 81, wl))
+    estado = ("A transcrição ao vivo está em pausa. A reunião continua sendo gravada e o texto completo sai no fim."
+              if pausado else "Ouvindo a reunião. O próximo bloco aparece em até 2 minutos.")
+    if not pausado:
+        p.append(R(x0 + 20, y0 + 98, 8, 8, 4, "#2459E8"))
+    p.append(T(x0 + (20 if pausado else 36), y0 + 106, estado, 13 if pausado else 12, 400,
+               C["texto"] if pausado else C["texto_mudo"]))
     if trechos:
-        y = y0 + 112
+        y = y0 + 142
         for tempo, texto in trechos:
             linhas = ui.quebrar(texto, 14, wl - 40 - 64)
             p.append(T(x0 + 20, y, tempo, 12, 400, C["texto_mudo"]))
             p.append(ui.txt(x0 + 84, y, "\n".join(linhas), 14, 400, C["texto"], "start", lh=1.55))
             y += len(linhas) * 22 + 14
     else:
-        msg = ui.quebrar("Ainda não chegou nenhum trecho. Assim que a extensão mandar o primeiro minuto de áudio, o texto aparece aqui.", 13, 360)
+        msg = ui.quebrar("Ainda não chegou nenhum trecho. Assim que a extensão mandar os primeiros 2 minutos de áudio, o texto aparece aqui.", 13, 360)
         p.append(ui.txt(x0 + wl / 2, y0 + 340, "\n".join(msg), 13, 400, C["texto_mudo"], "middle", lh=1.55))
     # notas
     xr = x0 + wl + 16
@@ -144,6 +150,10 @@ def tela_comeco():
     return pro.casca(0) + cabecalho() + corpo([], [])
 
 
+def tela_pausada():
+    return pro.casca(0) + cabecalho() + corpo(TRECHOS, NOTAS, pausado=True)
+
+
 def tela_confirmar():
     p = tela_ao_vivo()
     mw, mh = 460, 196
@@ -182,7 +192,8 @@ def tela_lista():
 
 
 TELAS = [("01-ao-vivo", tela_ao_vivo), ("02-ao-vivo-comeco", tela_comeco), ("03-parar-gravacao", tela_confirmar),
-         ("04-lista-com-ao-vivo", tela_lista)]
+         ("04-lista-com-ao-vivo", tela_lista),
+         ("05-ao-vivo-em-pausa", tela_pausada)]
 
 if __name__ == "__main__":
     for nome, fn in TELAS:

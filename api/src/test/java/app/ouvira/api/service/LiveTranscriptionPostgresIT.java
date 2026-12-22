@@ -25,7 +25,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
  * e sem gastar a Groq quando a cota acabou. A transcrição em segundo plano fica desligada; o teste chama direto.
  */
 @EnabledIfEnvironmentVariable(named = "OUVIRA_IT", matches = "true")
-@TestPropertySource(properties = "ouvira.live.transcribe-enabled=false")
+@TestPropertySource(properties = {"ouvira.live.transcribe-enabled=false", "ouvira.live.transcribe-every-ms=30000"})
 class LiveTranscriptionPostgresIT extends PostgresIT {
 
     @Autowired LiveMeetingService live;

@@ -43,6 +43,7 @@ As migrações Flyway (`src/main/resources/db/migration`) rodam na subida. Stack
 | `GROQ_STT_AUDIO_PER_HOUR` / `GROQ_STT_AUDIO_PER_DAY` | `1800` / `28800` | cota de áudio do Whisper (segundos). A Groq mede a hora em janela móvel |
 | `GROQ_STT_AUDIO_PER_DAY_ALERT` | `7200` | cota diária de áudio usada só no alerta ao admin (não segura job) |
 | `GROQ_STT_RPM` / `GROQ_STT_RPD` | `10` / `100` | pedidos de transcrição por minuto e por dia (o diário entra no alerta) |
+| `OUVIRA_GROQ_LIVERESERVEREQUESTSPERDAY` | `40` | pedidos de transcrição do dia que o ao vivo não usa (ficam para as gravadas) |
 | `GROQ_LLM_TPD` (e `_TPM`, `_RPM`, `_RPD`) | `200000` (`8000`, `30`, `1000`) | cota do LLM; todos os limites ficam em `ouvira.groq.limits.*` |
 | `OUVIRA_AUDIO_FFMPEG_ENABLED` | `false` | `true` usa ffmpeg/ffprobe (`FFMPEG_PATH`, `FFPROBE_PATH`); `false` usa conversor falso |
 | `GROQ_API_KEY` | vazio | com chave: transcrição real (Whisper na Groq); vazio: `SpeechToText` falso |

@@ -16,13 +16,16 @@ import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.LongSupplier;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.event.EventListener;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.core.io.FileSystemResource;
 import app.ouvira.api.service.GroqQuotaService;
@@ -68,6 +71,8 @@ public class GroqSpeechToText implements SpeechToText {
 
     private final Map<String, CachedChunk> done = new ConcurrentHashMap<>();
     LongSupplier now = System::currentTimeMillis;
+    private final Set<Long> forgotten = ConcurrentHashMap.newKeySet();
+    private final AtomicLong clears = new AtomicLong();
 
     @FunctionalInterface
     interface Sleeper {
@@ -114,9 +119,11 @@ public class GroqSpeechToText implements SpeechToText {
             List<AudioConverter.Chunk> chunks = converter.splitForTranscription(audio, tmp);
             List<List<Transcript.Segment>> parts = new ArrayList<>();
             int reused = 0;
+            Long meeting = SttScope.meeting();
+            long clearsBefore = clears.get();
             for (int i = 0; i < chunks.size(); i++) {
                 AudioConverter.Chunk chunk = chunks.get(i);
-                String key = cacheKey(chunk, language);
+                String key = cacheKey(meeting, chunk, language);
                 List<Transcript.Segment> cached = cached(key);
                 if (cached != null) {
                     parts.add(cached);
@@ -131,7 +138,8 @@ public class GroqSpeechToText implements SpeechToText {
                     long pending = Math.max(1, converter.durationSec(audio) - chunk.offsetMs() / 1000);
                     throw new RateLimitedException(e.getMessage(), e.getRetryAfterSec(), pending);
                 }
-                remember(key, part);
+                // apagada enquanto transcrevia: não volta para a memória
+                if (clears.get() == clearsBefore && (meeting == null || !forgotten.contains(meeting))) remember(key, part);
                 parts.add(part);
             }
             if (reused > 0) {
@@ -151,11 +159,11 @@ public class GroqSpeechToText implements SpeechToText {
      * Identifica o pedaço pelo conteúdo, não pelo caminho: a reunião ao vivo recorta a sobra num arquivo temporário
      * novo a cada tentativa. Áudios diferentes dão chaves diferentes. Sem conseguir ler o arquivo, não guarda nada.
      */
-    private String cacheKey(AudioConverter.Chunk chunk, String language) {
+    private String cacheKey(Long meeting, AudioConverter.Chunk chunk, String language) {
         try (InputStream in = Files.newInputStream(chunk.file())) {
             MessageDigest sha = MessageDigest.getInstance("SHA-256");
             new DigestInputStream(in, sha).transferTo(OutputStream.nullOutputStream());
-            return HexFormat.of().formatHex(sha.digest()) + "|" + model + "|" + language;
+            return meeting + "|" + HexFormat.of().formatHex(sha.digest()) + "|" + model + "|" + language;
         } catch (IOException | NoSuchAlgorithmException e) {
             return null;
         }
@@ -182,6 +190,17 @@ public class GroqSpeechToText implements SpeechToText {
                     .ifPresent(e -> done.remove(e.getKey()));
         }
         done.put(key, new CachedChunk(List.copyOf(segments), t));
+    }
+
+    @EventListener
+    void forget(TranscriptsForgotten event) {
+        if (event.meetingId() == null) {
+            clears.incrementAndGet();
+            done.clear();
+            return;
+        }
+        forgotten.add(event.meetingId());
+        done.keySet().removeIf(key -> key.startsWith(event.meetingId() + "|"));
     }
 
     int cachedChunks() {

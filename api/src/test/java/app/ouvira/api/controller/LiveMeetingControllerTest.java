@@ -179,7 +179,7 @@ class LiveMeetingControllerTest {
     @Test
     void verAoVivoDevolveTrechosENotas() throws Exception {
         when(live.view(1L, 9L)).thenReturn(new LiveViewResponse(new java.util.UUID(0, 9L), "LIVE", 3, 30_000, "- tópico", null,
-                List.of(new LiveSegmentEvent(4, 0, 12_000, "um"))));
+                List.of(new LiveSegmentEvent(4, 0, 12_000, "um")), false));
         when(live.view(1L, 8L)).thenThrow(new NotFoundException("Reunião não encontrada."));
         when(live.view(1L, 7L)).thenThrow(new ConflictException("Esta reunião não está ao vivo."));
         mvc.perform(get("/api/meetings/" + u(9) + "/live").with(usuario(1)))
