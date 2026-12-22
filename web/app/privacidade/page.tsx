@@ -11,7 +11,7 @@ export default function Privacidade() {
   return (
     <LegalLayout
       title="Política de privacidade"
-      updated="17 de dezembro de 2026"
+      updated="22 de dezembro de 2026"
       intro="Reunião tem conversa sensível, então vamos direto ao ponto: o que a Ouvira faz com seu áudio e seus dados, e o que você pode pedir."
     >
       <h2>Quem cuida dos seus dados</h2>
@@ -65,6 +65,7 @@ export default function Privacidade() {
       <h2>Quem participa da reunião</h2>
       <p>Quem grava é responsável por avisar os participantes de que a conversa está sendo gravada e transcrita. A extensão oferece uma mensagem pronta para colar no chat. Quando o assistente da Ouvira entra numa chamada, ele se apresenta no chat e sai se alguém digitar <strong>/sair-ouvira</strong> ou o remover; nesse caso, o que foi gravado é apagado.</p>
       <p>Nas reuniões agendadas em que o assistente entrou, cada pessoa que <strong>de fato participou</strong> da chamada recebe, depois do processamento, um e-mail com o link de uma página que mostra só a transcrição daquela reunião, sem o áudio. Quem foi convidado mas não entrou não recebe. Para isso, cruzamos o nome que aparece na chamada com a lista de convidados do evento. A base legal é o legítimo interesse de dar a quem participou o registro da própria conversa. Todo e-mail traz um link para <strong>descadastrar</strong>: depois disso, aquele endereço não recebe mais nenhuma transcrição da Ouvira. Guardamos só um código do endereço descadastrado (não o e-mail em si), para respeitar esse pedido.</p>
+      <p>Em gravações sem o assistente (áudio enviado, gravação no navegador ou pela extensão), a transcrição só é enviada se quem gravou informar os e-mails dos participantes e pedir o envio. Quem gravou é responsável por informar apenas quem participou da conversa. O e-mail traz o link da transcrição, sem o áudio, e o mesmo link para descadastrar.</p>
       <p>Se você aparece numa transcrição e quer seus dados removidos, fale com a pessoa que gravou ou escreva para <a href="mailto:ajuda@ouvira.app">ajuda@ouvira.app</a>.</p>
 
       <h2>Seus direitos (LGPD)</h2>
