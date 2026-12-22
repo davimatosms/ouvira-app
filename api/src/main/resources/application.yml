@@ -109,6 +109,7 @@ ouvira:
       llm-requests-per-day: ${GROQ_LLM_RPD:1000}                    # 1K RPD
       llm-tokens-per-minute: ${GROQ_LLM_TPM:8000}                   # 8K TPM
       llm-tokens-per-day: ${GROQ_LLM_TPD:200000}                    # 200K TPD
+    live-reserve-requests-per-day: 40        # pedidos do dia que o ao vivo não usa (ficam para as gravadas)
     estimate:
       tokens-per-audio-second: 5     # fala em PT-BR ~ 5 tokens por segundo (entrada + saída do resumo)
       overhead-tokens: 3000          # prompts fixos e resposta
@@ -208,6 +209,7 @@ ouvira:
     max-chunk-bytes: 2097152                 # 2 MB por trecho
     max-total-bytes: 524288000               # 500 MB no total, como o upload
     chunk-rate-limit-per-minute: ${LIVE_CHUNK_RATE_LIMIT_PER_MINUTE:60}
+    transcribe-every-ms: 120000              # um pedido à Groq a cada 2 min de fala: no máximo 30 por hora de reunião
     notes-model: ${LIVE_NOTES_MODEL:}           # vazio = mesmo modelo do resumo
     notes-every-ms: 300000                   # notas com IA a cada ~5 min de fala nova
     notes-max-day-fraction: 0.15             # notas ao vivo usam no máximo 15% dos tokens do dia

@@ -6,6 +6,7 @@ import app.ouvira.api.dto.MeetingStatusEvent;
 import app.ouvira.api.model.Meeting;
 import jakarta.annotation.PreDestroy;
 import java.io.IOException;
+import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -62,6 +63,7 @@ public class MeetingEventsService {
             private boolean firstRun = true;
             private long lastSegmentId = 0;
             private LiveNotesEvent lastNotes = null;
+            private boolean lastPaused = false;
 
             @Override
             public void run() {
@@ -76,6 +78,11 @@ public class MeetingEventsService {
                         for (LiveSegmentEvent seg : live.segmentsAfter(meetingId, lastSegmentId)) {
                             emitter.send(SseEmitter.event().name("live.segment").data(seg));
                             lastSegmentId = seg.id();
+                        }
+                        boolean paused = live.paused();
+                        if (paused != lastPaused) {
+                            emitter.send(SseEmitter.event().name("live.paused").data(Map.of("paused", paused)));
+                            lastPaused = paused;
                         }
                         LiveNotesEvent n = notes.current(meetingId);
                         if (n != null && !n.equals(lastNotes)) {

@@ -93,6 +93,20 @@ public class GroqQuotaService {
         this.liveReservePerMeeting = seconds;
     }
 
+    private long requestsPerDay = 100;
+    private long liveReserveRequests = 40;
+
+    /** Pedidos de transcrição que o ao vivo nunca usa: ficam para as reuniões gravadas. */
+    @Value("${ouvira.groq.limits.stt-requests-per-day:100}")
+    void setRequestsPerDay(long requests) {
+        this.requestsPerDay = requests;
+    }
+
+    @Value("${ouvira.groq.live-reserve-requests-per-day:40}")
+    void setLiveReserveRequests(long requests) {
+        this.liveReserveRequests = requests;
+    }
+
     // ---- registro (chamado pelos providers) ----
 
     public void recordAudio(int audioSeconds, HttpHeaders headers) {
@@ -227,12 +241,13 @@ public class GroqQuotaService {
 
     /**
      * Transcrição ao vivo: cabe agora? Ela usa a parte da hora que {@link #deferUntil} deixa reservada, então
-     * confere contra o limite inteiro. Sem cota, a transcrição fica para o fim da reunião.
+     * confere contra o limite inteiro. Para antes de chegar aos pedidos do dia reservados às gravadas. Sem cota, a transcrição fica para o fim da reunião.
      */
     public boolean liveAllowed(int audioSeconds) {
         GroqUsage sttHour = repo.find(STT, HOUR, hourStart());
         GroqUsage sttDay = repo.find(STT, DAY, dayStart());
         return !exhausted(sttHour) && !exhausted(sttDay)
+                && sttDay.requests() < requestsPerDay - liveReserveRequests
                 && sttHour.audioSeconds() + audioSeconds <= audioPerHour
                 && sttDay.audioSeconds() + audioSeconds <= audioPerDay;
     }

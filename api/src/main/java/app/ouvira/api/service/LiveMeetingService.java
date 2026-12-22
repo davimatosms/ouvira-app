@@ -1,5 +1,8 @@
 package app.ouvira.api.service;
 
+import app.ouvira.api.provider.TranscriptsForgotten;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.beans.factory.annotation.Autowired;
 import app.ouvira.api.dto.LiveMeetingResponse;
 import app.ouvira.api.dto.LiveNotesEvent;
 import app.ouvira.api.dto.LiveViewResponse;
@@ -83,6 +86,13 @@ public class LiveMeetingService {
         this.maxChunkBytes = maxChunkBytes;
         this.maxTotalBytes = maxTotalBytes;
         this.dailyMinutes = dailyMinutes;
+    }
+
+    private ApplicationEventPublisher events = event -> {};
+
+    @Autowired
+    void setEvents(ApplicationEventPublisher events) {
+        this.events = events;
     }
 
     public LiveMeetingResponse start(long userId, String title) {
@@ -187,6 +197,7 @@ public class LiveMeetingService {
             return row.audioKey();
         });
         storage.delete(key);
+        events.publishEvent(new TranscriptsForgotten(meetingId));
     }
 
     /** "Parar": a reunião sai de {@code LIVE} e entra na fila com o arquivo inteiro, como um upload. */
@@ -232,7 +243,7 @@ public class LiveMeetingService {
         }
         LiveNotesEvent n = notes.current(meetingId);
         return new LiveViewResponse((java.util.UUID) r[3], LIVE, (int) r[1] + 1, (long) r[2], n == null ? null : n.notesMd(),
-                n == null ? null : n.updatedAt(), transcription.segmentsAfter(meetingId, 0));
+                n == null ? null : n.updatedAt(), transcription.segmentsAfter(meetingId, 0), transcription.paused());
     }
 
     /**

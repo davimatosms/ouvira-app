@@ -5,6 +5,7 @@ type RawStatus = { status: Live["status"]; step: string | null; progress: number
 type Handlers = {
   status: (e: Live) => void;
   segment?: (s: LiveSegment) => void;
+  paused?: (paused: boolean) => void;
   notes?: (n: { notesMd: string; updatedAt: string | null }) => void;
 };
 
@@ -15,8 +16,8 @@ const toLive = (p: RawStatus): Live => ({
 
 /**
  * Lê `GET /api/meetings/{id}/events` (SSE). EventSource não manda Authorization, então lemos o stream com fetch e
- * interpretamos as linhas `event:` e `data:`. Eventos: `status` (sempre), e `live.segment` e `live.notes` enquanto a
- * reunião está ao vivo. Reconecta com espera crescente até a reunião chegar em DONE/FAILED. Devolve a função que cancela.
+ * interpretamos as linhas `event:` e `data:`. Eventos: `status` (sempre), e `live.segment`, `live.notes` e `live.paused`
+ * enquanto a reunião está ao vivo. Reconecta com espera crescente até a reunião chegar em DONE/FAILED. Devolve a função que cancela.
  */
 function stream(id: string, on: Handlers): () => void {
   const ctrl = new AbortController();
@@ -32,6 +33,10 @@ function stream(id: string, on: Handlers): () => void {
     }
     if (name === "live.segment") {
       on.segment?.({ id: String(p.id), startMs: p.startMs ?? 0, endMs: p.endMs ?? 0, text: p.text ?? "" });
+      return false;
+    }
+    if (name === "live.paused") {
+      on.paused?.(Boolean(p.paused));
       return false;
     }
     if (name === "live.notes") {

@@ -15,6 +15,7 @@ import app.ouvira.api.provider.AudioStorage;
 import app.ouvira.api.provider.Diarizer;
 import app.ouvira.api.provider.SpeakerSegment;
 import app.ouvira.api.provider.SpeechToText;
+import app.ouvira.api.provider.SttScope;
 import app.ouvira.api.provider.Transcript;
 import app.ouvira.api.repository.JobQueueRepository;
 import app.ouvira.api.repository.MeetingRepository;
@@ -119,7 +120,7 @@ public class MeetingPipeline {
             Path wav = converter.toWav16kMono(audio, tmp);
 
             progress(job, "TRANSCRIBE", 15);
-            Transcript transcript = transcribe(job.getMeetingId(), audio, durationSec);
+            Transcript transcript = SttScope.of(job.getMeetingId(), () -> transcribe(job.getMeetingId(), audio, durationSec));
             if (words(transcript) < MIN_WORDS) {
                 throw new PermanentJobException(MeetingErrorCode.NO_SPEECH,
                         "Não encontramos fala no áudio desta reunião (" + words(transcript) + " palavra(s) em "
