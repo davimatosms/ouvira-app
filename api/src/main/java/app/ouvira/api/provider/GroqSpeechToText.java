@@ -4,10 +4,16 @@ import app.ouvira.api.exception.RateLimitedException;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.DigestInputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -55,7 +61,7 @@ public class GroqSpeechToText implements SpeechToText {
      * volta para a fila, a nova tentativa continua de onde parou e não paga de novo os pedaços que já deram certo.
      * Sem isso, uma reunião maior que a cota de uma hora (1.800 s) nunca terminava.
      */
-    static final long CACHE_TTL_MS = 3 * 60 * 60 * 1000L;
+    static final long CACHE_TTL_MS = 26 * 60 * 60 * 1000L; // passa de uma espera pela cota do dia
     static final int CACHE_MAX = 300;
 
     record CachedChunk(List<Transcript.Segment> segments, long at) {}
@@ -107,11 +113,10 @@ public class GroqSpeechToText implements SpeechToText {
             tmp = Files.createTempDirectory("ouvira-stt-");
             List<AudioConverter.Chunk> chunks = converter.splitForTranscription(audio, tmp);
             List<List<Transcript.Segment>> parts = new ArrayList<>();
-            String base = cacheBase(audio, language);
             int reused = 0;
             for (int i = 0; i < chunks.size(); i++) {
                 AudioConverter.Chunk chunk = chunks.get(i);
-                String key = base == null ? null : base + "|" + i + "|" + chunk.offsetMs();
+                String key = cacheKey(chunk, language);
                 List<Transcript.Segment> cached = cached(key);
                 if (cached != null) {
                     parts.add(cached);
@@ -142,12 +147,16 @@ public class GroqSpeechToText implements SpeechToText {
         }
     }
 
-    /** Identifica o áudio (caminho, tamanho e data) e o pedido. Sem conseguir ler o arquivo, não guarda nada. */
-    private String cacheBase(Path audio, String language) {
-        try {
-            return audio.toAbsolutePath() + "|" + Files.size(audio) + "|" + Files.getLastModifiedTime(audio).toMillis()
-                    + "|" + model + "|" + language;
-        } catch (IOException | RuntimeException e) {
+    /**
+     * Identifica o pedaço pelo conteúdo, não pelo caminho: a reunião ao vivo recorta a sobra num arquivo temporário
+     * novo a cada tentativa. Áudios diferentes dão chaves diferentes. Sem conseguir ler o arquivo, não guarda nada.
+     */
+    private String cacheKey(AudioConverter.Chunk chunk, String language) {
+        try (InputStream in = Files.newInputStream(chunk.file())) {
+            MessageDigest sha = MessageDigest.getInstance("SHA-256");
+            new DigestInputStream(in, sha).transferTo(OutputStream.nullOutputStream());
+            return HexFormat.of().formatHex(sha.digest()) + "|" + model + "|" + language;
+        } catch (IOException | NoSuchAlgorithmException e) {
             return null;
         }
     }
@@ -160,6 +169,7 @@ public class GroqSpeechToText implements SpeechToText {
             done.remove(key);
             return null;
         }
+        done.put(key, new CachedChunk(c.segments(), now.getAsLong()));
         return c.segments();
     }
 
@@ -229,7 +239,7 @@ public class GroqSpeechToText implements SpeechToText {
                 long wait = retryAfterSec(e);
                 // A mensagem da Groq diz qual limite estourou (ex.: segundos de áudio por hora, com limite e uso).
                 log.warn("Groq recusou a transcrição (429, tentar em {} s): {}", wait, limitMessage(e.getResponseBodyAsString()));
-                if (attempt >= MAX_ATTEMPTS || wait > MAX_INLINE_WAIT_SEC) {
+                if (wait == 0 || attempt >= MAX_ATTEMPTS || wait > MAX_INLINE_WAIT_SEC) {
                     throw new RateLimitedException("Cota da Groq esgotada; tentar de novo em " + wait + " s.", wait);
                 }
                 log.warn("Groq respondeu 429; esperando {} s (tentativa {}/{})", wait, attempt, MAX_ATTEMPTS);
@@ -268,9 +278,9 @@ public class GroqSpeechToText implements SpeechToText {
     private static long retryAfterSec(HttpClientErrorException e) {
         String header = e.getResponseHeaders() == null ? null : e.getResponseHeaders().getFirst("retry-after");
         try {
-            return header == null ? 30 : Math.max(1, (long) Math.ceil(Double.parseDouble(header.trim())));
+            return header == null ? 0 : Math.max(0, (long) Math.ceil(Double.parseDouble(header.trim())));
         } catch (NumberFormatException ex) {
-            return 30;
+            return 0;
         }
     }
 

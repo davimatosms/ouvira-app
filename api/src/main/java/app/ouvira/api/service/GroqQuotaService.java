@@ -24,7 +24,7 @@ import org.springframework.stereotype.Service;
  * As janelas são de hora e de dia em UTC.
  *
  * Limites padrão do plano gratuito (conferidos em 29/11/2026 em https://console.groq.com/docs/rate-limits):
- * whisper-large-v3: 20 RPM, 2K RPD, 7,2K audio s/hora, 28,8K audio s/dia.
+ * whisper-large-v3: 10 RPM, 100 RPD (conferido em 22/12/2026), 1,8K audio s/hora.
  * openai/gpt-oss-120b: 30 RPM, 1K RPD, 8K TPM, 200K TPD. O llama-3.3-70b-versatile não está na tabela gratuita.
  */
 @Service
@@ -56,8 +56,17 @@ public class GroqQuotaService {
     private final long overheadTokens;
     private long liveReservePerMeeting = 900;
 
-    /** Jobs recusados pela Groq no meio da transcrição: segundos de áudio que ainda faltam. */
-    private final Map<Long, Long> pendingByJob = new ConcurrentHashMap<>();
+    static final long MIN_BACKOFF_SEC = 30;
+    static final long MAX_BACKOFF_SEC = 15 * 60;
+
+    /**
+     * {@code progressed}: a última tentativa deixou menos áudio para enviar. {@code streak}: recusas seguidas sem
+     * progresso antes desta.
+     */
+    private record Refusal(long pendingSeconds, boolean progressed, int streak) {}
+
+    /** Jobs recusados pela Groq no meio da transcrição. */
+    private final Map<Long, Refusal> refusals = new ConcurrentHashMap<>();
 
     public GroqQuotaService(GroqUsageRepository repo, GroqQuotaAlert alert, AudioStorage storage,
                             AudioConverter converter, Clock clock,
@@ -165,31 +174,43 @@ public class GroqQuotaService {
     }
 
     /**
-     * A Groq recusou o job no meio da transcrição e disse quando voltar; {@code pendingSeconds} é o que falta enviar.
-     * Fica só na memória, como os pedaços já transcritos: se a API reiniciar, os dois se perdem juntos.
+     * A Groq recusou o job no meio da transcrição; {@code pendingSeconds} é o que falta enviar. Devolve em quantos
+     * segundos tentar: o prazo dela ou, sem prazo utilizável ({@code retryAfterSec} 0), 30 s dobrando a cada recusa
+     * sem progresso, até 15 min. Fica só na memória, como os pedaços já transcritos: se a API reiniciar, os dois se
+     * perdem juntos.
      */
-    public void sttRefused(long jobId, long pendingSeconds) {
-        pendingByJob.put(jobId, pendingSeconds);
+    public long sttRefused(long jobId, long pendingSeconds, long retryAfterSec) {
+        Refusal r = refusals.compute(jobId, (id, last) -> {
+            boolean progressed = last == null || pendingSeconds < last.pendingSeconds();
+            return new Refusal(pendingSeconds, progressed, progressed ? 0 : last.streak() + 1);
+        });
+        if (retryAfterSec > 0) return retryAfterSec;
+        return Math.min(MAX_BACKOFF_SEC, MIN_BACKOFF_SEC << Math.min(r.streak(), 10));
     }
 
     /** O job terminou (ou desistiu): esquece a recusa. */
     public void forget(long jobId) {
-        pendingByJob.remove(jobId);
+        refusals.remove(jobId);
     }
 
-    /** Áudio que o job ainda vai mandar para a Groq: tudo ou, depois de uma recusa, só o que falta. */
+    /** A recusa do job, só se houve progresso: sem ele vale a regra normal (áudio inteiro contra a hora). */
+    private Refusal progressing(Job job) {
+        Refusal r = job.getId() == null ? null : refusals.get(job.getId());
+        return r != null && r.progressed() ? r : null;
+    }
+
+    /** Áudio que o job ainda vai mandar para a Groq: tudo ou, depois de uma recusa com progresso, só o que falta. */
     long audioToSend(Job job, int duration) {
-        Long pending = job.getId() == null ? null : pendingByJob.get(job.getId());
-        return pending == null ? duration : pending;
+        Refusal r = progressing(job);
+        return r == null ? duration : r.pendingSeconds();
     }
 
     /**
-     * Depois de uma recusa, o prazo da Groq (já no {@code run_after}) vale mais que a nossa estimativa por hora cheia:
-     * a janela dela é móvel. Se ainda for cedo, ela recusa de novo com outro prazo. A reserva da transcrição ao vivo
-     * continua valendo.
+     * Depois de uma recusa com progresso, o prazo da Groq (já no {@code run_after}) vale mais que a nossa estimativa
+     * por hora cheia: a janela dela é móvel. A reserva da transcrição ao vivo continua valendo.
      */
     boolean groqDeadlineStands(Job job) {
-        return job.getId() != null && pendingByJob.containsKey(job.getId()) && liveReserve() == 0;
+        return progressing(job) != null && liveReserve() == 0;
     }
 
     /**

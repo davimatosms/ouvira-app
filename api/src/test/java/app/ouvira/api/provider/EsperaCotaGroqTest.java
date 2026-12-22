@@ -36,6 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.web.client.RestClient;
@@ -83,13 +84,15 @@ class EsperaCotaGroqTest {
         List<AudioConverter.Chunk> chunks = new ArrayList<>();
         for (int i = 0; i < 4; i++) {
             chunks.add(new AudioConverter.Chunk(dir.resolve("p" + i + ".mp3"), i * 600_000L));
-            Files.writeString(chunks.get(i).file(), "x");
+            Files.writeString(chunks.get(i).file(), "pedaço " + i);
         }
         AudioConverter converter = new AudioConverter() {
-            public int durationSec(Path a) { return a.equals(audio) ? 2361 : a.endsWith("p3.mp3") ? 561 : 600; }
+            public int durationSec(Path a) { return a.getFileName().toString().startsWith("sobra") ? 1200 : a.equals(audio) ? 2361 : 600; }
             public Path toWav16kMono(Path a, Path d) { return a; }
             public Path toOpus(Path a, Path d) { return a; }
-            public List<Chunk> splitForTranscription(Path a, Path d) { return chunks; }
+            public List<Chunk> splitForTranscription(Path a, Path d) {
+                return a.getFileName().toString().startsWith("sobra") ? chunks.subList(0, 2) : chunks;
+            }
         };
 
         doAnswer(i -> {
@@ -166,25 +169,102 @@ class EsperaCotaGroqTest {
     }
 
     @Test
-    void novaRecusaDaGroqDaOutroPrazoSemGastarTentativa() {
+    void novaRecusaSemProgressoVoltaARegraDaHoraSemGastarTentativa() {
         primeiraPassada();
-        for (int i = 0; i < 4; i++) { // mais que as 3 tentativas do job
-            relogio.agora = job.getRunAfter().toInstant().plusSeconds(1);
-            groqRecusa(300);
-            worker.poll();
-            groq.verify();
-            groq.reset();
-            assertEquals(Job.QUEUED, job.getStatus());
-            assertEquals(0, job.getAttempts());
-            assertEquals(relogio.agora.plusSeconds(300), job.getRunAfter().toInstant());
-            worker.poll(); // antes do prazo: nada vai para a Groq
-            groq.verify();
-        }
         relogio.agora = job.getRunAfter().toInstant().plusSeconds(1);
+        groqRecusa(300);
+        worker.poll();
+        groq.verify();
+        groq.reset();
+        assertEquals(0, job.getAttempts());
+        assertEquals(relogio.agora.plusSeconds(300), job.getRunAfter().toInstant(), "o prazo da Groq continua valendo");
+
+        relogio.agora = job.getRunAfter().toInstant().plusSeconds(1);
+        worker.poll(); // não aproveitou nada novo: a hora das 18h já usada segura o job, sem chamar a Groq
+        groq.verify();
+        assertEquals(Instant.parse("2026-12-22T19:00:00Z"), job.getRunAfter().toInstant());
+
+        relogio.em("19:00:01");
         groqAceita(1);
         worker.poll();
         groq.verify();
         assertEquals(Job.DONE, job.getStatus());
+    }
+
+    /** Reunião ao vivo: a sobra é recortada num arquivo novo a cada tentativa, com o mesmo conteúdo. */
+    @Test
+    void sobraAoVivoEmArquivoNovoReaproveitaOPedacoAceito() throws Exception {
+        int[] recorte = {0};
+        doAnswer(i -> {
+            stt.transcribe(Files.writeString(dir.resolve("sobra" + recorte[0]++ + ".mp3"), "x"), "pt");
+            job.setStatus(Job.DONE);
+            return null;
+        }).when(pipeline).run(job);
+        groqAceita(1);
+        groqRecusa(600);
+        worker.poll();
+        groq.verify();
+        groq.reset();
+
+        relogio.agora = job.getRunAfter().toInstant().plusSeconds(1);
+        groqAceita(1); // só o segundo pedaço: cada um vai uma vez
+        worker.poll();
+        groq.verify();
+        assertEquals(Job.DONE, job.getStatus());
+    }
+
+    @Test
+    void recusaPersistenteSemPrazoEsperaCadaVezMais() {
+        for (String cabecalho : new String[] {null, "0", "-5"}) {
+            quota.forget(20L);
+            job.setRunAfter(OffsetDateTime.now(relogio));
+            int[] chamadas = {0};
+            groq.reset();
+            groq.expect(ExpectedCount.manyTimes(), requestTo(URL)).andRespond(pedido -> {
+                chamadas[0]++;
+                var resposta = withStatus(HttpStatus.TOO_MANY_REQUESTS);
+                if (cabecalho != null) resposta.header("retry-after", cabecalho);
+                return resposta.createResponse(pedido);
+            });
+            Instant inicio = relogio.agora;
+            List<Long> esperas = new ArrayList<>();
+            while (relogio.agora.isBefore(inicio.plusSeconds(3600))) {
+                int antes = chamadas[0];
+                worker.poll();
+                if (chamadas[0] > antes) {
+                    esperas.add(job.getRunAfter().toInstant().getEpochSecond() - relogio.agora.getEpochSecond());
+                }
+                relogio.agora = relogio.agora.plusSeconds(3);
+            }
+            assertEquals(List.of(30L, 60L, 120L, 240L, 480L, 900L), esperas.subList(0, 6), "retry-after " + cabecalho);
+            assertTrue(chamadas[0] <= 9, chamadas[0] + " chamadas em 1 h com retry-after " + cabecalho);
+            assertEquals(0, job.getAttempts());
+        }
+    }
+
+    @Test
+    void reunioesDiferentesNaoCompartilhamCache() throws Exception {
+        groqAceita(4);
+        stt.transcribe(audio, "pt");
+        groq.verify();
+        groq.reset();
+        for (int i = 0; i < 4; i++) Files.writeString(dir.resolve("p" + i + ".mp3"), "outra reunião " + i);
+        groqAceita(4);
+        stt.transcribe(audio, "pt");
+        groq.verify();
+    }
+
+    @Test
+    void cacheUsadoNaoVenceEnquantoOJobVoltaATentar() {
+        long[] agora = {0};
+        stt.now = () -> agora[0];
+        groqAceita(4);
+        stt.transcribe(audio, "pt");
+        for (int i = 0; i < 3; i++) {
+            agora[0] += 20 * 60 * 60 * 1000L;
+            stt.transcribe(audio, "pt");
+        }
+        groq.verify(); // 60 h depois, ainda os mesmos 4 pedidos
     }
 
     @Test

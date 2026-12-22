@@ -147,9 +147,11 @@ public class JobWorker {
             log.warn("Job {} falhou sem nova tentativa: {}", id, e.getMessage());
             failure(id, e.getMessage(), e.getCode(), true);
         } catch (RateLimitedException e) {
-            log.warn("Job {} reagendado: cota do fornecedor esgotada ({} s)", id, e.getRetryAfterSec());
-            if (e.getPendingAudioSec() > 0) quota.sttRefused(id, e.getPendingAudioSec());
-            reschedule(id, e.getRetryAfterSec());
+            long wait = e.getPendingAudioSec() > 0
+                    ? quota.sttRefused(id, e.getPendingAudioSec(), e.getRetryAfterSec())
+                    : e.getRetryAfterSec();
+            log.warn("Job {} reagendado: cota do fornecedor esgotada ({} s)", id, wait);
+            reschedule(id, wait);
         } catch (LlmRateLimitException e) {
             log.warn("Job {} falhou: limite da Groq no resumo", id);
             failure(id, e.getMessage(), MeetingErrorCode.QUOTA_EXCEEDED, false);

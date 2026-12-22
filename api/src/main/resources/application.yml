@@ -101,9 +101,10 @@ ouvira:
     # (aba Free Plan). Valores por conta, compartilhados por todos os usuários.
     limits:
       stt-audio-seconds-per-hour: ${GROQ_STT_AUDIO_PER_HOUR:1800}   # whisper-large-v3: 1.800 ASPH (janela móvel; visto no 429 em 17/12/2026)
-      stt-audio-seconds-per-day: ${GROQ_STT_AUDIO_PER_DAY:28800}    # 28,8K ASD
-      stt-requests-per-minute: ${GROQ_STT_RPM:20}
-      stt-requests-per-day: ${GROQ_STT_RPD:2000}
+      stt-audio-seconds-per-day: ${GROQ_STT_AUDIO_PER_DAY:28800}    # 28,8K ASD (conta da fila e da previsão)
+      stt-audio-seconds-per-day-alert: ${GROQ_STT_AUDIO_PER_DAY_ALERT:7200}   # só o alerta ao admin; 7,2K ASD na documentação em 22/12/2026
+      stt-requests-per-minute: ${GROQ_STT_RPM:10}                  # documentação em 22/12/2026
+      stt-requests-per-day: ${GROQ_STT_RPD:100}                   # x-ratelimit-limit-requests da conta em 22/12/2026
       llm-requests-per-minute: ${GROQ_LLM_RPM:30}                   # gpt-oss-120b: 30 RPM
       llm-requests-per-day: ${GROQ_LLM_RPD:1000}                    # 1K RPD
       llm-tokens-per-minute: ${GROQ_LLM_TPM:8000}                   # 8K TPM

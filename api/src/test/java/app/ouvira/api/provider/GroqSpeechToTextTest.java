@@ -33,6 +33,7 @@ class GroqSpeechToTextTest {
         java.nio.file.Files.write(dir.resolve("p1.mp3"), new byte[]{1});
         chunks = List.of(new AudioConverter.Chunk(dir.resolve("p0.mp3"), 0),
                 new AudioConverter.Chunk(dir.resolve("p1.mp3"), 600_000));
+        for (var c : chunks) java.nio.file.Files.writeString(c.file(), c.file().getFileName().toString());
         RestClient.Builder builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
         AudioConverter converter = new AudioConverter() {
@@ -201,7 +202,7 @@ class GroqSpeechToTextTest {
     }
 
     @Test
-    void pedacoGuardadoExpiraDepoisDeTresHoras() throws Exception {
+    void pedacoGuardadoSemUsoExpira() throws Exception {
         Path audio = java.nio.file.Files.write(dir.resolve("reuniao.webm"), new byte[]{1, 2, 3});
         long[] clock = {1_000_000L};
         stt.now = () -> clock[0];
