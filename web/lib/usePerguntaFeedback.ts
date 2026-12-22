@@ -33,7 +33,7 @@ export function usePerguntaFeedback(pronta: boolean, tocando: boolean) {
       if (etapa === "reservando" || !livre()) return;
       if (etapa === "esperando") {
         etapa = "reservando";
-        const pode = await reservarPergunta(api.gravandoAgora, api.claimFeedbackPrompt);
+        const pode = await reservarPergunta(api.claimFeedbackPrompt);
         if (!pode || !vivo) return clearInterval(timer);
         etapa = "reservada";
         // a pessoa pode ter começado a digitar ou a ouvir enquanto o servidor respondia: espera ela terminar

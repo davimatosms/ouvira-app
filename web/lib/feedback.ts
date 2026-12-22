@@ -43,12 +43,11 @@ export function podeAbrirSozinha(s: { esperouMs: number; tocando: boolean; digit
 }
 
 /**
- * Pergunta ao servidor se pode abrir. Ele diz sim uma vez por pessoa e grava a marca antes de responder,
- * então qualquer falha aqui vira "não abre": nunca repete.
+ * Pergunta ao servidor se pode abrir. Ele diz sim uma vez por pessoa, nunca durante uma gravação, e grava a marca
+ * antes de responder, então qualquer falha aqui vira "não abre": nunca repete.
  */
-export async function reservarPergunta(gravando: () => Promise<boolean>, reservar: () => Promise<boolean>): Promise<boolean> {
+export async function reservarPergunta(reservar: () => Promise<boolean>): Promise<boolean> {
   try {
-    if (await gravando()) return false;
     return (await reservar()) === true;
   } catch {
     return false;

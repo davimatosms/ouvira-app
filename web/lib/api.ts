@@ -360,12 +360,6 @@ export const api = {
     }
     return (await req<{ show: boolean }>("/api/feedback/prompt", { method: "POST" })).show;
   },
-  /** Há uma reunião sendo gravada agora: ao vivo pela extensão ou pelo robô. */
-  async gravandoAgora(): Promise<boolean> {
-    if (IS_DEMO) return false; // a agenda de demonstração tem sempre um robô gravando
-    const [aoVivo, robos] = await Promise.all([api.listMeetings("", "LIVE"), api.botSessions().catch(() => [])]);
-    return aoVivo.length > 0 || robos.some((r) => r.status === "GRAVANDO");
-  },
 
   /** GET /api/admin/feedback?limit=: mais novos primeiro. 404 para quem não é admin. */
   async adminFeedback(limit: number): Promise<AdminFeedback[]> {

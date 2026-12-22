@@ -21,7 +21,7 @@ export function FeedbackModal({ open, onClose }: { open: boolean; onClose: () =>
   const [rating, setRating] = useState<number | null>(null);
   const [text, setText] = useState("");
   const [meeting, setMeeting] = useState<{ id: string; title: string } | null>(null);
-  const [attach, setAttach] = useState(true);
+  const [attach, setAttach] = useState(false);
   const [state, setState] = useState<"form" | "sending" | "done" | "error">("form");
   const [fail, setFail] = useState<{ msg: string; rid: string }>({ msg: "", rid: "" });
 
@@ -41,12 +41,11 @@ export function FeedbackModal({ open, onClose }: { open: boolean; onClose: () =>
   function close() {
     if (state === "sending") return;
     setMeeting(null);
-    if (state === "done") {
-      setRating(null);
-      setText("");
-      setAttach(true);
-      setState("form");
-    }
+    // nada passa para a próxima tela: a resposta vale só para a pergunta que estava aberta
+    setRating(null);
+    setText("");
+    setAttach(false);
+    setState("form");
     onClose();
   }
 

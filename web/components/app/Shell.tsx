@@ -8,6 +8,7 @@ import { Logo } from "@/components/ui/Logo";
 import { SkipLink } from "@/components/ui/SkipLink";
 import { atalhoDeAjuda, atalhoDeBusca, rotuloAtalho } from "@/lib/atalhos";
 import { emCampoDeTexto } from "@/lib/campoDeTexto";
+import { telaDoFeedback } from "@/lib/feedback";
 import { FEATURES } from "@/lib/features";
 import { hoursText, initials } from "@/lib/format";
 import { ONBOARDING_SKIP_KEY, useApp } from "./AppProvider";
@@ -227,7 +228,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
       <RecordModal />
       <UploadModal />
-      {FEATURES.feedback && <FeedbackModal open={feedbackOpen} onClose={closeFeedback} />}
+      {FEATURES.feedback && <FeedbackModal key={telaDoFeedback(path).context} open={feedbackOpen} onClose={closeFeedback} />}
       <AtalhosModal open={atalhos} onClose={() => setAtalhos(false)} />
     </div>
   );

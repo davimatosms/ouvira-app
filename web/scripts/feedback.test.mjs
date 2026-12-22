@@ -42,14 +42,7 @@ test("o servidor decide, e qualquer falha vira não abrir", async () => {
   const sim = async () => true;
   const nao = async () => false;
   const falha = async () => { throw new Error("rede"); };
-  assert.equal(await reservarPergunta(nao, sim), true);
-  assert.equal(await reservarPergunta(nao, nao), false);
-  assert.equal(await reservarPergunta(nao, falha), false);
-  assert.equal(await reservarPergunta(falha, sim), false);
-});
-
-test("durante uma gravação não gasta a única abertura", async () => {
-  let pediu = 0;
-  assert.equal(await reservarPergunta(async () => true, async () => { pediu++; return true; }), false);
-  assert.equal(pediu, 0);
+  assert.equal(await reservarPergunta(sim), true);
+  assert.equal(await reservarPergunta(nao), false);
+  assert.equal(await reservarPergunta(falha), false);
 });
