@@ -18,6 +18,12 @@ export type ReuniaoTxt = {
   segments?: readonly TrechoTxt[] | null;
 };
 
+/** Falante ainda sem nome: a API manda "Falante 1"; dados antigos mandam o rótulo "SPEAKER_01". */
+export const semNome = (nome: string): boolean => /^(Falante \d+|SPEAKER_\d+)$/.test(nome);
+
+/** Primeiro nome para botão de filtro; "Falante 2" fica inteiro. */
+export const nomeCurto = (nome: string): string => (semNome(nome) ? nome : nome.split(" ")[0]);
+
 /** Nome dado ao falante. Sem nome, "Falante 1" no lugar de SPEAKER_01. */
 export function nomeFalante(falantes: readonly FalanteTxt[] | null | undefined, rotulo: string): string {
   const s = (falantes ?? []).find((x) => x.label === rotulo);

@@ -44,14 +44,17 @@ class SummaryServiceTest {
     }
 
     @Test
-    void calendarioListaOsProximos14DiasComViradaDeMesEDeAno() {
-        String c = SummaryService.calendar(LocalDate.of(2026, 12, 22));
-        assertTrue(c.contains("2026-12-25 (sexta-feira)\n2026-12-26 (sábado)"));
-        assertTrue(c.contains("2026-12-31 (quinta-feira)\n2027-01-01 (sexta-feira)"));
+    void calendarioListaOsProximos14DiasMarcandoASemana() {
+        String c = SummaryService.calendar(LocalDate.of(2026, 12, 22)); // terça
+        assertTrue(c.contains("2026-12-25 (sexta-feira) [esta semana]"));
+        assertTrue(c.contains("2026-12-27 (domingo) [esta semana]\n2026-12-28 (segunda-feira) [semana que vem]"));
+        assertTrue(c.contains("2026-12-31 (quinta-feira) [semana que vem]\n2027-01-01 (sexta-feira) [semana que vem]"));
         assertFalse(c.contains("2026-12-22"));
-        assertTrue(c.endsWith("2027-01-05 (terça-feira)"));
+        assertTrue(c.endsWith("2027-01-05 (terça-feira) [daqui a duas semanas]"));
         assertEquals(15, c.lines().count());
-        assertTrue(SummaryService.calendar(LocalDate.of(2026, 11, 29)).contains("2026-11-30 (segunda-feira)\n2026-12-01 (terça-feira)"));
+        // segunda e domingo: os dois extremos ainda alcançam a semana que vem inteira
+        assertTrue(SummaryService.calendar(LocalDate.of(2026, 12, 21)).contains("2027-01-03 (domingo) [semana que vem]"));
+        assertTrue(SummaryService.calendar(LocalDate.of(2026, 11, 29)).contains("2026-11-30 (segunda-feira) [semana que vem]\n2026-12-01 (terça-feira) [semana que vem]"));
     }
 
     @Test

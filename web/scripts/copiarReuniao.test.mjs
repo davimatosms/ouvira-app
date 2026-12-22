@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { copiarDecisoes, copiarTarefas } from "../lib/exportarReuniao.ts";
+import { copiarDecisoes, copiarTarefas, nomeCurto, semNome } from "../lib/exportarReuniao.ts";
 
 const falantes = [
   { label: "SPEAKER_00", name: "Ana" },
@@ -36,4 +36,11 @@ test("copiarTarefas: falante sem nome vira 'Falante N'", () => {
 
 test("copiarTarefas mostra prazo ISO como dd/mm/aaaa", () => {
   assert.equal(copiarTarefas([{ text: "Enviar convites", owner: null, due: "2026-12-25", done: false }]), "[ ] Enviar convites (25/12/2026)");
+});
+
+test("falante sem nome no formato da API e no antigo fica inteiro no filtro", () => {
+  assert.deepEqual(["Falante 1", "Falante 2", "SPEAKER_01"].map(nomeCurto), ["Falante 1", "Falante 2", "SPEAKER_01"]);
+  assert.deepEqual(["Ana Souza", "Falante Silva"].map(nomeCurto), ["Ana", "Falante"]);
+  assert.equal(semNome("Falante 12"), true);
+  assert.equal(semNome("Falante Silva"), false);
 });
