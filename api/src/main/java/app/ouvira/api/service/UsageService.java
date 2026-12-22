@@ -41,6 +41,20 @@ public class UsageService {
         repo.addSeconds(userId, seconds);
     }
 
+    /** Áudio enviado no dia local de {@code moment}: o teto diário que vale para uma reunião que começa nele. */
+    public long secondsEnqueuedOn(long userId, java.time.OffsetDateTime moment) {
+        LocalDate day = moment.atZoneSameInstant(zone).toLocalDate();
+        return enqueuedSince(userId, day) - enqueuedSince(userId, day.plusDays(1));
+    }
+
+    public boolean sameDay(java.time.OffsetDateTime a, java.time.OffsetDateTime b) {
+        return a.atZoneSameInstant(zone).toLocalDate().equals(b.atZoneSameInstant(zone).toLocalDate());
+    }
+
+    private long enqueuedSince(long userId, LocalDate day) {
+        return repo.secondsEnqueuedSince(userId, java.time.OffsetDateTime.ofInstant(day.atStartOfDay(zone).toInstant(), zone));
+    }
+
     /** Áudio enviado hoje (dia local) por este usuário, contando todos os jobs. */
     public long secondsEnqueuedToday(long userId) {
         var start = LocalDate.now(clock.withZone(zone)).atStartOfDay(zone).toInstant();

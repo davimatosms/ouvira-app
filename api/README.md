@@ -163,7 +163,7 @@ Endpoints (login):
 - Push (públicos): `POST /api/public/calendar/google/push` e `/microsoft/push`. O polling a cada 60 s cobre quem não receber push.
 - Interno (bot, `X-Bot-Token`): `POST /api/internal/bot/claim`, `/sessions/{id}/status`, `/sessions/{id}/audio`, `/sessions/{id}/opt-out`.
 
-**Limites do robô:** ao entregar a sessão (`claim`), `maxMinutes` é o menor entre a duração do evento, `BOT_MAX_DURATION_MINUTES`, 118 min (o pipeline aceita 2 h) e o que resta do limite mensal do plano e do diário, descontando outras reuniões em que o robô está pela mesma pessoa. Sem saldo, a sessão vira `LIMITE` com o motivo em `detail`. O áudio do robô nunca é recusado por cota.
+**Limites do robô:** ao entregar a sessão (`claim`), `maxMinutes` é o menor entre a duração do evento, `BOT_MAX_DURATION_MINUTES`, 118 min (o pipeline aceita 2 h) e o que resta do limite mensal do plano e do diário (o do dia em que a reunião começa). Outra reunião em que o robô está pela mesma pessoa reserva a duração prevista dela (60 min sem fim conhecido, ou o já gravado se passou). Com menos de 5 min, um acompanhante com saldo assume; sem nenhum, a sessão vira `LIMITE` com o motivo em `detail`. O áudio do robô nunca é recusado por cota.
 
 Criar os apps (gratuito):
 1. **Google**: Google Cloud Console, novo projeto, ativar "Google Calendar API", tela de consentimento externa, escopo `https://www.googleapis.com/auth/calendar.events.readonly`, credencial "ID do cliente OAuth" (Aplicativo da Web) com redirect `<PUBLIC_API_URL>/api/calendar/google/callback`. O escopo é sensível: em produção exige verificação do app pelo Google (até lá, 100 usuários de teste). Preencha `GOOGLE_OAUTH_CLIENT_ID` e `GOOGLE_OAUTH_CLIENT_SECRET`.

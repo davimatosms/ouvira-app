@@ -70,14 +70,19 @@ public class BotService {
 
     static final String LIMIT_NOTICE = "Todos os robôs do Ouvira estavam ocupados no horário desta reunião, então ele não entrou. "
             + "Use a extensão do Chrome nesta reunião ou peça o robô de novo mais tarde.";
-    static final String MONTH_NOTICE = "Você atingiu o limite de %d minutos do mês, então o robô não entrou nesta reunião.";
-    static final String DAY_NOTICE = "Você atingiu o limite diário de %d minutos, então o robô não entrou nesta reunião. Amanhã o limite renova.";
+    static final String MONTH_NOTICE = "Restam menos de 5 minutos no seu limite de %d minutos do mês, então o robô não entrou nesta reunião.";
+    static final String DAY_NOTICE = "Restam menos de 5 minutos no seu limite diário de %d minutos para o dia desta reunião, "
+            + "então o robô não entrou.";
     static final String RESERVED_NOTICE = "O saldo que resta do seu limite está reservado para outra reunião em que o robô está agora, "
             + "então ele não entrou nesta.";
     static final String FOLLOWER_QUOTA_NOTICE = "Quem pediu o robô para esta reunião está sem minutos disponíveis, então ele não entrou.";
     static final String STOPPED_NOTICE = "O robô parou de gravar depois de %d minutos: %s. A parte gravada foi enviada para transcrição.";
     /** Folga abaixo do limite do pipeline: áudio acima dele é recusado no processamento. */
     static final int PIPELINE_MINUTES = MeetingPipeline.MAX_DURATION_SEC / 60 - 2;
+    /** Com menos saldo que isto o robô não entra: avisaria a sala para gravar quase nada. */
+    private static final int MIN_MINUTES = 5;
+    /** Quanto reservar para uma reunião em andamento sem fim conhecido. */
+    private static final int UNKNOWN_END_MINUTES = 60;
     /** O áudio pode sair alguns segundos mais curto que o tempo autorizado e ainda ter parado por ele. */
     private static final int STOP_SLACK_SECONDS = 30;
 
@@ -85,6 +90,7 @@ public class BotService {
     enum Cap {
         DIA("era o que restava do seu limite diário"),
         MES("era o que restava do seu limite do mês"),
+        OUTRA("o restante do seu limite estava reservado para outra reunião em andamento"),
         REUNIAO("uma reunião pode ter no máximo 2 horas");
 
         private final String reason;
@@ -92,7 +98,7 @@ public class BotService {
         Cap(String reason) { this.reason = reason; }
     }
 
-    /** Quanto a sessão pode gravar. Com {@code minutes} abaixo de 1, {@code refusal} diz por que o robô não entra. */
+    /** Quanto a sessão pode gravar. Com {@code minutes} zero, {@code refusal} diz por que o robô não entra. */
     private record Allowance(int minutes, Cap cap, String refusal) {}
     static final String ZOOM_NOTICE = "O robô do Ouvira ainda não entra em reuniões do Zoom. Use a extensão do Chrome para gravar esta reunião.";
 
@@ -216,7 +222,9 @@ public class BotService {
         Long eventId = ev.map(CalendarEvent::getId)
                 .filter(id -> sessions.findFirstByCalendarEventIdAndStatusNot(id, BotStatus.CANCELADO).isEmpty())
                 .orElse(null);
-        BotSession s = create(userId, eventId, link, title, now, null, true, now);
+        // com o fim do evento, a gravação e a reserva de saldo valem só até onde a reunião vai
+        OffsetDateTime end = ev.map(CalendarEvent::getEndsAt).filter(e -> e.isAfter(now)).orElse(null);
+        BotSession s = create(userId, eventId, link, title, now, end, true, now);
         if (s.getOwnerId() == userId && s.getCalendarEventId() == null) {
             // sem evento ligado: guarda quem pode receber. Numa nova tentativa, os convidados do evento entram também.
             String fromEvent = eventId == null ? ev.map(CalendarEvent::getAttendeesJson).orElse(null) : null;
@@ -351,7 +359,7 @@ public class BotService {
                 continue;
             }
             Allowance allowance = allowance(s, now);
-            if (allowance.minutes() < 1) {
+            if (allowance.minutes() == 0) {
                 failForQuota(s, allowance.refusal(), now);
                 continue;
             }
@@ -374,8 +382,8 @@ public class BotService {
     }
 
     /**
-     * O menor entre a duração do evento, o teto do pipeline e o que resta do dia e do mês. Outras sessões da mesma
-     * pessoa que estão no robô agora têm o tempo delas reservado, para duas reuniões não gastarem o mesmo saldo.
+     * O menor entre a duração do evento, o teto do pipeline e o que resta do mês e do dia em que a reunião começa.
+     * Outras reuniões em que o robô está agora pela mesma pessoa têm a duração prevista reservada.
      */
     private Allowance allowance(BotSession s, OffsetDateTime now) {
         int minutes = maxMinutes;
@@ -391,20 +399,38 @@ public class BotService {
         long owner = s.getOwnerId();
         int monthlyMinutes = plans.monthlyMinutes(owner);
         long month = monthlyMinutes * 60L - usage.secondsUsedThisMonth(owner);
-        long day = dailyMinutes * 60L - usage.secondsEnqueuedToday(owner);
-        if (month < 60) return new Allowance(0, Cap.MES, MONTH_NOTICE.formatted(monthlyMinutes));
-        if (day < 60) return new Allowance(0, Cap.DIA, DAY_NOTICE.formatted(dailyMinutes));
-        long reserved = sessions.findByOwnerIdAndStatusInAndHostSessionIdIsNull(owner, BotStatus.ACTIVE).stream()
+        long day = dailyMinutes * 60L - usage.secondsEnqueuedOn(owner, s.getStartsAt());
+        if (month < MIN_MINUTES * 60) return new Allowance(0, Cap.MES, MONTH_NOTICE.formatted(monthlyMinutes));
+        if (day < MIN_MINUTES * 60) return new Allowance(0, Cap.DIA, DAY_NOTICE.formatted(dailyMinutes));
+        List<BotSession> others = sessions.findByOwnerIdAndStatusInAndHostSessionIdIsNull(owner, BotStatus.ACTIVE).stream()
                 .filter(other -> !other.getId().equals(s.getId()))
-                .mapToLong(other -> granted(other).map(Allowance::minutes).orElse(0))
-                .sum() * 60;
-        long left = (Math.min(month, day) - reserved) / 60;
-        if (left < 1) return new Allowance(0, null, RESERVED_NOTICE);
+                .toList();
+        long monthReserved = others.stream().mapToLong(other -> reservedSeconds(other, now)).sum();
+        long dayReserved = others.stream()
+                .filter(other -> usage.sameDay(other.getStartsAt(), s.getStartsAt()))
+                .mapToLong(other -> reservedSeconds(other, now)).sum();
+        long monthLeft = month - monthReserved;
+        long dayLeft = day - dayReserved;
+        long left = Math.min(monthLeft, dayLeft) / 60;
+        if (left < MIN_MINUTES) return new Allowance(0, Cap.OUTRA, RESERVED_NOTICE);
         if (left < minutes) {
             minutes = (int) left;
-            cap = month <= day ? Cap.MES : Cap.DIA;
+            boolean monthBinds = monthLeft <= dayLeft;
+            cap = (monthBinds ? monthReserved : dayReserved) > 0 ? Cap.OUTRA : monthBinds ? Cap.MES : Cap.DIA;
         }
         return new Allowance(minutes, cap, null);
+    }
+
+    /**
+     * A duração prevista da reunião em andamento, ou o tempo já gravado quando passou dela, nunca além do autorizado.
+     * Sem a folga de 30 min: uma pequena sobra não perde nada, porque o áudio do robô não é recusado por cota.
+     */
+    private long reservedSeconds(BotSession other, OffsetDateTime now) {
+        long granted = granted(other).map(Allowance::minutes).orElse(0) * 60L;
+        long planned = other.getEndsAt() == null ? UNKNOWN_END_MINUTES * 60L
+                : Duration.between(other.getStartsAt(), other.getEndsAt()).toSeconds();
+        long elapsed = other.getJoinedAt() == null ? 0 : Duration.between(other.getJoinedAt(), now).toSeconds();
+        return Math.min(granted, Math.max(planned, elapsed));
     }
 
     /** O tempo autorizado quando o robô pegou a sessão, anotado na linha do tempo. */
@@ -422,11 +448,27 @@ public class BotService {
         return Optional.empty();
     }
 
-    /** Sem saldo: quem acompanha a mesma sala lê que o limite é de quem pediu o robô, não o seu. */
+    /**
+     * Quem pediu o robô está sem saldo: o primeiro acompanhante com saldo assume. Sem nenhum, quem acompanha a sala lê
+     * que o limite é de quem pediu o robô, não o seu.
+     */
     private void failForQuota(BotSession s, String detail, OffsetDateTime now) {
+        List<BotSession> followers = sessions.findByHostSessionId(s.getId());
         move(s, BotStatus.LIMITE, detail, now);
-        for (BotSession f : sessions.findByHostSessionId(s.getId())) {
-            move(f, BotStatus.LIMITE, FOLLOWER_QUOTA_NOTICE, now);
+        Optional<BotSession> heir = followers.stream().filter(f -> allowance(f, now).minutes() > 0).findFirst();
+        if (heir.isPresent()) {
+            promote(heir.get(), followers);
+            move(heir.get(), BotStatus.AGENDADO, null, now);   // some o aviso de que o robô era de outra pessoa
+            return;
+        }
+        for (BotSession f : followers) move(f, BotStatus.LIMITE, FOLLOWER_QUOTA_NOTICE, now);
+    }
+
+    /** Um acompanhante passa a ser o dono do robô e os outros passam a acompanhar a sessão dele. */
+    private void promote(BotSession heir, List<BotSession> followers) {
+        heir.setHostSessionId(null);
+        for (BotSession f : followers) {
+            if (f != heir) f.setHostSessionId(heir.getId());
         }
     }
 
@@ -578,9 +620,7 @@ public class BotService {
         if (followers.isEmpty()) return;
         if (notStarted) {
             // o robô ainda não entrou: quem acompanhava assume
-            BotSession promoted = followers.get(0);
-            promoted.setHostSessionId(null);
-            for (int i = 1; i < followers.size(); i++) followers.get(i).setHostSessionId(promoted.getId());
+            promote(followers.get(0), followers);
         } else {
             for (BotSession f : followers) move(f, BotStatus.CANCELADO, "Quem chamou o robô o tirou da reunião.", now);
         }

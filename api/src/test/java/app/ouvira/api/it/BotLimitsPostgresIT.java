@@ -109,4 +109,17 @@ class BotLimitsPostgresIT extends PostgresIT {
         assertTrue(bots.receiveAudio(sessao, audio()).meetingId() > 0);
         assertThrows(QuotaExceededException.class, () -> uploads.upload(ana, audio(), "Upload", "geral", "upload"));
     }
+
+    @Test
+    void acompanhanteComSaldoAssumeORobo() {
+        long ana = usuario(300);
+        long bia = novoUsuario("bia@x.com");
+        long daAna = pedeRobo(ana);
+        long daBia = pedeRobo(bia);
+
+        assertEquals(daBia, bots.claim().orElseThrow().sessionId());
+        assertEquals("LIMITE", coluna(daAna, "status"));
+        assertEquals("ENTRANDO", coluna(daBia, "status"));
+        assertNull(coluna(daBia, "host_session_id"));
+    }
 }
