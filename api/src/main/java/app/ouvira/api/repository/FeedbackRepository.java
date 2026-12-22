@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface FeedbackRepository extends JpaRepository<Feedback, Long> {
 
+    boolean existsByUserId(Long userId);
+
     /** Feedback com o e-mail de quem mandou, mais novos primeiro. */
     @Query("""
             select f, u.email from Feedback f, AppUser u

@@ -49,7 +49,9 @@ class AdminMetricsPostgresIT extends PostgresIT {
         jdbc.update("UPDATE meeting SET status = 'FAILED', error_code = 'AUDIO_INVALID' WHERE id = ?", falha);
         jdbc.update("UPDATE job SET status = 'FAILED' WHERE meeting_id = ?", falha);
         novaReuniaoNaFila(ana, "c.wav");
-        jdbc.update("INSERT INTO feedback (user_id, text, rating) VALUES (?, 'bom', 4)", ana);
+        jdbc.update("INSERT INTO feedback (user_id, rating, context) VALUES (?, 4, '/app/agenda/')", ana);
+        jdbc.update("INSERT INTO feedback (user_id, text, context) VALUES (?, 'x', 'extensao 0.3.0 · meet'), (?, 'y', 'extensao 0.2.0 · teams')", ana, ana);
+        jdbc.update("INSERT INTO feedback (user_id, rating, context, created_at) VALUES (?, 1, '/app/agenda/', now() - interval '30 days')", ana);
         jdbc.update("INSERT INTO feedback (user_id, text, rating) VALUES (?, 'ótimo', 5)", bia);
 
         AdminMetricsResponse r = service.metrics(7);
@@ -64,8 +66,11 @@ class AdminMetricsPostgresIT extends PostgresIT {
         assertNotNull(r.processing().oldestQueuedSeconds());
         assertEquals(120.0, r.processing().p50Seconds(), 1.0);
         assertEquals(10.0, r.usage().audioMinutes());
-        assertEquals(2, r.feedback().count());
+        assertEquals(4, r.feedback().count());
         assertEquals(4.5, r.feedback().avgRating());
+        assertEquals(java.util.List.of(new AdminMetricsResponse.FeedbackByContext("extensao", 2, null),
+                new AdminMetricsResponse.FeedbackByContext("/app/agenda/", 1, 4.0),
+                new AdminMetricsResponse.FeedbackByContext(null, 1, 5.0)), r.feedback().byContext());
         assertEquals(7, r.daily().size());
         assertEquals(3, r.daily().get(6).meetingsCreated());
     }

@@ -17,7 +17,7 @@ public class Feedback {
     @Column(name = "meeting_id")
     private Long meetingId;
 
-    @Column(nullable = false)
+    /** Nulo quando a pessoa só deu a nota. */
     private String text;
 
     private Integer rating;

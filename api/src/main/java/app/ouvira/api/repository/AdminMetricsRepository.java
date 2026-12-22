@@ -1,5 +1,6 @@
 package app.ouvira.api.repository;
 
+import app.ouvira.api.dto.AdminMetricsResponse;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Collection;
@@ -87,6 +88,16 @@ public class AdminMetricsRepository {
         // avg() sempre devolve uma linha; sem nota na janela ela vem nula
         return jdbc.queryForObject("select avg(rating)::float8 from feedback where created_at >= ? and rating is not null",
                 Double.class, since);
+    }
+
+    /** Quantidade e nota média por tela; o contexto da extensão ("extensao 0.3.0 · meet") vira uma linha só. */
+    public List<AdminMetricsResponse.FeedbackByContext> feedbackByContext(OffsetDateTime since) {
+        return jdbc.query("""
+                select case when context like 'extensao%' then 'extensao' else context end as c,
+                       count(*) as n, round(avg(rating), 2)::float8
+                  from feedback where created_at >= ? group by c order by n desc, c
+                """, (rs, i) -> new AdminMetricsResponse.FeedbackByContext(rs.getString(1), rs.getLong(2),
+                rs.getObject(3, Double.class)), since);
     }
 
     public List<DayCounts> meetingsPerDay(OffsetDateTime since) {

@@ -63,10 +63,16 @@ public class AppUser {
     @Column(name = "onboarded_at")
     private Instant onboardedAt;
 
+    /** Quando o app abriu sozinho a pergunta de feedback; nulo = ainda não abriu. */
+    @Column(name = "feedback_prompted_at")
+    private Instant feedbackPromptedAt;
+
     protected AppUser() {}
 
     public Instant getOnboardedAt() { return onboardedAt; }
     public void setOnboardedAt(Instant at) { this.onboardedAt = at; }
+
+    public Instant getFeedbackPromptedAt() { return feedbackPromptedAt; }
 
     public Instant getAudioShortenedAt() { return audioShortenedAt; }
     public void setAudioShortenedAt(Instant at) { this.audioShortenedAt = at; }

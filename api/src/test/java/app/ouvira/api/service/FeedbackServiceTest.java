@@ -27,7 +27,8 @@ class FeedbackServiceTest {
 
     FeedbackRepository repo = mock(FeedbackRepository.class);
     MeetingRepository meetings = mock(MeetingRepository.class);
-    FeedbackService service = new FeedbackService(repo, meetings, new PublicIds(meetings, null, null, null, null, null, null, null, null, null), Clock.fixed(NOW, ZoneOffset.UTC));
+    app.ouvira.api.repository.AppUserRepository users = mock(app.ouvira.api.repository.AppUserRepository.class);
+    FeedbackService service = new FeedbackService(repo, meetings, users, new PublicIds(meetings, null, null, null, null, null, null, null, null, null), Clock.fixed(NOW, ZoneOffset.UTC));
 
     FeedbackServiceTest() {
         when(repo.save(any(Feedback.class))).thenAnswer(i -> InviteServiceTest.withId(i.getArgument(0), 1L));
@@ -63,6 +64,24 @@ class FeedbackServiceTest {
         assertThat(r.rating()).isNull();
         assertThat(r.context()).isNull();
         verifyNoInteractions(meetings);
+    }
+
+    @Test
+    void soNotaGuardaTextoNulo() {
+        FeedbackResponse r = service.create(1L, new FeedbackRequest("  ", 4, null, "/app/agenda/"));
+        assertThat(r.text()).isNull();
+        assertThat(r.rating()).isEqualTo(4);
+    }
+
+    @Test
+    void perguntaAbreUmaVezENuncaParaQuemJaRespondeu() {
+        when(users.claimFeedbackPrompt(1L, NOW)).thenReturn(1, 0);
+        assertThat(service.claimPrompt(1L).show()).isTrue();
+        assertThat(service.claimPrompt(1L).show()).isFalse();
+
+        when(users.claimFeedbackPrompt(2L, NOW)).thenReturn(1);
+        when(repo.existsByUserId(2L)).thenReturn(true);
+        assertThat(service.claimPrompt(2L).show()).isFalse();
     }
 
     @Test

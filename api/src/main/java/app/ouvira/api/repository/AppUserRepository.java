@@ -23,4 +23,9 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     @Modifying
     @Query(value = "UPDATE app_user SET token_version = token_version + 1 WHERE id = :id", nativeQuery = true)
     int bumpTokenVersion(@Param("id") long id);
+
+    /** Reserva a única abertura automática do feedback: 1 para quem chegou primeiro, 0 dali em diante. */
+    @Modifying
+    @Query(value = "UPDATE app_user SET feedback_prompted_at = :at WHERE id = :id AND feedback_prompted_at IS NULL", nativeQuery = true)
+    int claimFeedbackPrompt(@Param("id") long id, @Param("at") java.time.Instant at);
 }

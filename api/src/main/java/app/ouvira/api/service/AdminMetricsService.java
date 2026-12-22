@@ -64,7 +64,7 @@ public class AdminMetricsService {
 
         var users = new AdminMetricsResponse.Users(repo.countUsers(), repo.countNewUsers(since), repo.countActiveUsers(since));
         var feedback = new AdminMetricsResponse.FeedbackStats(repo.countFeedback(since),
-                roundOrNull(repo.avgFeedbackRating(since)));
+                roundOrNull(repo.avgFeedbackRating(since)), repo.feedbackByContext(since));
         var w = repo.waitlist(admins.baseEmails());
         var waitlist = new AdminMetricsResponse.Waitlist(w.total(), w.external(),
                 w.lastExternalAt() == null ? null : w.lastExternalAt().toInstant());

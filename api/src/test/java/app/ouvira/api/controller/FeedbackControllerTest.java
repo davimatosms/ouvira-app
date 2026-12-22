@@ -64,7 +64,8 @@ class FeedbackControllerTest {
         String longo = "a".repeat(2001);
         long uid = 20; // um usuário por caso, para não bater no limite por minuto
         for (String[] c : new String[][] {
-                {"{\"text\":\"  \"}", "Escreva seu feedback."},
+                {"{\"text\":\"  \"}", "Dê uma nota ou escreva seu feedback."},
+                {"{\"context\":\"/app/agenda/\"}", "Dê uma nota ou escreva seu feedback."},
                 {"{\"text\":\"" + longo + "\"}", "O feedback pode ter até 2000 caracteres."},
                 {"{\"text\":\"oi\",\"rating\":6}", "A nota vai de 1 a 5."},
                 {"{\"text\":\"oi\",\"rating\":0}", "A nota vai de 1 a 5."},
@@ -74,6 +75,26 @@ class FeedbackControllerTest {
                     .andExpect(jsonPath("$.message").value(c[1]));
         }
         verifyNoInteractions(service);
+    }
+
+    @Test
+    void notaSemTextoETextoSemNotaPassam() throws Exception {
+        mvc.perform(post("/api/feedback").with(user(40)).contentType(MediaType.APPLICATION_JSON).content("{\"rating\":2}"))
+                .andExpect(status().isCreated());
+        // o corpo que a extensão manda
+        mvc.perform(post("/api/feedback").with(user(40)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"oi\",\"context\":\"extensao 0.3.0 · meet\"}"))
+                .andExpect(status().isCreated());
+        verify(service).create(40L, new FeedbackRequest(null, 2, null, null));
+        verify(service).create(40L, new FeedbackRequest("oi", null, null, "extensao 0.3.0 · meet"));
+    }
+
+    @Test
+    void pedeParaAbrirAPergunta() throws Exception {
+        when(service.claimPrompt(41L)).thenReturn(new app.ouvira.api.dto.FeedbackPromptResponse(true));
+        mvc.perform(post("/api/feedback/prompt").with(user(41))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.show").value(true));
+        mvc.perform(post("/api/feedback/prompt")).andExpect(status().isUnauthorized());
     }
 
     @Test

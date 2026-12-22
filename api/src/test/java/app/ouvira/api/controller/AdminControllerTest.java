@@ -152,6 +152,14 @@ class AdminControllerTest {
     }
 
     @Test
+    void feedbackSoParaAdmin() throws Exception {
+        mvc.perform(get("/api/admin/feedback")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/feedback").header(HttpHeaders.AUTHORIZATION, bearer(2, "comum@x.com")))
+                .andExpect(status().isNotFound());
+        verifyNoInteractions(feedback);
+    }
+
+    @Test
     void listaFeedback() throws Exception {
         when(feedback.latest(20)).thenReturn(List.of(new AdminFeedbackResponse(1, 7, "ana@x.com", "ótimo", 5, null, "meeting", NOW)));
         mvc.perform(get("/api/admin/feedback?limit=20").header(HttpHeaders.AUTHORIZATION, bearer(1, "admin@ouvira.app")))
@@ -168,7 +176,9 @@ class AdminControllerTest {
                         Map.of("AUDIO_INVALID", 2L), 0.8),
                 new AdminMetricsResponse.Processing(60.0, 50.0, 120.0, 12.5, 1, 30L),
                 new AdminMetricsResponse.Usage(100.0, 600, 28800),
-                new AdminMetricsResponse.FeedbackStats(4, 4.5),
+                new AdminMetricsResponse.FeedbackStats(4, 4.5, List.of(
+                        new AdminMetricsResponse.FeedbackByContext("/app/agenda/", 3, 4.5),
+                        new AdminMetricsResponse.FeedbackByContext(null, 1, null))),
                 new AdminMetricsResponse.Waitlist(9, 7, NOW),
                 List.of(new AdminMetricsResponse.Day(LocalDate.parse("2026-12-02"), 3, 2, 1, 1)));
     }
@@ -198,6 +208,8 @@ class AdminControllerTest {
                 .andExpect(jsonPath("$.processing.p95Seconds").value(120.0))
                 .andExpect(jsonPath("$.usage.groqAudioDailyQuotaSeconds").value(28800))
                 .andExpect(jsonPath("$.feedback.avgRating").value(4.5))
+                .andExpect(jsonPath("$.feedback.byContext[0].context").value("/app/agenda/"))
+                .andExpect(jsonPath("$.feedback.byContext[0].count").value(3))
                 .andExpect(jsonPath("$.daily[0].date").value("2026-12-02"));
     }
 

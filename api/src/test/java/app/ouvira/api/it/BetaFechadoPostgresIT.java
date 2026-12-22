@@ -280,6 +280,26 @@ class BetaFechadoPostgresIT extends PostgresIT {
                 .andExpect(jsonPath("$[1].userEmail").value("ana@x.com"))
                 .andExpect(jsonPath("$[1].rating").value(5));
 
+        // a pergunta não abre sozinha para quem já mandou feedback
+        mvc.perform(post("/api/feedback/prompt").header(HttpHeaders.AUTHORIZATION, bearer))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.show").value(false));
+        // para os outros, só na primeira vez
+        AppUser nova = users.save(new AppUser("nova@x.com"));
+        String novaBearer = "Bearer " + jwt.issue(nova);
+        for (boolean show : new boolean[] {true, false}) {
+            mvc.perform(get("/api/me").header(HttpHeaders.AUTHORIZATION, novaBearer))
+                    .andExpect(jsonPath("$.feedbackPrompt").value(show));
+            mvc.perform(post("/api/feedback/prompt").header(HttpHeaders.AUTHORIZATION, novaBearer))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.show").value(show));
+        }
+        // só a nota basta; nada não vale, nem direto no banco
+        mvc.perform(post("/api/feedback").header(HttpHeaders.AUTHORIZATION, novaBearer).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rating\":3,\"context\":\"/app/agenda/\"}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.text").doesNotExist());
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+                () -> jdbc.update("INSERT INTO feedback (user_id) VALUES (?)", nova.getId()));
+        jdbc.update("DELETE FROM app_user WHERE id = ?", nova.getId());
+
         // apagar a reunião mantém o feedback, sem o vínculo
         jdbc.update("DELETE FROM meeting WHERE public_id = ?::uuid", minhaReuniao);
         assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM feedback WHERE meeting_id IS NULL AND rating = 5", Integer.class));

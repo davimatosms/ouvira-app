@@ -23,7 +23,11 @@ public record AdminMetricsResponse(int days, Instant from, Instant to, Users use
     /** {@code groqAudioSecondsToday} e {@code groqAudioDailyQuotaSeconds}: o uso do dia (UTC) e a cota diária. */
     public record Usage(double audioMinutes, long groqAudioSecondsToday, long groqAudioDailyQuotaSeconds) {}
 
-    public record FeedbackStats(long count, Double avgRating) {}
+    /** {@code byContext}: por tela, com mais respostas primeiro. */
+    public record FeedbackStats(long count, Double avgRating, List<FeedbackByContext> byContext) {}
+
+    /** {@code context} nulo: feedback antigo sem tela; {@code extensao}: todas as versões da extensão juntas. */
+    public record FeedbackByContext(String context, long count, Double avgRating) {}
 
     /**
      * Lista de espera, de sempre (não só da janela). {@code external}: sem os e-mails dos admins

@@ -1,6 +1,7 @@
 package app.ouvira.api.controller;
 
 import app.ouvira.api.config.security.AuthUser;
+import app.ouvira.api.dto.FeedbackPromptResponse;
 import app.ouvira.api.dto.FeedbackRequest;
 import app.ouvira.api.dto.FeedbackResponse;
 import app.ouvira.api.service.FeedbackService;
@@ -23,5 +24,11 @@ public class FeedbackController {
     @ResponseStatus(HttpStatus.CREATED)
     public FeedbackResponse create(@AuthenticationPrincipal AuthUser user, @Valid @RequestBody FeedbackRequest request) {
         return feedback.create(user.id(), request);
+    }
+
+    /** Reserva a única abertura automática da pergunta de feedback. */
+    @PostMapping("/prompt")
+    public FeedbackPromptResponse claimPrompt(@AuthenticationPrincipal AuthUser user) {
+        return feedback.claimPrompt(user.id());
     }
 }
