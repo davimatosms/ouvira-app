@@ -10,6 +10,7 @@ import app.ouvira.api.exception.QuotaExceededException;
 import app.ouvira.api.provider.AudioConverter;
 import app.ouvira.api.service.BotService;
 import app.ouvira.api.service.UploadService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +26,12 @@ class BotLimitsPostgresIT extends PostgresIT {
     @Autowired BotService bots;
     @Autowired UploadService uploads;
     @MockitoBean AudioConverter converter;
+
+    /** {@code subscription} não tem FK para {@code app_user}: o TRUNCATE da base não a limpa e o id 1 se repete. */
+    @BeforeEach
+    void semAssinaturas() {
+        jdbc.update("DELETE FROM subscription");
+    }
 
     private long usuario(int usadosNoMes) {
         long id = novoUsuario("ana@x.com");
