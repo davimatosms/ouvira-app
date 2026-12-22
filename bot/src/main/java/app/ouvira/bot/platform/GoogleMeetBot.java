@@ -45,6 +45,13 @@ public class GoogleMeetBot implements MeetingBot {
         static final String CHAT_MESSAGES = "[data-message-text], div[jsname='dTKtvb']";
         static final Pattern LOBBY = Pattern.compile("Asking to be let in|Someone will let you in|Waiting for the host|let you in soon|brings you into the call|be able to join in just a moment"
                 + "|Pedindo para participar|Pedindo para entrar|Alguém vai deixar você entrar|vai permitir sua entrada|Aguardando o organizador", Pattern.CASE_INSENSITIVE);
+        /**
+         * Sala de espera com cara de chamada: logado, o Meet mostra esta frase junto com os botões da chamada, inclusive
+         * o de sair. Só a frase inteira, porque ela vale mais que o botão de sair: um trecho curto de {@link #LOBBY}
+         * escrito no chat da reunião tiraria o robô de uma chamada de verdade.
+         */
+        static final Pattern LOBBY_WITH_CONTROLS = Pattern.compile("Please wait until a meeting host brings you into the call",
+                Pattern.CASE_INSENSITIVE);
         static final Pattern DENIED = Pattern.compile("denied your request|You can't join this (video )?call|can't join|recusou (o )?seu pedido|Não é possível participar", Pattern.CASE_INSENSITIVE);
         static final Pattern REMOVED = Pattern.compile("removed (you )?from the (meeting|call)|removeu você d[ao] (reunião|chamada)", Pattern.CASE_INSENSITIVE);
         /** Na falha de entrada: link que não leva a uma reunião. */
@@ -98,6 +105,7 @@ public class GoogleMeetBot implements MeetingBot {
 
     @Override
     public PageState state(Page page) {
+        if (Dom.textVisible(page, Sel.LOBBY_WITH_CONTROLS)) return PageState.LOBBY;   // antes do botão de sair, que esta tela também tem
         if (Dom.visible(page, Sel.LEAVE)) return PageState.IN_CALL;
         if (Dom.textVisible(page, Sel.REMOVED)) return PageState.REMOVED;
         if (Dom.textVisible(page, Sel.DENIED)) return PageState.DENIED;
