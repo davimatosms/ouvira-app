@@ -222,7 +222,7 @@ public class BotService {
         Long eventId = ev.map(CalendarEvent::getId)
                 .filter(id -> sessions.findFirstByCalendarEventIdAndStatusNot(id, BotStatus.CANCELADO).isEmpty())
                 .orElse(null);
-        // com o fim do evento, a gravação e a reserva de saldo valem só até onde a reunião vai
+        // o fim do evento vale só para a reserva de saldo: a gravação pedida pelo botão segue até a chamada acabar
         OffsetDateTime end = ev.map(CalendarEvent::getEndsAt).filter(e -> e.isAfter(now)).orElse(null);
         BotSession s = create(userId, eventId, link, title, now, end, true, now);
         if (s.getOwnerId() == userId && s.getCalendarEventId() == null) {
@@ -387,7 +387,7 @@ public class BotService {
      */
     private Allowance allowance(BotSession s, OffsetDateTime now) {
         int minutes = maxMinutes;
-        if (s.getEndsAt() != null) {
+        if (s.getEndsAt() != null && !s.isManual()) {
             long untilEnd = Duration.between(now, s.getEndsAt()).toMinutes() + 30;
             minutes = (int) Math.max(15, Math.min(maxMinutes, untilEnd));
         }
@@ -453,7 +453,7 @@ public class BotService {
      * que o limite é de quem pediu o robô, não o seu.
      */
     private void failForQuota(BotSession s, String detail, OffsetDateTime now) {
-        List<BotSession> followers = sessions.findByHostSessionId(s.getId());
+        List<BotSession> followers = waitingFollowers(s.getId());
         move(s, BotStatus.LIMITE, detail, now);
         Optional<BotSession> heir = followers.stream().filter(f -> allowance(f, now).minutes() > 0).findFirst();
         if (heir.isPresent()) {
@@ -462,6 +462,16 @@ public class BotService {
             return;
         }
         for (BotSession f : followers) move(f, BotStatus.LIMITE, FOLLOWER_QUOTA_NOTICE, now);
+    }
+
+    /** Quem acompanha a sala e não tirou o robô. */
+    private List<BotSession> followersOf(long hostId) {
+        return sessions.findByHostSessionId(hostId).stream().filter(f -> f.getStatus() != BotStatus.CANCELADO).toList();
+    }
+
+    /** Os que ainda esperam o robô: só eles podem assumir (quem o tirou nunca volta a tê-lo na reunião). */
+    private List<BotSession> waitingFollowers(long hostId) {
+        return followersOf(hostId).stream().filter(f -> f.getStatus() == BotStatus.AGENDADO).toList();
     }
 
     /** Um acompanhante passa a ser o dono do robô e os outros passam a acompanhar a sessão dele. */
@@ -586,7 +596,7 @@ public class BotService {
     public void optOut(long sessionId) {
         BotSession s = find(sessionId);
         OffsetDateTime now = now();
-        List<BotSession> all = new ArrayList<>(sessions.findByHostSessionId(s.getId()));
+        List<BotSession> all = new ArrayList<>(followersOf(s.getId()));
         all.add(s);
         for (BotSession each : all) {
             Long meetingId = each.getMeetingId();
@@ -614,8 +624,8 @@ public class BotService {
     }
 
     private void cancelSession(BotSession s, String detail, OffsetDateTime now) {
-        List<BotSession> followers = sessions.findByHostSessionId(s.getId());
         boolean notStarted = s.getStatus() == BotStatus.AGENDADO;
+        List<BotSession> followers = notStarted ? waitingFollowers(s.getId()) : followersOf(s.getId());
         move(s, BotStatus.CANCELADO, detail, now);
         if (followers.isEmpty()) return;
         if (notStarted) {
@@ -638,7 +648,7 @@ public class BotService {
             n++;
         }
         for (BotSession s : sessions.findByStatusAndCalendarEventIdIsNotNull(BotStatus.AGENDADO)) {
-            if (s.getHostSessionId() == null && s.getEndsAt() != null && s.getEndsAt().isBefore(now.minusMinutes(5))) {
+            if (s.getHostSessionId() == null && !s.isManual() && s.getEndsAt() != null && s.getEndsAt().isBefore(now.minusMinutes(5))) {
                 fail(s, BotStatus.ERRO, "O robô não estava disponível no horário desta reunião.", now);
                 n++;
             }
@@ -684,7 +694,7 @@ public class BotService {
     // ---- internos ----
 
     private void shareWithFollowers(BotSession host) {
-        List<BotSession> followers = sessions.findByHostSessionId(host.getId());
+        List<BotSession> followers = followersOf(host.getId());
         if (followers.isEmpty() || host.getMeetingId() == null) return;
         Set<Long> hostTeams = teamMembers.findByUserId(host.getOwnerId()).stream().map(TeamMember::getTeamId).collect(Collectors.toSet());
         for (BotSession f : followers) {
@@ -700,7 +710,7 @@ public class BotService {
 
     private void mirror(BotSession host, OffsetDateTime now) {
         if (host.getHostSessionId() != null || !MIRRORED.contains(host.getStatus()) && host.getStatus() != BotStatus.PROCESSANDO) return;
-        for (BotSession f : sessions.findByHostSessionId(host.getId())) {
+        for (BotSession f : followersOf(host.getId())) {
             move(f, host.getStatus(), host.getDetail(), now);
         }
     }

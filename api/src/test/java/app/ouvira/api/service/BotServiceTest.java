@@ -749,4 +749,67 @@ class BotServiceTest {
         assertEquals(3L, semSaldo.getHostSessionId());
         assertNull(comSaldo.getDetail());
     }
+
+    // ---- quem tirou o robô nunca o recebe de volta (2ª rodada do QA no #507) ----
+
+    /** Anfitrião (7) com um acompanhante que tirou o robô (8) e, se pedido, outro esperando (9). */
+    private BotSession[] salaComCancelado(boolean comAgendado) {
+        BotSession host = reuniao(1, 7, 1, 30);
+        BotSession cancelado = reuniao(2, 8, 1, 30);
+        ReflectionTestUtils.setField(cancelado, "status", BotStatus.CANCELADO);
+        BotSession esperando = reuniao(3, 9, 1, 30);
+        cancelado.setHostSessionId(1L);
+        esperando.setHostSessionId(1L);
+        when(sessions.findByHostSessionId(1L)).thenReturn(comAgendado ? List.of(cancelado, esperando) : List.of(cancelado));
+        return new BotSession[] {host, cancelado, esperando};
+    }
+
+    @Test
+    void semSaldoDoAnfitriaoQuemCancelouNaoEPromovido() {
+        BotSession[] s = salaComCancelado(false);
+        when(usage.secondsEnqueuedOn(eq(7L), any())).thenReturn(90 * 60L);
+        assertNull(entrega(s[0]));
+        assertEquals(BotStatus.CANCELADO, s[1].getStatus());
+        assertEquals(1L, s[1].getHostSessionId());
+    }
+
+    @Test
+    void semSaldoDoAnfitriaoAssumeOAgendadoENaoOCancelado() {
+        BotSession[] s = salaComCancelado(true);
+        when(usage.secondsEnqueuedOn(eq(7L), any())).thenReturn(90 * 60L);
+        when(sessions.lockNextDue(any())).thenReturn(Optional.of(s[0]), Optional.of(s[2]));
+        assertEquals(3L, bots.claim().orElseThrow().sessionId());
+        assertEquals(BotStatus.CANCELADO, s[1].getStatus());
+        assertNull(s[2].getHostSessionId());
+    }
+
+    @Test
+    void anfitriaoCancelaEQuemCancelouNaoEPromovido() {
+        BotSession[] s = salaComCancelado(true);
+        when(sessions.findByIdAndOwnerId(1L, 7L)).thenReturn(Optional.of(s[0]));
+        bots.cancel(7, 1);
+        assertEquals(BotStatus.CANCELADO, s[1].getStatus());
+        assertEquals(1L, s[1].getHostSessionId());
+        assertNull(s[2].getHostSessionId());
+        assertEquals(BotStatus.AGENDADO, s[2].getStatus());
+    }
+
+    @Test
+    void oStatusDoRoboNaoReviveQuemCancelou() {
+        BotSession[] s = salaComCancelado(true);
+        entrega(s[0]);
+        assertEquals(BotStatus.CANCELADO, s[1].getStatus());
+        assertEquals(BotStatus.ENTRANDO, s[2].getStatus());
+    }
+
+    @Test
+    void peloBotaoAReuniaoQueAtrasaContinuaGravando() {
+        CalendarEvent ev = event(42, 7, MeetingPlatform.MEET, MEET, Duration.ofMinutes(-10), true, false); // acaba em 20 min
+        when(events.findByOwnerIdAndEndsAtAfterOrderByStartsAtAsc(7L, T0.minusMinutes(15))).thenReturn(List.of(ev));
+        bots.join(7, MEET);
+        BotSession s = saved();
+        ReflectionTestUtils.setField(s, "id", 5L);
+        assertEquals(ev.getEndsAt(), s.getEndsAt());                 // vale para a reserva
+        assertEquals(90, entrega(s).maxMinutes());                   // 45 min depois do fim são 65: o saldo dá 90
+    }
 }
