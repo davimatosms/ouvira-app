@@ -1,12 +1,12 @@
 A transcrição da reunião "{{titulo}}" ficou pronta.
 
-Você participou desta reunião em {{data}}, e ela foi gravada com a Ouvira. Leia a transcrição completa, com quem falou o quê:
+{{abertura}} Leia a transcrição completa, com quem falou o quê:
 {{link}}
 
-Quer isso nas suas reuniões? A Ouvira transcreve em português, separa quem falou e entrega resumo, decisões e tarefas. Entre na lista de espera:
+Quer isso nas suas reuniões? A Ouvira transcreve em português, separa quem falou e entrega resumo, decisões e tarefas. {{chamada}}:
 {{site}}
 
-Você recebeu este e-mail porque participou desta reunião. Não quer mais receber transcrições de reuniões? Descadastre-se aqui:
+Você recebeu este e-mail porque {{motivo}}. Não quer mais receber transcrições de reuniões? Descadastre-se aqui:
 {{descadastrar}}
 Contato: {{contato}}
 

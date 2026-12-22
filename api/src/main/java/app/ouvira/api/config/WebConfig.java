@@ -33,6 +33,7 @@ public class WebConfig implements WebMvcConfigurer {
     private final int liveChunkLimit;
     private final int uploadPerMinute;
     private final int uploadPerHour;
+    private final int participantEmailLimit;
 
     public WebConfig(@Value("${ouvira.cors-origins}") String[] corsOrigins,
                      @Value("${ouvira.waitlist.rate-limit-per-minute:5}") int waitlistLimit,
@@ -46,7 +47,8 @@ public class WebConfig implements WebMvcConfigurer {
                      @Value("${ouvira.auth.rate-limit.google-per-minute:10}") int loginGoogleLimit,
                      @Value("${ouvira.live.chunk-rate-limit-per-minute:60}") int liveChunkLimit,
                      @Value("${ouvira.upload.rate-limit-per-minute:5}") int uploadPerMinute,
-                     @Value("${ouvira.upload.rate-limit-per-hour:30}") int uploadPerHour) {
+                     @Value("${ouvira.upload.rate-limit-per-hour:30}") int uploadPerHour,
+                     @Value("${ouvira.participant-email.rate-limit-per-minute:3}") int participantEmailLimit) {
         this.corsOrigins = corsOrigins;
         this.waitlistLimit = waitlistLimit;
         this.publicShareLimit = publicShareLimit;
@@ -60,6 +62,7 @@ public class WebConfig implements WebMvcConfigurer {
         this.liveChunkLimit = liveChunkLimit;
         this.uploadPerMinute = uploadPerMinute;
         this.uploadPerHour = uploadPerHour;
+        this.participantEmailLimit = participantEmailLimit;
     }
 
     @Override
@@ -93,6 +96,9 @@ public class WebConfig implements WebMvcConfigurer {
                 .addPathPatterns("/mcp");
         registry.addInterceptor(new RateLimitInterceptor(mcpIpLimit, Clock.systemUTC(), r -> "ip:" + r.getRemoteAddr(), TooManyRequestsException::new))
                 .addPathPatterns("/mcp");
+        // manda e-mail a terceiros (#503): poucos envios por minuto, por usuário
+        registry.addInterceptor(new RateLimitInterceptor(participantEmailLimit, Clock.systemUTC(), WebConfig::userOrIp, TooManyRequestsException::new))
+                .addPathPatterns("/api/meetings/*/participant-email/send");
         // Login: limite por IP, além do limite por e-mail do LoginCodeService (contra chute de código e envio em massa)
         registry.addInterceptor(new RateLimitInterceptor(loginStartLimit, Clock.systemUTC(), WebConfig::ipKey, TooManyRequestsException::new))
                 .addPathPatterns("/api/auth/email/start");

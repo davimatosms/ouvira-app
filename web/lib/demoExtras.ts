@@ -130,7 +130,7 @@ const COACH: CoachReport = {
   durationSec: 72 * 60,
   speakers: [
     { label: "SPEAKER_01", name: "Davi Matos", color: "#0F766E", talkSeconds: 1740, talkPercent: 40, words: 3620, wordsPerMinute: 124.8, fillers: [{ term: "né", count: 14 }, { term: "então", count: 9 }, { term: "tipo", count: 4 }], fillerTotal: 27, fillersPerMinute: 0.9, longestMonologueSec: 212, interruptionsMade: 2, interruptionsReceived: 5 },
-    { label: "SPEAKER_02", name: "SPEAKER_02", color: "#86198F", talkSeconds: 1520, talkPercent: 35, words: 3380, wordsPerMinute: 133.4, fillers: [{ term: "assim", count: 11 }, { term: "né", count: 8 }], fillerTotal: 19, fillersPerMinute: 0.7, longestMonologueSec: 168, interruptionsMade: 6, interruptionsReceived: 3 },
+    { label: "SPEAKER_02", name: "Falante 2", color: "#86198F", talkSeconds: 1520, talkPercent: 35, words: 3380, wordsPerMinute: 133.4, fillers: [{ term: "assim", count: 11 }, { term: "né", count: 8 }], fillerTotal: 19, fillersPerMinute: 0.7, longestMonologueSec: 168, interruptionsMade: 6, interruptionsReceived: 3 },
     { label: "SPEAKER_03", name: "Carlos Lima", color: "#A16207", talkSeconds: 1090, talkPercent: 25, words: 2150, wordsPerMinute: 118.4, fillers: [{ term: "tipo", count: 7 }], fillerTotal: 7, fillersPerMinute: 0.4, longestMonologueSec: 96, interruptionsMade: 1, interruptionsReceived: 1 },
   ],
 };
@@ -160,7 +160,7 @@ const INSIGHTS: MeetingInsights = {
   engagement: { score: 74, level: "alto", reasons: ["3 pessoas falaram", "Fala bem distribuída", "5 perguntas na reunião"] },
   speakers: [
     { label: "SPEAKER_01", name: "Davi Matos", color: "#0F766E", sentiment: { label: "positivo", score: 0.6, reason: "Animado com o escopo fechado." }, engagement: { score: 82, questions: 3, turns: 41, acknowledgments: 6, avgResponseSec: 1.4, talkPercent: 40, reasons: ["Participação equilibrada (40% da fala)", "Fez 3 perguntas", "Respondeu em 1,4 s, em média"] } },
-    { label: "SPEAKER_02", name: "SPEAKER_02", color: "#86198F", sentiment: { label: "negativo", score: -0.35, reason: "Preocupada com o prazo apertado." }, engagement: { score: 71, questions: 2, turns: 33, acknowledgments: 2, avgResponseSec: 2.1, talkPercent: 35, reasons: ["Participação equilibrada (35% da fala)", "Fez 2 perguntas", "Interrompeu 6 vezes"] } },
+    { label: "SPEAKER_02", name: "Falante 2", color: "#86198F", sentiment: { label: "negativo", score: -0.35, reason: "Preocupada com o prazo apertado." }, engagement: { score: 71, questions: 2, turns: 33, acknowledgments: 2, avgResponseSec: 2.1, talkPercent: 35, reasons: ["Participação equilibrada (35% da fala)", "Fez 2 perguntas", "Interrompeu 6 vezes"] } },
     { label: "SPEAKER_03", name: "Carlos Lima", color: "#A16207", sentiment: { label: "neutro", score: 0.1, reason: "Falou de forma objetiva, sem emoção marcada." }, engagement: { score: 58, questions: 0, turns: 18, acknowledgments: 5, avgResponseSec: 3.6, talkPercent: 25, reasons: ["Falou pouco (25% da fala)", "Não fez perguntas", "5 respostas curtas de concordância"] } },
   ],
   note: "Estimativas a partir do que foi dito, sem vídeo. Ironia e o silêncio de quem só ouve não aparecem.",

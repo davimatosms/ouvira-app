@@ -18,6 +18,12 @@ export type ReuniaoTxt = {
   segments?: readonly TrechoTxt[] | null;
 };
 
+/** Falante ainda sem nome: a API manda "Falante 1"; dados antigos mandam o rótulo "SPEAKER_01". */
+export const semNome = (nome: string): boolean => /^(Falante \d+|SPEAKER_\d+)$/.test(nome);
+
+/** Primeiro nome para botão de filtro; "Falante 2" fica inteiro. */
+export const nomeCurto = (nome: string): string => (semNome(nome) ? nome : nome.split(" ")[0]);
+
 /** Nome dado ao falante. Sem nome, "Falante 1" no lugar de SPEAKER_01. */
 export function nomeFalante(falantes: readonly FalanteTxt[] | null | undefined, rotulo: string): string {
   const s = (falantes ?? []).find((x) => x.label === rotulo);
@@ -25,11 +31,16 @@ export function nomeFalante(falantes: readonly FalanteTxt[] | null | undefined, 
   return `Falante ${Number(rotulo.slice(-2)) || ""}`.trim();
 }
 
+/** Prazo ISO (2026-12-10) vira 10/12/2026; texto livre fica. Repete prazoCsv de csv.ts (este arquivo não importa nada). */
+function dataPrazo(due: string | null): string {
+  return (due?.trim() ?? "").replace(/^(\d{4})-(\d{2})-(\d{2}).*/, "$3/$2/$1");
+}
+
 /** Uma tarefa: [x] ou [ ], responsável e prazo só quando existem. */
 export function formatarTarefa(tarefa: TarefaTxt, falantes: readonly FalanteTxt[] | null | undefined = []): string {
   const marca = tarefa.done ? "[x]" : "[ ]";
   const responsavel = nomeResponsavel(falantes, tarefa.owner);
-  const prazo = tarefa.due?.trim() ? tarefa.due.trim() : "";
+  const prazo = dataPrazo(tarefa.due);
   const extra = [responsavel, prazo].filter(Boolean).join(" · ");
   return extra ? `${marca} ${tarefa.text} — ${extra}` : `${marca} ${tarefa.text}`;
 }
@@ -60,7 +71,7 @@ export function copiarDecisoes(decisoes: readonly string[] | null | undefined): 
 export function copiarTarefas(tarefas: readonly TarefaTxt[] | null | undefined, falantes: readonly FalanteTxt[] | null | undefined = []): string {
   return (tarefas ?? [])
     .map((t) => {
-      const extra = [nomeResponsavel(falantes, t.owner), t.due?.trim() ?? ""].filter(Boolean).join(" · ");
+      const extra = [nomeResponsavel(falantes, t.owner), dataPrazo(t.due)].filter(Boolean).join(" · ");
       return `${t.done ? "[x]" : "[ ]"} ${t.text}${extra ? ` (${extra})` : ""}`;
     })
     .join("\n");

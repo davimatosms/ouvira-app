@@ -56,7 +56,7 @@ const rows: Row[] = [
     ["Data de entrega de 26 de dezembro confirmada pelo cliente."],
     [["Responder dúvidas da homologação", "Davi Matos", "Esta semana", false, 1328], ["Pedir acesso ao ambiente de testes", "Carlos Lima", null, false, 1400]],
     { source: "bot_teams" }),
-  mk("planejamento-x", "Planejamento do Projeto X", "geral", 72 * 60, iso(5, 14, 30), sp("Davi Matos", "SPEAKER_02", "Carlos Lima"), planejamentoSegs,
+  mk("planejamento-x", "Planejamento do Projeto X", "geral", 72 * 60, iso(5, 14, 30), sp("Davi Matos", "Falante 2", "Carlos Lima"), planejamentoSegs,
     "A equipe revisou o cronograma do Projeto X e concluiu que a homologação do cliente coloca em risco a entrega de 12 de dezembro. O grupo decidiu adiar a entrega para 26 de dezembro e congelar o escopo.\n- Homologação do cliente prevista para a próxima semana\n- Escopo congelado a partir de 5 de dezembro",
     ["Entrega do Projeto X movida de 12 para 26 de dezembro.", "Escopo congelado a partir de 5 de dezembro."],
     [["Confirmar nova data com o cliente", "SPEAKER_02", "Amanhã", false, 2615], ["Enviar ata para o time", "Davi Matos", "Amanhã", false, 2580], ["Congelar escopo no backlog", "Carlos Lima", "5 dez", false, 4128], ["Revisar plano de testes", "Davi Matos", "10 dez", true, 4190]],

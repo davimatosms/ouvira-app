@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Avatar, cx } from "@/components/ui/primitives";
 import { api } from "@/lib/api";
-import { nomeCsvTarefas, tarefasCsv } from "@/lib/csv";
+import { nomeCsvTarefas, prazoCsv, tarefasCsv } from "@/lib/csv";
 import { clock, initials } from "@/lib/format";
 import { avisoLote, emLote } from "@/lib/lote";
 import { useLoad } from "@/lib/useLoad";
@@ -213,7 +213,7 @@ export function TasksView() {
                         <span className="flex items-center gap-2 pl-[26px] text-[13px] text-ink-2 md:pl-0">
                           {t.owner ? <><Avatar letter={initials(t.owner)} speaker={Math.abs([...t.owner].reduce((a, c) => a + c.charCodeAt(0), 0)) % 6} size={22} /> <span className="truncate">{t.owner}</span></> : <span className="text-mute">Sem responsável</span>}
                         </span>
-                        <span className={cx("pl-[26px] text-[13px] md:pl-0", g === "Atrasadas" ? "font-medium text-err" : "text-ink-2")}>{t.due ?? "–"}</span>
+                        <span className={cx("pl-[26px] text-[13px] md:pl-0", g === "Atrasadas" ? "font-medium text-err" : "text-ink-2")}>{prazoCsv(t.due) || "–"}</span>
                         <Link href={`/app/reuniao/?id=${encodeURIComponent(t.meetingId)}&t=${t.startSec}`} className="truncate pl-[26px] text-[13px] text-azul-2 hover:underline md:pl-0">
                           {t.meetingTitle} · {clock(t.startSec)}
                         </Link>

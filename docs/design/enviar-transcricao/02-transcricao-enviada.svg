@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900">
+<rect id="fundo-pagina" width="1440" height="900" fill="#F4F7FB"/>
+<rect id="scrim-3" opacity="0.45" x="0" y="0" width="1440" height="900" rx="0" fill="#0E1A2B"/>
+<rect stroke="#DCE4EE" stroke-width="1" x="460" y="334" width="520" height="232" rx="8" fill="#FFFFFF"/>
+<text font-variant-numeric="tabular-nums" font-family="Bricolage Grotesque, Inter, Helvetica, sans-serif" font-size="20" font-weight="800" fill="#0E1A2B" letter-spacing="-0.3"><tspan x="484" y="372">Enviar transcrição</tspan></text><path id="icone-x-4" transform="translate(940 354) scale(0.75)" d="M6 6l12 12 M18 6L6 18" fill="none" stroke="#5E6E85" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/><rect x="460" y="394" width="520" height="1" rx="0" fill="#DCE4EE"/>
+<rect stroke="#DCE4EE" stroke-width="1" x="484.5" y="414.5" width="471" height="41" rx="6" fill="#F4F7FB"/>
+<text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="13" font-weight="600" fill="#0E1A2B" text-anchor="start"><tspan x="498" y="439.0">Pedido de envio registrado para 2 pessoas.</tspan></text>
+<text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="12" font-weight="400" fill="#5E6E85" text-anchor="start"><tspan x="484" y="482.0">Os e-mails saem em seguida. Quem se descadastrou não recebe, sem a Ouvira informar quem.</tspan></text>
+<rect x="885" y="514" width="71" height="32" rx="6" fill="#2459E8"/><text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="13" font-weight="500" fill="#FFFFFF" text-anchor="start"><tspan x="899" y="534.5">Fechar</tspan></text>
+</svg>

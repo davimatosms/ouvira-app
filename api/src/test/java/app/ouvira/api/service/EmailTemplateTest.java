@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 class EmailTemplateTest {
 
-    EmailComposer composer = new EmailComposer("https://ouvira.app/", "ajuda@ouvira.app", "America/Sao_Paulo", "");
+    EmailComposer composer = new EmailComposer("https://ouvira.app/", "ajuda@ouvira.app", "America/Sao_Paulo", "", true);
 
     // 16/12 às 02:00 UTC ainda é 15/12 em São Paulo.
     Instant expires = Instant.parse("2026-12-16T02:00:00Z");
@@ -40,7 +40,7 @@ class EmailTemplateTest {
     @Test
     void conviteComGrupoMostraOLinkNoTextoENoHtml() {
         EmailComposer comGrupo = new EmailComposer("https://ouvira.app/", "ajuda@ouvira.app", "America/Sao_Paulo",
-                " https://chat.whatsapp.com/abc?x=1&y=2 ");
+                " https://chat.whatsapp.com/abc?x=1&y=2 ", true);
         EmailMessage m = comGrupo.invite("ana@x.com", "ABCD-2345", "https://ouvira.app/entrar?convite=ABCD-2345", expires);
 
         assertThat(m.text())
@@ -126,5 +126,52 @@ class EmailTemplateTest {
         String note = LoggingEmailSender.htmlNote(m);
         assertThat(note).startsWith(" [+ HTML, ").endsWith(" caracteres]").doesNotContain("<");
         assertThat(LoggingEmailSender.htmlNote(EmailMessage.textOnly("a@x.com", "s", "t"))).isEmpty();
+    }
+
+    @Test
+    void botaoDaTranscricaoSegueOBeta() {
+        EmailMessage fechado = composer.participantTranscript("a@x.com", "Kickoff", expires, "https://l", "https://u");
+        assertThat(fechado.html()).contains("Entrar na lista de espera").doesNotContain("Criar conta").doesNotContain("{{")
+                .contains("https://ouvira.app/?utm_source=transcricao&amp;utm_medium=email&amp;utm_campaign=participantes#lista");
+        assertThat(fechado.text()).contains("Entre na lista de espera:").doesNotContain("{{");
+
+        EmailMessage aberto = new EmailComposer("https://ouvira.app/", "ajuda@ouvira.app", "America/Sao_Paulo", "", false)
+                .participantTranscript("a@x.com", "Kickoff", expires, "https://l", "https://u");
+        assertThat(aberto.html()).contains("Criar conta").doesNotContain("lista de espera").doesNotContain("{{")
+                .contains("https://ouvira.app/entrar/?utm_source=transcricao&amp;utm_medium=email&amp;utm_campaign=participantes");
+        assertThat(aberto.text()).contains("Crie sua conta:")
+                .contains("https://ouvira.app/entrar/?utm_source=transcricao&utm_medium=email&utm_campaign=participantes");
+    }
+
+    @Test
+    void envioManualNaoInventaADataDaReuniao() {
+        EmailMessage m = composer.participantTranscript("a@x.com", "Kickoff", null, "https://l", "https://u");
+        assertThat(m.text()).contains("Quem gravou esta reunião informou que você participou dela.").doesNotContain("reunião em ").doesNotContain("{{");
+        assertThat(m.html()).contains("Quem gravou esta reunião informou").doesNotContain("{{");
+    }
+
+    @Test
+    void tituloDaTranscricaoVaiEmUmaLinhaCurtaEEscapado() {
+        EmailMessage m = composer.participantTranscript("a@x.com", "Oi\r\nBcc: x@y.com\u0007 <b>" + "a".repeat(300), null, "https://l", "https://u");
+        assertThat(m.subject()).startsWith("Transcrição pronta: Oi Bcc: x@y\u2024com <b>").doesNotContain("\r", "\n", "\u0007").endsWith("…");
+        assertThat(m.subject().length()).isLessThanOrEqualTo("Transcrição pronta: ".length() + 120);
+        assertThat(m.html()).contains("&lt;b&gt;").doesNotContain("<b>a");
+    }
+
+    @Test
+    void urlNoTituloNaoViraLinkETituloComumNaoMuda() {
+        assertThat(composer.participantTranscript("a@x.com", "Veja https://golpe.example.com agora", null, "https://l", "https://u").subject())
+                .doesNotContain("://", "golpe.", "example.com");
+        assertThat(composer.participantTranscript("a@x.com", "Sprint 2.0: revisão. Ata 10.12", null, "https://l", "https://u").subject())
+                .isEqualTo("Transcrição pronta: Sprint 2.0: revisão. Ata 10.12");
+    }
+
+    @Test
+    void rodapeNaoAfirmaPresencaNoEnvioManual() {
+        EmailMessage manual = composer.participantTranscript("a@x.com", "K", null, "https://l", "https://u");
+        assertThat(manual.text()).contains("porque quem gravou a reunião informou o seu endereço.").doesNotContain("porque participou");
+        assertThat(manual.html()).contains("porque quem gravou a reunião informou o seu endereço.");
+        assertThat(composer.participantTranscript("a@x.com", "K", expires, "https://l", "https://u").text())
+                .contains("porque participou desta reunião.");
     }
 }

@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
   Transcrição para quem participou de uma reunião agendada (#317, quadro 06 da página "E-mails" no FigCraft).
-  Placeholders: {{titulo}}, {{data}} (ex.: "16 de dezembro"), {{link}} (APP_URL/t/#<token>), {{site}} (landing com utm),
+  Placeholders: {{titulo}}, {{abertura}} (como a pessoa participou; muda no envio manual, sem data), {{link}} (APP_URL/t/#<token>), {{site}} e {{botao}} (beta fechado: lista de espera; senão, criar conta; sempre com utm),
   {{descadastrar}} (link de descadastro com um clique), {{contato}} e {{assetsBase}} (ex.: https://ouvira.app).
   Versão em texto puro: transcricao-participante.txt.
 -->
@@ -27,7 +27,7 @@
             <div style="height:1px;background:#DCE4EE;margin:28px 0 32px 0;line-height:1px;font-size:1px;">&nbsp;</div>
             <p style="margin:0 0 10px 0;font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#1D4ED0;">Transcrição pronta</p>
             <h1 style="margin:0 0 14px 0;font-family:'Bricolage Grotesque',Inter,Helvetica,Arial,sans-serif;font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-0.8px;color:#0E1A2B;">{{titulo}}</h1>
-            <p style="margin:0 0 24px 0;font-size:16px;line-height:1.55;color:#0E1A2B;">Você participou desta reunião em {{data}}, e ela foi gravada com a Ouvira. A transcrição completa, com quem falou o quê, já está pronta para você ler.</p>
+            <p style="margin:0 0 24px 0;font-size:16px;line-height:1.55;color:#0E1A2B;">{{abertura}} A transcrição completa, com quem falou o quê, já está pronta para você ler.</p>
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px 0;"><tr>
               <td style="border-radius:26px;background:#2459E8;">
                 <a href="{{link}}" style="display:inline-block;padding:15px 30px;font-size:16px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:26px;">Ler a transcrição</a>
@@ -38,11 +38,11 @@
               <tr><td style="padding:22px 24px;">
                 <p style="margin:0 0 6px 0;font-size:18px;font-weight:800;color:#FFFFFF;">Quer isso nas suas reuniões?</p>
                 <p style="margin:0 0 16px 0;font-size:14px;line-height:1.5;color:#CFE0F2;">A Ouvira transcreve em português, separa quem falou e entrega resumo, decisões e tarefas.</p>
-                <a href="{{site}}" style="display:inline-block;padding:11px 22px;font-size:14px;font-weight:700;color:#0E1A2B;background:#FFFFFF;text-decoration:none;border-radius:22px;">Entrar na lista de espera</a>
+                <a href="{{site}}" style="display:inline-block;padding:11px 22px;font-size:14px;font-weight:700;color:#0E1A2B;background:#FFFFFF;text-decoration:none;border-radius:22px;">{{botao}}</a>
               </td></tr>
             </table>
             <div style="height:1px;background:#DCE4EE;margin:28px 0 24px 0;line-height:1px;font-size:1px;">&nbsp;</div>
-            <p style="margin:0 0 36px 0;font-size:12px;line-height:1.5;color:#4A5A70;">Você recebeu este e-mail porque participou desta reunião. Não quer mais receber transcrições de reuniões? <a href="{{descadastrar}}" style="color:#1D4ED0;">Descadastre-se</a>. Contato: <a href="mailto:{{contato}}" style="color:#1D4ED0;">{{contato}}</a></p>
+            <p style="margin:0 0 36px 0;font-size:12px;line-height:1.5;color:#4A5A70;">Você recebeu este e-mail porque {{motivo}}. Não quer mais receber transcrições de reuniões? <a href="{{descadastrar}}" style="color:#1D4ED0;">Descadastre-se</a>. Contato: <a href="mailto:{{contato}}" style="color:#1D4ED0;">{{contato}}</a></p>
           </td>
         </tr>
       </table>

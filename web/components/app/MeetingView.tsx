@@ -5,7 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Avatar, cx } from "@/components/ui/primitives";
 import { ApiError, IS_DEMO, api } from "@/lib/api";
-import { copiarDecisoes, copiarTarefas, nomeArquivo, reuniaoTxt, transcricaoSrt, transcricaoVtt } from "@/lib/exportarReuniao";
+import { prazoCsv } from "@/lib/csv";
+import { copiarDecisoes, copiarTarefas, nomeArquivo, nomeCurto, semNome, reuniaoTxt, transcricaoSrt, transcricaoVtt } from "@/lib/exportarReuniao";
 import { FAILURES, FAILURE_STEPS, failureOf } from "@/lib/failures";
 import { FEATURES } from "@/lib/features";
 import { linkTrecho } from "@/lib/linkTrecho";
@@ -17,6 +18,7 @@ import { usePerguntaFeedback } from "@/lib/usePerguntaFeedback";
 import type { CoachReport, Meeting, Segment, Speaker, Task } from "@/lib/types";
 import { useApp } from "./AppProvider";
 import { AlertIcon, CheckIcon, ChevronIcon, ClockIcon, CloseIcon, CopyIcon, DownloadIcon, EditIcon, LinkIcon, PauseIcon, PlayIcon, SearchIcon, LockIcon, SendIcon, ShareIcon, TrashIcon, UploadIcon } from "./icons";
+import { EnviarTranscricao } from "./EnviarTranscricao";
 import { ExportModal } from "./ExportModal";
 import { EngagementChip, EngagementDetail, MeetingMoodBar, MoodChip, levelOf, useInsights } from "./Insights";
 import { LiveMeeting } from "./LiveMeeting";
@@ -169,6 +171,7 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
         {done && (
           <div className="flex flex-wrap items-center gap-2">
             {owner && <Button variant="secondary" onClick={() => setExportOpen(true)}><SendIcon className="size-4" /> Enviar para…</Button>}
+            {owner && <EnviarTranscricao meetingId={m.id} />}
             <Button variant="secondary" onClick={download}><DownloadIcon className="size-4" /> Baixar texto</Button>
             {m.segments.length > 0 && (
               <SubtitlesMenu
@@ -628,7 +631,7 @@ function TranscriptPanel({ m, pos, playing, seekTo, onSeekDone, onSeek }: { m: M
           {m.speakers.map((s) => (
             <button key={s.label} type="button" aria-pressed={who === s.label} onClick={() => setWho(who === s.label ? "" : s.label)} className={cx("inline-flex h-[30px] items-center gap-1.5 rounded-md border px-2.5 text-[12px] font-medium", who === s.label ? "border-azul-line bg-azul-soft text-ink" : "border-line bg-white text-ink-2 hover:bg-sand")}>
               <span aria-hidden className="size-2 rounded-full" style={{ background: SPEAKERS[s.color % 6] }} />
-              {spName(s, s.label).split(" ")[0]}
+              {nomeCurto(spName(s, s.label))}
             </button>
           ))}
         </div>
@@ -756,12 +759,12 @@ function SummaryTab({ m, onChange }: { m: Meeting; onChange: (fn: (m: Meeting) =
         <ul className="flex flex-col gap-2">
           {m.speakers.map((s) => (
             <li key={s.label} className="flex flex-col gap-1.5">
-              {m.mine && /^SPEAKER_/.test(s.name) && (m.participants?.length ?? 0) > 0 && (
+              {m.mine && semNome(s.name) && (m.participants?.length ?? 0) > 0 && (
                 <NameChips names={m.participants ?? []} speakers={m.speakers} self={s.label} onPick={(n) => void renameSpeaker(s.label, n)} />
               )}
               <div className="flex items-center gap-2.5">
               <Avatar letter={initials(spName(s, s.label))} speaker={s.color % 6} size={24} />
-              <input key={s.name} defaultValue={/^SPEAKER_/.test(s.name) ? "" : s.name} placeholder={m.mine ? "Digite o nome…" : ""} readOnly={!m.mine} aria-label={`Nome do ${s.label}`} maxLength={60} onBlur={(e) => { if (e.target.value.trim() !== (/^SPEAKER_/.test(s.name) ? "" : s.name)) void renameSpeaker(s.label, e.target.value); }} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} className={cx(inputClass, "h-8 text-[13px]")} />
+              <input key={s.name} defaultValue={semNome(s.name) ? "" : s.name} placeholder={m.mine ? "Digite o nome…" : ""} readOnly={!m.mine} aria-label={`Nome do ${s.label}`} maxLength={60} onBlur={(e) => { if (e.target.value.trim() !== (semNome(s.name) ? "" : s.name)) void renameSpeaker(s.label, e.target.value); }} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} className={cx(inputClass, "h-8 text-[13px]")} />
               </div>
             </li>
           ))}
@@ -774,12 +777,12 @@ function SummaryTab({ m, onChange }: { m: Meeting; onChange: (fn: (m: Meeting) =
 /** Nomes da chamada como sugestão para um falante sem nome (#454). Um toque renomeia; nome já usado fica apagado. */
 function NameChips({ names, speakers, self, onPick }: { names: string[]; speakers: Speaker[]; self: string; onPick: (name: string) => void }) {
   return (
-    <div className="flex flex-wrap gap-1.5 pl-[34px]" role="group" aria-label={`Quem estava na chamada, para o ${spName(undefined, self)}`}>
+    <div className="flex flex-wrap gap-1.5 pl-[34px]" role="group" aria-label={`Quem estava na chamada, para o ${spName(speakers.find((x) => x.label === self), self)}`}>
       {names.map((n) => {
         const dono = speakers.find((x) => x.label !== self && x.name.trim().toLowerCase() === n.trim().toLowerCase());
         return dono ? (
           <span key={n} className="inline-flex h-7 items-center rounded-full border border-line px-2.5 text-[12px] text-mute">
-            {n} · já é o {spName(undefined, dono.label)}
+            {n} · já é o {spName(dono, dono.label)}
           </span>
         ) : (
           <button key={n} type="button" onClick={() => onPick(n)} className="inline-flex h-7 items-center rounded-full border border-track bg-white px-2.5 text-[12px] font-medium text-ink-2 hover:border-azul hover:text-azul focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-azul">
@@ -850,7 +853,7 @@ function TaskList({ tasks, m, onChange, seek }: { tasks: Task[]; m: Meeting; onC
               <p className={cx("text-[13px] leading-[19px]", t.done && "text-mute line-through")}>{t.text}</p>
               <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-mute">
                 {owner ? <><Avatar letter={initials(owner)} speaker={(sp?.color ?? 0) % 6} size={16} className="!text-[9px]" /> {owner}</> : "Sem responsável"}
-                {t.due && <span>· {t.due}</span>}
+                {t.due && <span>· {prazoCsv(t.due)}</span>}
                 {seek && <button type="button" onClick={() => seek(t.startSec)} className="inline-flex items-center gap-1 font-medium text-azul-2 hover:underline"><ClockIcon className="size-3" /> {clock(t.startSec)}</button>}
               </p>
             </div>
