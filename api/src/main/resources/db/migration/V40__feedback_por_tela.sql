@@ -5,3 +5,7 @@ ALTER TABLE feedback ADD CONSTRAINT feedback_nota_ou_texto CHECK (text IS NOT NU
 
 -- Quando o app abriu sozinho a pergunta de feedback (uma vez por pessoa, em qualquer aparelho).
 ALTER TABLE app_user ADD COLUMN feedback_prompted_at TIMESTAMPTZ;
+
+-- Última vez que a extensão avisou que começou a gravar, mesmo sem notas ao vivo (plano Grátis).
+-- Serve só para a pergunta não abrir no meio de uma gravação.
+ALTER TABLE app_user ADD COLUMN extension_recording_at TIMESTAMPTZ;

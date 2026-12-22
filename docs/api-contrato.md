@@ -163,10 +163,10 @@ Erros de convite: `403 { status: "erro", message, code }`. Lista estável:
 | Método | Rota | Corpo | Resposta |
 |---|---|---|---|
 | POST | `/api/feedback` (autenticado) | `{ text?, rating?, meetingId?, context? }` (`text` ou `rating`) | `201 { id, text, rating, meetingId, context, createdAt }` |
-| POST | `/api/feedback/prompt` (autenticado) | — | `200 { show }`: reserva a única abertura automática da pergunta. `true` no máximo uma vez por pessoa, e nunca para quem já mandou feedback |
+| POST | `/api/feedback/prompt` (autenticado) | — | `200 { show }`: reserva a única abertura automática da pergunta. `true` no máximo uma vez por pessoa, e nunca para quem já mandou feedback. `false`, sem gastar a vez, enquanto a pessoa pode estar gravando: reunião `LIVE`, robô na sala, ou `POST /api/meetings/live` chamado nas últimas 12 h (mesmo com `402`) sem uma reunião da extensão depois. `429` acima de 10/min |
 
 - Nota ou texto basta; sem nenhum dos dois, `400`. `text`: até 2000 caracteres; vazio ou ausente fica `null`. `rating`: inteiro de 1 a 5 ou ausente.
-- `context`: de qual tela veio, até 100 caracteres. O web manda uma chave fixa por tela (`web/lib/feedback.ts`: `/app/`, `/app/reuniao/`, `/app/agenda/`, …, ou `app` para tela sem pergunta própria), nunca o id da reunião nem a busca; a extensão manda `extensao <versão> · <plataforma>`.
+- `context`: de qual tela veio, até 100 caracteres, só como chave curta (`app`, `/app/agenda/`, `extensao 0.3.0 · meet`); endereço, id ou texto livre dá `400`. O web manda uma chave fixa por tela (`web/lib/feedback.ts`: `/app/`, `/app/reuniao/`, `/app/agenda/`, …, ou `app` para tela sem pergunta própria), nunca o id da reunião nem a busca; a extensão manda `extensao <versão> · <plataforma>`.
 - `meetingId`: tem de ser uma reunião do usuário; senão `404`. Se a reunião for apagada depois, o feedback fica com `meetingId: null`.
 - Erros: `400` com a mensagem do campo; `429` acima de 10 envios por minuto por usuário.
 

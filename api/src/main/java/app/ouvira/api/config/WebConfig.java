@@ -82,6 +82,9 @@ public class WebConfig implements WebMvcConfigurer {
         // por usuário (o interceptor roda depois da segurança, então o principal já existe)
         registry.addInterceptor(new RateLimitInterceptor(feedbackLimit, Clock.systemUTC(), WebConfig::userOrIp, TooManyRequestsException::new))
                 .addPathPatterns("/api/feedback");
+        // contagem à parte: a tela pede sozinha e não pode gastar os envios da pessoa
+        registry.addInterceptor(new RateLimitInterceptor(feedbackLimit, Clock.systemUTC(), WebConfig::userOrIp, TooManyRequestsException::new))
+                .addPathPatterns("/api/feedback/prompt");
         // Perguntar gasta a cota da Groq, que é de todos: limite por usuário
         registry.addInterceptor(new RateLimitInterceptor(askLimit, Clock.systemUTC(), WebConfig::userOrIp, TooManyRequestsException::new))
                 .addPathPatterns("/api/ask");

@@ -95,6 +95,8 @@ public class LiveMeetingService {
         if (!UploadService.TYPES.contains(meetingType)) {
             throw new InvalidUploadException("Tipo de reunião inválido.");
         }
+        // A extensão chama isto sempre que começa a gravar, e segue gravando mesmo se a resposta for 402 ou cota cheia.
+        jdbc.update("UPDATE app_user SET extension_recording_at = now() WHERE id = ?", userId);
         if (!plans.has(userId, Entitlement.LIVE_NOTES)) {
             throw new PaymentRequiredException("Notas ao vivo são dos planos pagos.");
         }
