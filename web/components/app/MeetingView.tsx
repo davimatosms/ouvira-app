@@ -17,6 +17,7 @@ import { usePerguntaFeedback } from "@/lib/usePerguntaFeedback";
 import type { CoachReport, Meeting, Segment, Speaker, Task } from "@/lib/types";
 import { useApp } from "./AppProvider";
 import { AlertIcon, CheckIcon, ChevronIcon, ClockIcon, CloseIcon, CopyIcon, DownloadIcon, EditIcon, LinkIcon, PauseIcon, PlayIcon, SearchIcon, LockIcon, SendIcon, ShareIcon, TrashIcon, UploadIcon } from "./icons";
+import { EnviarTranscricao } from "./EnviarTranscricao";
 import { ExportModal } from "./ExportModal";
 import { EngagementChip, EngagementDetail, MeetingMoodBar, MoodChip, levelOf, useInsights } from "./Insights";
 import { LiveMeeting } from "./LiveMeeting";
@@ -169,6 +170,7 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
         {done && (
           <div className="flex flex-wrap items-center gap-2">
             {owner && <Button variant="secondary" onClick={() => setExportOpen(true)}><SendIcon className="size-4" /> Enviar para…</Button>}
+            {owner && <EnviarTranscricao meetingId={m.id} />}
             <Button variant="secondary" onClick={download}><DownloadIcon className="size-4" /> Baixar texto</Button>
             {m.segments.length > 0 && (
               <SubtitlesMenu

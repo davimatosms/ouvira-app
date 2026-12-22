@@ -1,4 +1,5 @@
 import { demoAdminFeedback, demoAdminInvites, demoAdminMetrics, demoAdminWaitlist } from "./demoAdmin";
+import type { EnvioTranscricao } from "./envioTranscricao";
 import { DEMO_CODE, demo, demoInviteCheck, demoUser, demoUserFor } from "./demo";
 import { demoAudioBlob, demoExtras } from "./demoExtras";
 import { demoCheckout, demoPortal, demoSubscription } from "./demoPlan";
@@ -835,6 +836,17 @@ export const api = {
     if (IS_DEMO) return { running: false, failed: false };
     return req<SummaryRetry>(`/api/meetings/${encodeURIComponent(id)}/summary/retry`);
   },
+  /** Se a reunião aceita o envio da transcrição por e-mail pelo dono (#503). */
+  async participantEmail(id: string): Promise<{ available: boolean }> {
+    if (IS_DEMO) return { available: true };
+    return req<{ available: boolean }>(`/api/meetings/${encodeURIComponent(id)}/participant-email`);
+  },
+
+  async sendTranscript(id: string, emails: string[]): Promise<EnvioTranscricao> {
+    if (IS_DEMO) return { sent: emails.length, skipped: 0, limitReached: false };
+    return req<EnvioTranscricao>(`/api/meetings/${encodeURIComponent(id)}/participant-email/send`, { method: "POST", json: { emails } });
+  },
+
   /** Link ativo da reunião (`GET /share`): `null` quando não há link ou ele expirou (404). */
   async getShare(id: string): Promise<ShareInfo | null> {
     if (IS_DEMO) return demo.shareInfo(id);
