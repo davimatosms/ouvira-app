@@ -25,7 +25,7 @@ def formulario():
     p.append(T(x + 24, y + 204, "Separe por vírgula ou linha, até 50. Informe só quem participou da reunião.", 12, 400, C["texto_mudo"]))
     p.append(R(x + 24.5, y + 220.5, MW - 49, 51, 6, C["fundo"], C["borda"]))
     p.append(T(x + 38, y + 242, "Cada pessoa vai receber por e-mail um link com a transcrição completa", 13, 500))
-    p.append(T(x + 38, y + 260, "desta reunião, sem o áudio.", 13, 500))
+    p.append(T(x + 38, y + 260, "desta reunião, sem o áudio. O link vale até a reunião ser apagada.", 13, 500))
     _, w = n.btn(0, 0, "Enviar transcrição", "pri")
     p.append(n.btn(x + MW - 24 - w, y + 292, "Enviar transcrição", "pri")[0])
     _, wc = n.btn(0, 0, "Cancelar")
@@ -37,7 +37,7 @@ def enviado():
     p, x, y = n.modal("Enviar transcrição", MW, 232)
     p.append(R(x + 24.5, y + 80.5, MW - 49, 41, 6, C["fundo"], C["borda"]))
     p.append(T(x + 38, y + 105, "Pedido de envio registrado para 2 pessoas.", 13, 600))
-    p.append(T(x + 24, y + 148, "Quem pediu para não receber e-mails de transcrição não recebe, e a Ouvira não informa quem é.", 12, 400, C["texto_mudo"]))
+    p.append(T(x + 24, y + 148, "Os e-mails saem em seguida. Quem se descadastrou não recebe, sem a Ouvira informar quem.", 12, 400, C["texto_mudo"]))
     _, w = n.btn(0, 0, "Fechar", "pri")
     p.append(n.btn(x + MW - 24 - w, y + 180, "Fechar", "pri")[0])
     return p

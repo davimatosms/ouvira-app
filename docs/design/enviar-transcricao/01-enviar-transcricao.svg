@@ -9,7 +9,7 @@
 <text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="12" font-weight="400" fill="#5E6E85" text-anchor="start"><tspan x="484" y="484.0">Separe por vírgula ou linha, até 50. Informe só quem participou da reunião.</tspan></text>
 <rect stroke="#DCE4EE" stroke-width="1" x="484.5" y="500.5" width="471" height="51" rx="6" fill="#F4F7FB"/>
 <text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="13" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="498" y="522.0">Cada pessoa vai receber por e-mail um link com a transcrição completa</tspan></text>
-<text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="13" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="498" y="540.0">desta reunião, sem o áudio.</tspan></text>
+<text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="13" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="498" y="540.0">desta reunião, sem o áudio. O link vale até a reunião ser apagada.</tspan></text>
 <rect x="815" y="572" width="141" height="32" rx="6" fill="#2459E8"/><text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="13" font-weight="500" fill="#FFFFFF" text-anchor="start"><tspan x="829" y="592.5">Enviar transcrição</tspan></text>
 <rect stroke="#C9D3E0" stroke-width="1" x="724.5" y="572.5" width="82" height="31" rx="6" fill="#FFFFFF"/><text font-variant-numeric="tabular-nums" font-family="Inter, Helvetica, sans-serif" font-size="13" font-weight="500" fill="#0E1A2B" text-anchor="start"><tspan x="738" y="592.5">Cancelar</tspan></text>
 </svg>

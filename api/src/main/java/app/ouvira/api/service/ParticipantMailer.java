@@ -2,6 +2,7 @@ package app.ouvira.api.service;
 
 import app.ouvira.api.dto.ParticipantEmailResult;
 import app.ouvira.api.exception.ConflictException;
+import app.ouvira.api.exception.TooManyRequestsException;
 import app.ouvira.api.model.BotSession;
 import app.ouvira.api.model.CalendarEvent;
 import app.ouvira.api.model.Meeting;
@@ -11,6 +12,7 @@ import app.ouvira.api.repository.AppUserRepository;
 import app.ouvira.api.repository.BotSessionRepository;
 import app.ouvira.api.repository.CalendarEventRepository;
 import app.ouvira.api.repository.ParticipantEmailLogRepository;
+import jakarta.annotation.PreDestroy;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
@@ -18,14 +20,19 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -58,6 +65,15 @@ public class ParticipantMailer {
 
     private record DayUse(LocalDate day, long count) {}
 
+    /** Total de hoje já visto (banco ou memória): pelo mesmo motivo, apagar reuniões não devolve o teto global. */
+    private DayUse totalUse;
+
+    /** Pedidos manuais esperando o SMTP. Cheia, o pedido é recusado antes de gravar qualquer coisa. */
+    static final int QUEUE_CAPACITY = 100;
+
+    /** Uma thread só para os e-mails do envio manual, fora do pedido e da trava (como em SummaryRetryService). */
+    private final ThreadPoolExecutor outbox;
+
     private final MeetingAccess access;
     private final BotSessionRepository sessions;
     private final CalendarEventRepository events;
@@ -72,12 +88,23 @@ public class ParticipantMailer {
     private final int dailyCap;
     private final ZoneId zone;
 
+    @Autowired
     public ParticipantMailer(MeetingAccess access, BotSessionRepository sessions, CalendarEventRepository events, AppUserRepository users,
                              TranscriptLinkService links, EmailSuppressionService suppressions,
                              ParticipantEmailLogRepository sent, EmailSender email, ObjectMapper json, Clock clock,
                              @Value("${ouvira.participant-email.enabled:true}") boolean enabled,
                              @Value("${ouvira.participant-email.daily-cap:200}") int dailyCap,
                              @Value("${ouvira.timezone:America/Sao_Paulo}") String zone) {
+        this(access, sessions, events, users, links, suppressions, sent, email, json, clock, enabled, dailyCap, zone,
+                new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, new ArrayBlockingQueue<>(QUEUE_CAPACITY),
+                        r -> new Thread(r, "enviar-transcricao")));
+    }
+
+    ParticipantMailer(MeetingAccess access, BotSessionRepository sessions, CalendarEventRepository events, AppUserRepository users,
+                      TranscriptLinkService links, EmailSuppressionService suppressions, ParticipantEmailLogRepository sent,
+                      EmailSender email, ObjectMapper json, Clock clock, boolean enabled, int dailyCap, String zone,
+                      ThreadPoolExecutor outbox) {
+        this.outbox = outbox;
         this.access = access;
         this.sessions = sessions;
         this.events = events;
@@ -91,6 +118,19 @@ public class ParticipantMailer {
         this.enabled = enabled;
         this.dailyCap = dailyCap;
         this.zone = ZoneId.of(zone);
+    }
+
+    /** No desligamento, dá alguns segundos para a fila esvaziar; o que sobrar se perde (o registro já existe). */
+    @PreDestroy
+    void stop() {
+        outbox.shutdown();
+        try {
+            if (outbox.awaitTermination(8, TimeUnit.SECONDS)) return;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        int lost = outbox.shutdownNow().size();
+        log.warn("API desligando com envio de transcrição pendente; {} pedido(s) na fila não saíram", lost);
     }
 
     /** Quantos e-mails saíram. */
@@ -115,11 +155,19 @@ public class ParticipantMailer {
      * registro e nos limites): só o e-mail não sai. Assim o dono não descobre quem se descadastrou.
      * {@code synchronized}: um clique repetido não passa pela deduplicação nem pelo teto ao mesmo tempo
      * (a API roda numa instância só).
+     *
+     * <p>Aqui só se valida, aplica os tetos e grava. Descadastro e SMTP ficam em {@link #deliver}, depois e fora
+     * da trava: nem o tempo nem os números da resposta mudam conforme o endereço. Por isso o registro vale como
+     * "pedido aceito": se o SMTP falhar ou a API reiniciar, o e-mail não sai e não há nova tentativa (apagar o
+     * registro só de quem falhou voltaria a revelar o descadastro no reenvio).
      */
     public synchronized ParticipantEmailResult sendManually(long ownerId, long meetingId, List<String> emails) {
         Meeting m = access.owned(ownerId, meetingId);
         String block = manualBlock(m);
         if (block != null) throw new ConflictException(block);
+        if (outbox.getQueue().remainingCapacity() == 0) {
+            throw new TooManyRequestsException("Há muitos envios na fila agora. Tente de novo em alguns minutos.");
+        }
 
         Set<String> recipients = new LinkedHashSet<>();
         emails.forEach(e -> recipients.add(ParticipantEmailTokens.normalize(e)));
@@ -132,35 +180,43 @@ public class ParticipantMailer {
         DayUse remembered = ownerUse.get(ownerId);
         if (remembered != null && remembered.day().equals(today)) usedByOwner = Math.max(usedByOwner, remembered.count());
 
-        int accepted = 0;
+        List<String> queued = new ArrayList<>();
         String limit = null;
         for (String to : recipients) {
             if (to.equals(ownerEmail)) continue;
             String hash = EmailSuppressionService.hash(to);
             if (sent.existsById(new ParticipantEmailLog.Key(meetingId, hash))) continue;
             // o da reunião não volta amanhã, por isso é avisado com outro texto
-            if (usedHere + accepted >= MAX_PER_MEETING) {
+            if (usedHere + queued.size() >= MAX_PER_MEETING) {
                 limit = "MEETING";
                 continue;
             }
-            if (usedToday + accepted >= dailyCap || usedByOwner + accepted >= MAX_PER_OWNER_DAY) {
+            if (usedToday + queued.size() >= dailyCap || usedByOwner + queued.size() >= MAX_PER_OWNER_DAY) {
                 limit = "DAY";
                 continue;
             }
+            sent.save(new ParticipantEmailLog(meetingId, hash));
+            noteSent();
+            queued.add(to);
+        }
+        int accepted = queued.size();
+        ownerUse.put(ownerId, new DayUse(today, usedByOwner + accepted));
+        if (accepted > 0) outbox.execute(() -> deliver(meetingId, title, queued));
+        if (accepted > 0) log.info("Reunião {}: envio manual da transcrição aceito para {} endereço(s)", meetingId, accepted);
+        return new ParticipantEmailResult(accepted, recipients.size() - accepted, limit);
+    }
+
+    private void deliver(long meetingId, String title, List<String> recipients) {
+        for (String to : recipients) {
             try {
-                if (!suppressions.isSuppressed(to)) {
-                    // sem data no texto: a do envio do arquivo pode não ser a da reunião
-                    email.sendParticipantTranscript(to, title, null, links.urlFor(meetingId), suppressions.unsubscribeUrl(to));
-                }
-                sent.save(new ParticipantEmailLog(meetingId, hash));
-                accepted++;
+                if (suppressions.isSuppressed(to)) continue;
+                // sem data no texto: a do envio do arquivo pode não ser a da reunião
+                email.sendParticipantTranscript(to, title, null, links.urlFor(meetingId), suppressions.unsubscribeUrl(to));
             } catch (RuntimeException e) {
+                // só a classe: a mensagem do SMTP costuma trazer o endereço
                 log.warn("Transcrição da reunião {} não saiu para um participante: {}", meetingId, e.getClass().getSimpleName());
             }
         }
-        ownerUse.put(ownerId, new DayUse(today, usedByOwner + accepted));
-        if (accepted > 0) log.info("Reunião {}: envio manual da transcrição aceito para {} endereço(s)", meetingId, accepted);
-        return new ParticipantEmailResult(accepted, recipients.size() - accepted, limit);
     }
 
     /** Por que não dá para enviar à mão, ou null quando dá. */
@@ -181,8 +237,18 @@ public class ParticipantMailer {
         return users.findById(ownerId).map(u -> ParticipantEmailTokens.normalize(u.getEmail())).orElse("");
     }
 
-    private long usedToday() {
-        return sent.countBySentAtAfter(startOf(today()));
+    private synchronized long usedToday() {
+        LocalDate today = today();
+        long used = sent.countBySentAtAfter(startOf(today));
+        if (totalUse != null && totalUse.day().equals(today)) used = Math.max(used, totalUse.count());
+        totalUse = new DayUse(today, used);
+        return used;
+    }
+
+    private synchronized void noteSent() {
+        LocalDate today = today();
+        long used = totalUse != null && totalUse.day().equals(today) ? totalUse.count() : 0;
+        totalUse = new DayUse(today, used + 1);
     }
 
     private LocalDate today() {
@@ -223,6 +289,7 @@ public class ParticipantMailer {
             }
             email.sendParticipantTranscript(to, title, at, links.urlFor(meetingId), suppressions.unsubscribeUrl(to));
             sent.save(new ParticipantEmailLog(meetingId, hash));
+            noteSent();
             count++;
         }
         if (count > 0) log.info("Reunião {}: transcrição enviada a {} participante(s)", meetingId, count);

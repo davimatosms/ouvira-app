@@ -113,6 +113,9 @@ public class EmailComposer {
                         ? "Quem gravou esta reunião informou que você participou dela."
                         : "Você participou desta reunião em " + DateTimeFormatter.ofPattern("d 'de' MMMM", PT_BR).withZone(zone).format(meetingAt)
                                 + ", e ela foi gravada com a Ouvira.",
+                "motivo", meetingAt == null
+                        ? "quem gravou a reunião informou o seu endereço"
+                        : "participou desta reunião",
                 "link", link,
                 "site", appUrl + (inviteOnly ? "/" + utm + "#lista" : "/entrar/" + utm),
                 "botao", inviteOnly ? "Entrar na lista de espera" : "Criar conta",
@@ -129,6 +132,8 @@ public class EmailComposer {
     /** O título é escrito por quem gravou e vai a terceiros: uma linha só, sem controle, no máximo 120 caracteres. */
     private static String subjectSafe(String title) {
         String one = title.replaceAll("[\\s\\p{Cc}\\p{Zl}\\p{Zp}\\u202A-\\u202E\\u2066-\\u2069]+", " ").strip();
+        // sem isto, "site.com" no título vira link no e-mail de um terceiro; U+2024 tem cara de ponto e não linka
+        one = one.replace("://", ": ").replaceAll("(?<=[\\p{L}\\p{N}-])[.\u3002\uFF0E\uFF61](?=\\p{L}{2})", "\u2024");
         if (one.codePointCount(0, one.length()) <= 120) return one;
         return one.substring(0, one.offsetByCodePoints(0, 119)).strip() + "…";
     }

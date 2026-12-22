@@ -153,8 +153,25 @@ class EmailTemplateTest {
     @Test
     void tituloDaTranscricaoVaiEmUmaLinhaCurtaEEscapado() {
         EmailMessage m = composer.participantTranscript("a@x.com", "Oi\r\nBcc: x@y.com\u0007 <b>" + "a".repeat(300), null, "https://l", "https://u");
-        assertThat(m.subject()).startsWith("Transcrição pronta: Oi Bcc: x@y.com <b>").doesNotContain("\r", "\n", "\u0007").endsWith("…");
+        assertThat(m.subject()).startsWith("Transcrição pronta: Oi Bcc: x@y\u2024com <b>").doesNotContain("\r", "\n", "\u0007").endsWith("…");
         assertThat(m.subject().length()).isLessThanOrEqualTo("Transcrição pronta: ".length() + 120);
         assertThat(m.html()).contains("&lt;b&gt;").doesNotContain("<b>a");
+    }
+
+    @Test
+    void urlNoTituloNaoViraLinkETituloComumNaoMuda() {
+        assertThat(composer.participantTranscript("a@x.com", "Veja https://golpe.example.com agora", null, "https://l", "https://u").subject())
+                .doesNotContain("://", "golpe.", "example.com");
+        assertThat(composer.participantTranscript("a@x.com", "Sprint 2.0: revisão. Ata 10.12", null, "https://l", "https://u").subject())
+                .isEqualTo("Transcrição pronta: Sprint 2.0: revisão. Ata 10.12");
+    }
+
+    @Test
+    void rodapeNaoAfirmaPresencaNoEnvioManual() {
+        EmailMessage manual = composer.participantTranscript("a@x.com", "K", null, "https://l", "https://u");
+        assertThat(manual.text()).contains("porque quem gravou a reunião informou o seu endereço.").doesNotContain("porque participou");
+        assertThat(manual.html()).contains("porque quem gravou a reunião informou o seu endereço.");
+        assertThat(composer.participantTranscript("a@x.com", "K", expires, "https://l", "https://u").text())
+                .contains("porque participou desta reunião.");
     }
 }

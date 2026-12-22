@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
 import { erroEmails, lerEmails } from "@/lib/emailsParticipantes";
 import { resultadoEnvio } from "@/lib/envioTranscricao";
@@ -25,6 +25,12 @@ export function EnviarTranscricao({ meetingId }: { meetingId: string }) {
     api.participantEmail(meetingId).then((r) => vivo && setDisponivel(r.available)).catch(() => {});
     return () => { vivo = false; };
   }, [meetingId]);
+
+  // o botão de enviar sai da tela: sem isto o foco cairia no body
+  const mensagem = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (resultado) mensagem.current?.focus();
+  }, [resultado]);
 
   if (!disponivel) return null;
 
@@ -58,8 +64,8 @@ export function EnviarTranscricao({ meetingId }: { meetingId: string }) {
       <Modal open={aberta} onClose={fechar} title="Enviar transcrição" forma="janela" width={520}>
         {resultado ? (
           <>
-            <Notice tone={resultado.tone}>{resultado.texto}</Notice>
-            <p className="mt-3 text-[12px] leading-[18px] text-mute">Quem pediu para não receber e-mails de transcrição não recebe, e a Ouvira não informa quem é.</p>
+            <div ref={mensagem} tabIndex={-1} role="status"><Notice tone={resultado.tone}>{resultado.texto}</Notice></div>
+            <p className="mt-3 text-[12px] leading-[18px] text-mute">Os e-mails saem em seguida; a entrega não é confirmada aqui. Quem pediu para não receber e-mails de transcrição não recebe, e a Ouvira não informa quem é.</p>
             <div className="mt-5 flex justify-end"><Button size="lg" onClick={fechar} className="max-md:h-11 max-md:w-full">Fechar</Button></div>
           </>
         ) : (
@@ -67,7 +73,7 @@ export function EnviarTranscricao({ meetingId }: { meetingId: string }) {
             <label htmlFor="et-emails" className="block text-[13px] font-semibold">E-mails dos participantes</label>
             <textarea id="et-emails" rows={3} value={emails} onChange={(e) => { setEmails(e.target.value); setErro(""); }} placeholder="ana@cliente.com, bruno@cliente.com" aria-describedby="et-dica" aria-invalid={erro ? true : undefined} className={cx(inputClass.replace("h-9 ", ""), "mt-1 min-h-20 resize-y py-2 leading-[1.5]")} />
             <p id="et-dica" className="mt-1 text-[12px] leading-[18px] text-mute">Separe por vírgula ou linha, até 50. Informe só quem participou da reunião.</p>
-            <Notice tone="warn" className="mt-4">Cada pessoa vai receber por e-mail um link com a transcrição completa desta reunião, sem o áudio.</Notice>
+            <Notice tone="warn" className="mt-4">Cada pessoa vai receber por e-mail um link com a transcrição completa desta reunião, sem o áudio. O link continua valendo até a reunião ser apagada.</Notice>
             {erro && <Notice tone="error" className="mt-3">{erro}</Notice>}
             <div className="mt-5 flex justify-end gap-2">
               <Button size="lg" variant="secondary" onClick={fechar} className="max-md:hidden">Cancelar</Button>
