@@ -29,8 +29,8 @@ const isoAt = (daysAgo: number, h: number, m: number) => {
 };
 const minutes = (m: number) => new Date(Date.now() + m * 60000).toISOString();
 let calendars: CalendarConnection[] = [
-  { tipo: "google", label: "Google Calendar", available: true, connected: true, accountEmail: "voce@empresa.com.br", lastSyncedAt: iso(0), needsReconnect: false },
-  { tipo: "outlook", label: "Outlook", available: true, connected: false, accountEmail: null, lastSyncedAt: null, needsReconnect: false },
+  { tipo: "google", label: "Google Calendar", available: true, connected: true, accountEmail: "voce@empresa.com.br", lastSyncedAt: iso(0), needsReconnect: false, syncedUntil: minutes(45 * 1440) },
+  { tipo: "outlook", label: "Outlook", available: true, connected: false, accountEmail: null, lastSyncedAt: null, needsReconnect: false, syncedUntil: minutes(45 * 1440) },
 ];
 let botRule: AutoJoinRule = "TODAS";
 type DemoEvent = CalendarEvent;
