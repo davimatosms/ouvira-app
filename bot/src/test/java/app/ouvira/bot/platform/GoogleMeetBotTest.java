@@ -52,6 +52,24 @@ class GoogleMeetBotTest extends LeituraDaTelaTest {
     }
 
     @Test
+    void salaDeEsperaComBotaoDeSairNaoEChamada() {
+        fake.visible.add(Sel.LEAVE);
+        fake.visible.add(Sel.CHAT_BUTTON);
+        fake.texts.add("Please wait until a meeting host brings you into the call");
+        assertEquals(PageState.LOBBY, new GoogleMeetBot().state(fake.page));
+
+        fake.texts.clear();   // o anfitrião admitiu: a frase some e os botões ficam
+        assertEquals(PageState.IN_CALL, new GoogleMeetBot().state(fake.page));
+    }
+
+    @Test
+    void mensagemNoChatParecidaComASalaDeEsperaNaoTiraORoboDaChamada() {
+        fake.visible.add(Sel.LEAVE);
+        fake.texts.add("Waiting for the host to join, someone will let you in soon");
+        assertEquals(PageState.IN_CALL, new GoogleMeetBot().state(fake.page));
+    }
+
+    @Test
     void convidadoSemContaDigitaONomeAntesDeEntrar() {
         fake.visible.add(Sel.NAME_INPUT);
         fake.visible.add(Sel.JOIN[0]);
