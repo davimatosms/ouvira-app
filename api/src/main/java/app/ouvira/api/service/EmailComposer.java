@@ -24,14 +24,17 @@ public class EmailComposer {
     private final String contact;
     private final ZoneId zone;
     private final String groupUrl;
+    private final boolean inviteOnly;
 
     public EmailComposer(@Value("${ouvira.app-url:http://localhost:3000}") String appUrl,
                          @Value("${ouvira.mail.contact:ajuda@ouvira.app}") String contact,
                          @Value("${ouvira.timezone:America/Sao_Paulo}") String zone,
-                         @Value("${ouvira.beta.group-url:}") String groupUrl) {
+                         @Value("${ouvira.beta.group-url:}") String groupUrl,
+                         @Value("${ouvira.beta.invite-only:false}") boolean inviteOnly) {
         this.appUrl = appUrl.replaceAll("/+$", "");
         this.contact = contact;
         this.zone = ZoneId.of(zone);
+        this.inviteOnly = inviteOnly;
         this.groupUrl = groupUrl == null ? "" : groupUrl.trim();
     }
 
@@ -99,12 +102,24 @@ public class EmailComposer {
      * Transcrição para quem participou de uma reunião agendada (#317): modelos {@code transcricao-participante.html}
      * e {@code .txt}. Leva o link de descadastro no rodapé e nos cabeçalhos List-Unsubscribe.
      */
-    public EmailMessage participantTranscript(String to, String title, Instant meetingAt, String link, String unsubscribeUrl) {
+    public EmailMessage participantTranscript(String to, String rawTitle, Instant meetingAt, String link, String unsubscribeUrl) {
+        String title = subjectSafe(rawTitle);
+        // beta fechado: ninguém cria conta sem convite, então o botão leva à lista de espera
+        String utm = "?utm_source=transcricao&utm_medium=email&utm_campaign=participantes";
         Map<String, String> vars = Map.of(
                 "titulo", title,
-                "data", DateTimeFormatter.ofPattern("d 'de' MMMM", PT_BR).withZone(zone).format(meetingAt),
+                // sem data: envio manual do dono (#503). A gravação pode ter sido importada dias depois da reunião
+                "abertura", meetingAt == null
+                        ? "Quem gravou esta reunião informou que você participou dela."
+                        : "Você participou desta reunião em " + DateTimeFormatter.ofPattern("d 'de' MMMM", PT_BR).withZone(zone).format(meetingAt)
+                                + ", e ela foi gravada com a Ouvira.",
+                "motivo", meetingAt == null
+                        ? "quem gravou a reunião informou o seu endereço"
+                        : "participou desta reunião",
                 "link", link,
-                "site", appUrl + "/?utm_source=transcricao&utm_medium=email&utm_campaign=participantes#lista",
+                "site", appUrl + (inviteOnly ? "/" + utm + "#lista" : "/entrar/" + utm),
+                "botao", inviteOnly ? "Entrar na lista de espera" : "Criar conta",
+                "chamada", inviteOnly ? "Entre na lista de espera" : "Crie sua conta",
                 "descadastrar", unsubscribeUrl,
                 "contato", contact,
                 "assetsBase", appUrl);
@@ -114,6 +129,15 @@ public class EmailComposer {
     }
 
     /** Recapitulação após a reunião: modelos {@code recapitulacao.html} e {@code recapitulacao.txt}. */
+    /** O título é escrito por quem gravou e vai a terceiros: uma linha só, sem controle, no máximo 120 caracteres. */
+    private static String subjectSafe(String title) {
+        String one = title.replaceAll("[\\s\\p{Cc}\\p{Zl}\\p{Zp}\\u202A-\\u202E\\u2066-\\u2069]+", " ").strip();
+        // sem isto, "site.com" no título vira link no e-mail de um terceiro; U+2024 tem cara de ponto e não linka
+        one = one.replace("://", ": ").replaceAll("(?<=[\\p{L}\\p{N}-])[.\u3002\uFF0E\uFF61](?=\\p{L}{2})", "\u2024");
+        if (one.codePointCount(0, one.length()) <= 120) return one;
+        return one.substring(0, one.offsetByCodePoints(0, 119)).strip() + "…";
+    }
+
     public EmailMessage meetingRecap(String to, MeetingRecap r) {
         String prefs = appUrl + "/app/conta";
         String title = r.title();

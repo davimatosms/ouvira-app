@@ -23,6 +23,10 @@ spring:
     properties:
       mail.smtp.auth: true
       mail.smtp.starttls.enable: true
+      # sem isto o JavaMail espera para sempre um SMTP preso (vale para todo e-mail, inclusive o código de login)
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 30000
+      mail.smtp.writetimeout: 30000
   task:
     scheduling:
       pool:
