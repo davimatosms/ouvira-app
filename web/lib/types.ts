@@ -61,8 +61,9 @@ export type CalendarId = "google" | "outlook" | "demo";
 /**
  * GET /api/calendar/connections. `needsReconnect`: o acesso foi revogado e precisa conectar de novo.
  * `needsEditScope`: dá para pôr o robô no convite, mas falta conectar de novo para dar a permissão (#472).
+ * `syncedUntil`: até que data a agenda foi lida; ausente ou null quando a API ainda não sabe.
  */
-export type CalendarConnection = { tipo: CalendarId; label: string; available: boolean; connected: boolean; accountEmail: string | null; lastSyncedAt: string | null; needsReconnect: boolean; needsEditScope?: boolean };
+export type CalendarConnection = { tipo: CalendarId; label: string; available: boolean; connected: boolean; accountEmail: string | null; lastSyncedAt: string | null; needsReconnect: boolean; needsEditScope?: boolean; syncedUntil?: string | null };
 /** Quando o robô entra sozinho (`GET/PUT /api/bot/settings`). */
 export type AutoJoinRule = "TODAS" | "ORGANIZO" | "EXTERNOS" | "NENHUMA";
 export type BotSettings = { rule: AutoJoinRule; botName: string; maxConcurrent: number; inviteEmail: string | null };

@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.*;
 
 import app.ouvira.api.model.AutoJoinRule;
@@ -95,6 +98,7 @@ class CalendarServiceTest {
         verify(bots).reconcile(eq(ev), eq(AutoJoinRule.TODAS), any());
         assertEquals("NEXT", conn.getSyncToken());
         assertNotNull(conn.getLastSyncedAt());
+        assertEquals(OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC).plusDays(45), conn.getSyncedUntil());
     }
 
     @Test
@@ -479,5 +483,87 @@ class CalendarServiceTest {
                 "segredo-de-teste-com-mais-de-32-caracteres", "https://app.test", "https://api.test", 5);
         assertTrue(semChave.unavailableReason(CalendarType.GOOGLE).contains("INTEGRATIONS_ENC_KEY"));
         assertFalse(semChave.list(7L).get(0).available());
+    }
+
+    // ---- janela da leitura: a leitura parcial (syncToken, deltaLink) fica presa à janela da leitura completa ----
+
+    CalendarService serviceEm(Instant agora) {
+        return new CalendarService(List.of(provider), connections, events, seriesChoices, bots, invites, cipher, states, new ObjectMapper(),
+                Clock.fixed(agora, ZoneOffset.UTC), mock(PlatformTransactionManager.class),
+                "segredo-de-teste-com-mais-de-32-caracteres", "https://app.test", "https://api.test", 5);
+    }
+
+    /** Agenda como a dos provedores: sem token devolve o que cai na janela; com token, só o que mudou (nada). */
+    void agendaCom(EventData... todos) {
+        when(provider.refresh(any())).thenReturn(new Tokens("novo", null, NOW.plus(java.time.Duration.ofDays(365)), "scope", null));
+        when(provider.sync(any(), any(), any(), any(), any())).thenAnswer(inv -> {
+            if (inv.getArgument(1) != null) return new SyncResult(List.of(), "NEXT", false, null);
+            Instant from = inv.getArgument(2);
+            Instant to = inv.getArgument(3);
+            return new SyncResult(java.util.Arrays.stream(todos).filter(e -> e.endsAt().isAfter(from) && e.startsAt().isBefore(to)).toList(),
+                    "NEXT", true, null);
+        });
+    }
+
+    static EventData em(String id, Instant start) {
+        return new EventData(id, "Reunião " + id, start, start.plusSeconds(1800), MEET, "ana@empresa.com", true, List.of(), false);
+    }
+
+    @Test
+    void reuniaoQueEstavaAlemDaJanelaApareceQuandoOsDiasPassam() {
+        Instant longe = NOW.plus(java.time.Duration.ofDays(60));
+        agendaCom(em("longe", longe));
+
+        service.sync(conn);
+        verify(events, never()).save(any());
+
+        // nos dias seguintes a pessoa não mexe na reunião: a leitura parcial não traz nada
+        for (int dia = 1; dia <= 50; dia++) serviceEm(NOW.plus(java.time.Duration.ofDays(dia))).sync(conn);
+
+        verify(events, atLeastOnce()).save(argThat(e -> "longe".equals(e.getExternalId())));
+    }
+
+    @Test
+    void leituraCompletaSoUmaVezPorDia() {
+        agendaCom();
+        for (int minutos = 0; minutos < 24 * 60; minutos += 5) serviceEm(NOW.plusSeconds(minutos * 60L)).sync(conn);
+        verify(provider, times(1)).sync(any(), isNull(), any(), any(), any());
+
+        serviceEm(NOW.plus(java.time.Duration.ofHours(25))).sync(conn);
+        verify(provider, times(2)).sync(any(), isNull(), any(), any(), any());
+    }
+
+    @Test
+    void leituraCompletaMantemAEscolhaDoEventoESoApagaDentroDaJanela() {
+        CalendarEvent escolhido = date(60L, "e1", 600, "daily");
+        escolhido.setAutoJoin(false);
+        CalendarEvent alem = date(61L, "alem", 90L * 86400, null);   // chegou por uma leitura parcial, fora da janela
+        alem.setAutoJoin(true);
+        when(events.findByConnectionIdAndExternalId(3L, "e1")).thenReturn(Optional.of(escolhido));
+        when(events.findByConnectionId(3L)).thenReturn(List.of(escolhido, alem));
+        agendaCom(em("e1", NOW.plusSeconds(600)));
+
+        service.sync(conn);
+
+        verify(events).save(same(escolhido));   // atualiza a mesma linha: a sessão do robô continua ligada a ela
+        assertEquals(Boolean.FALSE, escolhido.getAutoJoin());
+        verify(events, never()).delete(any());
+        verify(bots, never()).cancelForEvent(anyLong(), any());
+    }
+
+    @Test
+    void falhaNaLeituraCompletaNaoContaComoFeita() {
+        when(provider.sync(any(), any(), any(), any(), any()))
+                .thenThrow(new app.ouvira.api.exception.IntegrationProviderException(
+                        app.ouvira.api.exception.IntegrationProviderException.Kind.FAILED, "x"));
+        assertThrows(RuntimeException.class, () -> service.sync(conn));
+        reset(provider);
+        when(provider.type()).thenReturn(CalendarType.GOOGLE);
+        agendaCom();
+        conn.setSyncToken("VELHO");
+
+        service.sync(conn);
+
+        verify(provider).sync(any(), isNull(), any(), any(), any());
     }
 }

@@ -65,7 +65,7 @@ class CalendarControllerTest {
 
     @Test
     void listaAsAgendasEDevolveAUrlDeConexao() throws Exception {
-        when(calendars.list(1L)).thenReturn(List.of(new CalendarConnectionResponse("google", "Google Calendar", true, true, "ana@x.com", null, false, false)));
+        when(calendars.list(1L)).thenReturn(List.of(new CalendarConnectionResponse("google", "Google Calendar", true, true, "ana@x.com", null, false, false, null)));
         mvc.perform(get("/api/calendar/connections").with(ana()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].accountEmail").value("ana@x.com"));
         when(calendars.connectUrl(1L, "google")).thenReturn(new ConnectUrlResponse("https://accounts.google.com/x"));

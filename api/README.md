@@ -157,7 +157,7 @@ Gere antes a chave de cifragem: `export INTEGRATIONS_ENC_KEY=$(openssl rand -bas
 O robô entra sozinho nas reuniões da agenda (Google Meet e Teams), grava e manda o áudio para o pipeline normal. Arquitetura, diagrama e roteiro de validação: `docs/arquitetura-integracoes.md`. Zoom: não implementado (`ZoomBot` é um stub); o Zoom exige token OBF e revisão de app desde 2026.
 
 Endpoints (login):
-- `GET /api/calendar/connections`, `GET /api/calendar/{tipo}/connect` (`{url}`), `GET /api/calendar/{tipo}/callback` (público, volta para `APP_URL/app/agenda?tipo=&status=ok|negado|erro`), `DELETE /api/calendar/{tipo}`, `POST /api/calendar/sync`. `tipo`: `google`, `outlook` (e `demo` se ligado).
+- `GET /api/calendar/connections`, `GET /api/calendar/{tipo}/connect` (`{url}`), `GET /api/calendar/{tipo}/callback` (público, volta para `APP_URL/app/agenda?tipo=&status=ok|negado|erro`), `DELETE /api/calendar/{tipo}`, `POST /api/calendar/sync`. `tipo`: `google`, `outlook` (e `demo` se ligado). Cada conexão traz `syncedUntil`, até onde a agenda foi lida: 45 dias à frente, com uma leitura completa por dia (as outras são incrementais).
 - `GET /api/calendar/events` (próximas reuniões com link e estado do robô) e `PATCH /api/calendar/events/{id}` `{autoJoin: true|false|null}`.
 - `GET|PUT /api/bot/settings` `{rule: TODAS|ORGANIZO|EXTERNOS|NENHUMA}`, `POST /api/bot/join` `{meetingUrl}` (201), `GET /api/bot/sessions`, `GET|DELETE /api/bot/sessions/{id}`.
 - Push (públicos): `POST /api/public/calendar/google/push` e `/microsoft/push`. O polling a cada 60 s cobre quem não receber push.

@@ -47,6 +47,10 @@ public class CalendarConnection {
     @Column(name = "last_synced_at")
     private OffsetDateTime lastSyncedAt;
 
+    /** Até onde a última leitura completa da agenda foi. */
+    @Column(name = "synced_until")
+    private OffsetDateTime syncedUntil;
+
     @Column(name = "last_error")
     private String lastError;
 
@@ -75,6 +79,8 @@ public class CalendarConnection {
     public OffsetDateTime getWatchExpiresAt() { return watchExpiresAt; }
     public OffsetDateTime getLastSyncedAt() { return lastSyncedAt; }
     public void setLastSyncedAt(OffsetDateTime at) { this.lastSyncedAt = at; }
+    public OffsetDateTime getSyncedUntil() { return syncedUntil; }
+    public void setSyncedUntil(OffsetDateTime until) { this.syncedUntil = until; }
     public String getLastError() { return lastError; }
     public void setLastError(String lastError) { this.lastError = lastError; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
