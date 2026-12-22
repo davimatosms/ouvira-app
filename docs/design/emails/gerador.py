@@ -235,5 +235,31 @@ e.y += ch + 12
 e.rodape("Você recebeu este e-mail porque participou desta reunião. Não quer mais receber transcrições de reuniões? Use o link abaixo, com um clique.")
 out.append((e.arq, e.salvar()))
 
+# 07 ------------------------------------------------------------
+# Código de login (modelo real: api/src/main/resources/templates/email/codigo-login.html; assunto em
+# EmailComposer.loginCode). O código fica num texto só, para copiar inteiro com um toque.
+e = Email("07-codigo-login.svg", "Seu código de acesso à Ouvira: 482913",
+          "Seu código é 482913. Ele vale por 10 minutos.")
+e.topo()
+e.titulo("Seu código de acesso")
+e.par("Use este código para entrar na Ouvira:", gap=24)
+e.add(ui.retangulo(X0, e.y, TW, 86, 16, C["fundo"], C["borda"], 1.5, id="caixa-codigo"))
+e.add(ui.txt(X0 + TW / 2, e.y + 24 + 38 * 0.8, "482913", 38, 700, C["texto"], ancora="middle", ls=10, id="codigo"))
+e.y += 86 + 20
+e.par("Ele vale por 10 minutos e só pode ser usado uma vez. Na tela de entrar, você pode colar o código inteiro de uma vez.", 14, 400, C["texto_sec"], gap=24, lh=1.5, nome="validade")
+linhas = ui.quebrar("Não foi você? É só ignorar este e-mail. Sem o código, ninguém entra na sua conta.", 13, TW - 32)
+h = 28 + len(linhas) * 20
+e.add(ui.retangulo(X0, e.y, TW, h, 16, C["neutro_bg"], id="caixa-nao-foi"))
+e.add(ui.txt(X0 + 16, e.y + 14 + 14, "\n".join(linhas), 13, 400, C["texto_sec"], lh=20 / 13, id="nao-foi-texto"))
+e.y += h + 28
+e.add(ui.retangulo(X0, e.y, TW, 1, 0, C["borda"], id="linha-rodape"))
+e.y += 24
+e.add(ui.txt(X0, e.y + 12, "Não passe este código para ninguém: a equipe da Ouvira nunca pede códigos.", 12, 400, C["texto_sec"], id="rodape-aviso"))
+e.y += 18
+e.add(ui.txt(X0, e.y + 12, "Contato:", 12, 400, C["texto_sec"], id="rodape-contato-rotulo"))
+e.add(ui.txt(X0 + ui.larg_texto("Contato: ", 12, 400) + 2, e.y + 12, "ajuda@ouvira.app", 12, 400, C["primaria_escura"], deco="underline", id="rodape-contato"))
+e.y += 12 * 1.25 + 36
+out.append((e.arq, e.salvar()))
+
 for a, h in out:
     print(a, W, h)

@@ -475,24 +475,84 @@ def tela_feedback_estados():
 WHATSAPP_D = "M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"
 
 
+def texto_rico(col, partes, tam, nome, lh=1.5, larg=None):
+    """Parágrafo com trechos de estilos diferentes (negrito, link), quebrado por palavra.
+    partes = [(texto, peso, cor, deco)]. Vira um <text> só: uma linha por <tspan x y> e, dentro dela, um <tspan>
+    por trecho com outro estilo, para o renderizador emendar os trechos sem medir. Uma palavra que não cabe na
+    linha (endereço longo) quebra depois do "?"."""
+    larg = larg or col.w
+    esp = ui.larg_texto(" ", tam)
+    pal = []
+    for t, peso, cor, deco in partes:
+        for w in t.split():
+            pedacos = [w]
+            if ui.larg_texto(w, tam, peso) > larg and "?" in w:
+                k = w.index("?") + 1
+                pedacos = [w[:k], w[k:]]
+            for n, pe in enumerate(pedacos):
+                pal.append((pe, n > 0, (peso, cor, deco)))
+    linhas, atual, x = [], [], 0.0
+    for t, cola, est in pal:
+        lw = ui.larg_texto(t, tam, est[0])
+        if atual and x + (0 if cola else esp) + lw > larg:
+            linhas.append(atual)
+            atual, x, cola = [], 0.0, True
+        x += (0 if cola or not atual else esp) + lw
+        atual.append((t, cola, est))
+    if atual:
+        linhas.append(atual)
+    base = partes[0][1:] if all(pp[1:] == partes[0][1:] for pp in partes) else (400, partes[0][2], None)
+    for pp in partes:
+        if pp[1] == 400 and not pp[3]:
+            base = pp[1:]
+            break
+    out = []
+    for i, linha in enumerate(linhas):
+        trechos = []
+        for j, (t, cola, est) in enumerate(linha):
+            t = ("" if j == 0 or cola else " ") + t
+            if trechos and trechos[-1][1] == est:
+                trechos[-1][0] += t
+            else:
+                trechos.append([t, est])
+        corpo = ""
+        for t, est in trechos:
+            if est == base:
+                corpo += ui.escape(t)
+            else:
+                at = (f' font-weight="{est[0]}"' if est[0] != base[0] else "") + (f' fill="{est[1]}"' if est[1] != base[1] else "") \
+                    + (f' text-decoration="{est[2]}"' if est[2] else "")
+                if t.startswith(" "):   # o espaço antes do trecho fica fora dele (sem sublinhado)
+                    corpo, t = corpo + " ", t[1:]
+                corpo += f"<tspan{at}>{ui.escape(t)}</tspan>"
+        out.append(f'<tspan x="{col.x}" y="{round(col.y + tam + i * tam * lh, 1)}">{corpo}</tspan>')
+    col.p.append(f'<text id="{nome}" font-family="{ui.FONTE}" font-size="{tam}" font-weight="{base[0]}" fill="{base[1]}" '
+                 f'xml:space="preserve">{"".join(out)}</text>')
+    col.y += tam * lh * (len(linhas) - 1) + tam * 1.25
+
+
 def email_convite(w):
+    """Convite do beta. Espelha o e-mail real: api/src/main/resources/templates/email/convite-beta.html e .txt,
+    com assunto e botão do grupo do WhatsApp em EmailComposer.invite (o nome ainda vai vazio no envio)."""
     ui.reiniciar_ids()
     mob = w < 600
-    pad = 24 if mob else 48
+    pad = 24 if mob else 40
     cw = w - (0 if mob else 80)
     x0 = (w - cw) / 2
     col = Col(x0 + pad, 0, cw - 2 * pad, "e")
     p = []
     topo = 64
+    link = "https://ouvira.app/entrar?convite=ABCD-EFGH-JKMN-PQRS"
     col.esp(36)
-    col.p.append(v2.simbolo(col.x, col.y, 34, C["primaria"], "email-simbolo"))
-    col.p.append(ui.txt(col.x + 44, col.y + 26, "Ouvira", 24, 800, C["texto"], ls=-0.6, id="email-logo-nome"))
-    col.esp(34 + 28)
+    col.p.append(ui.icone_app(col.x, col.y, 36, "email-logo-icone"))
+    col.p.append(ui.txt(col.x + 46, col.y + 26, "Ouvira", 24, 800, C["texto"], ls=-0.5, id="email-logo-nome"))
+    col.esp(36 + 28)
     col.p.append(ui.divisor(col.x, col.y, col.w, "email-linha-topo"))
     col.esp(32)
     col.p.append(ui.txt(col.x, col.y + 12, "CONVITE PARA O BETA FECHADO", 12, 700, C["primaria_escura"], ls=1.4, id="email-sobretitulo"))
     col.esp(26)
-    col.titulo("Sua vez chegou, Ana.", 30 if not mob else 26, False)
+    col.titulo("Sua vez chegou.", 30 if not mob else 26, False)
+    col.esp(4)
     col.texto("Você estava na lista de espera e agora tem uma vaga no beta da Ouvira. É grátis: a gente transcreve suas reuniões em português, separa quem falou e entrega resumo, decisões e tarefas.", 16, C["texto"], False)
     col.esp(16)
     i = col.id("codigo")
@@ -500,36 +560,43 @@ def email_convite(w):
                           ui.txt(col.x + 20, col.y + 30, "Seu código de convite", 13, 600, C["texto_sec"], id=i + "-rotulo"),
                           ui.txt(col.x + 20, col.y + 66, "ABCD-EFGH-JKMN-PQRS", 20 if mob else 28, 800, C["texto"], ls=1.5 if mob else 2, id=i + "-valor")))
     col.esp(88 + 24)
-    bw = col.w if mob else ui.botao_larg("Aceitar convite e entrar", "lg") + 16
+    bw = round(ui.larg_texto("Aceitar convite e entrar", 16, 700) + 60)
     col.p.append(ui.grupo("email-botao", ui.retangulo(col.x, col.y, bw, 52, 26, C["primaria"], id="email-botao-fundo"),
                           ui.txt(col.x + bw / 2, col.y + 32, "Aceitar convite e entrar", 16, 700, "#FFFFFF", "middle", id="email-botao-texto")))
     col.esp(52 + 20)
-    col.texto("Ou abra: ouvira.app/entrar?convite=ABCD-EFGH-JKMN-PQRS", 13, C["texto_mudo"], False)
+    texto_rico(col, [("Ou abra:", 400, C["texto_mudo"], None), (link, 400, C["primaria_escura"], "underline")], 13, "email-link")
+    col.esp(8)
     col.texto("O convite vale até 16 de dezembro e é só seu: ele cria uma conta para este e-mail.", 14, C["texto_sec"], False)
-    col.esp(10)
+    col.esp(20)
     col.texto("Fale direto com o Davi, que está criando a Ouvira: no grupo do beta no WhatsApp você tira dúvidas, conta o que achou e manda ideias.", 15, C["texto"], False)
-    col.esp(4)
-    gw = col.w if mob else ui.botao_larg("Entrar no grupo", "lg") + 48
-    gx = col.x + (gw - (22 + 10 + ui.botao_larg("Entrar no grupo", "lg") - 40)) / 2 if mob else col.x + 22
+    col.esp(10)
+    gw = round(22 + 22 + 10 + ui.larg_texto("Entrar no grupo", 16, 700) + 28)
+    gx = col.x + 22
     col.p.append(ui.grupo("email-grupo-botao", ui.retangulo(col.x, col.y, gw, 48, 24, C["primaria"], id="email-grupo-botao-fundo"),
                           ui.grupo("email-grupo-icone", ui.caminho(WHATSAPP_D, fill="#FFFFFF", id="email-grupo-icone-forma"),
                                    transform=f"translate({round(gx, 1)} {col.y + 13}) scale({22 / 24})"),
                           ui.txt(gx + 32, col.y + 30, "Entrar no grupo", 16, 700, "#FFFFFF", id="email-grupo-botao-texto")))
     col.esp(48 + 28)
-    col.esp(14)
-    col.aviso("O áudio fica guardado na sua conta por 1 ano e você pode apagar quando quiser. Transcrições e resumos ficam só no seu perfil, e nada é usado para treinar IA sem o seu aceite.", "info", "Seus dados, sob seu controle")
-    col.esp(6)
-    col.texto("Um aviso sobre o Google Agenda: ao conectar sua agenda, o Google pode mostrar “O Google não verificou este app”. É porque a verificação do Ouvira no Google ainda está em andamento. Pode seguir com segurança: clique em Avançado e depois em Acessar ouvira.app.", 14, C["texto_sec"], False)
-    col.esp(10)
+    dados = ui.quebrar("O áudio fica guardado na sua conta por 7 dias e você pode apagar quando quiser. Transcrições e resumos ficam só no seu perfil, e nada é usado para treinar IA sem a sua permissão.", 14, col.w - 32)
+    dh = round(16 + 21 + len(dados) * 21 + 16 - 4)
+    col.p.append(ui.grupo("email-dados", ui.retangulo(col.x, col.y, col.w, dh, 16, C["neutro_bg"], C["borda"], 1.5, id="email-dados-fundo"),
+                          ui.txt(col.x + 16, col.y + 16 + 14, "Seus dados, sob seu controle", 14, 700, C["texto_sec"], id="email-dados-titulo"),
+                          ui.txt(col.x + 16, col.y + 16 + 14 + 21, "\n".join(dados), 14, 400, C["texto_sec"], lh=1.5, id="email-dados-texto")))
+    col.esp(dh + 20)
+    sec, nav = C["texto_sec"], C["texto"]
+    texto_rico(col, [("Um aviso sobre o Google Agenda:", 700, nav, None),
+                     ("ao conectar sua agenda, o Google pode mostrar \"O Google não verificou este app\". É porque a verificação do Ouvira no Google ainda está em andamento. Pode seguir com segurança: clique em", 400, sec, None),
+                     ("Avançado", 700, sec, None), ("e depois em", 400, sec, None), ("Acessar ouvira.app.", 700, sec, None)], 14, "email-aviso-agenda")
+    col.esp(28)
     col.p.append(ui.divisor(col.x, col.y, col.w, "email-linha-rodape"))
     col.esp(24)
-    col.texto("Você recebeu este e-mail porque entrou na lista de espera em ouvira.app. Não quer mais convites? Responda “sair”.", 12, C["texto_sec"], False)
-    col.p.append(ui.txt(col.x, col.y + 12, "Contato: ajuda@ouvira.app", 12, 400, C["texto_sec"], id="email-contato"))
+    texto_rico(col, [("Você recebeu este e-mail porque entrou na lista de espera em ouvira.app. Não quer mais convites? Responda “sair”. Contato:", 400, sec, None),
+                     ("ajuda@ouvira.app", 400, C["primaria_escura"], "underline")], 12, "email-rodape")
     col.esp(36)
     ch = col.y
-    p.append(ui.txt(16 if mob else 40, 26, "Assunto: Sua vaga no beta da Ouvira chegou", 12, 600, C["texto_sec"], id="assunto"))
+    p.append(ui.txt(16 if mob else 40, 26, "Assunto: Seu convite para o beta da Ouvira chegou", 12, 600, C["texto_sec"], id="assunto"))
     p.append(ui.txt(16 if mob else 40, 46, "Pré-cabeçalho: Seu convite vale até 16 de dezembro.", 12, 400, C["texto_mudo"], id="pre-cabecalho"))
-    p.append(ui.grupo("email", ui.retangulo(x0, 0, cw, ch, 0 if mob else 24, "#FFFFFF", C["borda"], 1.5, id="email-fundo"), *col.p, transform=f"translate(0 {topo})"))
+    p.append(ui.grupo("email", ui.retangulo(x0, 0, cw, ch, 0 if mob else 24, "#FFFFFF", C["borda"], 1 if not mob else 1.5, id="email-fundo"), *col.p, transform=f"translate(0 {topo})"))
     salvar(f"09-email-convite-{'b-390' if mob else 'a-680'}.svg", round(topo + ch + 40), p, w, C["neutro_bg"])
 
 
