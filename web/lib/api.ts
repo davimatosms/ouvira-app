@@ -1,4 +1,4 @@
-import { demoAdminInvites, demoAdminMetrics, demoAdminWaitlist } from "./demoAdmin";
+import { demoAdminFeedback, demoAdminInvites, demoAdminMetrics, demoAdminWaitlist } from "./demoAdmin";
 import { DEMO_CODE, demo, demoInviteCheck, demoUser, demoUserFor } from "./demo";
 import { demoAudioBlob, demoExtras } from "./demoExtras";
 import { demoCheckout, demoPortal, demoSubscription } from "./demoPlan";
@@ -9,13 +9,14 @@ import { type Pagina, cursorDe, juntarPaginas } from "./paginas";
 import { precisaRenovar, travaAtiva } from "./sessao";
 import { PLAN_CATALOG } from "./plans";
 import { ehIdPublico } from "./idPublico";
-import type { AdminInvite, AdminMetrics, AdminWaitlist, Answer, AskHistoryItem, AutoJoinRule, BotSession, BotSettings, CalendarConnection, CalendarEvent, CalendarId, CheckoutInput, CoachReport, CoachTrends, CoachWeekly, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, LiveView, McpInfo, McpToken, Me, Meeting, MeetingExport, MeetingInsights, MeetingSource, MeetingSummary, MeetingTeam, MeetingType, Plan, Preferences, PublicShare, PublicTranscript, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Subscription, Task, Team, TeamInvite, TeamMember, TrainingConsent, User, Webhook, WebhookDelivery, WebhookEvent } from "./types";
+import type { AdminFeedback, AdminInvite, AdminMetrics, AdminWaitlist, Answer, AskHistoryItem, AutoJoinRule, BotSession, BotSettings, CalendarConnection, CalendarEvent, CalendarId, CheckoutInput, CoachReport, CoachTrends, CoachWeekly, ExportContent, ExportResult, Integration, IntegrationId, IntegrationTarget, LiveView, McpInfo, McpToken, Me, Meeting, MeetingExport, MeetingInsights, MeetingSource, MeetingSummary, MeetingTeam, MeetingType, Plan, Preferences, PublicShare, PublicTranscript, QueueInfo, Scope, Segment, ShareInfo, Speaker, Status, Subscription, Task, Team, TeamInvite, TeamMember, TrainingConsent, User, Webhook, WebhookDelivery, WebhookEvent } from "./types";
 
 export const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
 export const IS_DEMO = !BASE;
 
 const TOKEN_KEY = "ouvira.token";
 const DEMO_USER_KEY = "ouvira.demo.user";
+const DEMO_PERGUNTA_KEY = "ouvira:demo-pergunta-feedback";
 
 export class ApiError extends Error {
   status: number;
@@ -287,10 +288,10 @@ export const api = {
   async me(): Promise<Me> {
     if (IS_DEMO) {
       if (!getToken()) throw new ApiError("Sessão expirada.", 401);
-      return demo.me(readDemoUser());
+      return { ...(await demo.me(readDemoUser())), feedbackPrompt: !store()?.getItem(DEMO_PERGUNTA_KEY) };
     }
-    const r = await req<RawUser & { usage: Me["usage"]; notifyEmail?: boolean; admin?: boolean }>("/api/me");
-    return { ...toUser(r), usage: r.usage, notifyEmail: r.notifyEmail, admin: r.admin === true };
+    const r = await req<RawUser & { usage: Me["usage"]; notifyEmail?: boolean; admin?: boolean; feedbackPrompt?: boolean }>("/api/me");
+    return { ...toUser(r), usage: r.usage, notifyEmail: r.notifyEmail, admin: r.admin === true, feedbackPrompt: r.feedbackPrompt === true };
   },
   /** POST /api/me/onboarding: fim das boas-vindas; o app para de abri-las depois do login. */
   async completeOnboarding(): Promise<void> {
@@ -338,15 +339,38 @@ export const api = {
   },
 
   // ---- beta fechado (atrás de FEATURES.invites / FEATURES.feedback)
-  /** POST /api/feedback { text (até 2000), rating? 1-5, meetingId?, context? (até 100) } -> 201. 429 acima de 10/min. */
+  /** POST /api/feedback { text? (até 2000), rating? 1-5 (um dos dois), meetingId?, context? (até 100) } -> 201. 429 acima de 10/min. */
   async sendFeedback(f: { rating: number | null; text: string; meetingId?: string; context: string }): Promise<void> {
     if (IS_DEMO) {
       await wait(900);
       if (/erro/i.test(f.text)) throw new ApiError("Não conseguimos enviar agora.", 503, undefined, "demo-req-0002");
+      store()?.setItem(DEMO_PERGUNTA_KEY, "1");
       return;
     }
-    const body = { text: f.text.slice(0, 2000), context: f.context.slice(0, 100), ...(f.rating ? { rating: f.rating } : {}), ...(f.meetingId && !f.meetingId.startsWith("demo") ? { meetingId: f.meetingId } : {}) };
+    const body = { ...(f.text ? { text: f.text.slice(0, 2000) } : {}), context: f.context.slice(0, 100), ...(f.rating ? { rating: f.rating } : {}), ...(f.meetingId && !f.meetingId.startsWith("demo") ? { meetingId: f.meetingId } : {}) };
     await req<void>("/api/feedback", { method: "POST", json: body });
+  },
+
+  /** POST /api/feedback/prompt: verdadeiro uma única vez por pessoa, e nunca para quem já mandou feedback. */
+  async claimFeedbackPrompt(): Promise<boolean> {
+    if (IS_DEMO) {
+      if (store()?.getItem(DEMO_PERGUNTA_KEY)) return false;
+      store()?.setItem(DEMO_PERGUNTA_KEY, "1");
+      return true;
+    }
+    return (await req<{ show: boolean }>("/api/feedback/prompt", { method: "POST" })).show;
+  },
+  /** Há uma reunião sendo gravada agora: ao vivo pela extensão ou pelo robô. */
+  async gravandoAgora(): Promise<boolean> {
+    if (IS_DEMO) return false; // a agenda de demonstração tem sempre um robô gravando
+    const [aoVivo, robos] = await Promise.all([api.listMeetings("", "LIVE"), api.botSessions().catch(() => [])]);
+    return aoVivo.length > 0 || robos.some((r) => r.status === "GRAVANDO");
+  },
+
+  /** GET /api/admin/feedback?limit=: mais novos primeiro. 404 para quem não é admin. */
+  async adminFeedback(limit: number): Promise<AdminFeedback[]> {
+    if (IS_DEMO) return demoAdminFeedback().slice(0, limit);
+    return req<AdminFeedback[]>(`/api/admin/feedback?limit=${limit}`);
   },
 
   /** GET /api/admin/metrics?days=: métricas do beta. 404 para quem não é admin. */

@@ -13,6 +13,7 @@ import { clock, duration, fullDate, initials, plural } from "@/lib/format";
 import { SPEAKERS } from "@/lib/tokens";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { useLoad } from "@/lib/useLoad";
+import { usePerguntaFeedback } from "@/lib/usePerguntaFeedback";
 import type { CoachReport, Meeting, Segment, Speaker, Task } from "@/lib/types";
 import { useApp } from "./AppProvider";
 import { AlertIcon, CheckIcon, ChevronIcon, ClockIcon, CloseIcon, CopyIcon, DownloadIcon, EditIcon, LinkIcon, PauseIcon, PlayIcon, SearchIcon, LockIcon, SendIcon, ShareIcon, TrashIcon, UploadIcon } from "./icons";
@@ -131,6 +132,7 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
   const done = m.status === "DONE";
   // Só a dona edita, ouve o áudio, envia para integrações, usa o coach e reprocessa (a API responde 404 aos demais).
   const owner = m.mine;
+  usePerguntaFeedback(done && owner, playing);
   const extraTabs: { id: Tab; label: string; n?: number }[] = [
     ...(m.topics?.length ? [{ id: "topicos" as const, label: "Tópicos", n: m.topics.length }] : []),
     ...(m.openQuestions?.length ? [{ id: "perguntas" as const, label: "Perguntas em aberto", n: m.openQuestions.length }] : []),

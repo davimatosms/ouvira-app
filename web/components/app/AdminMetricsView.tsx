@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ApiError, api } from "@/lib/api";
 import { useLoad } from "@/lib/useLoad";
 import type { AdminMetrics } from "@/lib/types";
+import { AdminFeedbackView } from "./AdminFeedbackView";
 import { AdminInvitesView } from "./AdminInvitesView";
 import { AdminWaitlistView } from "./AdminWaitlistView";
 import { Card, Notice, PageHeader, Select, Skeleton } from "./ui";
@@ -175,6 +176,7 @@ export function AdminMetricsView() {
           </div>
         </div>
       )}
+      {m && <AdminFeedbackView porTela={m.feedback.byContext ?? []} />}
       <AdminWaitlistView />
       <AdminInvitesView />
     </>
