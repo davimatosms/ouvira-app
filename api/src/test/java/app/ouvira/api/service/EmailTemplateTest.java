@@ -149,4 +149,12 @@ class EmailTemplateTest {
         assertThat(m.text()).contains("Quem gravou esta reunião informou que você participou dela.").doesNotContain("reunião em ").doesNotContain("{{");
         assertThat(m.html()).contains("Quem gravou esta reunião informou").doesNotContain("{{");
     }
+
+    @Test
+    void tituloDaTranscricaoVaiEmUmaLinhaCurtaEEscapado() {
+        EmailMessage m = composer.participantTranscript("a@x.com", "Oi\r\nBcc: x@y.com\u0007 <b>" + "a".repeat(300), null, "https://l", "https://u");
+        assertThat(m.subject()).startsWith("Transcrição pronta: Oi Bcc: x@y.com <b>").doesNotContain("\r", "\n", "\u0007").endsWith("…");
+        assertThat(m.subject().length()).isLessThanOrEqualTo("Transcrição pronta: ".length() + 120);
+        assertThat(m.html()).contains("&lt;b&gt;").doesNotContain("<b>a");
+    }
 }

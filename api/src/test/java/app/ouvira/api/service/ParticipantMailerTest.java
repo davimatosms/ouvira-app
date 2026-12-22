@@ -145,7 +145,7 @@ class ParticipantMailerTest {
 
         var r = mailer(200).sendManually(1L, 20L, List.of(" Ana@Cliente.com", "ana@cliente.com", "davi@ouvira.app", "bruno@cliente.com"));
 
-        assertThat(r).isEqualTo(new ParticipantEmailResult(2, 1, false));
+        assertThat(r).isEqualTo(new ParticipantEmailResult(2, 1, null));
         verify(email).sendParticipantTranscript(eq("ana@cliente.com"), eq("Áudio importado"),
                 isNull(), eq("https://ouvira.app/t/#vinte"), any());
         verify(email).sendParticipantTranscript(eq("bruno@cliente.com"), any(), any(), any(), any());
@@ -157,7 +157,7 @@ class ParticipantMailerTest {
         semRobo(Meeting.DONE);
         when(sent.existsById(new ParticipantEmailLog.Key(20L, EmailSuppressionService.hash("ana@cliente.com")))).thenReturn(true);
 
-        assertThat(mailer(200).sendManually(1L, 20L, List.of("ana@cliente.com"))).isEqualTo(new ParticipantEmailResult(0, 1, false));
+        assertThat(mailer(200).sendManually(1L, 20L, List.of("ana@cliente.com"))).isEqualTo(new ParticipantEmailResult(0, 1, null));
         verifyNoInteractions(email);
     }
 
@@ -166,7 +166,7 @@ class ParticipantMailerTest {
         semRobo(Meeting.DONE);
         when(suppressions.isSuppressed("ana@cliente.com")).thenReturn(true);
 
-        assertThat(mailer(200).sendManually(1L, 20L, List.of("ana@cliente.com"))).isEqualTo(new ParticipantEmailResult(1, 0, false));
+        assertThat(mailer(200).sendManually(1L, 20L, List.of("ana@cliente.com"))).isEqualTo(new ParticipantEmailResult(1, 0, null));
         verifyNoInteractions(email);
         verify(links, never()).urlFor(20L);
         verify(sent).save(any(ParticipantEmailLog.class));
@@ -176,11 +176,11 @@ class ParticipantMailerTest {
     void envioManualRespeitaOTetoDoDiaEODaReuniao() {
         semRobo(Meeting.DONE);
         when(sent.countBySentAtAfter(any())).thenReturn(199L);
-        assertThat(mailer(200).sendManually(1L, 20L, List.of("a@x.com", "b@x.com"))).isEqualTo(new ParticipantEmailResult(1, 1, true));
+        assertThat(mailer(200).sendManually(1L, 20L, List.of("a@x.com", "b@x.com"))).isEqualTo(new ParticipantEmailResult(1, 1, "DAY"));
 
         when(sent.countBySentAtAfter(any())).thenReturn(0L);
         when(sent.countByIdMeetingId(20L)).thenReturn(50L);
-        assertThat(mailer(200).sendManually(1L, 20L, List.of("c@x.com"))).isEqualTo(new ParticipantEmailResult(0, 1, true));
+        assertThat(mailer(200).sendManually(1L, 20L, List.of("c@x.com"))).isEqualTo(new ParticipantEmailResult(0, 1, "MEETING"));
     }
 
     @Test
@@ -188,7 +188,7 @@ class ParticipantMailerTest {
         semRobo(Meeting.DONE);
         doThrow(new RuntimeException("smtp")).when(email).sendParticipantTranscript(eq("a@x.com"), any(), any(), any(), any());
 
-        assertThat(mailer(200).sendManually(1L, 20L, List.of("a@x.com", "b@x.com"))).isEqualTo(new ParticipantEmailResult(1, 1, false));
+        assertThat(mailer(200).sendManually(1L, 20L, List.of("a@x.com", "b@x.com"))).isEqualTo(new ParticipantEmailResult(1, 1, null));
         verify(sent, times(1)).save(any(ParticipantEmailLog.class));
     }
 
@@ -213,5 +213,30 @@ class ParticipantMailerTest {
         assertThat(mailer(200).canSendManually(1L, 20L)).isFalse();
         assertThatThrownBy(() -> mailer(200).sendManually(1L, 20L, List.of("a@x.com"))).isInstanceOf(ConflictException.class);
         verifyNoInteractions(email);
+    }
+
+    @Test
+    void tetoPorPessoaSomaAsReunioes() {
+        semRobo(Meeting.DONE);
+        when(sent.countManualByOwnerSince(eq(1L), any())).thenReturn(49L); // usados em outra reunião
+
+        assertThat(mailer(200).sendManually(1L, 20L, List.of("a@x.com", "b@x.com")))
+                .isEqualTo(new ParticipantEmailResult(1, 1, "DAY"));
+    }
+
+    @Test
+    void apagarAReuniaoNaoDevolveOTetoDoDia() {
+        semRobo(Meeting.DONE);
+        Meeting outra = mock(Meeting.class);
+        when(outra.getStatus()).thenReturn(Meeting.DONE);
+        when(outra.getId()).thenReturn(21L);
+        when(access.owned(1L, 21L)).thenReturn(outra);
+        ParticipantMailer mailer = mailer(200);
+        List<String> quarenta = java.util.stream.IntStream.range(0, 40).mapToObj(i -> "p" + i + "@x.com").toList();
+        List<String> vinte = java.util.stream.IntStream.range(0, 20).mapToObj(i -> "q" + i + "@x.com").toList();
+
+        assertThat(mailer.sendManually(1L, 20L, quarenta).sent()).isEqualTo(40);
+        // a contagem no banco voltou a zero (mock), como depois de apagar a primeira reunião
+        assertThat(mailer.sendManually(1L, 21L, vinte)).isEqualTo(new ParticipantEmailResult(10, 10, "DAY"));
     }
 }

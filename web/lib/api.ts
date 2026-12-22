@@ -843,7 +843,7 @@ export const api = {
   },
 
   async sendTranscript(id: string, emails: string[]): Promise<EnvioTranscricao> {
-    if (IS_DEMO) return { sent: emails.length, skipped: 0, limitReached: false };
+    if (IS_DEMO) return { sent: emails.length, skipped: 0, limit: null };
     return req<EnvioTranscricao>(`/api/meetings/${encodeURIComponent(id)}/participant-email/send`, { method: "POST", json: { emails } });
   },
 

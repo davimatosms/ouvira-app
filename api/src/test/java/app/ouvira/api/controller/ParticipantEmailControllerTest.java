@@ -64,12 +64,12 @@ class ParticipantEmailControllerTest {
 
     @Test
     void enviaEDevolveSoContagens() throws Exception {
-        when(mailer.sendManually(1L, 10L, List.of("a@x.com"))).thenReturn(new ParticipantEmailResult(1, 0, false));
+        when(mailer.sendManually(1L, 10L, List.of("a@x.com"))).thenReturn(new ParticipantEmailResult(1, 0, null));
 
         send(1, "{\"emails\":[\"a@x.com\"]}").andExpect(status().isOk())
                 .andExpect(jsonPath("$.sent").value(1))
                 .andExpect(jsonPath("$.skipped").value(0))
-                .andExpect(jsonPath("$.limitReached").value(false));
+                .andExpect(jsonPath("$.limit").isEmpty());
     }
 
     @Test
@@ -84,7 +84,7 @@ class ParticipantEmailControllerTest {
 
     @Test
     void terceiroEnvioNoMesmoMinutoLevas429SemAfetarALeitura() throws Exception {
-        when(mailer.sendManually(anyLong(), anyLong(), any())).thenReturn(new ParticipantEmailResult(0, 1, false));
+        when(mailer.sendManually(anyLong(), anyLong(), any())).thenReturn(new ParticipantEmailResult(0, 1, null));
         when(mailer.canSendManually(5L, 10L)).thenReturn(true);
 
         send(5, "{\"emails\":[\"a@x.com\"]}").andExpect(status().isOk());

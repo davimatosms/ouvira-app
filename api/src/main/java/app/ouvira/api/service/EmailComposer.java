@@ -102,7 +102,8 @@ public class EmailComposer {
      * Transcrição para quem participou de uma reunião agendada (#317): modelos {@code transcricao-participante.html}
      * e {@code .txt}. Leva o link de descadastro no rodapé e nos cabeçalhos List-Unsubscribe.
      */
-    public EmailMessage participantTranscript(String to, String title, Instant meetingAt, String link, String unsubscribeUrl) {
+    public EmailMessage participantTranscript(String to, String rawTitle, Instant meetingAt, String link, String unsubscribeUrl) {
+        String title = subjectSafe(rawTitle);
         // beta fechado: ninguém cria conta sem convite, então o botão leva à lista de espera
         String utm = "?utm_source=transcricao&utm_medium=email&utm_campaign=participantes";
         Map<String, String> vars = Map.of(
@@ -125,6 +126,13 @@ public class EmailComposer {
     }
 
     /** Recapitulação após a reunião: modelos {@code recapitulacao.html} e {@code recapitulacao.txt}. */
+    /** O título é escrito por quem gravou e vai a terceiros: uma linha só, sem controle, no máximo 120 caracteres. */
+    private static String subjectSafe(String title) {
+        String one = title.replaceAll("[\\s\\p{Cc}\\p{Zl}\\p{Zp}\\u202A-\\u202E\\u2066-\\u2069]+", " ").strip();
+        if (one.codePointCount(0, one.length()) <= 120) return one;
+        return one.substring(0, one.offsetByCodePoints(0, 119)).strip() + "…";
+    }
+
     public EmailMessage meetingRecap(String to, MeetingRecap r) {
         String prefs = appUrl + "/app/conta";
         String title = r.title();

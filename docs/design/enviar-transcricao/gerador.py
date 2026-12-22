@@ -36,7 +36,7 @@ def formulario():
 def enviado():
     p, x, y = n.modal("Enviar transcrição", MW, 232)
     p.append(R(x + 24.5, y + 80.5, MW - 49, 41, 6, C["fundo"], C["borda"]))
-    p.append(T(x + 38, y + 105, "Transcrição enviada para 2 pessoas.", 13, 600))
+    p.append(T(x + 38, y + 105, "Pedido de envio registrado para 2 pessoas.", 13, 600))
     p.append(T(x + 24, y + 148, "Quem pediu para não receber e-mails de transcrição não recebe, e a Ouvira não informa quem é.", 12, 400, C["texto_mudo"]))
     _, w = n.btn(0, 0, "Fechar", "pri")
     p.append(n.btn(x + MW - 24 - w, y + 180, "Fechar", "pri")[0])

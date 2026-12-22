@@ -15,10 +15,13 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.slf4j.Logger;
@@ -44,6 +47,16 @@ public class ParticipantMailer {
 
     /** Por reunião sem robô: o mesmo teto de e-mails que o "Enviar robô agora" aceita. */
     static final int MAX_PER_MEETING = 50;
+    /** Envio manual: destinatários por dia por dono, somando as reuniões, para uma conta não gastar o teto de todos. */
+    static final int MAX_PER_OWNER_DAY = 50;
+
+    /**
+     * Cópia em memória do que cada dono usou hoje: apagar a reunião apaga o registro (cascade), e sem isto
+     * apagar e enviar de novo furaria o teto. Vale enquanto a API não reinicia. Só é lido em {@code synchronized}.
+     */
+    private final Map<Long, DayUse> ownerUse = new HashMap<>();
+
+    private record DayUse(LocalDate day, long count) {}
 
     private final MeetingAccess access;
     private final BotSessionRepository sessions;
@@ -114,15 +127,24 @@ public class ParticipantMailer {
         String title = title(m.getTitle());
         long usedToday = usedToday();
         long usedHere = sent.countByIdMeetingId(meetingId);
+        LocalDate today = today();
+        long usedByOwner = sent.countManualByOwnerSince(ownerId, startOf(today));
+        DayUse remembered = ownerUse.get(ownerId);
+        if (remembered != null && remembered.day().equals(today)) usedByOwner = Math.max(usedByOwner, remembered.count());
 
         int accepted = 0;
-        boolean limitReached = false;
+        String limit = null;
         for (String to : recipients) {
             if (to.equals(ownerEmail)) continue;
             String hash = EmailSuppressionService.hash(to);
             if (sent.existsById(new ParticipantEmailLog.Key(meetingId, hash))) continue;
-            if (usedToday + accepted >= dailyCap || usedHere + accepted >= MAX_PER_MEETING) {
-                limitReached = true;
+            // o da reunião não volta amanhã, por isso é avisado com outro texto
+            if (usedHere + accepted >= MAX_PER_MEETING) {
+                limit = "MEETING";
+                continue;
+            }
+            if (usedToday + accepted >= dailyCap || usedByOwner + accepted >= MAX_PER_OWNER_DAY) {
+                limit = "DAY";
                 continue;
             }
             try {
@@ -136,8 +158,9 @@ public class ParticipantMailer {
                 log.warn("Transcrição da reunião {} não saiu para um participante: {}", meetingId, e.getClass().getSimpleName());
             }
         }
+        ownerUse.put(ownerId, new DayUse(today, usedByOwner + accepted));
         if (accepted > 0) log.info("Reunião {}: envio manual da transcrição aceito para {} endereço(s)", meetingId, accepted);
-        return new ParticipantEmailResult(accepted, recipients.size() - accepted, limitReached);
+        return new ParticipantEmailResult(accepted, recipients.size() - accepted, limit);
     }
 
     /** Por que não dá para enviar à mão, ou null quando dá. */
@@ -159,8 +182,15 @@ public class ParticipantMailer {
     }
 
     private long usedToday() {
-        return sent.countBySentAtAfter(OffsetDateTime.now(clock).atZoneSameInstant(zone).toLocalDate()
-                .atStartOfDay(zone).toOffsetDateTime());
+        return sent.countBySentAtAfter(startOf(today()));
+    }
+
+    private LocalDate today() {
+        return OffsetDateTime.now(clock).atZoneSameInstant(zone).toLocalDate();
+    }
+
+    private OffsetDateTime startOf(LocalDate day) {
+        return day.atStartOfDay(zone).toOffsetDateTime();
     }
 
     private int send(long ownerId, long meetingId, String title) {
