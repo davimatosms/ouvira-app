@@ -111,7 +111,7 @@ public class LiveTranscriptionService {
         }
         // marcado antes de chamar: se a Groq falhar, a próxima tentativa também espera o intervalo inteiro
         jdbc.update("UPDATE meeting SET live_transcribed_at = ? WHERE id = ?", OffsetDateTime.now(clock), meetingId);
-        List<Transcript.Segment> fresh = SttScope.of(meetingId,
+        List<Transcript.Segment> fresh = SttScope.live(meetingId,
                 () -> window(storage.resolve(s.audioKey()), from, to, s.transcribedMs()));
         Integer saved = tx.execute(status -> {
             // grava só se a reunião ainda está ao vivo e ninguém transcreveu este pedaço enquanto isso

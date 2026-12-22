@@ -5,7 +5,8 @@ import java.time.OffsetDateTime;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Livro de uso da cota da Groq ({@code groq_usage}): uma linha por tipo, período e janela. */
+/** Livro de uso da cota da Groq ({@code groq_usage}): uma linha por tipo, período e janela.
+ * O tipo {@code STT_TURBO} mora na {@code groq_turbo_usage}, como {@code STT}. */
 @Repository
 public class GroqUsageRepository {
 
@@ -16,11 +17,11 @@ public class GroqUsageRepository {
     }
 
     public GroqUsage find(String kind, String period, OffsetDateTime windowStart) {
-        return jdbc.sql("""
+        return jdbc.sql(table(kind, """
                         SELECT audio_seconds, requests, tokens, remaining_requests, remaining_tokens
                         FROM groq_usage WHERE kind = :k AND period = :p AND window_start = :w
-                        """)
-                .param("k", kind).param("p", period).param("w", windowStart)
+                        """))
+                .param("k", stored(kind)).param("p", period).param("w", windowStart)
                 .query((rs, n) -> new GroqUsage(rs.getInt("audio_seconds"), rs.getInt("requests"),
                         rs.getLong("tokens"), nullableLong(rs, "remaining_requests"), nullableLong(rs, "remaining_tokens")))
                 .optional().orElse(GroqUsage.EMPTY);
@@ -29,7 +30,7 @@ public class GroqUsageRepository {
     /** Soma o uso na janela; os valores "remaining" só são trocados quando vierem preenchidos. */
     public void add(String kind, String period, OffsetDateTime windowStart, int audioSeconds, int requests,
                     long tokens, Long remainingRequests, Long remainingTokens) {
-        jdbc.sql("""
+        jdbc.sql(table(kind, """
                         INSERT INTO groq_usage (kind, period, window_start, audio_seconds, requests, tokens,
                                                 remaining_requests, remaining_tokens)
                         VALUES (:k, :p, :w, :a, :r, :t, :rr, :rt)
@@ -40,12 +41,20 @@ public class GroqUsageRepository {
                             remaining_requests = COALESCE(EXCLUDED.remaining_requests, groq_usage.remaining_requests),
                             remaining_tokens = COALESCE(EXCLUDED.remaining_tokens, groq_usage.remaining_tokens),
                             updated_at = now()
-                        """)
-                .param("k", kind).param("p", period).param("w", windowStart)
+                        """))
+                .param("k", stored(kind)).param("p", period).param("w", windowStart)
                 .param("a", audioSeconds).param("r", requests).param("t", tokens)
                 .param("rr", remainingRequests, java.sql.Types.BIGINT)
                 .param("rt", remainingTokens, java.sql.Types.BIGINT)
                 .update();
+    }
+
+    private static String table(String kind, String sql) {
+        return "STT_TURBO".equals(kind) ? sql.replace("groq_usage", "groq_turbo_usage") : sql;
+    }
+
+    private static String stored(String kind) {
+        return "STT_TURBO".equals(kind) ? "STT" : kind;
     }
 
     /** Reuniões ao vivo agora (as abandonadas há mais de 3 horas não contam), para reservar cota a elas. */

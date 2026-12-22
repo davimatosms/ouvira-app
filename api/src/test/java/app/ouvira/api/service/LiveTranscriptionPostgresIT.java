@@ -135,6 +135,18 @@ class LiveTranscriptionPostgresIT extends PostgresIT {
     }
 
     /** A API devolve o id público (#161); o serviço ainda recebe a chave interna. */
+    /** V41: o modelo reserva conta na própria tabela, sem mexer na que a versão anterior da API lê. */
+    @Test
+    void usoDoTurboContaSeparadoDoPrincipal(@Autowired app.ouvira.api.repository.GroqUsageRepository usage) {
+        var janela = java.time.OffsetDateTime.parse("2031-05-01T00:00Z");
+        usage.add("STT", "DAY", janela, 100, 1, 0, null, null);
+        usage.add("STT_TURBO", "DAY", janela, 40, 1, 0, 99L, null);
+        usage.add("STT_TURBO", "DAY", janela, 2, 1, 0, null, null);
+        assertEquals(100, usage.find("STT", "DAY", janela).audioSeconds());
+        assertEquals(42, usage.find("STT_TURBO", "DAY", janela).audioSeconds());
+        assertEquals(2, usage.find("STT_TURBO", "DAY", janela).requests());
+    }
+
     private long interno(java.util.UUID publicId) {
         return jdbc.queryForObject("SELECT id FROM meeting WHERE public_id = ?", Long.class, publicId);
     }

@@ -13,9 +13,11 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -71,6 +73,16 @@ public class GroqSpeechToText implements SpeechToText {
 
     private final Map<String, CachedChunk> done = new ConcurrentHashMap<>();
     LongSupplier now = System::currentTimeMillis;
+    /** Um bloco ao vivo (2 min e a sobreposição). */
+    private static final int LIVE_WINDOW_SEC = 122;
+    /** Segundo modelo, com cota própria: entra quando o principal recusa (e na frente, ao vivo). Vazio = desligado. */
+    private String fallback = "";
+
+    @Value("${ouvira.groq.stt-fallback-model:whisper-large-v3-turbo}")
+    void setFallback(String fallback) {
+        this.fallback = fallback.equals(model) ? "" : fallback;
+    }
+
     private final Set<Long> forgotten = ConcurrentHashMap.newKeySet();
     private final AtomicLong clears = new AtomicLong();
 
@@ -121,26 +133,28 @@ public class GroqSpeechToText implements SpeechToText {
             int reused = 0;
             Long meeting = SttScope.meeting();
             long clearsBefore = clears.get();
+            Set<String> refused = new HashSet<>(); // não insiste, nos próximos pedaços, em quem já recusou
             for (int i = 0; i < chunks.size(); i++) {
                 AudioConverter.Chunk chunk = chunks.get(i);
-                String key = cacheKey(meeting, chunk, language);
-                List<Transcript.Segment> cached = cached(key);
+                List<String> models = models();
+                List<Transcript.Segment> cached = models.stream().map(m -> cached(cacheKey(meeting, chunk, m, language)))
+                        .filter(Objects::nonNull).findFirst().orElse(null);
                 if (cached != null) {
                     parts.add(cached);
                     reused++;
                     continue;
                 }
-                List<Transcript.Segment> part;
+                Answer answer;
                 try {
-                    part = transcribeChunk(chunk, language);
+                    answer = transcribeWithFallback(chunk, language, models, refused);
                 } catch (RateLimitedException e) {
                     // os pedaços anteriores estão no cache: a retomada só precisa de cota para o que vem daqui em diante
                     long pending = Math.max(1, converter.durationSec(audio) - chunk.offsetMs() / 1000);
                     throw new RateLimitedException(e.getMessage(), e.getRetryAfterSec(), pending);
                 }
                 // apagada enquanto transcrevia: não volta para a memória
-                if (clears.get() == clearsBefore && (meeting == null || !forgotten.contains(meeting))) remember(key, part);
-                parts.add(part);
+                if (clears.get() == clearsBefore && (meeting == null || !forgotten.contains(meeting))) remember(cacheKey(meeting, chunk, answer.model(), language), answer.segments());
+                parts.add(answer.segments());
             }
             if (reused > 0) {
                 log.info("Reaproveitei {} de {} pedaço(s) já transcritos numa tentativa anterior", reused, chunks.size());
@@ -159,7 +173,7 @@ public class GroqSpeechToText implements SpeechToText {
      * Identifica o pedaço pelo conteúdo, não pelo caminho: a reunião ao vivo recorta a sobra num arquivo temporário
      * novo a cada tentativa. Áudios diferentes dão chaves diferentes. Sem conseguir ler o arquivo, não guarda nada.
      */
-    private String cacheKey(Long meeting, AudioConverter.Chunk chunk, String language) {
+    private String cacheKey(Long meeting, AudioConverter.Chunk chunk, String model, String language) {
         try (InputStream in = Files.newInputStream(chunk.file())) {
             MessageDigest sha = MessageDigest.getInstance("SHA-256");
             new DigestInputStream(in, sha).transferTo(OutputStream.nullOutputStream());
@@ -226,7 +240,33 @@ public class GroqSpeechToText implements SpeechToText {
         return out;
     }
 
-    private List<Transcript.Segment> transcribeChunk(AudioConverter.Chunk chunk, String language) {
+    private record Answer(String model, List<Transcript.Segment> segments) {}
+
+    /** Modelos na ordem de preferência. Ao vivo só entram os que ainda têm cota fora da reserva das gravadas. */
+    private List<String> models() {
+        if (fallback.isEmpty()) return List.of(model);
+        if (!SttScope.isLive()) return List.of(model, fallback);
+        return Stream.of(fallback, model)
+                .filter(m -> quota.liveAllowed(m.equals(fallback), LIVE_WINDOW_SEC)).toList();
+    }
+
+    /** Recusado por um modelo, o mesmo pedaço vai para o outro. Se todos recusarem, vale o menor prazo. */
+    private Answer transcribeWithFallback(AudioConverter.Chunk chunk, String language, List<String> models, Set<String> refused) {
+        long wait = 0;
+        for (String m : models) {
+            if (refused.contains(m) && !refused.containsAll(models)) continue;
+            try {
+                return new Answer(m, transcribeChunk(chunk, m, language));
+            } catch (RateLimitedException e) {
+                refused.add(m);
+                long w = e.getRetryAfterSec();
+                if (w > 0) wait = wait == 0 ? w : Math.min(wait, w);
+            }
+        }
+        throw new RateLimitedException("Cota da Groq esgotada; tentar de novo em " + wait + " s.", wait);
+    }
+
+    private List<Transcript.Segment> transcribeChunk(AudioConverter.Chunk chunk, String model, String language) {
         for (int attempt = 1; ; attempt++) {
             try {
                 MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
@@ -242,7 +282,8 @@ public class GroqSpeechToText implements SpeechToText {
                         .contentType(org.springframework.http.MediaType.MULTIPART_FORM_DATA)
                         .body(form).retrieve().toEntity(GroqResponse.class);
                 GroqResponse response = entity.getBody();
-                quota.recordAudio(seconds(response), entity.getHeaders());
+                if (model.equals(fallback)) quota.recordTurboAudio(seconds(response), entity.getHeaders());
+                else quota.recordAudio(seconds(response), entity.getHeaders());
                 if (response == null || response.segments() == null) return List.of();
                 List<GroqSegment> kept = response.segments().stream()
                         .filter(s -> !WhisperHallucinations.isHallucination(s.text(), s.noSpeechProb(), s.avgLogprob()))
@@ -257,7 +298,7 @@ public class GroqSpeechToText implements SpeechToText {
                 if (!e.getStatusCode().isSameCodeAs(HttpStatusCode.valueOf(429))) throw e;
                 long wait = retryAfterSec(e);
                 // A mensagem da Groq diz qual limite estourou (ex.: segundos de áudio por hora, com limite e uso).
-                log.warn("Groq recusou a transcrição (429, tentar em {} s): {}", wait, limitMessage(e.getResponseBodyAsString()));
+                log.warn("Groq recusou a transcrição no {} (429, tentar em {} s): {}", model, wait, limitMessage(e.getResponseBodyAsString()));
                 if (wait == 0 || attempt >= MAX_ATTEMPTS || wait > MAX_INLINE_WAIT_SEC) {
                     throw new RateLimitedException("Cota da Groq esgotada; tentar de novo em " + wait + " s.", wait);
                 }

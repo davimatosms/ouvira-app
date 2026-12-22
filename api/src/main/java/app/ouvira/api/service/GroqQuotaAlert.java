@@ -43,6 +43,9 @@ public class GroqQuotaAlert {
         if (GroqQuotaService.STT.equals(kind)) {
             check("stt-audio", "segundos de áudio (Whisper)", day.audioSeconds(), sttAudioPerDay);
             check("stt-requests", "requisições de transcrição", day.requests(), sttRequestsPerDay);
+        } else if (GroqQuotaService.STT_TURBO.equals(kind)) {
+            check("stt-turbo-audio", "segundos de áudio (Whisper turbo)", day.audioSeconds(), sttAudioPerDay);
+            check("stt-turbo-requests", "requisições de transcrição (turbo)", day.requests(), sttRequestsPerDay);
         } else if (GroqQuotaService.LLM.equals(kind)) {
             check("llm-tokens", "tokens do resumo (LLM)", day.tokens(), llmTokensPerDay);
             check("llm-requests", "requisições do resumo (LLM)", day.requests(), llmRequestsPerDay);
