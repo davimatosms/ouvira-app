@@ -124,6 +124,7 @@ class LiveTranscriptionPostgresIT extends PostgresIT {
         HttpHeaders zerou = new HttpHeaders();
         zerou.add("x-ratelimit-remaining-requests", "0");
         quota.recordAudio(0, zerou);
+        quota.recordTurboAudio(0, zerou); // os dois modelos sem pedidos
         long id = interno(live.start(ana, null).id());
         trecho(ana, id, 0, 0);
         trecho(ana, id, 1, 30_000);
@@ -134,7 +135,6 @@ class LiveTranscriptionPostgresIT extends PostgresIT {
         assertEquals(2, jdbc.queryForObject("SELECT live_last_seq FROM meeting WHERE id = ?", Integer.class, id));
     }
 
-    /** A API devolve o id público (#161); o serviço ainda recebe a chave interna. */
     /** V41: o modelo reserva conta na própria tabela, sem mexer na que a versão anterior da API lê. */
     @Test
     void usoDoTurboContaSeparadoDoPrincipal(@Autowired app.ouvira.api.repository.GroqUsageRepository usage) {
@@ -147,6 +147,7 @@ class LiveTranscriptionPostgresIT extends PostgresIT {
         assertEquals(2, usage.find("STT_TURBO", "DAY", janela).requests());
     }
 
+    /** A API devolve o id público (#161); o serviço ainda recebe a chave interna. */
     private long interno(java.util.UUID publicId) {
         return jdbc.queryForObject("SELECT id FROM meeting WHERE public_id = ?", Long.class, publicId);
     }
