@@ -66,7 +66,10 @@ public class CalendarService {
     private static final Logger log = LoggerFactory.getLogger(CalendarService.class);
     private static final String STATE_PREFIX = "CAL_";
     private static final Duration LOOK_BACK = Duration.ofDays(1);
-    private static final Duration LOOK_AHEAD = Duration.ofDays(14);
+    /** Cobre as 6 semanas da grade do mês atual, mesmo olhando do dia 1º. */
+    private static final Duration LOOK_AHEAD = Duration.ofDays(45);
+    /** De quanto em quanto tempo a agenda é lida inteira de novo (ver {@link #fullSyncDue}). */
+    private static final Duration FULL_SYNC_EVERY = Duration.ofDays(1);
     /** Provedores de e-mail aberto: não dá para saber quem é "de fora" pelo domínio. */
     private static final Set<String> PUBLIC_DOMAINS = Set.of("gmail.com", "googlemail.com", "outlook.com", "hotmail.com",
             "live.com", "yahoo.com", "yahoo.com.br", "icloud.com", "uol.com.br", "bol.com.br");
@@ -127,7 +130,8 @@ public class CalendarService {
             out.add(new CalendarConnectionResponse(t.path(), t.label(), available, c != null,
                     c == null ? null : c.getAccountEmail(), c == null ? null : c.getLastSyncedAt(),
                     c != null && "RECONNECT".equals(c.getLastError()),   // falha passageira (FAILED) não pede reconexão
-                    c != null && inviteOn && available && t == CalendarType.GOOGLE && !canEditEvents(c)));
+                    c != null && inviteOn && available && t == CalendarType.GOOGLE && !canEditEvents(c),
+                    c == null ? null : c.getSyncedUntil()));
         }
         return out;
     }
@@ -203,11 +207,12 @@ public class CalendarService {
     public int sync(CalendarConnection c) {
         CalendarProvider provider = providers.get(c.getProvider());
         OffsetDateTime now = OffsetDateTime.now(clock);
+        OffsetDateTime until = now.plus(LOOK_AHEAD);
         SyncResult result;
         try {
             String token = accessToken(c);
             Instant from = now.minus(LOOK_BACK).toInstant();
-            result = provider.sync(token, c.getSyncToken(), from, now.plus(LOOK_AHEAD).toInstant(), c.getAccountEmail());
+            result = provider.sync(token, fullSyncDue(c, now) ? null : c.getSyncToken(), from, until.toInstant(), c.getAccountEmail());
         } catch (AccessRevokedException e) {
             c.setLastError("RECONNECT");
             connections.save(c);
@@ -230,17 +235,26 @@ public class CalendarService {
             seen.add(data.externalId());
             if (apply(c, data, rule, series, now)) changed++;
         }
-        if (result.fullSync()) {
-            // lista completa: o que ainda está no futuro e não veio foi apagado na agenda
+        if (result.fullSync() && result.nextSyncToken() != null) {   // sem token, a lista parou no limite de páginas
+            // lista completa: o que ainda está no futuro, dentro da janela lida, e não veio foi apagado na agenda
             for (CalendarEvent ev : events.findByConnectionId(c.getId())) {
-                if (!seen.contains(ev.getExternalId()) && ev.getEndsAt().isAfter(now)) remove(ev);
+                if (!seen.contains(ev.getExternalId()) && ev.getEndsAt().isAfter(now) && ev.getStartsAt().isBefore(until)) remove(ev);
             }
+            c.setSyncedUntil(until);
         }
         c.setSyncToken(result.nextSyncToken());
         c.setLastSyncedAt(now);
         c.setLastError(null);
         connections.save(c);
         return changed;
+    }
+
+    /**
+     * A leitura parcial (syncToken do Google, deltaLink da Microsoft) continua presa à janela da leitura completa que
+     * criou o token: a reunião que já existia além dela nunca viria. Uma leitura completa por dia anda com a janela.
+     */
+    private static boolean fullSyncDue(CalendarConnection c, OffsetDateTime now) {
+        return c.getSyncedUntil() == null || !c.getSyncedUntil().isAfter(now.plus(LOOK_AHEAD).minus(FULL_SYNC_EVERY));
     }
 
     private boolean apply(CalendarConnection c, EventData data, AutoJoinRule rule, Map<String, Boolean> series, OffsetDateTime now) {
