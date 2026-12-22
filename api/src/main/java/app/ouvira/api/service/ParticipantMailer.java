@@ -1,7 +1,10 @@
 package app.ouvira.api.service;
 
+import app.ouvira.api.dto.ParticipantEmailResult;
+import app.ouvira.api.exception.ConflictException;
 import app.ouvira.api.model.BotSession;
 import app.ouvira.api.model.CalendarEvent;
+import app.ouvira.api.model.Meeting;
 import app.ouvira.api.model.ParticipantEmailLog;
 import app.ouvira.api.provider.CalendarProvider.Attendee;
 import app.ouvira.api.repository.AppUserRepository;
@@ -14,8 +17,10 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,6 +33,7 @@ import org.springframework.stereotype.Service;
  * Fica de fora: o dono, quem só foi convidado e não entrou, quem se descadastrou e quem já recebeu.
  * Respeita um limite de e-mails por dia (a cota grátis do SMTP é dividida com os códigos de login).
  * Falha só vira log: nunca derruba o job.
+ * Reunião sem robô não tem lista: aí o dono informa os e-mails na tela ({@link #sendManually}).
  */
 @Service
 public class ParticipantMailer {
@@ -36,6 +42,10 @@ public class ParticipantMailer {
     private static final TypeReference<List<String>> NAMES = new TypeReference<>() {};
     private static final TypeReference<List<Attendee>> ATTENDEES = new TypeReference<>() {};
 
+    /** Por reunião sem robô: o mesmo teto de e-mails que o "Enviar robô agora" aceita. */
+    static final int MAX_PER_MEETING = 50;
+
+    private final MeetingAccess access;
     private final BotSessionRepository sessions;
     private final CalendarEventRepository events;
     private final AppUserRepository users;
@@ -49,12 +59,13 @@ public class ParticipantMailer {
     private final int dailyCap;
     private final ZoneId zone;
 
-    public ParticipantMailer(BotSessionRepository sessions, CalendarEventRepository events, AppUserRepository users,
+    public ParticipantMailer(MeetingAccess access, BotSessionRepository sessions, CalendarEventRepository events, AppUserRepository users,
                              TranscriptLinkService links, EmailSuppressionService suppressions,
                              ParticipantEmailLogRepository sent, EmailSender email, ObjectMapper json, Clock clock,
                              @Value("${ouvira.participant-email.enabled:true}") boolean enabled,
                              @Value("${ouvira.participant-email.daily-cap:200}") int dailyCap,
                              @Value("${ouvira.timezone:America/Sao_Paulo}") String zone) {
+        this.access = access;
         this.sessions = sessions;
         this.events = events;
         this.users = users;
@@ -73,11 +84,83 @@ public class ParticipantMailer {
     public int meetingReady(long ownerId, long meetingId, String title) {
         if (!enabled) return 0;
         try {
-            return send(ownerId, meetingId, title == null || title.isBlank() ? "Reunião sem título" : title);
+            return send(ownerId, meetingId, title(title));
         } catch (RuntimeException e) {
             log.warn("Transcrição aos participantes da reunião {} falhou: {}", meetingId, e.toString());
             return 0;
         }
+    }
+
+    /** A tela só oferece o envio manual quando esta chamada responde verdadeiro. 404 se a reunião não é da pessoa. */
+    public boolean canSendManually(long ownerId, long meetingId) {
+        return manualBlock(access.owned(ownerId, meetingId)) == null;
+    }
+
+    /**
+     * Envio pedido pelo dono numa reunião sem robô (#503): áudio importado, gravação no navegador ou extensão.
+     * Quem se descadastrou é tratado, em tudo que dá para observar, como quem recebeu (entra na contagem, no
+     * registro e nos limites): só o e-mail não sai. Assim o dono não descobre quem se descadastrou.
+     * {@code synchronized}: um clique repetido não passa pela deduplicação nem pelo teto ao mesmo tempo
+     * (a API roda numa instância só).
+     */
+    public synchronized ParticipantEmailResult sendManually(long ownerId, long meetingId, List<String> emails) {
+        Meeting m = access.owned(ownerId, meetingId);
+        String block = manualBlock(m);
+        if (block != null) throw new ConflictException(block);
+
+        Set<String> recipients = new LinkedHashSet<>();
+        emails.forEach(e -> recipients.add(ParticipantEmailTokens.normalize(e)));
+        String ownerEmail = ownerEmail(ownerId);
+        String title = title(m.getTitle());
+        long usedToday = usedToday();
+        long usedHere = sent.countByIdMeetingId(meetingId);
+
+        int accepted = 0;
+        boolean limitReached = false;
+        for (String to : recipients) {
+            if (to.equals(ownerEmail)) continue;
+            String hash = EmailSuppressionService.hash(to);
+            if (sent.existsById(new ParticipantEmailLog.Key(meetingId, hash))) continue;
+            if (usedToday + accepted >= dailyCap || usedHere + accepted >= MAX_PER_MEETING) {
+                limitReached = true;
+                continue;
+            }
+            try {
+                if (!suppressions.isSuppressed(to)) {
+                    // sem data no texto: a do envio do arquivo pode não ser a da reunião
+                    email.sendParticipantTranscript(to, title, null, links.urlFor(meetingId), suppressions.unsubscribeUrl(to));
+                }
+                sent.save(new ParticipantEmailLog(meetingId, hash));
+                accepted++;
+            } catch (RuntimeException e) {
+                log.warn("Transcrição da reunião {} não saiu para um participante: {}", meetingId, e.getClass().getSimpleName());
+            }
+        }
+        if (accepted > 0) log.info("Reunião {}: envio manual da transcrição aceito para {} endereço(s)", meetingId, accepted);
+        return new ParticipantEmailResult(accepted, recipients.size() - accepted, limitReached);
+    }
+
+    /** Por que não dá para enviar à mão, ou null quando dá. */
+    private String manualBlock(Meeting m) {
+        if (!enabled) return "O envio da transcrição está desligado no momento.";
+        if (!Meeting.DONE.equals(m.getStatus())) return "A reunião ainda não está pronta.";
+        if (!sessions.findByMeetingId(m.getId()).isEmpty()) {
+            return "Nesta reunião o assistente entrou na chamada, e a transcrição vai sozinha a quem participou.";
+        }
+        return null;
+    }
+
+    private static String title(String title) {
+        return title == null || title.isBlank() ? "Reunião sem título" : title;
+    }
+
+    private String ownerEmail(long ownerId) {
+        return users.findById(ownerId).map(u -> ParticipantEmailTokens.normalize(u.getEmail())).orElse("");
+    }
+
+    private long usedToday() {
+        return sent.countBySentAtAfter(OffsetDateTime.now(clock).atZoneSameInstant(zone).toLocalDate()
+                .atStartOfDay(zone).toOffsetDateTime());
     }
 
     private int send(long ownerId, long meetingId, String title) {
@@ -93,12 +176,10 @@ public class ParticipantMailer {
 
         List<String> seen = read(s.getParticipantsJson(), NAMES);
         List<Attendee> invited = ev.isPresent() ? read(ev.get().getAttendeesJson(), ATTENDEES) : read(s.getInvitedJson(), ATTENDEES);
-        String ownerEmail = users.findById(ownerId).map(u -> ParticipantEmailTokens.normalize(u.getEmail())).orElse("");
+        String ownerEmail = ownerEmail(ownerId);
         Instant at = (ev.isPresent() ? ev.get().getStartsAt() : s.getStartsAt()).toInstant();
 
-        OffsetDateTime startOfDay = OffsetDateTime.now(clock).atZoneSameInstant(zone).toLocalDate()
-                .atStartOfDay(zone).toOffsetDateTime();
-        long usedToday = sent.countBySentAtAfter(startOfDay);
+        long usedToday = usedToday();
 
         int count = 0;
         for (Attendee a : ParticipantMatcher.match(seen, invited)) {

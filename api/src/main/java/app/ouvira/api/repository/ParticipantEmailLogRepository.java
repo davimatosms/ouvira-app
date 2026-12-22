@@ -7,4 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface ParticipantEmailLogRepository extends JpaRepository<ParticipantEmailLog, ParticipantEmailLog.Key> {
 
     long countBySentAtAfter(OffsetDateTime since);
+
+    long countByIdMeetingId(Long meetingId);
 }

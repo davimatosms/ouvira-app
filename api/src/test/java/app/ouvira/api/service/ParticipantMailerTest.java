@@ -1,9 +1,14 @@
 package app.ouvira.api.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+import app.ouvira.api.dto.ParticipantEmailResult;
+import app.ouvira.api.exception.ConflictException;
+import app.ouvira.api.exception.NotFoundException;
+import app.ouvira.api.model.Meeting;
 import app.ouvira.api.model.AppUser;
 import app.ouvira.api.model.BotSession;
 import app.ouvira.api.model.CalendarEvent;
@@ -31,6 +36,7 @@ class ParticipantMailerTest {
     EmailSuppressionService suppressions = mock(EmailSuppressionService.class);
     ParticipantEmailLogRepository sent = mock(ParticipantEmailLogRepository.class);
     EmailSender email = mock(EmailSender.class);
+    MeetingAccess access = mock(MeetingAccess.class);
     Clock clock = Clock.fixed(Instant.parse("2026-12-17T15:00:00Z"), ZoneOffset.UTC);
 
     BotSession session = mock(BotSession.class);
@@ -38,7 +44,7 @@ class ParticipantMailerTest {
     AppUser owner = mock(AppUser.class);
 
     ParticipantMailer mailer(int cap) {
-        return new ParticipantMailer(sessions, events, users, links, suppressions, sent, email, new ObjectMapper(), clock,
+        return new ParticipantMailer(access, sessions, events, users, links, suppressions, sent, email, new ObjectMapper(), clock,
                 true, cap, "America/Sao_Paulo");
     }
 
@@ -119,5 +125,93 @@ class ParticipantMailerTest {
     void falhaNoEnvioNaoDerrubaOJob() {
         doThrow(new RuntimeException("smtp fora")).when(email).sendParticipantTranscript(any(), any(), any(), any(), any());
         assertThat(mailer(200).meetingReady(1L, 10L, "Kickoff")).isZero();
+    }
+
+    // ----- envio manual em reunião sem robô (#503)
+
+    Meeting semRobo(String status) {
+        Meeting m = mock(Meeting.class);
+        when(m.getId()).thenReturn(20L);
+        when(m.getTitle()).thenReturn("Áudio importado");
+        when(m.getStatus()).thenReturn(status);
+        when(access.owned(1L, 20L)).thenReturn(m);
+        when(links.urlFor(20L)).thenReturn("https://ouvira.app/t/#vinte");
+        return m;
+    }
+
+    @Test
+    void envioManualNormalizaNaoRepeteENaoMandaAoDono() {
+        semRobo(Meeting.DONE);
+
+        var r = mailer(200).sendManually(1L, 20L, List.of(" Ana@Cliente.com", "ana@cliente.com", "davi@ouvira.app", "bruno@cliente.com"));
+
+        assertThat(r).isEqualTo(new ParticipantEmailResult(2, 1, false));
+        verify(email).sendParticipantTranscript(eq("ana@cliente.com"), eq("Áudio importado"),
+                isNull(), eq("https://ouvira.app/t/#vinte"), any());
+        verify(email).sendParticipantTranscript(eq("bruno@cliente.com"), any(), any(), any(), any());
+        verifyNoMoreInteractions(email);
+    }
+
+    @Test
+    void envioManualNaoReenviaAQuemJaRecebeu() {
+        semRobo(Meeting.DONE);
+        when(sent.existsById(new ParticipantEmailLog.Key(20L, EmailSuppressionService.hash("ana@cliente.com")))).thenReturn(true);
+
+        assertThat(mailer(200).sendManually(1L, 20L, List.of("ana@cliente.com"))).isEqualTo(new ParticipantEmailResult(0, 1, false));
+        verifyNoInteractions(email);
+    }
+
+    @Test
+    void descadastradoNaoRecebeMasContaComoOsOutros() {
+        semRobo(Meeting.DONE);
+        when(suppressions.isSuppressed("ana@cliente.com")).thenReturn(true);
+
+        assertThat(mailer(200).sendManually(1L, 20L, List.of("ana@cliente.com"))).isEqualTo(new ParticipantEmailResult(1, 0, false));
+        verifyNoInteractions(email);
+        verify(links, never()).urlFor(20L);
+        verify(sent).save(any(ParticipantEmailLog.class));
+    }
+
+    @Test
+    void envioManualRespeitaOTetoDoDiaEODaReuniao() {
+        semRobo(Meeting.DONE);
+        when(sent.countBySentAtAfter(any())).thenReturn(199L);
+        assertThat(mailer(200).sendManually(1L, 20L, List.of("a@x.com", "b@x.com"))).isEqualTo(new ParticipantEmailResult(1, 1, true));
+
+        when(sent.countBySentAtAfter(any())).thenReturn(0L);
+        when(sent.countByIdMeetingId(20L)).thenReturn(50L);
+        assertThat(mailer(200).sendManually(1L, 20L, List.of("c@x.com"))).isEqualTo(new ParticipantEmailResult(0, 1, true));
+    }
+
+    @Test
+    void falhaDeUmEnvioNaoImpedeOsOutros() {
+        semRobo(Meeting.DONE);
+        doThrow(new RuntimeException("smtp")).when(email).sendParticipantTranscript(eq("a@x.com"), any(), any(), any(), any());
+
+        assertThat(mailer(200).sendManually(1L, 20L, List.of("a@x.com", "b@x.com"))).isEqualTo(new ParticipantEmailResult(1, 1, false));
+        verify(sent, times(1)).save(any(ParticipantEmailLog.class));
+    }
+
+    @Test
+    void reuniaoDeOutraPessoaRespondeComoInexistente() {
+        when(access.owned(2L, 20L)).thenThrow(new NotFoundException("Reunião não encontrada."));
+
+        assertThatThrownBy(() -> mailer(200).sendManually(2L, 20L, List.of("a@x.com"))).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> mailer(200).canSendManually(2L, 20L)).isInstanceOf(NotFoundException.class);
+        verifyNoInteractions(email);
+    }
+
+    @Test
+    void soReuniaoProntaESemRobo() {
+        Meeting m = semRobo("PROCESSING");
+        assertThat(mailer(200).canSendManually(1L, 20L)).isFalse();
+        assertThatThrownBy(() -> mailer(200).sendManually(1L, 20L, List.of("a@x.com"))).isInstanceOf(ConflictException.class);
+
+        when(m.getStatus()).thenReturn(Meeting.DONE);
+        assertThat(mailer(200).canSendManually(1L, 20L)).isTrue();
+        when(sessions.findByMeetingId(20L)).thenReturn(List.of(session));
+        assertThat(mailer(200).canSendManually(1L, 20L)).isFalse();
+        assertThatThrownBy(() -> mailer(200).sendManually(1L, 20L, List.of("a@x.com"))).isInstanceOf(ConflictException.class);
+        verifyNoInteractions(email);
     }
 }

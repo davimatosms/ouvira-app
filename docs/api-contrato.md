@@ -207,3 +207,8 @@ O áudio fica guardado por `AUDIO_RETENTION_DAYS` (padrão 365) e um job diário
   - Cruzamento: o nome visto tem de bater com o nome do convidado na agenda, ou com a parte antes do @ (`ana.souza@` vira "ana souza"), ignorando maiúsculas, acentos e parênteses no fim. Nome que bate com dois convidados não manda para nenhum.
   - Ficam de fora: reunião sem evento da agenda, o dono, o convidado marcado como "você" na agenda, quem se descadastrou e quem já recebeu essa reunião (tabela `participant_email_log`, só com o hash do e-mail).
   - Limite por dia (fuso do app): `PARTICIPANT_EMAIL_DAILY_CAP` (padrão 200). Desligar tudo: `PARTICIPANT_EMAIL_ENABLED=false`.
+- **Envio manual (#503)**, só em reunião sem robô (áudio importado, gravação no navegador ou extensão), só o dono (outra pessoa recebe `404`):
+  - `GET /api/meetings/{id}/participant-email` → `200 { "available": true|false }` (pronta, sem robô e envio ligado).
+  - `POST /api/meetings/{id}/participant-email/send` com `{ "emails": [...] }` (1 a 50) → `200 { "sent": 2, "skipped": 1, "limitReached": false }`. `409` se não está disponível; `429` acima de 3 pedidos por minuto por usuário.
+  - `sent` inclui, de propósito, quem se descadastrou (nada sai para essas pessoas): a resposta não revela descadastro. `skipped`: o dono, quem já recebeu, limite (50 por reunião, teto diário) ou falha no envio.
+  - O e-mail diz que quem gravou informou a participação e não traz data. Botão: com `BETA_INVITE_ONLY=true`, lista de espera; senão, "Criar conta".

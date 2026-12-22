@@ -24,14 +24,17 @@ public class EmailComposer {
     private final String contact;
     private final ZoneId zone;
     private final String groupUrl;
+    private final boolean inviteOnly;
 
     public EmailComposer(@Value("${ouvira.app-url:http://localhost:3000}") String appUrl,
                          @Value("${ouvira.mail.contact:ajuda@ouvira.app}") String contact,
                          @Value("${ouvira.timezone:America/Sao_Paulo}") String zone,
-                         @Value("${ouvira.beta.group-url:}") String groupUrl) {
+                         @Value("${ouvira.beta.group-url:}") String groupUrl,
+                         @Value("${ouvira.beta.invite-only:false}") boolean inviteOnly) {
         this.appUrl = appUrl.replaceAll("/+$", "");
         this.contact = contact;
         this.zone = ZoneId.of(zone);
+        this.inviteOnly = inviteOnly;
         this.groupUrl = groupUrl == null ? "" : groupUrl.trim();
     }
 
@@ -100,11 +103,19 @@ public class EmailComposer {
      * e {@code .txt}. Leva o link de descadastro no rodapé e nos cabeçalhos List-Unsubscribe.
      */
     public EmailMessage participantTranscript(String to, String title, Instant meetingAt, String link, String unsubscribeUrl) {
+        // beta fechado: ninguém cria conta sem convite, então o botão leva à lista de espera
+        String utm = "?utm_source=transcricao&utm_medium=email&utm_campaign=participantes";
         Map<String, String> vars = Map.of(
                 "titulo", title,
-                "data", DateTimeFormatter.ofPattern("d 'de' MMMM", PT_BR).withZone(zone).format(meetingAt),
+                // sem data: envio manual do dono (#503). A gravação pode ter sido importada dias depois da reunião
+                "abertura", meetingAt == null
+                        ? "Quem gravou esta reunião informou que você participou dela."
+                        : "Você participou desta reunião em " + DateTimeFormatter.ofPattern("d 'de' MMMM", PT_BR).withZone(zone).format(meetingAt)
+                                + ", e ela foi gravada com a Ouvira.",
                 "link", link,
-                "site", appUrl + "/?utm_source=transcricao&utm_medium=email&utm_campaign=participantes#lista",
+                "site", appUrl + (inviteOnly ? "/" + utm + "#lista" : "/entrar/" + utm),
+                "botao", inviteOnly ? "Entrar na lista de espera" : "Criar conta",
+                "chamada", inviteOnly ? "Entre na lista de espera" : "Crie sua conta",
                 "descadastrar", unsubscribeUrl,
                 "contato", contact,
                 "assetsBase", appUrl);
