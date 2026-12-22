@@ -133,7 +133,6 @@ public class GroqSpeechToText implements SpeechToText {
             int reused = 0;
             Long meeting = SttScope.meeting();
             long clearsBefore = clears.get();
-            Set<String> refused = new HashSet<>(); // não insiste, nos próximos pedaços, em quem já recusou
             for (int i = 0; i < chunks.size(); i++) {
                 AudioConverter.Chunk chunk = chunks.get(i);
                 List<String> models = models();
@@ -146,7 +145,7 @@ public class GroqSpeechToText implements SpeechToText {
                 }
                 Answer answer;
                 try {
-                    answer = transcribeWithFallback(chunk, language, models, refused);
+                    answer = transcribeWithFallback(chunk, language, models);
                 } catch (RateLimitedException e) {
                     // os pedaços anteriores estão no cache: a retomada só precisa de cota para o que vem daqui em diante
                     long pending = Math.max(1, converter.durationSec(audio) - chunk.offsetMs() / 1000);
@@ -250,19 +249,25 @@ public class GroqSpeechToText implements SpeechToText {
                 .filter(m -> quota.liveAllowed(m.equals(fallback), LIVE_WINDOW_SEC)).toList();
     }
 
-    /** Recusado por um modelo, o mesmo pedaço vai para o outro. Se todos recusarem, vale o menor prazo. */
-    private Answer transcribeWithFallback(AudioConverter.Chunk chunk, String language, List<String> models, Set<String> refused) {
-        long wait = 0;
-        for (String m : models) {
-            if (refused.contains(m) && !refused.containsAll(models)) continue;
+    /**
+     * Recusado por um modelo, o mesmo pedaço vai para o outro. Quem recusou fica de fora até o prazo vencer (e volta a
+     * valer assim que vence, mesmo no meio do job). Sem nenhum livre, reagenda pelo prazo mais curto.
+     */
+    private Answer transcribeWithFallback(AudioConverter.Chunk chunk, String language, List<String> models) {
+        Set<String> tried = new HashSet<>(); // uma vez por pedaço: garante que o laço termina
+        while (true) {
+            String m = models.stream()
+                    .filter(x -> !tried.contains(x) && quota.sttBlockedSec(x.equals(fallback)) == 0)
+                    .findFirst().orElse(null);
+            if (m == null) break;
+            tried.add(m);
             try {
                 return new Answer(m, transcribeChunk(chunk, m, language));
             } catch (RateLimitedException e) {
-                refused.add(m);
-                long w = e.getRetryAfterSec();
-                if (w > 0) wait = wait == 0 ? w : Math.min(wait, w);
+                quota.sttModelRefused(m.equals(fallback), e.getRetryAfterSec());
             }
         }
+        long wait = quota.sttRetrySec();
         throw new RateLimitedException("Cota da Groq esgotada; tentar de novo em " + wait + " s.", wait);
     }
 

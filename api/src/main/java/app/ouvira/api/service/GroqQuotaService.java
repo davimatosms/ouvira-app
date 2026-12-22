@@ -6,6 +6,8 @@ import app.ouvira.api.provider.AudioConverter;
 import app.ouvira.api.provider.AudioStorage;
 import app.ouvira.api.repository.GroqUsageRepository;
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
@@ -119,6 +121,41 @@ public class GroqQuotaService {
 
     private List<String> sttKinds() {
         return turbo ? List.of(STT_TURBO, STT) : List.of(STT);
+    }
+
+    /** Modelo que a Groq recusou: até quando, e se o prazo veio dela ({@code known}) ou é o nosso mínimo. */
+    private record Block(Instant until, boolean known) {}
+
+    /** A cota é da conta: a recusa vale para todos os jobs e para o ao vivo. */
+    private final Map<String, Block> blocks = new ConcurrentHashMap<>();
+
+    public void sttModelRefused(boolean turboModel, long retryAfterSec) {
+        blocks.put(turboModel ? STT_TURBO : STT, new Block(
+                clock.instant().plusSeconds(retryAfterSec > 0 ? retryAfterSec : MIN_BACKOFF_SEC), retryAfterSec > 0));
+    }
+
+    /** Segundos até o modelo liberar; 0 = pode chamar. */
+    public long sttBlockedSec(boolean turboModel) {
+        return blockedSec(turboModel ? STT_TURBO : STT);
+    }
+
+    private long blockedSec(String kind) {
+        Block b = blocks.get(kind);
+        if (b == null) return 0;
+        long millis = Duration.between(clock.instant(), b.until()).toMillis();
+        return millis <= 0 ? 0 : (millis + 999) / 1000;
+    }
+
+    /** Segundos até o primeiro modelo liberar; 0 se algum já está livre. A previsão usa o mesmo prazo. */
+    public long sttAllBlockedSec() {
+        return sttKinds().stream().mapToLong(this::blockedSec).min().orElse(0);
+    }
+
+    /** Para reagendar: o menor prazo entre os recusados; 0 quando a Groq não informou prazo nenhum. */
+    public long sttRetrySec() {
+        List<String> active = sttKinds().stream().filter(k -> blockedSec(k) > 0).toList();
+        if (active.stream().noneMatch(k -> blocks.get(k).known())) return 0;
+        return active.stream().mapToLong(this::blockedSec).min().orElse(0);
     }
 
     // ---- registro (chamado pelos providers) ----

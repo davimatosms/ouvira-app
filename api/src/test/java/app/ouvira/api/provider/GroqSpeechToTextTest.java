@@ -25,6 +25,12 @@ class GroqSpeechToTextTest {
     List<Long> sleeps = new ArrayList<>();
     GroqSpeechToText stt;
     List<AudioConverter.Chunk> chunks;
+    java.time.Instant agora = java.time.Instant.parse("2027-01-04T12:00:00Z");
+    final java.time.Clock relogio = new java.time.Clock() {
+        @Override public java.time.Instant instant() { return agora; }
+        @Override public java.time.ZoneId getZone() { return java.time.ZoneOffset.UTC; }
+        @Override public java.time.Clock withZone(java.time.ZoneId zone) { return this; }
+    };
     @org.junit.jupiter.api.io.TempDir Path dir;
 
     @BeforeEach
@@ -42,7 +48,7 @@ class GroqSpeechToTextTest {
             public Path toOpus(Path a, Path d) { return a; }
             public List<Chunk> splitForTranscription(Path a, Path d) { return chunks; }
         };
-        stt = new GroqSpeechToText(builder, converter, "chave", "whisper-large-v3", "https://groq.test/v1", sleeps::add, org.mockito.Mockito.mock(app.ouvira.api.service.GroqQuotaService.class));
+        stt = new GroqSpeechToText(builder, converter, "chave", "whisper-large-v3", "https://groq.test/v1", sleeps::add, org.mockito.Mockito.spy(new app.ouvira.api.service.GroqQuotaService(org.mockito.Mockito.mock(app.ouvira.api.repository.GroqUsageRepository.class), null, null, null, relogio, 1800, 28800, 200000, 5, 3000)));
     }
 
     static String json(String... segments) {
@@ -192,6 +198,7 @@ class GroqSpeechToTextTest {
         assertThrows(RateLimitedException.class, () -> stt.transcribe(audio, "pt"));
         server.verify();
 
+        agora = agora.plusSeconds(901); // o prazo da Groq venceu
         // a nova tentativa só pede o pedaço 2 à Groq
         server.reset();
         server.expect(requestTo(URL)).andRespond(withSuccess(json(seg(5, 6, "b")), MediaType.APPLICATION_JSON));
@@ -211,6 +218,7 @@ class GroqSpeechToTextTest {
         assertThrows(RateLimitedException.class, () -> stt.transcribe(audio, "pt"));
         assertEquals(1, stt.cachedChunks());
 
+        agora = agora.plusSeconds(901); // o prazo da Groq venceu
         clock[0] += GroqSpeechToText.CACHE_TTL_MS + 1;
         server.reset();
         server.expect(requestTo(URL)).andRespond(withSuccess(json(seg(0, 1, "a")), MediaType.APPLICATION_JSON));
