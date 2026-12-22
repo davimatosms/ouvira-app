@@ -25,8 +25,8 @@ public class GroqQuotaAlert {
 
     public GroqQuotaAlert(AdminAlertService alerts, Clock clock,
                           @Value("${ouvira.alerts.groq-daily-threshold:0.8}") double threshold,
-                          @Value("${ouvira.groq.limits.stt-audio-seconds-per-day:28800}") long sttAudioPerDay,
-                          @Value("${ouvira.groq.limits.stt-requests-per-day:2000}") long sttRequestsPerDay,
+                          @Value("${ouvira.groq.limits.stt-audio-seconds-per-day-alert:7200}") long sttAudioPerDay,
+                          @Value("${ouvira.groq.limits.stt-requests-per-day:100}") long sttRequestsPerDay,
                           @Value("${ouvira.groq.limits.llm-tokens-per-day:200000}") long llmTokensPerDay,
                           @Value("${ouvira.groq.limits.llm-requests-per-day:1000}") long llmRequestsPerDay) {
         this.alerts = alerts;
