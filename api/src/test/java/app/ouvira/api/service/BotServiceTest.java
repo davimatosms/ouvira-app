@@ -16,6 +16,7 @@ import app.ouvira.api.model.BotStatus;
 import app.ouvira.api.model.CalendarEvent;
 import app.ouvira.api.model.MeetingPlatform;
 import app.ouvira.api.repository.BotSessionRepository;
+import app.ouvira.api.repository.JobQueueRepository;
 import app.ouvira.api.repository.BotSettingsRepository;
 import app.ouvira.api.repository.CalendarEventRepository;
 import app.ouvira.api.repository.MeetingRepository;
@@ -27,6 +28,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,30 +53,36 @@ class BotServiceTest {
     UsageService usage = mock(UsageService.class);
     TeamMemberRepository teamMembers = mock(TeamMemberRepository.class);
     MeetingTeamRepository meetingTeams = mock(MeetingTeamRepository.class);
+    PlanService plans = mock(PlanService.class);
+    JobQueueRepository jobs = mock(JobQueueRepository.class);
     BotService bots;
 
     @BeforeEach
     void setUp() {
         bots = service(2);
+        when(plans.monthlyMinutes(anyLong())).thenReturn(300);
         when(sessions.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(settings.findById(anyLong())).thenReturn(Optional.empty());
         when(sessions.findFirstByCalendarEventIdAndStatusNot(any(), any())).thenReturn(Optional.empty());
         when(sessions.findHostCandidates(any(), anyCollection(), any(), any())).thenReturn(List.of());
         when(sessions.findByHostSessionId(any())).thenReturn(List.of());
+        ZoneId sp = ZoneId.of("America/Sao_Paulo");
+        when(usage.sameDay(any(), any())).thenAnswer(i -> i.<OffsetDateTime>getArgument(0).atZoneSameInstant(sp).toLocalDate()
+                .equals(i.<OffsetDateTime>getArgument(1).atZoneSameInstant(sp).toLocalDate()));
     }
 
     BotService service(int maxConcurrent) {
-        return new BotService(sessions, settings, events, meetings, meetingService, uploads, usage, teamMembers, meetingTeams,
+        return new BotService(sessions, settings, events, meetings, meetingService, uploads, usage, plans, jobs, teamMembers, meetingTeams,
                 new ObjectMapper(), Clock.fixed(NOW, ZoneOffset.UTC), mock(PlatformTransactionManager.class),
-                maxConcurrent, 60, 15, 3, 5, 240, 10, 600, "");
+                maxConcurrent, 60, 15, 3, 5, 240, 10, 90, "");
     }
 
     @Test
     void emailDoConviteVemDaConfiguracaoOuFicaNulo() {
         assertNull(service(2).settings(1L).inviteEmail());
-        BotService comEmail = new BotService(sessions, settings, events, meetings, meetingService, uploads, usage, teamMembers, meetingTeams,
+        BotService comEmail = new BotService(sessions, settings, events, meetings, meetingService, uploads, usage, plans, jobs, teamMembers, meetingTeams,
                 new ObjectMapper(), Clock.fixed(NOW, ZoneOffset.UTC), mock(PlatformTransactionManager.class),
-                2, 60, 15, 3, 5, 240, 10, 600, " robo@exemplo.com ");
+                2, 60, 15, 3, 5, 240, 10, 90, " robo@exemplo.com ");
         assertEquals("robo@exemplo.com", comEmail.settings(1L).inviteEmail());
     }
 
@@ -296,7 +304,7 @@ class BotServiceTest {
 
         assertTrue(bots.claim().isEmpty());
         assertEquals(BotStatus.LIMITE, s.getStatus());
-        assertTrue(s.getDetail().contains("limite de minutos"));
+        assertEquals(BotService.MONTH_NOTICE.formatted(300), s.getDetail());
     }
 
     @Test
@@ -468,6 +476,7 @@ class BotServiceTest {
         assertEquals("Daily", s.getTitle());
         assertTrue(s.isManual());
         assertEquals(T0, s.getRunAt());
+        assertEquals(agora.getEndsAt(), s.getEndsAt());   // a gravação e a reserva vão até o fim do evento (#506)
     }
 
     @Test
@@ -556,5 +565,251 @@ class BotServiceTest {
         assertEquals(1, bots.sweep());
         assertEquals(BotStatus.ERRO, s.getStatus());
         assertTrue(s.getDetail().contains("parou de responder"));
+    }
+
+    // ---- limites de minutos ----
+
+    /** Uma sessão na vez de entrar, sem fim de evento (o teto seria o do robô), com o que a pessoa já usou. */
+    private BotSession naVez(int planoMin, int usadosNoMes, int usadosHoje) {
+        BotSession s = session(5, 7, BotStatus.AGENDADO, Duration.ofSeconds(-5));
+        ReflectionTestUtils.setField(s, "endsAt", null);
+        when(sessions.lockNextDue(any())).thenReturn(Optional.of(s), Optional.empty());
+        when(plans.monthlyMinutes(7)).thenReturn(planoMin);
+        when(usage.secondsUsedThisMonth(7)).thenReturn(usadosNoMes * 60L);
+        when(usage.secondsEnqueuedOn(eq(7L), any())).thenReturn(usadosHoje * 60L);
+        return s;
+    }
+
+    @Test
+    void gratisSemSaldoNoMesNaoEntra() {
+        BotSession s = naVez(300, 300, 0);
+        assertTrue(bots.claim().isEmpty());
+        assertEquals(BotStatus.LIMITE, s.getStatus());
+        assertEquals(BotService.MONTH_NOTICE.formatted(300), s.getDetail());
+    }
+
+    @Test
+    void proComOMesmoUsoEntra() {
+        naVez(1800, 300, 0);
+        assertEquals(90, bots.claim().orElseThrow().maxMinutes());
+    }
+
+    @Test
+    void semSaldoNoDiaNaoEntra() {
+        BotSession s = naVez(300, 0, 90);
+        assertTrue(bots.claim().isEmpty());
+        assertEquals(BotStatus.LIMITE, s.getStatus());
+        assertEquals(BotService.DAY_NOTICE.formatted(90), s.getDetail());
+    }
+
+    @Test
+    void saldoParcialLimitaADuracaoEAnotaOMotivo() {
+        BotSession s = naVez(300, 260, 0);
+        assertEquals(40, bots.claim().orElseThrow().maxMinutes());
+        assertTrue(s.getStatusTimeline().contains("\"maxMinutes\":40,\"cap\":\"MES\""));
+    }
+
+    @Test
+    void semLimiteDeSaldoValeOTetoDoPipelineComFolga() {
+        BotSession s = session(5, 7, BotStatus.AGENDADO, Duration.ofSeconds(-5));
+        ReflectionTestUtils.setField(s, "endsAt", null);
+        when(sessions.lockNextDue(any())).thenReturn(Optional.of(s));
+        BotService semTetoDiario = new BotService(sessions, settings, events, meetings, meetingService, uploads, usage, plans, jobs,
+                teamMembers, meetingTeams, new ObjectMapper(), Clock.fixed(NOW, ZoneOffset.UTC), mock(PlatformTransactionManager.class),
+                2, 60, 15, 3, 5, 240, 10, 1000, "");
+        assertEquals(118, semTetoDiario.claim().orElseThrow().maxMinutes());
+    }
+
+    @Test
+    void outraReuniaoNoRoboReservaOSaldo() {
+        BotSession outra = session(4, 7, BotStatus.GRAVANDO, Duration.ofMinutes(-10));
+        ReflectionTestUtils.setField(outra, "statusTimeline", "[{\"status\":\"ENTRANDO\",\"maxMinutes\":60}]");
+        ReflectionTestUtils.setField(outra, "endsAt", outra.getStartsAt().plusMinutes(60));
+        when(sessions.findByOwnerIdAndStatusInAndHostSessionIdIsNull(7L, BotStatus.ACTIVE)).thenReturn(List.of(outra));
+        naVez(300, 0, 0);
+        assertEquals(30, bots.claim().orElseThrow().maxMinutes()); // 90 do dia menos os 60 da outra
+    }
+
+    @Test
+    void saldoTodoReservadoNaoEntra() {
+        BotSession outra = session(4, 7, BotStatus.GRAVANDO, Duration.ofMinutes(-10));
+        ReflectionTestUtils.setField(outra, "statusTimeline", "[{\"status\":\"ENTRANDO\",\"maxMinutes\":90}]");
+        ReflectionTestUtils.setField(outra, "endsAt", outra.getStartsAt().plusMinutes(90));
+        when(sessions.findByOwnerIdAndStatusInAndHostSessionIdIsNull(7L, BotStatus.ACTIVE)).thenReturn(List.of(outra));
+        BotSession s = naVez(300, 0, 0);
+        assertTrue(bots.claim().isEmpty());
+        assertEquals(BotService.RESERVED_NOTICE, s.getDetail());
+    }
+
+    // ---- duas reuniões, mínimo para entrar, virada do dia e acompanhante (parecer do QA no #507) ----
+
+    /** Entrega uma reunião de {@code dura} minutos (null = sem fim) que começa {@code comeca} minutos depois de agora. */
+    private BotInternalDtos.Claim entrega(BotSession s) {
+        when(sessions.lockNextDue(any())).thenReturn(Optional.of(s), Optional.empty());
+        return bots.claim().orElse(null);
+    }
+
+    private static BotSession reuniao(long id, long owner, int comeca, Integer dura) {
+        BotSession s = session(id, owner, BotStatus.AGENDADO, Duration.ofSeconds(-5));
+        ReflectionTestUtils.setField(s, "startsAt", T0.plusMinutes(comeca));
+        ReflectionTestUtils.setField(s, "endsAt", dura == null ? null : T0.plusMinutes(comeca + dura));
+        return s;
+    }
+
+    /** A entrou no começo dela, {@code haMinutos} atrás, e segue no robô. */
+    private BotSession emAndamento(Integer dura, int haMinutos) {
+        BotSession a = reuniao(1, 7, 1, dura);
+        entrega(a);
+        OffsetDateTime comeco = T0.minusMinutes(haMinutos);
+        ReflectionTestUtils.setField(a, "startsAt", comeco);
+        ReflectionTestUtils.setField(a, "endsAt", dura == null ? null : comeco.plusMinutes(dura));
+        a.moveTo(BotStatus.GRAVANDO, null, a.getStatusTimeline(), comeco);
+        when(sessions.findByOwnerIdAndStatusInAndHostSessionIdIsNull(7L, BotStatus.ACTIVE)).thenReturn(List.of(a));
+        return a;
+    }
+
+    /** A já entrou há {@code haMinutos}; devolve quanto a B seguinte recebe (0 = não entra). */
+    private int seguinte(Integer duraA, int haMinutos, Integer duraB) {
+        emAndamento(duraA, haMinutos);
+        BotInternalDtos.Claim b = entrega(reuniao(2, 7, 1, duraB));
+        return b == null ? 0 : b.maxMinutes();
+    }
+
+    @Test
+    void duasDeTrintaSeguidasASegundaRecebeSessenta() {
+        assertEquals(60, seguinte(30, 29, 30));
+    }
+
+    @Test
+    void duasDeSessentaSeguidasASegundaEntraComTrintaEDizOMotivoVerdadeiro() {
+        emAndamento(60, 59);
+        BotSession b = reuniao(2, 7, 1, 60);
+        assertEquals(30, entrega(b).maxMinutes());
+        assertTrue(b.getStatusTimeline().contains("\"cap\":\"OUTRA\""));
+    }
+
+    @Test
+    void quemPassouDaDuracaoPrevistaReservaOQueJaGravou() {
+        assertEquals(45, seguinte(30, 45, 30)); // 90 menos 45 decorridos
+    }
+
+    @Test
+    void linkSemFimReservaSessentaMinutos() {
+        assertEquals(30, seguinte(null, 5, 60));
+    }
+
+    @Test
+    void reuniaoDasNoveNaoReservaNadaParaADasQuatorze() {
+        // a das 9h já terminou: não está mais no robô e o áudio dela conta no dia
+        when(usage.secondsEnqueuedOn(eq(7L), any())).thenReturn(30 * 60L);
+        assertEquals(60, entrega(reuniao(2, 7, 1, 60)).maxMinutes());
+    }
+
+    @Test
+    void quatroMinutosDeSaldoNaoEntraCincoEntra() {
+        BotSession s = naVez(300, 0, 86);
+        assertTrue(bots.claim().isEmpty());
+        assertEquals(BotStatus.LIMITE, s.getStatus());
+        assertEquals(BotService.DAY_NOTICE.formatted(90), s.getDetail());
+
+        naVez(300, 0, 85);
+        assertEquals(5, bots.claim().orElseThrow().maxMinutes());
+        naVez(300, 296, 0);
+        assertTrue(bots.claim().isEmpty());
+    }
+
+    @Test
+    void reuniaoAMeiaNoiteUsaOSaldoDoDiaEmQueComeca() {
+        OffsetDateTime meiaNoite = OffsetDateTime.parse("2026-12-08T00:00:00-03:00");
+        BotSession s = reuniao(5, 7, 0, 30);
+        ReflectionTestUtils.setField(s, "startsAt", meiaNoite);
+        ReflectionTestUtils.setField(s, "endsAt", null);
+        when(usage.secondsEnqueuedOn(7L, T0)).thenReturn(90 * 60L);   // hoje acabou; amanhã não
+        assertEquals(90, entrega(s).maxMinutes());
+        verify(usage).secondsEnqueuedOn(7L, meiaNoite);
+    }
+
+    @Test
+    void acompanhanteComSaldoAssumeQuandoQuemPediuNaoTem() {
+        BotSession host = reuniao(1, 7, 1, 30);
+        BotSession semSaldo = reuniao(2, 8, 1, 30);
+        BotSession comSaldo = reuniao(3, 9, 1, 30);
+        semSaldo.setHostSessionId(1L);
+        comSaldo.setHostSessionId(1L);
+        when(sessions.findByHostSessionId(1L)).thenReturn(List.of(semSaldo, comSaldo));
+        when(usage.secondsEnqueuedOn(eq(7L), any())).thenReturn(90 * 60L);
+        when(usage.secondsEnqueuedOn(eq(8L), any())).thenReturn(90 * 60L);
+        when(sessions.lockNextDue(any())).thenReturn(Optional.of(host), Optional.of(comSaldo));
+
+        BotInternalDtos.Claim claim = bots.claim().orElseThrow();
+
+        assertEquals(3L, claim.sessionId());
+        assertEquals(BotStatus.LIMITE, host.getStatus());
+        assertNull(comSaldo.getHostSessionId());
+        assertEquals(3L, semSaldo.getHostSessionId());
+        assertNull(comSaldo.getDetail());
+    }
+
+    // ---- quem tirou o robô nunca o recebe de volta (2ª rodada do QA no #507) ----
+
+    /** Anfitrião (7) com um acompanhante que tirou o robô (8) e, se pedido, outro esperando (9). */
+    private BotSession[] salaComCancelado(boolean comAgendado) {
+        BotSession host = reuniao(1, 7, 1, 30);
+        BotSession cancelado = reuniao(2, 8, 1, 30);
+        ReflectionTestUtils.setField(cancelado, "status", BotStatus.CANCELADO);
+        BotSession esperando = reuniao(3, 9, 1, 30);
+        cancelado.setHostSessionId(1L);
+        esperando.setHostSessionId(1L);
+        when(sessions.findByHostSessionId(1L)).thenReturn(comAgendado ? List.of(cancelado, esperando) : List.of(cancelado));
+        return new BotSession[] {host, cancelado, esperando};
+    }
+
+    @Test
+    void semSaldoDoAnfitriaoQuemCancelouNaoEPromovido() {
+        BotSession[] s = salaComCancelado(false);
+        when(usage.secondsEnqueuedOn(eq(7L), any())).thenReturn(90 * 60L);
+        assertNull(entrega(s[0]));
+        assertEquals(BotStatus.CANCELADO, s[1].getStatus());
+        assertEquals(1L, s[1].getHostSessionId());
+    }
+
+    @Test
+    void semSaldoDoAnfitriaoAssumeOAgendadoENaoOCancelado() {
+        BotSession[] s = salaComCancelado(true);
+        when(usage.secondsEnqueuedOn(eq(7L), any())).thenReturn(90 * 60L);
+        when(sessions.lockNextDue(any())).thenReturn(Optional.of(s[0]), Optional.of(s[2]));
+        assertEquals(3L, bots.claim().orElseThrow().sessionId());
+        assertEquals(BotStatus.CANCELADO, s[1].getStatus());
+        assertNull(s[2].getHostSessionId());
+    }
+
+    @Test
+    void anfitriaoCancelaEQuemCancelouNaoEPromovido() {
+        BotSession[] s = salaComCancelado(true);
+        when(sessions.findByIdAndOwnerId(1L, 7L)).thenReturn(Optional.of(s[0]));
+        bots.cancel(7, 1);
+        assertEquals(BotStatus.CANCELADO, s[1].getStatus());
+        assertEquals(1L, s[1].getHostSessionId());
+        assertNull(s[2].getHostSessionId());
+        assertEquals(BotStatus.AGENDADO, s[2].getStatus());
+    }
+
+    @Test
+    void oStatusDoRoboNaoReviveQuemCancelou() {
+        BotSession[] s = salaComCancelado(true);
+        entrega(s[0]);
+        assertEquals(BotStatus.CANCELADO, s[1].getStatus());
+        assertEquals(BotStatus.ENTRANDO, s[2].getStatus());
+    }
+
+    @Test
+    void peloBotaoAReuniaoQueAtrasaContinuaGravando() {
+        CalendarEvent ev = event(42, 7, MeetingPlatform.MEET, MEET, Duration.ofMinutes(-10), true, false); // acaba em 20 min
+        when(events.findByOwnerIdAndEndsAtAfterOrderByStartsAtAsc(7L, T0.minusMinutes(15))).thenReturn(List.of(ev));
+        bots.join(7, MEET);
+        BotSession s = saved();
+        ReflectionTestUtils.setField(s, "id", 5L);
+        assertEquals(ev.getEndsAt(), s.getEndsAt());                 // vale para a reserva
+        assertEquals(90, entrega(s).maxMinutes());                   // 45 min depois do fim são 65: o saldo dá 90
     }
 }

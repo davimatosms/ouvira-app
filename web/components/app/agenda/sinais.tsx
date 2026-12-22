@@ -17,7 +17,7 @@ export const BOT_CHIP: Record<BotStatus, { label: string; cls: string; pulse?: b
   REMOVIDO: { label: "Removido da chamada", cls: "bg-neutral-soft text-ink-2" },
   OPT_OUT: { label: "Saiu a pedido", cls: "bg-neutral-soft text-ink-2" },
   CANCELADO: { label: "Cancelado", cls: "bg-neutral-soft text-ink-2" },
-  LIMITE: { label: "Sem vaga", cls: "bg-warn-soft text-warn" },
+  LIMITE: { label: "Não entrou", cls: "bg-warn-soft text-warn" },
   ERRO: { label: "Erro", cls: "bg-err-soft text-err" },
 };
 
@@ -38,7 +38,7 @@ export const TIPOS: Record<Tipo, { rotulo: string; cls: string }> = {
   zoom: { rotulo: "Sem suporte (Zoom)", cls: "border-dashed border-mute bg-white text-ink-2" },
   espera: { rotulo: "Entrando", cls: "border-warn-soft bg-warn-soft text-warn" },
   processando: { rotulo: "Processando", cls: "border-azul-line bg-azul-soft text-azul-2" },
-  vaga: { rotulo: "Sem vaga", cls: "border-warn-soft bg-warn-soft text-warn" },
+  vaga: { rotulo: "Não entrou", cls: "border-warn-soft bg-warn-soft text-warn" },
   gravando: { rotulo: "Gravando", cls: "border-azul bg-azul text-white" },
   pronta: { rotulo: "Gravada", cls: "border-neutral-soft bg-neutral-soft text-ink" },
   erro: { rotulo: "Não gravou", cls: "border-err-soft bg-err-soft text-err" },

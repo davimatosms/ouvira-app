@@ -39,6 +39,9 @@ public interface BotSessionRepository extends JpaRepository<BotSession, Long> {
 
     List<BotSession> findByHostSessionId(Long hostSessionId);
 
+    /** As sessões em que o robô está agora por esta pessoa (quem só acompanha a sala não conta). */
+    List<BotSession> findByOwnerIdAndStatusInAndHostSessionIdIsNull(Long ownerId, Collection<BotStatus> statuses);
+
     List<BotSession> findByOwnerIdOrderByStartsAtDesc(Long ownerId, Pageable pageable);
 
     List<BotSession> findByMeetingId(Long meetingId);

@@ -64,16 +64,20 @@ public class UploadService {
 
     /** Upload com a linha do tempo de quem falou, já limpa ({@link MeetSpeakers#fromClient}), ou null (#470). */
     public QueueResponse upload(long userId, MultipartFile file, String title, String type, String source, String speakersJson) {
-        return doUpload(userId, file, title, type, source, SOURCES, speakersJson);
+        return doUpload(userId, file, title, type, source, SOURCES, speakersJson, true);
     }
 
-    /** Áudio gravado pelo robô: mesmo caminho do upload (cota, fila, pipeline), com a origem "bot_meet" ou "bot_teams". */
+    /**
+     * Áudio gravado pelo robô (rota interna), com a origem "bot_meet" ou "bot_teams": mesma fila e pipeline do upload,
+     * sem recusar por cota. O saldo é conferido antes de o robô entrar, e a gravação já é limitada a ele
+     * ({@link BotService}); recusar aqui apagaria uma reunião que a pessoa já esperou.
+     */
     public QueueResponse uploadFromBot(long userId, MultipartFile file, String title, String source) {
-        return doUpload(userId, file, title, "geral", source, BOT_SOURCES, null);
+        return doUpload(userId, file, title, "geral", source, BOT_SOURCES, null, false);
     }
 
     private QueueResponse doUpload(long userId, MultipartFile file, String title, String type, String source, Set<String> allowedSources,
-                                   String speakersJson) {
+                                   String speakersJson, boolean enforceQuota) {
         if (file == null || file.isEmpty()) {
             throw new InvalidUploadException("Envie um arquivo de áudio.");
         }
@@ -94,7 +98,7 @@ public class UploadService {
             throw new InvalidUploadException("Origem inválida. Use \"upload\" ou \"extension\".");
         }
         int monthlyMinutes = plans.monthlyMinutes(userId);
-        if (usage.secondsUsedThisMonth(userId) >= monthlyMinutes * 60L) {
+        if (enforceQuota && usage.secondsUsedThisMonth(userId) >= monthlyMinutes * 60L) {
             throw new QuotaExceededException(monthlyMinutes);
         }
 
@@ -106,8 +110,8 @@ public class UploadService {
         }
         Integer duration = measure(key);
         long todaySec = usage.secondsEnqueuedToday(userId);
-        if (todaySec + (duration == null ? 0 : duration) > dailyMinutes * 60L
-                || (duration == null && todaySec >= dailyMinutes * 60L)) {
+        if (enforceQuota && (todaySec + (duration == null ? 0 : duration) > dailyMinutes * 60L
+                || (duration == null && todaySec >= dailyMinutes * 60L))) {
             storage.delete(key);
             throw QuotaExceededException.daily(dailyMinutes);
         }

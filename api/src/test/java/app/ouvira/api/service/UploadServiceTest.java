@@ -107,6 +107,19 @@ class UploadServiceTest {
     }
 
     @Test
+    void audioDoRoboNuncaEDescartadoPorCota() {
+        when(usage.secondsUsedThisMonth(1L)).thenReturn(600L * 60);
+        when(usage.secondsEnqueuedToday(1L)).thenReturn(120L * 60);
+        when(converter.durationSec(any())).thenReturn(3600);
+
+        assertEquals("QUEUED", service.uploadFromBot(1L, file("a.ogg", "audio/ogg"), "Daily", "bot_meet").status());
+        verify(storage, never()).delete(anyString());
+        // o upload comum, na mesma conta, continua recusado
+        assertThrows(QuotaExceededException.class,
+                () -> service.upload(1L, file("a.mp3", "audio/mpeg"), null, null, null));
+    }
+
+    @Test
     void apagaOAudioSeOBancoFalhar() {
         when(meetings.save(any(Meeting.class))).thenThrow(new IllegalStateException("banco fora"));
         assertThrows(IllegalStateException.class,
