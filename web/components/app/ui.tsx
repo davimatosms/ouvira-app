@@ -3,12 +3,12 @@
 import { Logo } from "@/components/ui/Logo";
 import { AnimatePresence, m } from "motion/react";
 import { useEffect, useId, useRef } from "react";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
 import { cx } from "@/components/ui/primitives";
 import { EASE_SOFT } from "@/lib/tokens";
 import { buttonClass } from "./buttonClass";
 import type { Status } from "@/lib/types";
-import { AlertIcon, CheckIcon, ClockIcon, CloseIcon } from "./icons";
+import { AlertIcon, CheckIcon, ChevronLeftIcon, ClockIcon, CloseIcon } from "./icons";
 
 export { buttonClass };
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "dangerOutline";
@@ -111,8 +111,11 @@ export function Chips<T extends string>({ items, value, onChange, label }: { ite
   );
 }
 
-/** Modal acessível: Esc fecha, foco entra e volta, clique fora fecha. */
-export function Modal({ open, onClose, title, children, width = 560, closable = true }: { open: boolean; onClose: () => void; title: string; children: ReactNode; width?: number; closable?: boolean }) {
+/**
+ * Modal acessível: Esc fecha, foco entra e volta, clique fora fecha. `forma`: "janela" e "gaveta" ocupam a tela toda no
+ * celular, com a seta de voltar no topo; no computador, a janela fica no centro e a gaveta, na lateral direita.
+ */
+export function Modal({ open, onClose, title, children, width = 560, closable = true, forma }: { open: boolean; onClose: () => void; title: string; children: ReactNode; width?: number; closable?: boolean; forma?: "janela" | "gaveta" }) {
   const id = useId();
   const ref = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
@@ -158,6 +161,41 @@ export function Modal({ open, onClose, title, children, width = 560, closable = 
     };
   }, [open, closable]);
 
+  if (forma) {
+    const gaveta = forma === "gaveta";
+    return (
+      <AnimatePresence>
+        {open && (
+          <m.div className={cx("fixed inset-0 z-[80] flex bg-ink/40", gaveta ? "md:justify-end" : "md:items-center md:justify-center md:p-5")} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+            <m.div
+              ref={ref}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={id}
+              tabIndex={-1}
+              className={cx("flex h-full w-full flex-col bg-white outline-none md:max-w-[var(--larg)]", !gaveta && "md:h-auto md:max-h-[92dvh] md:rounded-xl")}
+              style={{ "--larg": `${width}px` } as CSSProperties}
+              initial={gaveta ? { opacity: 0, x: 24 } : { opacity: 0, y: 24 }}
+              animate={{ opacity: 1, x: 0, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.25, ease: EASE_SOFT }}
+            >
+              <div className="flex h-[52px] shrink-0 items-center gap-1 border-b border-line px-1.5 md:h-[60px] md:justify-between md:px-6">
+                <button type="button" onClick={onClose} aria-label="Voltar" className="grid size-11 shrink-0 place-items-center rounded-md text-ink-2 hover:bg-sand md:hidden">
+                  <ChevronLeftIcon className="size-5" />
+                </button>
+                <h2 id={id} className="min-w-0 truncate text-[16px] font-semibold md:text-[17px]">{title}</h2>
+                <button type="button" onClick={onClose} aria-label="Fechar" className="hidden size-8 shrink-0 place-items-center rounded-md text-ink-2 hover:bg-sand md:grid">
+                  <CloseIcon className="size-5" />
+                </button>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 md:px-6">{children}</div>
+            </m.div>
+          </m.div>
+        )}
+      </AnimatePresence>
+    );
+  }
   return (
     <AnimatePresence>
       {open && (

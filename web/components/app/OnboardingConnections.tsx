@@ -52,7 +52,7 @@ export function ContinueOnboardingNotice() {
     <Notice tone="info">
       <span className="flex flex-wrap items-center justify-between gap-3">
         <span>Você estava nas boas-vindas. Quer continuar de onde parou?</span>
-        <Link href={ONBOARDING_CONNECTIONS_URL} className={buttonClass("primary", "sm")}>Continuar as boas-vindas</Link>
+        <Link href={ONBOARDING_CONNECTIONS_URL} className={buttonClass("primary", "sm", "max-md:h-11")}>Continuar as boas-vindas</Link>
       </span>
     </Notice>
   );
