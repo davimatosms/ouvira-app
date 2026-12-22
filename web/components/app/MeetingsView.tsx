@@ -8,7 +8,7 @@ import { ApiError, IS_DEMO, api } from "@/lib/api";
 import { EXTENSION_URL } from "@/lib/extension";
 import { duration, plural, sourceLabel, when } from "@/lib/format";
 import { lerFiltros, montarFiltros } from "@/lib/filtrosReunioes";
-import { PLAN_CATALOG } from "@/lib/plans";
+import { FREE_LIMIT_TEXT } from "@/lib/plans";
 import { juntarPaginas } from "@/lib/paginas";
 import { partesDestacadas, recortarTrecho } from "@/lib/trechoBusca";
 import { useLoad } from "@/lib/useLoad";
@@ -17,8 +17,6 @@ import { TeamInvitesList } from "./AccountExtras";
 import { useApp } from "./AppProvider";
 import { ChevronIcon, MicIcon, SearchIcon, UploadIcon } from "./icons";
 import { Button, Card, EmptyState, Notice, PageHeader, Select, SkeletonRows, StatusBadge, buttonClass } from "./ui";
-
-const FREE_HOURS = PLAN_CATALOG[0].monthlyMinutes / 60;
 
 const FILTERS: { id: Status | ""; label: string }[] = [
   { id: "", label: "Todas" },
@@ -230,13 +228,13 @@ export function MeetingsView() {
           <Button size="lg" onClick={openRecord}><MicIcon className="size-4" /> Gravar reunião</Button>
           <Link href="/app/conta/" className={buttonClass("secondary", "lg")}>Ver meu uso</Link>
           <button type="button" onClick={openUpload} className="mt-2 w-full text-[12px] text-mute underline hover:text-ink-2">Importar arquivo de áudio</button>
-          <p className="w-full text-[12px] text-mute">Importar aceita MP3, M4A, WAV, WEBM, OGG e MP4, até 500 MB e 2 horas por arquivo · {FREE_HOURS} h por mês no plano Grátis.</p>
+          <p className="w-full text-[12px] text-mute">Importar aceita MP3, M4A, WAV, WEBM, OGG e MP4, até 500 MB e 2 horas por arquivo · no plano Grátis, {FREE_LIMIT_TEXT}.</p>
         </EmptyState>
         ) : (
         <EmptyState title="Nenhuma reunião ainda" text="Importe o áudio de uma reunião e a Ouvira transcreve, separa quem falou e resume. A extensão do Chrome, que grava sem você enviar nada, chega em breve.">
           <Button size="lg" onClick={openUpload}><UploadIcon className="size-4" /> Importar arquivo de áudio</Button>
           <Button variant="secondary" size="lg" onClick={openRecord}><MicIcon className="size-4" /> Gravar reunião</Button>
-          <p className="w-full text-[12px] text-mute">Importar aceita MP3, M4A, WAV, WEBM, OGG e MP4, até 500 MB e 2 horas por arquivo · {FREE_HOURS} h por mês no plano Grátis.</p>
+          <p className="w-full text-[12px] text-mute">Importar aceita MP3, M4A, WAV, WEBM, OGG e MP4, até 500 MB e 2 horas por arquivo · no plano Grátis, {FREE_LIMIT_TEXT}.</p>
         </EmptyState>
         )
       )}

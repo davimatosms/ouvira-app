@@ -32,7 +32,7 @@ tela("01-reuniao-falantes-e-prazo", 184, [
 tela("02-reunioes-vazia-limites", 100, [
     cartao(68),
     ui.txt(320, 46, "Importar aceita MP3, M4A, WAV, WEBM, OGG e MP4, até 500 MB e 2 horas por arquivo", 12, 400, C["texto_mudo"], "middle"),
-    ui.txt(320, 66, "5 h por mês no plano Grátis.", 12, 400, C["texto_mudo"], "middle"),
+    ui.txt(320, 66, "no plano Grátis, 5 horas por mês, até 90 minutos por dia.", 12, 400, C["texto_mudo"], "middle"),
 ])
 tela("03-admin-convidar-proximos", 132, [
     cartao(100), ui.txt(32, 46, "Convidar os próximos da lista de espera", 14, 600, C["texto"]),

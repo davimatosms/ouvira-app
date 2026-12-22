@@ -58,6 +58,15 @@ class SummaryServiceTest {
     }
 
     @Test
+    void promptSeparaQueVemDeDaSemanaQueVem() {
+        String p = service.mapPrompt("geral", "x", 1, 1, LocalDate.of(2026, 12, 22));
+        assertTrue(p.contains("inclusive quando a fala disser só \"que vem\" (\"sexta que vem\")"));
+        assertTrue(p.contains("Só com \"da semana que vem\" ou \"da próxima semana\""));
+        assertTrue(p.contains("2026-12-25 (sexta-feira) [esta semana]")); // "sexta que vem": primeira linha
+        assertTrue(p.contains("2027-01-01 (sexta-feira) [semana que vem]")); // "sexta da semana que vem"
+    }
+
+    @Test
     void transcricaoCurtaFazUmaChamadaSo() {
         when(llm.structured(anyString(), eq(MeetingSummary.class)))
                 .thenReturn(result("Resumo", List.of("D"), List.of()));
