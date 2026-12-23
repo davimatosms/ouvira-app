@@ -708,7 +708,7 @@ function SummaryTab({ m, onChange }: { m: Meeting; onChange: (fn: (m: Meeting) =
     });
     // Mesmo nome em dois falantes junta os dois no servidor (#444): traz a lista e as falas já juntas.
     if (!updated) return;
-    onChange((x) => ({ ...x, speakers: updated.speakers, segments: updated.segments, speakerStats: updated.speakerStats }));
+    onChange((x) => ({ ...x, speakers: updated.speakers, segments: updated.segments, speakerStats: updated.speakerStats, tasks: updated.tasks }));
     if (updated.speakers.length < lista.length) toast({ text: "Falantes com o mesmo nome viraram um só.", tone: "ok" });
   }
 

@@ -210,11 +210,12 @@ public class MeetingService {
         }
         if (request.speakers() != null) {
             List<Speaker> current = speakers.findByMeetingIdOrderByIdAsc(id);
+            List<SpeakerResponse> before = SpeakerPalette.toResponses(current);
             for (UpdateMeetingRequest.SpeakerRename rename : request.speakers()) {
                 current.stream().filter(s -> s.getLabel().equals(rename.label())).findFirst().ifPresent(s ->
                         s.setDisplayName(SpeakerPalette.realName(rename.name())));
             }
-            mergeSameName(id, current);
+            renameTaskOwners(id, current, before, mergeSameName(id, current));
         }
         return detail(meeting, true);
     }
@@ -224,7 +225,8 @@ public class MeetingService {
      * As falas passam para o primeiro falante com aquele nome e os outros saem da reunião. Nome comparado sem maiúsculas
      * e sem espaços nas pontas.
      */
-    private void mergeSameName(long meetingId, List<Speaker> current) {
+    private Map<Speaker, Speaker> mergeSameName(long meetingId, List<Speaker> current) {
+        Map<Speaker, Speaker> mergedInto = new java.util.HashMap<>();
         Map<String, Speaker> first = new LinkedHashMap<>();
         for (Speaker s : current) {
             String name = SpeakerPalette.realName(s.getDisplayName());
@@ -234,6 +236,32 @@ public class MeetingService {
             if (keep == null) continue;
             segments.moveSpeaker(meetingId, s.getId(), keep.getId());
             speakers.delete(s);
+            mergedInto.put(s, keep);
+        }
+        return mergedInto;
+    }
+
+    /**
+     * O responsável de uma tarefa é texto: quem era o nome exibido de um falante (ou o rótulo) passa a ter o nome novo
+     * (#519). Juntar falantes muda o "Falante N" dos seguintes, por isso o mapa antigo→novo é montado inteiro antes e
+     * aplicado de uma vez, sem troca em cadeia. Outro responsável fica como está.
+     */
+    private void renameTaskOwners(long meetingId, List<Speaker> current, List<SpeakerResponse> before,
+                                  Map<Speaker, Speaker> mergedInto) {
+        List<Speaker> kept = current.stream().filter(s -> !mergedInto.containsKey(s)).toList();
+        List<SpeakerResponse> after = SpeakerPalette.toResponses(kept);
+        Map<String, String> renamed = new java.util.HashMap<>();
+        for (int i = 0; i < current.size(); i++) {
+            Speaker s = current.get(i);
+            String name = after.get(kept.indexOf(mergedInto.getOrDefault(s, s))).name();
+            if (name.equals(before.get(i).name())) continue;
+            renamed.put(before.get(i).name(), name);
+            renamed.put(s.getLabel(), name);
+        }
+        if (renamed.isEmpty()) return;
+        for (Task t : tasks.findByMeetingIdOrderByIdAsc(meetingId)) {
+            String name = t.getAssignee() == null ? null : renamed.get(t.getAssignee());
+            if (name != null) t.setAssignee(name);
         }
     }
 

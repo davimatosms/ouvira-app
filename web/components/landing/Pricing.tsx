@@ -54,7 +54,7 @@ export function Pricing() {
                   {featured && <span className="rounded-full bg-azul px-3 py-1 text-[12px] font-semibold text-white">Mais escolhido</span>}
                 </div>
                 <p className="mt-5 flex items-baseline gap-1.5">
-                  <span className="font-display text-[44px] font-extrabold leading-none tracking-[-0.04em]">{free ? "R$ 0" : brl(priceOf(p, interval))}</span>
+                  <span className="whitespace-nowrap font-display text-[44px] font-extrabold leading-none tracking-[-0.04em]">{free ? "R$ 0" : brl(priceOf(p, interval))}</span>
                   <span className={cx("text-[13px]", featured ? "text-sobre-navy" : "text-ardosia")}>{free ? "para sempre" : "por pessoa/mês"}</span>
                 </p>
                 <p className={cx("mt-1.5 min-h-[20px] text-[13px]", featured ? "text-sobre-navy" : "text-ardosia")}>

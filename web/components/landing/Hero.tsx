@@ -62,7 +62,7 @@ export function Hero() {
         </p>
       </div>
 
-      <Parallax className="relative mx-auto mt-10 lg:mt-16">
+      <Parallax className="relative mx-auto mt-10 overflow-x-clip lg:mt-16">
         <div
           role="img"
           aria-label="Exemplo de reunião pronta na Ouvira: Planejamento do Projeto X, com quem falou o quê, resumo, decisões e tarefas com dono e prazo."

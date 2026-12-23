@@ -49,6 +49,7 @@ public class Task {
     public Long getId() { return id; }
     public Long getMeetingId() { return meetingId; }
     public String getAssignee() { return assignee; }
+    public void setAssignee(String assignee) { this.assignee = assignee; }
     public String getDescription() { return description; }
     public LocalDate getDueDate() { return dueDate; }
     public boolean isDone() { return done; }
