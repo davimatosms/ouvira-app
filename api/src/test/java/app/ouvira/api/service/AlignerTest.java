@@ -199,4 +199,59 @@ class AlignerTest {
         assertEquals(List.of("SPEAKER_00: a gente precisa fechar isso ainda hoje ou amanhã cedo", "SPEAKER_09: Sim."),
                 falas(Aligner.align(comSim, List.of(diar.get(0), fala(2_000, 3_900, "SPEAKER_09"), diar.get(2), diar.get(3)))));
     }
+
+    /** {@code texto} com as palavras espalhadas por igual entre {@code de} e {@code ate}. */
+    private static Transcript.Segment trecho(long de, long ate, String texto) {
+        String[] p = texto.split(" ");
+        List<Transcript.Word> words = new java.util.ArrayList<>();
+        for (int i = 0; i < p.length; i++) {
+            words.add(new Transcript.Word(de + (ate - de) * i / p.length, de + (ate - de) * (i + 1) / p.length, p[i]));
+        }
+        return new Transcript.Segment(de, ate, texto, words);
+    }
+
+    @Test
+    void sobraAbsorvidaNaoDesligaOCorteDaPessoaQueARecebeu() {
+        List<SpeakerSegment> meet = List.of(fala(0, 60_000, "nome:Ana"), fala(65_000, 125_000, "nome:Bruno"),
+                fala(130_000, 136_000, "nome:Ana"), fala(136_000, 140_000, "nome:Bruno"));
+        List<SpeakerSegment> diar = List.of(fala(0, 60_000, "SPEAKER_00"), fala(60_500, 61_500, "SPEAKER_39"),
+                fala(65_000, 125_000, "SPEAKER_01"), fala(130_000, 136_000, "SPEAKER_00"), fala(136_000, 140_000, "SPEAKER_01"));
+        Transcript t = new Transcript("pt", "", List.of(trecho(130_000, 140_000, "eu acho que vale a pena. Discordo, custa caro demais")));
+        assertEquals(List.of("Ana: eu acho que vale a pena.", "Bruno: Discordo, custa caro demais"), falas(Aligner.align(t, meet, diar)));
+    }
+
+    @Test
+    void vozSemNomeLongeDeTodosContinuaFalanteProprio() {
+        List<SpeakerSegment> meet = List.of(fala(0, 300_000, "nome:Ana"));
+        List<SpeakerSegment> diar = List.of(fala(0, 300_000, "SPEAKER_00"), fala(600_000, 608_000, "SPEAKER_01"));
+        Transcript t = new Transcript("pt", "", List.of(trecho(0, 300_000, "Bom dia."), trecho(600_000, 608_000, "Cheguei agora, desculpem.")));
+        assertEquals(List.of("Ana: Bom dia.", "SPEAKER_01: Cheguei agora, desculpem."), falas(Aligner.align(t, meet, diar)));
+    }
+
+    @Test
+    void grupoComUmaFalaLongeDeTodosNaoEDivididoComOVizinho() {
+        List<SpeakerSegment> meet = List.of(fala(0, 300_000, "nome:Ana"));
+        List<SpeakerSegment> diar = List.of(fala(0, 300_000, "SPEAKER_00"), fala(300_500, 302_000, "SPEAKER_01"),
+                fala(600_000, 604_000, "SPEAKER_01"));
+        assertEquals(diar, Aligner.absorbTiny(diar, meet));
+    }
+
+    @Test
+    void palavraComTempoForaDoTrechoNaoTiraOsTurnosDeOrdem() {
+        Transcript.Segment primeiro = new Transcript.Segment(5_000, 10_000, "um dois tres quatro. cinco seis sete", List.of(
+                new Transcript.Word(4_600, 5_500, "um"), new Transcript.Word(6_000, 6_500, "dois"),
+                new Transcript.Word(7_000, 7_500, "tres"), new Transcript.Word(8_000, 8_500, "quatro."),
+                new Transcript.Word(10_200, 10_400, "cinco"), new Transcript.Word(10_450, 10_600, "seis"),
+                new Transcript.Word(10_700, 10_900, "sete")));
+        Transcript t = new Transcript("pt", "", List.of(primeiro, trecho(10_000, 14_000, "oito nove dez onze")));
+        List<SpeakerSegment> meet = List.of(fala(0, 9_000, "nome:Ana"), fala(9_000, 11_000, "nome:Bruno"), fala(11_000, 14_000, "nome:Ana"));
+
+        List<Aligner.Turn> turns = Aligner.align(t, meet, List.of());
+
+        assertEquals("um dois tres quatro. cinco seis sete oito nove dez onze",
+                String.join(" ", turns.stream().map(Aligner.Turn::text).toList()), "nenhuma palavra some");
+        assertEquals("Bruno: cinco seis sete", falas(turns).get(1));
+        assertTrue(turns.get(1).startMs() < 10_000 && turns.get(1).endMs() <= 10_000, "o pedaço não sai do trecho: " + turns);
+        for (int i = 1; i < turns.size(); i++) assertTrue(turns.get(i - 1).startMs() < turns.get(i).startMs(), "fora de ordem: " + turns);
+    }
 }

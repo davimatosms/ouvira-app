@@ -23,6 +23,11 @@ public final class Aligner {
     /** Voz sem nome do Meet que falou menos que isto (e menos que {@link #TINY_SHARE} do total) pode ser sobra do agrupamento. */
     static final long TINY_MS = 10_000;
     static final double TINY_SHARE = 0.05;
+    /**
+     * Com nomes, a sobra só vai para quem está a até isto dela: é a demora do Meet para acender e apagar o nome (a mesma
+     * de {@link NameOffset#MIN_SHIFT_MS}). Mais longe, pode ser uma pessoa que a tela não mostrou.
+     */
+    static final long NEAR_MS = 1_000;
     /** Sem nomes, só some o fragmento menor que isto e colado, dos dois lados, na fala de uma mesma pessoa. */
     static final long TINY_ALONE_MS = 1_000;
     static final long GLUED_MS = 300;
@@ -45,6 +50,7 @@ public final class Aligner {
         Map<String, String> nameOfLabel = namesByLabel(speakers, named);
         // um grupo que quase não falou ainda pode levar um trecho inteiro, como sempre, mas não corta a fala de outro
         Set<String> tiny = tinyLabels(speakers, nameOfLabel.keySet());
+        named.forEach(n -> tiny.remove(n.speakerId()));   // a sobra absorvida já leva o nome de uma pessoa de verdade
         List<SpeakerSegment> voices = speakers.stream().filter(s -> !tiny.contains(s.speakerId())).toList();
         List<Turn> turns = new ArrayList<>();
         String previous = null;
@@ -83,7 +89,7 @@ public final class Aligner {
     /** O trecho cortado onde o falante muda. Vazio quando não há tempo por palavra ou ninguém coincide com elas. */
     private static List<Turn> split(Transcript.Segment seg, List<SpeakerSegment> named, List<SpeakerSegment> speakers,
                                     Map<String, String> nameOfLabel) {
-        List<Transcript.Word> words = seg.words();
+        List<Transcript.Word> words = inside(seg);
         List<Run> runs = new ArrayList<>();
         for (int i = 0; i < words.size(); i++) {
             Run last = runs.isEmpty() ? null : runs.get(runs.size() - 1);
@@ -107,6 +113,19 @@ public final class Aligner {
             long end = run.to() == words.size() ? seg.endMs() : words.get(run.to() - 1).endMs();
             String text = words.subList(run.from(), run.to()).stream().map(Transcript.Word::text).collect(Collectors.joining(" "));
             out.add(new Turn(run.speaker(), start, Math.max(start, end), text));
+        }
+        return out;
+    }
+
+    /** As palavras presas ao tempo do trecho e com inícios crescentes: a tela ordena os turnos pelo início. */
+    private static List<Transcript.Word> inside(Transcript.Segment seg) {
+        List<Transcript.Word> out = new ArrayList<>();
+        long next = seg.startMs();
+        for (Transcript.Word w : seg.words()) {
+            long latest = seg.endMs() - (seg.words().size() - out.size());   // deixa 1 ms para cada palavra que falta
+            long start = Math.max(next, Math.min(w.startMs(), latest));
+            out.add(new Transcript.Word(start, Math.max(start, Math.min(w.endMs(), seg.endMs())), w.text()));
+            next = start + 1;
         }
         return out;
     }
@@ -157,8 +176,8 @@ public final class Aligner {
 
     /**
      * Os grupos minúsculos da diarização viram o vizinho mais próximo no tempo (#514). Com nomes do Meet, quem fala
-     * aparece na tela; um grupo pequeno que nunca coincidiu com um nome é sobra. Sem nomes, falar pouco é normal, e só
-     * some o fragmento preso no meio da fala contínua de uma pessoa.
+     * aparece na tela; um grupo pequeno que nunca coincidiu com um nome e está colado em alguém é sobra. Sem nomes,
+     * falar pouco é normal, e só some o fragmento preso no meio da fala contínua de uma pessoa.
      */
     static List<SpeakerSegment> absorbTiny(List<SpeakerSegment> speakers, List<SpeakerSegment> named) {
         Set<String> tiny = named.isEmpty() ? new HashSet<>() : tinyLabels(speakers, namesByLabel(speakers, named).keySet());
@@ -170,6 +189,12 @@ public final class Aligner {
         if (tiny.isEmpty()) return speakers;
         List<SpeakerSegment> anchors = new ArrayList<>(named);
         speakers.stream().filter(s -> !tiny.contains(s.speakerId())).forEach(anchors::add);
+        if (!named.isEmpty()) {
+            // o grupo com alguma fala longe de todos fica inteiro como falante próprio
+            Set<String> far = speakers.stream().filter(s -> anchors.stream().noneMatch(a -> gap(a, s) <= NEAR_MS))
+                    .map(SpeakerSegment::speakerId).collect(Collectors.toSet());
+            tiny.removeAll(far);
+        }
         List<SpeakerSegment> out = new ArrayList<>();
         for (SpeakerSegment s : speakers) {
             String speaker = s.speakerId();
