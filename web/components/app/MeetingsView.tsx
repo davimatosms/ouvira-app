@@ -17,6 +17,7 @@ import { TeamInvitesList } from "./AccountExtras";
 import { useApp } from "./AppProvider";
 import { ChevronIcon, MicIcon, SearchIcon, UploadIcon } from "./icons";
 import { Button, Card, EmptyState, Notice, PageHeader, Select, SkeletonRows, StatusBadge, buttonClass } from "./ui";
+import { SEM_EXTENSAO, useMedia } from "./useMedia";
 
 const FILTERS: { id: Status | ""; label: string }[] = [
   { id: "", label: "Todas" },
@@ -69,6 +70,7 @@ function Highlight({ text, term }: { text: string; term: string }) {
 
 export function MeetingsView() {
   const { openUpload, openRecord, tick, live } = useApp();
+  const celular = useMedia(SEM_EXTENSAO);
   const router = useRouter();
   // Os filtros moram no endereço (?q=&status=&escopo=&periodo=&ordem=): recarregar ou voltar de uma reunião mantém a lista.
   const sp = useSearchParams();
@@ -223,7 +225,7 @@ export function MeetingsView() {
       )}
 
       {totalEmpty && (
-        EXTENSION_URL ? (
+        EXTENSION_URL && !celular ? (
         <EmptyState title="Nenhuma reunião ainda" text="As reuniões gravadas com a extensão da Ouvira aparecem aqui sozinhas: ao parar a gravação, a Ouvira transcreve, separa quem falou e resume. Você pode ouvir a reunião de novo quando quiser.">
           <Button size="lg" onClick={openRecord}><MicIcon className="size-4" /> Gravar reunião</Button>
           <Link href="/app/conta/" className={buttonClass("secondary", "lg")}>Ver meu uso</Link>
@@ -231,7 +233,7 @@ export function MeetingsView() {
           <p className="w-full text-[12px] text-mute">Importar aceita MP3, M4A, WAV, WEBM, OGG e MP4, até 500 MB e 2 horas por arquivo · no plano Grátis, {FREE_LIMIT_TEXT}.</p>
         </EmptyState>
         ) : (
-        <EmptyState title="Nenhuma reunião ainda" text="Importe o áudio de uma reunião e a Ouvira transcreve, separa quem falou e resume. A extensão do Chrome, que grava sem você enviar nada, chega em breve.">
+        <EmptyState title="Nenhuma reunião ainda" text={`Importe o áudio de uma reunião ou chame o assistente, e a Ouvira transcreve, separa quem falou e resume.${EXTENSION_URL ? "" : " A extensão do Chrome, que grava sem você enviar nada, chega em breve."}`}>
           <Button size="lg" onClick={openUpload}><UploadIcon className="size-4" /> Importar arquivo de áudio</Button>
           <Button variant="secondary" size="lg" onClick={openRecord}><MicIcon className="size-4" /> Gravar reunião</Button>
           <p className="w-full text-[12px] text-mute">Importar aceita MP3, M4A, WAV, WEBM, OGG e MP4, até 500 MB e 2 horas por arquivo · no plano Grátis, {FREE_LIMIT_TEXT}.</p>

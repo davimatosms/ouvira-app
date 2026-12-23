@@ -14,6 +14,7 @@ import { BetaPill } from "./InviteViews";
 import { OnboardingConnections, clearOnboardingReturn } from "./OnboardingConnections";
 import { FileIcon, MicIcon, SearchIcon, SparkIcon, UploadIcon } from "./icons";
 import { Button, Notice, inputClass } from "./ui";
+import { SEM_EXTENSAO, useMedia } from "./useMedia";
 
 const GROUP_URL = process.env.NEXT_PUBLIC_BETA_GROUP_URL;
 /** Passo de conexões (agendas e integrações) e o último passo (áudio e aviso aos participantes). */
@@ -36,6 +37,8 @@ export function Welcome() {
     if (record) openRecord();
   }
   const { me, setName, openRecord, refreshMe } = useApp();
+  const celular = useMedia(SEM_EXTENSAO);
+  const comExtensao = !!EXTENSION_URL && !celular;
   const [step, setStep] = useState(0);
   const [name, setNameLocal] = useState(me?.name ?? "");
   const [saving, setSaving] = useState(false);
@@ -125,27 +128,29 @@ export function Welcome() {
                   <p className="mt-2 text-[15px] leading-[1.5] text-ink-2">
                     {EXTENSION_URL
                       ? "O jeito principal é a extensão do Chrome: você grava, clica em parar e a reunião já vai para a sua conta, sem enviar nada."
-                      : "Por enquanto, o jeito de começar é importar o arquivo de áudio da reunião. A extensão do Chrome, que grava sem você enviar nada, chega em breve."}
+                      : "Chame o assistente para uma reunião do Meet ou do Teams, ou importe o arquivo de áudio de uma gravação."}
                   </p>
-                  <div className={cx("mt-6 flex gap-3", EXTENSION_URL ? "flex-col" : "flex-col-reverse")}>
-                    <div className={cx("flex gap-4 rounded-[18px] p-5", EXTENSION_URL ? "border border-azul-line bg-azul-soft" : "border border-line")}>
-                      <MicIcon className={cx("size-7 shrink-0", EXTENSION_URL ? "text-azul" : "text-ink-2")} />
+                  <div className={cx("mt-6 flex gap-3", comExtensao ? "flex-col" : "flex-col-reverse")}>
+                    <div className={cx("flex gap-4 rounded-[18px] p-5", comExtensao ? "border border-azul-line bg-azul-soft" : "border border-line")}>
+                      <MicIcon className={cx("size-7 shrink-0", comExtensao ? "text-azul" : "text-ink-2")} />
                       <div>
                         <p className="text-[16px] font-bold">Gravar com a extensão</p>
                         <p className="mt-1 text-[14px] text-ink-2">
                           {EXTENSION_URL
                             ? "Abra o Meet, o Teams ou o Zoom, clique na extensão e, no fim, em Parar. A Ouvira transcreve e resume sozinha, sem bot na chamada."
-                            : "Em breve na Chrome Web Store. Ela grava o Meet, o Teams ou o Zoom e manda a reunião direto para a sua conta."}
+                            : EXTENSION_URL
+                              ? "Funciona só no Chrome do computador."
+                              : "Em breve na Chrome Web Store. Ela grava o Meet, o Teams ou o Zoom e manda a reunião direto para a sua conta."}
                         </p>
-                        {EXTENSION_URL ? (
+                        {comExtensao ? (
                           <a href={EXTENSION_URL} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-[14px] font-semibold text-azul underline">Instalar a extensão</a>
                         ) : null}
                       </div>
                     </div>
-                    <div className={cx("flex gap-4 rounded-[18px] p-5", EXTENSION_URL ? "border border-line" : "border border-azul-line bg-azul-soft")}>
-                      <UploadIcon className={cx("size-7 shrink-0", EXTENSION_URL ? "text-ink-2" : "text-azul")} />
+                    <div className={cx("flex gap-4 rounded-[18px] p-5", comExtensao ? "border border-line" : "border border-azul-line bg-azul-soft")}>
+                      <UploadIcon className={cx("size-7 shrink-0", comExtensao ? "text-ink-2" : "text-azul")} />
                       <div className="min-w-0 flex-1">
-                        <p className="text-[16px] font-bold">{EXTENSION_URL ? "Já tem um arquivo? Importe" : "Importe o áudio da reunião"}</p>
+                        <p className="text-[16px] font-bold">{comExtensao ? "Já tem um arquivo? Importe" : "Importe o áudio da reunião"}</p>
                         <p className="mt-1 text-[14px] text-ink-2">MP3, M4A, WAV, WEBM, OGG ou MP4. Até 2 h e 500 MB.</p>
                       </div>
                     </div>

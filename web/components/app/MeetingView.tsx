@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useMedia } from "./useMedia";
 import { useEffect, useRef, useState } from "react";
 import { Avatar, cx } from "@/components/ui/primitives";
 import { ApiError, IS_DEMO, api } from "@/lib/api";
@@ -12,6 +13,7 @@ import { FEATURES } from "@/lib/features";
 import { linkTrecho } from "@/lib/linkTrecho";
 import { clock, duration, fullDate, initials, plural } from "@/lib/format";
 import { SPEAKERS } from "@/lib/tokens";
+import { motivoDaEspera } from "@/lib/usage";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { useLoad } from "@/lib/useLoad";
 import { usePerguntaFeedback } from "@/lib/usePerguntaFeedback";
@@ -28,6 +30,13 @@ import { STEPS } from "@/lib/demo";
 
 type Tab = "resumo" | "decisoes" | "tarefas" | "topicos" | "perguntas" | "tempo" | "coach";
 const TAB_IDS: Tab[] = ["resumo", "decisoes", "tarefas", "topicos", "perguntas", "tempo", "coach"];
+
+/** Atalho do celular: rola até a seção e leva o foco junto. */
+function irAte(id: string) {
+  const el = document.getElementById(id);
+  el?.scrollIntoView({ block: "start" });
+  el?.focus({ preventScroll: true });
+}
 
 const spName = (s: Speaker | undefined, label: string) => (s && !/^SPEAKER_/.test(s.name) ? s.name : `Falante ${Number(label.slice(-2)) || ""}`.trim());
 
@@ -134,6 +143,7 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
   const done = m.status === "DONE";
   // Só a dona edita, ouve o áudio, envia para integrações, usa o coach e reprocessa (a API responde 404 aos demais).
   const owner = m.mine;
+  const estreito = useMedia("(max-width: 1023px)");
   usePerguntaFeedback(done && owner, playing);
   const extraTabs: { id: Tab; label: string; n?: number }[] = [
     ...(m.topics?.length ? [{ id: "topicos" as const, label: "Tópicos", n: m.topics.length }] : []),
@@ -202,13 +212,24 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
         }
       }} onUpload={openUpload} onDelete={() => setDelOpen(true)} />}
 
+      {done && estreito && (
+        <nav aria-label="Atalhos da reunião" className="mb-3 flex flex-wrap gap-2">
+          {owner && m.speakers.length > 0 && <Button variant="secondary" onClick={() => { setTab("resumo"); setTimeout(() => irAte("falantes"), 0); }}>Nomear falantes</Button>}
+          <Button variant="secondary" onClick={() => irAte("transcricao")}>Ir para a transcrição</Button>
+        </nav>
+      )}
+
       {done && (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
-          <Card className="flex min-h-0 flex-col overflow-hidden lg:h-[calc(100dvh-200px)] lg:min-h-[480px]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
+          {(() => {
+          const transcricao = (
+          <Card key="transcricao" id="transcricao" tabIndex={-1} className="flex min-h-0 scroll-mt-20 flex-col overflow-hidden lg:h-[calc(100dvh-200px)] lg:min-h-[480px]">
             <Player m={m} audio={audio} pos={seekTo ?? pos} playing={playing} setPlaying={setPlaying} setPos={setPos} onSeek={(s) => seek(s)} onRate={setSpeed} onChange={onChange} />
             <TranscriptPanel m={m} pos={pos} playing={playing} seekTo={seekTo} onSeekDone={() => setSeekTo(null)} onSeek={(s) => seek(s, true)} />
           </Card>
-          <Card className="flex min-h-0 flex-col overflow-hidden lg:h-[calc(100dvh-200px)] lg:min-h-[480px]">
+          );
+          const secoes = (
+          <Card key="secoes" className="flex min-h-0 flex-col overflow-hidden lg:h-[calc(100dvh-200px)] lg:min-h-[480px]">
             <div role="tablist" aria-label="Seções da reunião" className="flex shrink-0 gap-5 overflow-x-auto border-b border-line px-5">
               {tabs.map((t) => (
                 <button key={t.id} role="tab" id={`tab-${t.id}`} aria-selected={tabNow === t.id} aria-controls={`painel-${t.id}`} onClick={() => setTab(t.id)} className={cx("-mb-px h-11 shrink-0 border-b-2 text-[13px] font-semibold transition-colors", tabNow === t.id ? "border-azul text-ink" : "border-transparent text-mute hover:text-ink")}>
@@ -227,6 +248,10 @@ function MeetingBody({ meeting: m, initialTab, at, onChange, reload }: { meeting
               {tabNow === "coach" && owner && <CoachTab meetingId={m.id} />}
             </div>
           </Card>
+          );
+          // No celular o resumo vem antes. A ordem muda no DOM, não só no CSS: foco e leitor de tela seguem a tela.
+          return estreito ? [secoes, transcricao] : [transcricao, secoes];
+          })()}
         </div>
       )}
 
@@ -298,6 +323,7 @@ function Processing({ m }: { m: Meeting }) {
         </ol>
       </Card>
       <div className="flex flex-col gap-4">
+        {motivoDaEspera(m.etaText) && <Notice tone="info">{motivoDaEspera(m.etaText)}</Notice>}
         <Card>
           <h2 className="border-b border-line px-5 py-3 text-[14px] font-semibold">Detalhes</h2>
           <dl className="flex flex-col gap-2.5 px-5 py-4 text-[13px]">
@@ -752,7 +778,7 @@ function SummaryTab({ m, onChange }: { m: Meeting; onChange: (fn: (m: Meeting) =
           </>
         )}
       </section>
-      <section aria-labelledby="falantes-t" className="border-t border-line pt-4">
+      <section id="falantes" tabIndex={-1} aria-labelledby="falantes-t" className="scroll-mt-20 border-t border-line pt-4">
         <SectionLabel className="mb-1"><span id="falantes-t">Falantes</span></SectionLabel>
         {m.mine && <p className="mb-3 text-[12px] text-mute">{(m.participants?.length ?? 0) > 0 ? "Toque em quem estava na chamada ou digite o nome. A transcrição inteira se atualiza." : "Dê um nome e a transcrição inteira se atualiza."} Se a mesma pessoa aparecer duas vezes, dê o mesmo nome às duas e elas viram uma só.</p>}
         <ul className="flex flex-col gap-2">
