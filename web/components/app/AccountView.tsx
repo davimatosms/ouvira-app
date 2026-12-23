@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Avatar, cx } from "@/components/ui/primitives";
 import { ApiError, IS_DEMO, api } from "@/lib/api";
+import { avisoEquipes } from "@/lib/excluirConta";
 import { hoursText, initials } from "@/lib/format";
 import type { Preferences } from "@/lib/types";
 import { DAILY_LOW_MIN, dailyLeft } from "@/lib/usage";
@@ -41,6 +42,11 @@ export function AccountView() {
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  // Só busca com o diálogo aberto, para pegar equipes criadas há pouco nesta mesma tela.
+  const teams = useLoad(() => (delOpen ? api.listTeams() : Promise.resolve([])), `excluir-equipes|${delOpen}`);
+  const teamWarning = teams.error
+    ? "Se você é dono de uma equipe, excluir sua conta apaga a equipe também para os membros."
+    : avisoEquipes(teams.data ?? []);
 
   async function setPref(k: keyof Preferences, v: boolean) {
     setError("");
@@ -70,7 +76,8 @@ export function AccountView() {
     try {
       const list = await api.listAllMeetings();
       const full = await Promise.all(list.filter((x) => x.status === "DONE").map((x) => api.getMeeting(x.id)));
-      const blob = new Blob([JSON.stringify({ exportadoEm: new Date().toISOString(), usuario: { nome: me?.name, email: me?.email }, reunioes: full }, null, 2)], { type: "application/json" });
+      const feedbacks = (await api.myFeedback()).map((f) => ({ nota: f.rating, texto: f.text, tela: f.context, data: f.createdAt }));
+      const blob = new Blob([JSON.stringify({ exportadoEm: new Date().toISOString(), usuario: { nome: me?.name, email: me?.email }, reunioes: full, feedbacks }, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -88,8 +95,9 @@ export function AccountView() {
     try {
       await api.deleteAccount();
       router.replace("/entrar/");
-    } catch {
-      setError("Não foi possível excluir a conta. Tente de novo ou fale com o suporte.");
+    } catch (e) {
+      // 409: a assinatura não foi cancelada; a API explica em PT-BR.
+      setError(e instanceof ApiError && e.status === 409 ? e.message : "Não foi possível excluir a conta. Tente de novo ou fale com o suporte.");
       setBusy("");
     }
   }
@@ -204,7 +212,7 @@ export function AccountView() {
             <div className="flex items-center justify-between gap-4 px-5 py-4">
               <div>
                 <p className="text-[13px] font-medium">Exportar meus dados</p>
-                <p className="text-[12px] text-mute">Baixe transcrições, resumos, decisões e tarefas em JSON. Seus dados são seus (LGPD).</p>
+                <p className="text-[12px] text-mute">Baixe transcrições, resumos, decisões, tarefas e seus feedbacks em JSON. Seus dados são seus (LGPD).</p>
               </div>
               <Button variant="secondary" onClick={() => void exportData()} disabled={busy === "export"}>{busy === "export" ? <Spinner /> : <DownloadIcon className="size-4" />} Exportar</Button>
             </div>
@@ -244,6 +252,7 @@ export function AccountView() {
             <li key={t} className="flex gap-2.5"><span aria-hidden className="mt-[7px] size-1 shrink-0 rounded-full bg-err" /><span><strong className="font-semibold">{t}</strong> <span className="text-ink-2">· {d}</span></span></li>
           ))}
         </ul>
+        {teamWarning && <Notice tone="error" className="mt-4">{teamWarning}</Notice>}
         <p className="mt-4 text-[13px] text-ink-2">Quer guardar uma cópia antes? <button type="button" className="font-semibold text-azul-2 underline" onClick={() => void exportData()}>Exportar meus dados</button></p>
         <label className="mt-5 block">
           <span className="mb-1.5 block text-[13px] font-semibold">Digite <span className="text-err">excluir</span> para confirmar</span>

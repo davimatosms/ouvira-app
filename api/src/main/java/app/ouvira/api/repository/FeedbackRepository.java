@@ -17,4 +17,7 @@ public interface FeedbackRepository extends JpaRepository<Feedback, Long> {
             order by f.createdAt desc, f.id desc
             """)
     List<Object[]> latestWithEmail(Pageable page);
+
+    /** Tudo o que a pessoa enviou, para a exportação dos dados dela (#518). */
+    List<Feedback> findByUserIdOrderByCreatedAtAsc(Long userId);
 }

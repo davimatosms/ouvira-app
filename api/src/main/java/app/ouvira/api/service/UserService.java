@@ -25,10 +25,11 @@ public class UserService {
     private final AudioService audio;
     private final AdminAccess admins;
     private final TokenVersions sessions;
+    private final BillingService billing;
     private final int dailyMinutes;
 
     public UserService(AppUserRepository users, UsageService usage, AudioService audio, PlanService plans,
-                       AdminAccess admins, TokenVersions sessions,
+                       AdminAccess admins, TokenVersions sessions, BillingService billing,
                        @Value("${ouvira.limits.daily-minutes-per-user:120}") int dailyMinutes) {
         this.dailyMinutes = dailyMinutes;
         this.users = users;
@@ -37,6 +38,7 @@ public class UserService {
         this.plans = plans;
         this.admins = admins;
         this.sessions = sessions;
+        this.billing = billing;
     }
 
     public MeResponse me(long userId) {
@@ -98,6 +100,7 @@ public class UserService {
     @Transactional
     public void delete(long userId) {
         AppUser user = find(userId);
+        billing.cancelAllOf(userId); // antes de apagar: se falhar, nada é apagado (#518)
         audio.deleteAllOf(userId);
         users.delete(user);
         events.publishEvent(new TranscriptsForgotten(null));

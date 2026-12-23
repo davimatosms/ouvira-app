@@ -267,4 +267,53 @@ class BillingServiceTest {
         BadRequestException e = assertThrows(BadRequestException.class, () -> service.portal(1L));
         assertTrue(e.getMessage().contains("assinatura"));
     }
+
+    // ---- exclusão da conta (#518) ----
+
+    private static Subscription assinatura(String type, long owner, String stripeId, String providerName) {
+        Subscription s = new Subscription(type, owner, Plan.PRO, BillingInterval.MENSAL, Subscription.ATIVA, 1, providerName);
+        s.setStripeSubscriptionId(stripeId);
+        return s;
+    }
+
+    @Test
+    void excluirContaCancelaAPessoalEADaEquipe() {
+        Subscription pessoal = assinatura("USER", 1, "sub_p", "stripe");
+        Subscription equipe = assinatura("TEAM", 50, "sub_t", "stripe");
+        when(subs.findCurrent("USER", 1L)).thenReturn(Optional.of(pessoal));
+        when(subs.findCurrentOwnedTeamPlans(1L)).thenReturn(List.of(equipe));
+
+        service.cancelAllOf(1);
+
+        verify(provider).cancelSubscription("sub_p");
+        verify(provider).cancelSubscription("sub_t");
+        assertEquals(Subscription.CANCELADA, pessoal.getStatus());
+        assertEquals(Subscription.CANCELADA, equipe.getStatus());
+    }
+
+    @Test
+    void semAssinaturaNaoChamaOGateway() {
+        service.cancelAllOf(1);
+        verify(provider, never()).cancelSubscription(any());
+        verify(subs, never()).save(any());
+    }
+
+    @Test
+    void falhaNoCancelamentoSobeEAAssinaturaContinua() {
+        Subscription pessoal = assinatura("USER", 1, "sub_p", "stripe");
+        when(subs.findCurrent("USER", 1L)).thenReturn(Optional.of(pessoal));
+        doThrow(new ConflictException(BillingProvider.CANCEL_FAILED)).when(provider).cancelSubscription("sub_p");
+
+        assertThrows(ConflictException.class, () -> service.cancelAllOf(1));
+        assertEquals(Subscription.ATIVA, pessoal.getStatus());
+    }
+
+    @Test
+    void assinaturaDaStripeSemStripeConfiguradaRecusaAExclusao() {
+        when(provider.name()).thenReturn("fake");
+        when(subs.findCurrent("USER", 1L)).thenReturn(Optional.of(assinatura("USER", 1, "sub_p", "stripe")));
+
+        assertThrows(ConflictException.class, () -> service.cancelAllOf(1));
+        verify(provider, never()).cancelSubscription(any());
+    }
 }

@@ -1,5 +1,6 @@
 package app.ouvira.api.provider;
 
+import app.ouvira.api.exception.ConflictException;
 import app.ouvira.api.exception.BadRequestException;
 import app.ouvira.api.exception.InvalidWebhookException;
 import app.ouvira.api.model.BillingInterval;
@@ -92,6 +93,19 @@ public class StripeBillingProvider implements BillingProvider {
         } catch (StripeException e) {
             log.error("Stripe: falha ao abrir o portal ({})", e.getCode(), e);
             throw new BadRequestException("Não consegui abrir o portal de assinatura agora. Tente de novo em instantes.");
+        }
+    }
+
+    @Override
+    public void cancelSubscription(String subscriptionId) {
+        try {
+            com.stripe.model.Subscription sub = com.stripe.model.Subscription.retrieve(subscriptionId, options());
+            if ("canceled".equals(sub.getStatus()) || "incomplete_expired".equals(sub.getStatus())) return;
+            sub.cancel(com.stripe.param.SubscriptionCancelParams.builder().build(), options());
+        } catch (StripeException e) {
+            if ("resource_missing".equals(e.getCode())) return;
+            log.error("Stripe: falha ao cancelar a assinatura ({})", e.getCode(), e);
+            throw new ConflictException(CANCEL_FAILED);
         }
     }
 

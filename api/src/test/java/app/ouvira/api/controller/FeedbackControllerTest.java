@@ -143,4 +143,23 @@ class FeedbackControllerTest {
         mvc.perform(post("/api/feedback").with(user(5)).contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"oi\"}"))
                 .andExpect(status().isCreated());
     }
+
+    @Test
+    void listaSoOsFeedbacksDeQuemEstaLogado() throws Exception {
+        when(service.mine(1L)).thenReturn(List.of(
+                new FeedbackResponse(9, "Gostei", 4, null, "/app/", Instant.parse("2026-12-02T12:00:00Z"))));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/feedback").with(user(1)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].rating").value(4))
+                .andExpect(jsonPath("$[0].text").value("Gostei"))
+                .andExpect(jsonPath("$[0].context").value("/app/"))
+                .andExpect(jsonPath("$[0].createdAt").value("2026-12-02T12:00:00Z"));
+        verify(service).mine(1L);
+    }
+
+    @Test
+    void listaSemLoginDa401() throws Exception {
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/feedback"))
+                .andExpect(status().isUnauthorized());
+    }
 }

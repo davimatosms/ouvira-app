@@ -352,6 +352,12 @@ export const api = {
     await req<void>("/api/feedback", { method: "POST", json: body });
   },
 
+  /** GET /api/feedback: os feedbacks que a própria pessoa enviou (para "Exportar meus dados"). */
+  async myFeedback(): Promise<{ rating: number | null; text: string | null; context: string | null; createdAt: string }[]> {
+    if (IS_DEMO) return [];
+    return req("/api/feedback");
+  },
+
   /** POST /api/feedback/prompt: verdadeiro uma única vez por pessoa, e nunca para quem já mandou feedback. */
   async claimFeedbackPrompt(): Promise<boolean> {
     if (IS_DEMO) {
