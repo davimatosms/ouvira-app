@@ -1,5 +1,6 @@
 package app.ouvira.api.service;
 
+import java.util.ArrayList;
 import app.ouvira.api.dto.CheckoutRequest;
 import app.ouvira.api.dto.UrlResponse;
 import app.ouvira.api.exception.BadRequestException;
@@ -138,6 +139,30 @@ public class BillingService {
         if (effective != null && (!effective.isTeam() || teams.contains(effective))) return Optional.of(effective);
         if (personal.isPresent()) return personal;
         return teams.stream().findFirst();
+    }
+
+    /**
+     * Cancela no gateway as assinaturas da pessoa e das equipes dela, antes da exclusão da conta (#518).
+     * Qualquer falha interrompe a exclusão; tentar de novo é seguro porque o cancelamento é idempotente.
+     */
+    public void cancelAllOf(long userId) {
+        List<Subscription> current = new ArrayList<>(subscriptions.findCurrentOwnedTeamPlans(userId));
+        subscriptions.findCurrent(Subscription.USER, userId).ifPresent(current::add);
+        for (Subscription sub : current) {
+            if (sub.getStripeSubscriptionId() != null) {
+                if (provider.name().equals(sub.getProvider())) {
+                    provider.cancelSubscription(sub.getStripeSubscriptionId());
+                } else if ("stripe".equals(sub.getProvider())) {
+                    // Cobrança real sem a Stripe configurada: não dá para fingir que cancelou.
+                    log.error("Assinatura {} da Stripe sem a Stripe configurada; exclusão recusada", sub.getId());
+                    throw new ConflictException(BillingProvider.CANCEL_FAILED);
+                }
+            }
+            sub.setStatus(Subscription.CANCELADA);
+            sub.setCancelAtPeriodEnd(false);
+            sub.touch(OffsetDateTime.now(clock));
+            subscriptions.save(sub);
+        }
     }
 
     // ---- webhook ----

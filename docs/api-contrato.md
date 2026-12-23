@@ -18,7 +18,7 @@ O header `Authorization: Bearer <jwt>` vale para todas as rotas, exceto as de lo
 | POST | `/api/billing/portal` | — | `{ url }` do portal do cliente; `400` sem assinatura |
 | POST | `/api/billing/webhook` | corpo cru do Stripe + header `Stripe-Signature` (público) | `200 { received: true }`; `400` assinatura inválida |
 | PATCH | `/api/me` | `{ name?, notifyEmail? }` | `/api/me` atualizado |
-| DELETE | `/api/me` | — | `204`: exclui a conta e todos os dados (LGPD), e os tokens dela deixam de valer na hora |
+| DELETE | `/api/me` | — | `204`: cancela a assinatura da pessoa e das equipes dela no gateway, depois exclui a conta e todos os dados (LGPD), e os tokens dela deixam de valer na hora. `409` se o cancelamento falhar (nada é apagado; pode tentar de novo) |
 | POST | `/api/me/logout-all` | — | `204`: sai de todos os dispositivos. Todo token emitido antes, inclusive o desta chamada, passa a receber `401` (o front manda para o login). Um login novo volta a valer |
 | POST | `/api/auth/logout` | — | `204` |
 | POST | `/api/auth/refresh` | — (precisa do `Authorization`) | `200 { token, user }`: token novo, válido por mais 7 dias. A versão da sessão continua a mesma, então "sair de todos os dispositivos" e apagar a conta também derrubam o token renovado. Sem token ou com token vencido, `401` |
@@ -163,6 +163,7 @@ Erros de convite: `403 { status: "erro", message, code }`. Lista estável:
 | Método | Rota | Corpo | Resposta |
 |---|---|---|---|
 | POST | `/api/feedback` (autenticado) | `{ text?, rating?, meetingId?, context? }` (`text` ou `rating`) | `201 { id, text, rating, meetingId, context, createdAt }` |
+| GET | `/api/feedback` (autenticado) | — | `200 [{ id, text, rating, meetingId: null, context, createdAt }]`: só os feedbacks de quem pede, do mais antigo ao mais novo (usado em "Exportar meus dados") |
 | POST | `/api/feedback/prompt` (autenticado) | — | `200 { show }`: reserva a única abertura automática da pergunta. `true` no máximo uma vez por pessoa, e nunca para quem já mandou feedback. `false`, sem gastar a vez, enquanto a pessoa pode estar gravando: reunião `LIVE`, robô na sala, ou `POST /api/meetings/live` chamado nas últimas 12 h (mesmo com `402`) sem uma reunião da extensão depois. `429` acima de 10/min |
 
 - Nota ou texto basta; sem nenhum dos dois, `400`. `text`: até 2000 caracteres; vazio ou ausente fica `null`. `rating`: inteiro de 1 a 5 ou ausente.

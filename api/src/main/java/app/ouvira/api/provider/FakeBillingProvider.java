@@ -52,6 +52,11 @@ public class FakeBillingProvider implements BillingProvider {
     }
 
     @Override
+    public void cancelSubscription(String subscriptionId) {
+        // Demonstração: não há cobrança de verdade para cancelar.
+    }
+
+    @Override
     public BillingEvent parseWebhook(String payload, String signatureHeader) {
         throw new InvalidWebhookException("A cobrança está em modo demonstração e não recebe webhooks.");
     }

@@ -74,7 +74,7 @@ As migrações Flyway (`src/main/resources/db/migration`) rodam na subida. Stack
 ## Endpoints
 - `POST /api/waitlist` `{ "email": "...", "source": "opcional" }`: `201 {"status":"ok"}`; `200` se já existe; `400` e-mail inválido; `429` acima de 5 por minuto por IP.
 - `GET /api/waitlist/confirm?token=...`: com `Accept: application/json`, marca `confirmed_at` e responde `200 {"status":"ok"}` (`404` se o token não existe). Aberto direto no navegador (`Accept: text/html`, links de e-mails antigos), responde `303` para a página `APP_URL/lista-de-espera/confirmar/?token=...`, que confirma e mostra o resultado. O e-mail de confirmação (HTML + texto, `templates/email/lista-espera.*`) já aponta para essa página.
-- Login (ver `docs/api-contrato.md`): `POST /api/auth/google`, `POST /api/auth/email/start`, `POST /api/auth/email/verify`, `POST /api/auth/logout`; conta: `GET|PATCH|DELETE /api/me`. Demais rotas exigem `Authorization: Bearer <jwt>` (HS256, 30 dias; principal `AuthUser(id, email)`).
+- Login (ver `docs/api-contrato.md`): `POST /api/auth/google`, `POST /api/auth/email/start`, `POST /api/auth/email/verify`, `POST /api/auth/logout`; conta: `GET|PATCH|DELETE /api/me` (o `DELETE` cancela a assinatura antes de apagar; se falhar, `409` e nada é apagado). Demais rotas exigem `Authorization: Bearer <jwt>` (HS256, 30 dias; principal `AuthUser(id, email)`).
 - Códigos por e-mail: 6 dígitos, validade de 10 min, 5 tentativas, uso único, reenvio após 60 s e no máximo 5 por hora por e-mail (429). Só o HMAC é guardado.
 - CORS: `CORS_ORIGINS` aceita várias origens; a extensão do Chrome precisa entrar como `chrome-extension://<id>`.
 

@@ -1,5 +1,16 @@
 package app.ouvira.api.provider;
 
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.any;
+import com.stripe.param.SubscriptionCancelParams;
+import com.stripe.net.RequestOptions;
+import com.stripe.exception.InvalidRequestException;
+import app.ouvira.api.exception.ConflictException;
 import static org.junit.jupiter.api.Assertions.*;
 
 import app.ouvira.api.exception.InvalidWebhookException;
@@ -131,5 +142,41 @@ class StripeBillingProviderTest {
         FakeBillingProvider fake = new FakeBillingProvider(java.time.Clock.systemUTC());
         assertThrows(InvalidWebhookException.class, () -> fake.parseWebhook("{}", "x"));
         assertEquals("demo", fake.name());
+    }
+
+    // ---- cancelamento (#518): a Stripe é simulada, nenhuma chamada real ----
+
+    private void cancelar(com.stripe.model.Subscription sub, com.stripe.exception.StripeException falhaAoBuscar) {
+        try (var stripe = mockStatic(com.stripe.model.Subscription.class)) {
+            var busca = stripe.when(() -> com.stripe.model.Subscription.retrieve(eq("sub_1"), any(RequestOptions.class)));
+            if (falhaAoBuscar != null) busca.thenThrow(falhaAoBuscar);
+            else busca.thenReturn(sub);
+            provider.cancelSubscription("sub_1");
+        }
+    }
+
+    @Test
+    void cancelaAAssinaturaAtiva() throws Exception {
+        var sub = mock(com.stripe.model.Subscription.class);
+        when(sub.getStatus()).thenReturn("active");
+        cancelar(sub, null);
+        verify(sub).cancel(any(SubscriptionCancelParams.class), any(RequestOptions.class));
+    }
+
+    @Test
+    void cancelarOQueJaFoiCanceladoNaoEErro() throws Exception {
+        var sub = mock(com.stripe.model.Subscription.class);
+        when(sub.getStatus()).thenReturn("canceled");
+        cancelar(sub, null);
+        verify(sub, never()).cancel(any(SubscriptionCancelParams.class), any(RequestOptions.class));
+
+        cancelar(null, new InvalidRequestException("No such subscription", "id", null, "resource_missing", 404, null));
+    }
+
+    @Test
+    void falhaDaStripeViraMensagemEmPortugues() {
+        var falha = new InvalidRequestException("boom", null, null, "api_error", 500, null);
+        var e = assertThrows(ConflictException.class, () -> cancelar(null, falha));
+        assertEquals(BillingProvider.CANCEL_FAILED, e.getMessage());
     }
 }

@@ -107,4 +107,18 @@ class FeedbackServiceTest {
             assertThat(a.rating()).isEqualTo(4);
         });
     }
+
+    @Test
+    void exportacaoTrazOsFeedbacksDaPessoa() {
+        when(repo.findByUserIdOrderByCreatedAtAsc(1L))
+                .thenReturn(List.of(InviteServiceTest.withId(new Feedback(1L, 3L, "Gostei", 5, "/app/", NOW), 1L)));
+
+        assertThat(service.mine(1L)).singleElement().satisfies(f -> {
+            assertThat(f.text()).isEqualTo("Gostei");
+            assertThat(f.rating()).isEqualTo(5);
+            assertThat(f.context()).isEqualTo("/app/");
+            assertThat(f.createdAt()).isEqualTo(NOW);
+            assertThat(f.meetingId()).isNull();
+        });
+    }
 }

@@ -11,6 +11,9 @@ import java.util.Optional;
  */
 public interface BillingProvider {
 
+    String CANCEL_FAILED = "Não consegui cancelar sua assinatura agora, então sua conta não foi excluída. "
+            + "Tente de novo em instantes ou fale com o suporte.";
+
     /** Nome gravado em {@code subscription.provider} e em {@code billing_event.provider}. */
     String name();
 
@@ -22,6 +25,12 @@ public interface BillingProvider {
 
     /** Confere a assinatura do webhook e traduz o evento. Assinatura inválida: {@code InvalidWebhookException}. */
     BillingEvent parseWebhook(String payload, String signatureHeader);
+
+    /**
+     * Cancela a assinatura na hora (sem esperar o fim do ciclo). Idempotente: assinatura que já está cancelada
+     * ou que o gateway não conhece não é erro. Falhou o cancelamento: {@code ConflictException} em PT-BR.
+     */
+    void cancelSubscription(String subscriptionId);
 
     /** Dono da assinatura: pessoa ou equipe. */
     record Owner(String type, long id) {

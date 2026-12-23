@@ -64,4 +64,11 @@ public class FeedbackService {
                 .map(row -> AdminFeedbackResponse.of((Feedback) row[0], (String) row[1]))
                 .toList();
     }
+
+    /** Os feedbacks enviados pela própria pessoa (exportação de dados). */
+    public List<FeedbackResponse> mine(long userId) {
+        return feedback.findByUserIdOrderByCreatedAtAsc(userId).stream()
+                .map(f -> FeedbackResponse.of(f, null))
+                .toList();
+    }
 }

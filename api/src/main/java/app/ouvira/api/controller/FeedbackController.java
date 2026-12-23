@@ -1,5 +1,6 @@
 package app.ouvira.api.controller;
 
+import java.util.List;
 import app.ouvira.api.config.security.AuthUser;
 import app.ouvira.api.dto.FeedbackPromptResponse;
 import app.ouvira.api.dto.FeedbackRequest;
@@ -24,6 +25,12 @@ public class FeedbackController {
     @ResponseStatus(HttpStatus.CREATED)
     public FeedbackResponse create(@AuthenticationPrincipal AuthUser user, @Valid @RequestBody FeedbackRequest request) {
         return feedback.create(user.id(), request);
+    }
+
+    /** Os feedbacks da própria pessoa, para "Exportar meus dados". {@code meetingId} não vem. */
+    @GetMapping
+    public List<FeedbackResponse> mine(@AuthenticationPrincipal AuthUser user) {
+        return feedback.mine(user.id());
     }
 
     /** Reserva a única abertura automática da pergunta de feedback. */
