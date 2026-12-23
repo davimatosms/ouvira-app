@@ -44,7 +44,7 @@ class RelatorioEmailsTest {
                 .contains("<strong>orçamento</strong>")
                 .contains("<li style=\"margin:0 0 4px 0;font-size:15px;line-height:1.5;color:#0E1A2B;\">Corte de 10%</li>")
                 .contains("Manter a data")
-                .contains("Enviar a proposta - Ana (até 2026-12-11)")
+                .contains("Enviar a proposta - Ana (até 11/12/2026)")
                 .contains("Quem aprova a verba?")
                 .contains("href=\"https://ouvira.app/app/reuniao?id=7\"")
                 .contains("https://ouvira.app/app/conta");
@@ -52,7 +52,7 @@ class RelatorioEmailsTest {
                 .contains("Falamos do orçamento.")
                 .contains("- Corte de 10%")
                 .contains("DECISÕES\n- Manter a data")
-                .contains("TAREFAS\n- Enviar a proposta - Ana (até 2026-12-11)")
+                .contains("TAREFAS\n- Enviar a proposta - Ana (até 11/12/2026)")
                 .contains("PERGUNTAS EM ABERTO\n- Quem aprova a verba?")
                 .contains("https://ouvira.app/app/reuniao?id=7");
         assertThat(m.html() + m.text()).doesNotContain("já foi apagado");
@@ -88,7 +88,7 @@ class RelatorioEmailsTest {
                 .contains("Você teve 2 reuniões nesta semana.")
                 .contains("Cliente A&amp;B")
                 .contains("Manter a data (Daily)")
-                .contains("Fechar a documentação - Ana (até 2026-12-11) (Daily)")
+                .contains("Fechar a documentação - Ana (até 11/12/2026) (Daily)")
                 .contains("href=\"https://api.ouvira.app/api/public/unsubscribe?token=abc.def\"");
         assertThat(m.text()).doesNotContain("{{")
                 .contains("- seg., 01/12 - Daily (https://ouvira.app/app/reuniao?id=1)")

@@ -36,6 +36,17 @@ public class UsageService {
         return repo.secondsUsed(userId);
     }
 
+    /** Uso do mês mais os envios ainda na fila: é o que vale para aceitar mais áudio. */
+    public long secondsCommittedThisMonth(long userId) {
+        resetIfNewMonth(userId);
+        return repo.secondsCommitted(userId);
+    }
+
+    /** Dentro de uma transação: um conferir-e-reservar por vez para a mesma pessoa. */
+    public void lockQuota(long userId) {
+        repo.lockQuota(userId);
+    }
+
     public void addSeconds(long userId, int seconds) {
         resetIfNewMonth(userId);
         repo.addSeconds(userId, seconds);

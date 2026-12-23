@@ -222,8 +222,17 @@ public class EmailComposer {
     static String taskLine(MeetingRecap.Task t) {
         StringBuilder sb = new StringBuilder(t.text());
         if (t.owner() != null && !t.owner().isBlank()) sb.append(" - ").append(t.owner());
-        if (t.due() != null && !t.due().isBlank()) sb.append(" (até ").append(t.due()).append(")");
+        if (t.due() != null && !t.due().isBlank()) sb.append(" (até ").append(dueDate(t.due())).append(")");
         return sb.toString();
+    }
+
+    /** Data ISO vira dd/mm/aaaa; prazo escrito de outro jeito ("sexta") passa como está. */
+    private static String dueDate(String due) {
+        try {
+            return java.time.LocalDate.parse(due).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        } catch (java.time.format.DateTimeParseException e) {
+            return due;
+        }
     }
 
     private static String bullets(List<String> items, String empty) {

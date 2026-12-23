@@ -12,6 +12,7 @@ import app.ouvira.api.repository.MeetingRepository;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.time.OffsetDateTime;
 import java.util.Locale;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
@@ -40,12 +41,13 @@ public class UploadService {
     private final QueueService queue;
     private final TransactionTemplate tx;
     private final PlanService plans;
+    private final BotReservations robot;
     private final int dailyMinutes;
 
     public UploadService(AudioStorage storage, MeetingRepository meetings, JobQueueRepository jobs,
                          UsageService usage, QueueService queue, PlatformTransactionManager txManager,
                          AudioConverter converter,
-                         PlanService plans,
+                         PlanService plans, BotReservations robot,
                          @Value("${ouvira.limits.daily-minutes-per-user:120}") int dailyMinutes) {
         this.storage = storage;
         this.meetings = meetings;
@@ -55,6 +57,7 @@ public class UploadService {
         this.tx = new TransactionTemplate(txManager);
         this.converter = converter;
         this.plans = plans;
+        this.robot = robot;
         this.dailyMinutes = dailyMinutes;
     }
 
@@ -109,14 +112,9 @@ public class UploadService {
             throw new UncheckedIOException(e);
         }
         Integer duration = measure(key);
-        long todaySec = usage.secondsEnqueuedToday(userId);
-        if (enforceQuota && (todaySec + (duration == null ? 0 : duration) > dailyMinutes * 60L
-                || (duration == null && todaySec >= dailyMinutes * 60L))) {
-            storage.delete(key);
-            throw QuotaExceededException.daily(dailyMinutes);
-        }
         try {
             return tx.execute(status -> {
+                if (enforceQuota) checkQuota(userId, duration, monthlyMinutes);
                 Meeting draft = new Meeting(userId, titleOf(title, original), meetingType, meetingSource);
                 draft.setSpeakersJson(speakersJson);
                 Meeting meeting = meetings.save(draft);
@@ -129,6 +127,30 @@ public class UploadService {
             storage.delete(key);
             throw e;
         }
+    }
+
+    /**
+     * Dentro da transação que cria o job, com o saldo travado: o próximo envio já enxerga este. Se algo falhar, o
+     * rollback desfaz tudo e não sobra reserva.
+     */
+    private void checkQuota(long userId, Integer duration, int monthlyMinutes) {
+        usage.lockQuota(userId);
+        int sec = duration == null ? 0 : duration;
+        long month = usage.secondsCommittedThisMonth(userId) + robot.seconds(userId, null, session -> true);
+        if (over(month, sec, monthlyMinutes, duration == null)) {
+            throw new QuotaExceededException(monthlyMinutes);
+        }
+        OffsetDateTime now = OffsetDateTime.now();
+        long today = usage.secondsEnqueuedToday(userId)
+                + robot.seconds(userId, null, session -> usage.sameDay(session.getStartsAt(), now));
+        if (over(today, sec, dailyMinutes, duration == null)) {
+            throw QuotaExceededException.daily(dailyMinutes);
+        }
+    }
+
+    /** Sem duração medida, só recusa quem já está no limite. */
+    private static boolean over(long spent, int sec, int limitMinutes, boolean unknown) {
+        return spent + sec > limitMinutes * 60L || (unknown && spent >= limitMinutes * 60L);
     }
 
     /** Duração do áudio guardado; null se não for possível medir (o worker tenta de novo depois). */

@@ -281,6 +281,8 @@ public class MeetingService {
         storage.delete(meeting.getAudioPath());
         // As respostas do Perguntar guardam trechos literais da reunião: saem junto com ela.
         askHistory.deleteCitingMeeting(userId, id, meeting.getPublicId());
+        // Falhou por erro nosso: apagar e mandar de novo não gasta o limite do dia.
+        if (!Meeting.FAILED.equals(meeting.getStatus())) jobs.keepDailyUsage(id);
         meetings.delete(meeting);
         events.publishEvent(new TranscriptsForgotten(id));
     }

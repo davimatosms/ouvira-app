@@ -248,7 +248,7 @@ class BotServiceTest {
         BotSession s = session(5, 7, BotStatus.AGENDADO, Duration.ofSeconds(-5));
         when(sessions.lockNextDue(any())).thenReturn(Optional.of(s));
         when(sessions.countByStatusIn(any())).thenReturn(1L);
-        when(usage.secondsUsedThisMonth(7)).thenReturn(0L);
+        when(usage.secondsCommittedThisMonth(7)).thenReturn(0L);
 
         Optional<BotInternalDtos.Claim> claim = bots.claim();
 
@@ -300,7 +300,7 @@ class BotServiceTest {
     void semMinutosNoMesNaoEntra() {
         BotSession s = session(5, 7, BotStatus.AGENDADO, Duration.ofSeconds(-5));
         when(sessions.lockNextDue(any())).thenReturn(Optional.of(s), Optional.empty());
-        when(usage.secondsUsedThisMonth(7)).thenReturn(600L * 60);
+        when(usage.secondsCommittedThisMonth(7)).thenReturn(600L * 60);
 
         assertTrue(bots.claim().isEmpty());
         assertEquals(BotStatus.LIMITE, s.getStatus());
@@ -575,7 +575,7 @@ class BotServiceTest {
         ReflectionTestUtils.setField(s, "endsAt", null);
         when(sessions.lockNextDue(any())).thenReturn(Optional.of(s), Optional.empty());
         when(plans.monthlyMinutes(7)).thenReturn(planoMin);
-        when(usage.secondsUsedThisMonth(7)).thenReturn(usadosNoMes * 60L);
+        when(usage.secondsCommittedThisMonth(7)).thenReturn(usadosNoMes * 60L);
         when(usage.secondsEnqueuedOn(eq(7L), any())).thenReturn(usadosHoje * 60L);
         return s;
     }
@@ -664,6 +664,7 @@ class BotServiceTest {
         ReflectionTestUtils.setField(a, "startsAt", comeco);
         ReflectionTestUtils.setField(a, "endsAt", dura == null ? null : comeco.plusMinutes(dura));
         a.moveTo(BotStatus.GRAVANDO, null, a.getStatusTimeline(), comeco);
+        a.heartbeat(T0); // segue dando sinal de vida
         when(sessions.findByOwnerIdAndStatusInAndHostSessionIdIsNull(7L, BotStatus.ACTIVE)).thenReturn(List.of(a));
         return a;
     }
