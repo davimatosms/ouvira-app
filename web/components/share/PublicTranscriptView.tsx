@@ -139,8 +139,8 @@ function Cta({ bottom }: { bottom?: boolean }) {
       <div className="flex items-start gap-3">
         <Logo className="mt-0.5 size-7 shrink-0" />
         <div>
-          <p className="text-[16px] font-bold">{bottom ? "Quer isso nas suas reuniões?" : "Esta reunião foi transcrita pelo Ouvira"}</p>
-          <p className="mt-1 text-[14px] leading-[1.5] text-white/75">O Ouvira entra nas suas chamadas do Meet, Teams e Zoom, separa quem falou e entrega resumo, decisões e tarefas em português.</p>
+          <p className="text-[16px] font-bold">{bottom ? "Quer isso nas suas reuniões?" : "Esta reunião foi transcrita pela Ouvira"}</p>
+          <p className="mt-1 text-[14px] leading-[1.5] text-white/75">A Ouvira entra nas suas chamadas do Meet e do Teams, separa quem falou e entrega resumo, decisões e tarefas em português.</p>
         </div>
       </div>
       <Link href={CTA} className={`${buttonClass("primary", "md")} shrink-0`}>Entrar na lista de espera</Link>

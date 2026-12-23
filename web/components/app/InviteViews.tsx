@@ -121,7 +121,7 @@ export function InviteState({ kind, email, requestId, onRetry, onLogin }: { kind
   return (
     <div className="text-center">
       <BrandMark size={128} className="mb-5" />
-      <h1 className="font-display text-[26px] font-extrabold tracking-[-0.035em]">O Ouvira está em beta fechado</h1>
+      <h1 className="font-display text-[26px] font-extrabold tracking-[-0.035em]">A Ouvira está em beta fechado</h1>
       <p className="mx-auto mt-2 max-w-[360px] text-[15px] leading-[1.5] text-ink-2">Se você estiver na lista, vai receber o convite por e-mail. Abrimos vagas aos poucos para caber na cota gratuita de IA.</p>
       <Link href="/#lista" className="mt-7 flex h-12 w-full items-center justify-center rounded-full bg-azul text-[16px] font-bold text-white hover:bg-azul-2">Entrar na lista de espera</Link>
       <Button variant="secondary" size="lg" className="mt-3 w-full" onClick={onRetry}>Tenho um convite</Button>

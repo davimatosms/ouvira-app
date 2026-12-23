@@ -1,3 +1,4 @@
+import { EXTENSION_URL } from "./extension";
 import type { BillingInterval, Plan, PlanCode } from "./types";
 
 /**
@@ -40,8 +41,8 @@ export const FREE_LIMIT_TEXT = `${PLAN_CATALOG[0].monthlyMinutes / 60} horas por
 
 /** Linhas de benefício de cada plano, em português, para a landing e para a página de planos. */
 export const PLAN_FEATURES: Record<PlanCode, string[]> = {
-  FREE: [FREE_LIMIT_TEXT, "Extensão e envio de arquivo", "Transcrição, resumo e tarefas", "Áudio guardado por 7 dias", "Perguntar sobre suas reuniões", "Link para compartilhar"],
-  PRO: ["1.200 min por mês (20 h)", "Ouvir o áudio de novo, guardado por 1 ano", "Robô por agenda e link, notas ao vivo", "Perguntar também em e-mails encaminhados", "Integrações completas, envio automático"],
-  EQUIPE: ["Tudo do Pro, por licença", "2.400 min por mês por licença (40 h)", "Workspace com administração", "Perguntar nas reuniões do workspace", "Salesforce e HubSpot", "Mínimo de 3 licenças"],
-  EMPRESA: ["Tudo do Equipe, por licença", "6.000 min por mês por licença (100 h), uso justo", "Vários administradores", "Retenção do áudio configurável", "Auditoria de envios", "Mínimo de 10 licenças"],
+  FREE: [FREE_LIMIT_TEXT, EXTENSION_URL ? "Extensão e envio de arquivo" : "Envio de arquivo (extensão em breve)", "Transcrição, resumo e tarefas", "Áudio guardado por 7 dias", "Perguntar sobre suas reuniões", "Link para compartilhar"],
+  PRO: ["1.200 min por mês (20 h)", "Ouvir o áudio de novo, guardado por 1 ano", "Robô por agenda e link, notas ao vivo", "Perguntar também em e-mails encaminhados (em breve)", "Integrações completas, envio automático"],
+  EQUIPE: ["Tudo do Pro, por licença", "2.400 min por mês por licença (40 h)", "Workspace com administração", "Perguntar nas reuniões do workspace", "Salesforce e HubSpot (em breve)", "Mínimo de 3 licenças"],
+  EMPRESA: ["Tudo do Equipe, por licença", "6.000 min por mês por licença (100 h), uso justo", "Vários administradores", "Retenção do áudio configurável (em breve)", "Auditoria de envios (em breve)", "Mínimo de 10 licenças"],
 };

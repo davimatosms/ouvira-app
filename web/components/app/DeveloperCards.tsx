@@ -72,7 +72,7 @@ export function WebhooksCard() {
     <Card id="webhooks" className="scroll-mt-20" aria-labelledby="wh-t">
       <div className={head}><h2 id="wh-t" className="text-[14px] font-semibold">Webhooks</h2></div>
       <div className="px-5 py-4">
-        <p className="text-[12px] leading-[1.5] text-mute">O Ouvira avisa o seu sistema (Zapier, Make, n8n ou um servidor seu) quando algo acontece numa reunião. Só endereços https públicos. Cada envio leva a assinatura <code className="font-mono">Ouvira-Signature</code> (HMAC-SHA256) para você conferir que veio de nós, e falhas são tentadas de novo até 5 vezes.</p>
+        <p className="text-[12px] leading-[1.5] text-mute">A Ouvira avisa o seu sistema (Zapier, Make, n8n ou um servidor seu) quando algo acontece numa reunião. Só endereços https públicos. Cada envio leva a assinatura <code className="font-mono">Ouvira-Signature</code> (HMAC-SHA256) para você conferir que veio de nós, e falhas são tentadas de novo até 5 vezes.</p>
         {loading && !data ? <Skeleton className="mt-4 h-16" /> : error ? <Notice tone="error" className="mt-4">Não foi possível carregar seus webhooks.</Notice> : (
           <ul className="mt-2 divide-y divide-line">
             {(data ?? []).map((w) => (
@@ -217,7 +217,7 @@ export function McpCard() {
     <Card id="mcp" className="scroll-mt-20" aria-labelledby="mcp-t">
       <div className={head}><h2 id="mcp-t" className="text-[14px] font-semibold">Conectar ao Claude / ChatGPT (MCP)</h2></div>
       <div className="px-5 py-4">
-        <p className="text-[12px] leading-[1.5] text-mute">Deixe o Claude ou o ChatGPT consultarem as suas reuniões: resumo, decisões, tarefas, busca na transcrição e perguntas com citações. Só leitura, só o que você já pode ver (as suas e as das equipes). O áudio nunca sai do Ouvira.</p>
+        <p className="text-[12px] leading-[1.5] text-mute">Deixe o Claude ou o ChatGPT consultarem as suas reuniões: resumo, decisões, tarefas, busca na transcrição e perguntas com citações. Só leitura, só o que você já pode ver (as suas e as das equipes). O áudio nunca sai da Ouvira.</p>
 
         {loading && !data ? <Skeleton className="mt-4 h-20" /> : error || !data ? <Notice tone="error" className="mt-4">Não foi possível carregar os dados do MCP.</Notice> : (
           <>

@@ -282,7 +282,7 @@ export function IntegrationsCard({ reloadKey = 0 }: { reloadKey?: number }) {
   return (
     <Card id="integracoes" className="scroll-mt-20" aria-labelledby="int-t">
       <div className={head}><h2 id="int-t" className="text-[14px] font-semibold">Integrações</h2></div>
-      <p className="px-5 pt-4 text-[12px] leading-[1.5] text-mute">Conecte uma vez e envie as tarefas pendentes ou o resumo de cada reunião pronta pelo botão “Enviar para…”. O Ouvira guarda só o token de acesso, cifrado, e você pode desconectar quando quiser.</p>
+      <p className="px-5 pt-4 text-[12px] leading-[1.5] text-mute">Conecte uma vez e envie as tarefas pendentes ou o resumo de cada reunião pronta pelo botão “Enviar para…”. A Ouvira guarda só o token de acesso, cifrado, e você pode desconectar quando quiser.</p>
       {loading && !data ? <Skeleton className="m-5 h-24" /> : error ? <Notice tone="error" className="m-5">Não foi possível carregar as integrações.</Notice> : (
         <ul className="divide-y divide-line px-5">
           {(data ?? []).map((i) => (

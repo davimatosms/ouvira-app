@@ -224,7 +224,7 @@ const INVITE_MSG: Record<string, string> = {
   INVITE_EXPIRED: "Este convite expirou.",
   INVITE_ALREADY_USED: "Este convite já foi usado.",
   INVITE_EMAIL_MISMATCH: "Este convite foi enviado para outro e-mail.",
-  INVITE_REQUIRED: "O Ouvira está em beta fechado. Se você estiver na lista, vai receber o convite por e-mail.",
+  INVITE_REQUIRED: "A Ouvira está em beta fechado. Se você estiver na lista, vai receber o convite por e-mail.",
 };
 /** Demo: o "servidor" confere o convite no login, como a API. */
 function demoInvite(inviteCode: string | undefined, email: string | null) {
