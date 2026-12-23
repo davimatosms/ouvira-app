@@ -131,7 +131,7 @@ public class MeetingPipeline {
             List<SpeakerSegment> speakerSegments = diarize(wav);
 
             progress(job, "ALIGN", 60);
-            List<Aligner.Turn> turns = align(transcript, meetSpeakers(job.getMeetingId()), speakerSegments);
+            List<Aligner.Turn> turns = align(job.getMeetingId(), transcript, meetSpeakers(job.getMeetingId()), speakerSegments);
 
             progress(job, "SUMMARIZE", 70);
             MeetingSummary result = summarize(job.getMeetingId(), turns);
@@ -186,7 +186,14 @@ public class MeetingPipeline {
         return Aligner.align(transcript, speakerSegments);
     }
 
-    List<Aligner.Turn> align(Transcript transcript, List<SpeakerSegment> named, List<SpeakerSegment> speakerSegments) {
+    List<Aligner.Turn> align(Long meetingId, Transcript transcript, List<SpeakerSegment> named, List<SpeakerSegment> speakerSegments) {
+        NameOffset.Result offset = NameOffset.find(named, speakerSegments);
+        if (offset != null) {
+            // só números: nada de nome nem de texto no log
+            log.info("Reunião {}: nomes x voz: deslocamento {} ms (correlação {} em 0, {} no melhor ponto, {} ms)", meetingId,
+                    offset.shiftMs(), "%.2f".formatted(offset.atZero()), "%.2f".formatted(offset.best()), offset.bestMs());
+            named = NameOffset.shift(named, offset.shiftMs());
+        }
         return Aligner.align(transcript, named, speakerSegments);
     }
 
