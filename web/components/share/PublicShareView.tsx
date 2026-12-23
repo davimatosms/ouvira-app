@@ -70,7 +70,7 @@ export function PublicShareView() {
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between px-4 sm:px-8">
           <Link href="/" aria-label="Ouvira, página inicial"><Logo variant="completo" className="h-7 w-auto text-ink" /></Link>
-          <Link href="/" className="text-[14px] font-bold text-azul-2 hover:underline">Conheça o Ouvira</Link>
+          <Link href="/" className="text-[14px] font-bold text-azul-2 hover:underline">Conheça a Ouvira</Link>
         </div>
       </header>
       {state.kind === "loading" && <Loading />}
@@ -120,7 +120,7 @@ export function ErrorCard({ icon, tone, title, text, rid, retry, busy }: { icon:
         {rid && <p className="mt-4 text-[12px] text-mute">Código para o suporte: <span className="font-mono">{rid}</span></p>}
       </div>
       <p className="mt-10 text-center text-[14px] text-ink-2">Ouvira transcreve e resume reuniões em português.</p>
-      <Link href="/" className="mt-1 text-[14px] font-bold text-azul-2 hover:underline">Conheça o Ouvira →</Link>
+      <Link href="/" className="mt-1 text-[14px] font-bold text-azul-2 hover:underline">Conheça a Ouvira →</Link>
     </main>
   );
 }

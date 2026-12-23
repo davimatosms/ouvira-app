@@ -1,3 +1,4 @@
+import { EXTENSION_URL } from "@/lib/extension";
 /** Textos e exemplos da landing (direção D). Mesmos dados do design: docs/design/landing-v2/landing_d.py. */
 
 export const NAV_LINKS = [
@@ -42,7 +43,9 @@ export const FACTS = [
   { icon: "lingua", t: "Português", d: "Transcrição, resumo e tarefas feitos para reuniões em português do Brasil." },
   { icon: "relogio", t: "Até 2 h", d: "Por reunião, num arquivo só. Quem falou o quê do começo ao fim." },
   { icon: "guardado", t: "Áudio guardado", d: "7 dias no Grátis e 1 ano nos planos pagos, na sua conta. Você apaga quando quiser." },
-  { icon: "arquivo", t: "Qualquer gravação", d: "Grave com a extensão no Meet, no Teams ou no Zoom. Já tem um áudio do celular? Importe o arquivo." },
+  { icon: "arquivo", t: "Qualquer gravação", d: EXTENSION_URL
+    ? "Grave com a extensão no Meet, no Teams ou no Zoom. Já tem um áudio do celular? Importe o arquivo."
+    : "O assistente grava no Meet e no Teams. Zoom ou áudio do celular? Importe o arquivo. A extensão do Chrome chega em breve." },
 ] as const;
 
 /** Microcopy junto do CTA: só o que o beta cumpre (grátis, sem cartão, direto no navegador). */
@@ -86,9 +89,12 @@ export const FAQ = [
   },
   {
     q: "Como a Ouvira entra na reunião?",
-    a: "Conecte o Google Calendar ou o Outlook: o assistente da Ouvira entra sozinho nas reuniões do Meet e do Teams, avisa todos no chat e qualquer participante pode tirá-lo. Se preferir sem assistente, grave com a extensão do Chrome.",
+    a: "Conecte o Google Calendar ou o Outlook: o assistente da Ouvira entra sozinho nas reuniões do Meet e do Teams, avisa todos no chat e qualquer participante pode tirá-lo. " +
+      (EXTENSION_URL ? "Se preferir sem assistente, grave com a extensão do Chrome." : "Se preferir sem assistente, importe o arquivo de áudio ou vídeo. A extensão do Chrome chega em breve."),
   },
-  { q: "Funciona com Zoom?", a: "Sim, no Zoom web, com a extensão. O assistente no Zoom chega depois. Se você grava o Zoom no app, também dá para importar o arquivo de áudio ou vídeo." },
+  { q: "Funciona com Zoom?", a: EXTENSION_URL
+    ? "Sim, no Zoom web, com a extensão. O assistente no Zoom chega depois. Se você grava o Zoom no app, também dá para importar o arquivo de áudio ou vídeo."
+    : "Sim, importando o arquivo: grave no próprio Zoom e envie o áudio ou o vídeo. A extensão do Chrome e o assistente no Zoom chegam em breve." },
   {
     q: "Quanto tempo leva?",
     a: "Alguns minutos. Se a cota diária de processamento já tiver acabado, sua reunião entra na fila e sai no dia seguinte. Pode fechar a aba: avisamos por e-mail quando o resumo estiver pronto.",

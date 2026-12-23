@@ -13,8 +13,8 @@ test("cada tela tem a sua pergunta e uma chave fixa", () => {
     ["/app/planos/", "dos Planos", "/app/planos/"],
     ["/app/conta/", "da sua conta", "/app/conta/"],
     ["/app/integracoes/", "das Integrações", "/app/integracoes/"],
-    ["/app/nova-tela/", "do Ouvira", "app"],
-    ["/app/reuniao/segredo/", "do Ouvira", "app"],
+    ["/app/nova-tela/", "da Ouvira", "app"],
+    ["/app/reuniao/segredo/", "da Ouvira", "app"],
   ]) {
     const t = telaDoFeedback(rota);
     assert.equal(t.pergunta, `O que você está achando ${de}?`);

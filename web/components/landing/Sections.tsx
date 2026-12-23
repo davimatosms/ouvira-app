@@ -1,3 +1,4 @@
+import { EXTENSION_URL } from "@/lib/extension";
 import { Logo } from "../ui/Logo";
 import { Reveal } from "../ui/Reveal";
 import { Cloud } from "./Cloud";
@@ -87,7 +88,7 @@ export function HowItWorks() {
             </H2>
           </div>
           <p className="text-[16px] leading-[1.5] text-ardosia lg:pb-3 lg:text-[18px]">
-            O assistente da Ouvira entra nas reuniões marcadas, grava e entrega o resumo. Prefere sem assistente? Grave com a extensão.
+            O assistente da Ouvira entra nas reuniões marcadas, grava e entrega o resumo. {EXTENSION_URL ? "Prefere sem assistente? Grave com a extensão." : "Prefere sem assistente? Importe o arquivo."}
           </p>
         </Reveal>
         <ol className="mt-8 grid gap-4 md:grid-cols-3 lg:mt-14 lg:gap-6">
@@ -132,7 +133,7 @@ export function Features() {
             </H2>
           </div>
           <p className="text-[16px] leading-[1.5] text-ardosia lg:pb-3 lg:text-[18px]">
-            Conecte a agenda ou grave com a extensão e receba a conversa separada por falante, com resumo, decisões e tarefas.
+            Conecte a agenda ou {EXTENSION_URL ? "grave com a extensão" : "importe o arquivo"} e receba a conversa separada por falante, com resumo, decisões e tarefas.
           </p>
         </Reveal>
 

@@ -324,7 +324,7 @@ export const demoExtras = {
     if (participantEmails.length > 50) throw new Error("Informe até 50 e-mails de participantes.");
     const url = meetingUrl.trim();
     const platform = /meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}/i.test(url) ? "MEET" : /teams\.(microsoft|live)\.com/i.test(url) ? "TEAMS" : null;
-    if (/zoom\.us\//i.test(url)) throw new Error("O robô do Ouvira ainda não entra em reuniões do Zoom. Use a extensão do Chrome para gravar esta reunião.");
+    if (/zoom\.us\//i.test(url)) throw new Error("O robô da Ouvira ainda não entra em reuniões do Zoom. Importe o arquivo da gravação.");
     if (!platform) throw new Error("Cole um link de reunião do Google Meet ou do Microsoft Teams.");
     const s: DemoSession = { id: `m${Date.now()}`, platform, platformLabel: platform === "MEET" ? "Google Meet" : "Microsoft Teams", title: `Reunião no ${platform === "MEET" ? "Google Meet" : "Microsoft Teams"}`, startsAt: new Date().toISOString(), status: "AGENDADO", detail: null, meetingId: null, manual: true, sharedWithOther: false, joinedAt: null, leftAt: null, timeline: [], _t0: Date.now() };
     demoSessions = [s, ...demoSessions];

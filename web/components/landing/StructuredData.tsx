@@ -3,7 +3,7 @@ import { SITE_URL } from "@/lib/site";
 import { FAQ } from "./data";
 
 const DESCRIPTION =
-  "Transcrição de reuniões em português com quem falou o quê, resumo, decisões e tarefas. Funciona com Google Meet, Microsoft Teams, Zoom e arquivos de áudio.";
+  "Transcrição de reuniões em português com quem falou o quê, resumo, decisões e tarefas. O assistente entra no Google Meet e no Microsoft Teams; Zoom e outras gravações entram por arquivo.";
 
 /** Dados estruturados (JSON-LD) da landing: site, aplicativo com os planos e perguntas frequentes. */
 export function StructuredData() {

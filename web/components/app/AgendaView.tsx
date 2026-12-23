@@ -242,7 +242,7 @@ export function AgendaView() {
     : events.error && !events.data && !passado ? <PainelVazio titulo="Não foi possível carregar este dia" onEnviar={acoes.enviar}>Tente de novo daqui a pouco. Você ainda pode colar o link e mandar o robô.</PainelVazio>
     : semAgenda && !passado ? <PainelVazio titulo="Sem agenda conectada" onEnviar={acoes.enviar}>Você ainda pode mandar o robô para uma reunião do Meet ou do Teams: é só colar o link.</PainelVazio>
     : passado ? <PainelVazio titulo="Nenhuma reunião com o robô neste dia">Nos dias que já passaram aparecem só os robôs mais recentes.</PainelVazio>
-    : limite && chaveDia(sel) > chaveDia(limite) ? <PainelVazio titulo="Agenda ainda não lida neste dia">O Ouvira leu a agenda até {diaCurto(limite)}. As reuniões deste dia aparecem quando ele chegar mais perto.</PainelVazio>
+    : limite && chaveDia(sel) > chaveDia(limite) ? <PainelVazio titulo="Agenda ainda não lida neste dia">A Ouvira leu a agenda até {diaCurto(limite)}. As reuniões deste dia aparecem quando ele chegar mais perto.</PainelVazio>
     : <PainelVazio titulo="Nenhuma reunião neste dia" onEnviar={acoes.enviar}>Vai entrar em uma que não está na agenda? Cole o link e mande o robô. Quando ele entrar, o andamento aparece aqui.</PainelVazio>;
 
   const detalhe = item && <Detalhe key={item.chave} it={item} hoje={agora} acoes={acoes} datas={serieAberta ? (events.data ?? []).filter((e) => e.seriesId === serieAberta) : []} />;

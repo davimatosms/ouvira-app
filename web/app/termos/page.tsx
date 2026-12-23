@@ -1,3 +1,4 @@
+import { EXTENSION_URL } from "@/lib/extension";
 import type { Metadata } from "next";
 import { LegalLayout } from "@/components/sections/LegalLayout";
 
@@ -18,7 +19,7 @@ export default function Termos() {
       <p>A Ouvira é oferecida por <strong>Davi Matos Marques Silva</strong>, pessoa física, em São José dos Campos/SP. Contato: <a href="mailto:contato@ouvira.app">contato@ouvira.app</a>.</p>
 
       <h2>O que é a Ouvira</h2>
-      <p>Um serviço que transcreve reuniões em português, separa quem falou, e gera resumo, decisões e tarefas. Também deixa você ouvir a reunião de novo, perguntar sobre o histórico, compartilhar com uma equipe ou por link, ver o coach de fala e enviar tarefas e resumos para Notion, Trello e Slack. Você grava com a extensão do Chrome (Meet, Teams e Zoom web), importa um arquivo de áudio ou, se conectar sua agenda, escolhe reuniões para o assistente da Ouvira entrar e gravar por você.</p>
+      <p>Um serviço que transcreve reuniões em português, separa quem falou, e gera resumo, decisões e tarefas. Também deixa você ouvir a reunião de novo, perguntar sobre o histórico, compartilhar com uma equipe ou por link, ver o coach de fala e enviar tarefas e resumos para Notion, Trello e Slack. Você {EXTENSION_URL ? "grava com a extensão do Chrome (Meet, Teams e Zoom web), " : ""}importa um arquivo de áudio ou, se conectar sua agenda, escolhe reuniões para o assistente da Ouvira entrar e gravar por você.</p>
 
       <h2>Beta gratuito, sem garantia</h2>
       <ul>

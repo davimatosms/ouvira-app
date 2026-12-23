@@ -1,5 +1,6 @@
 "use client";
 
+import { EXTENSION_URL } from "@/lib/extension";
 import type { AutoJoinRule, BotSettings, CalendarConnection, CalendarId } from "@/lib/types";
 import { cx } from "@/components/ui/primitives";
 import { GoogleUnverifiedNote } from "../GoogleUnverifiedNote";
@@ -52,7 +53,7 @@ export function ConecteAgenda({ c, className }: { c: Conexoes; className?: strin
   return (
     <section aria-labelledby="ag-conecte" className={cx("rounded-xl border border-track bg-white p-6", className)}>
       <h2 id="ag-conecte" className="flex items-center gap-2.5 text-[17px] font-semibold"><CalendarIcon className="size-6 text-azul" /> Conecte sua agenda</h2>
-      <p className="mt-2 text-[13px] leading-[1.5] text-ink-2">O Ouvira passa a ver suas reuniões com link e o robô entra sozinho, de acordo com a regra.</p>
+      <p className="mt-2 text-[13px] leading-[1.5] text-ink-2">A Ouvira passa a ver suas reuniões com link e o robô entra sozinho, de acordo com a regra.</p>
       <ListaAgendas c={c} simples />
       {avisoGoogle(c) && <GoogleUnverifiedNote className="mt-2.5" />}
     </section>
@@ -68,7 +69,7 @@ export function Ajustes({ aberta, onFechar, c, regra, onRegra, config, onCopiar 
           <h3 id="ag-conn" className="text-[14px] font-semibold">Agendas conectadas</h3>
           {(c.dados ?? []).some((a) => a.connected) && <Button size="sm" variant="secondary" disabled={c.atualizando} onClick={c.atualizar} className={TOQUE}>{c.atualizando ? <Spinner /> : <RefreshIcon className="size-4" />} Atualizar agora</Button>}
         </div>
-        <p className="mt-2 text-[12px] leading-[18px] text-mute">O Ouvira lê os eventos e só muda um convite quando você pede: põe o robô como convidado na reunião que você escolher. O acesso fica cifrado e você pode desconectar quando quiser.</p>
+        <p className="mt-2 text-[12px] leading-[18px] text-mute">A Ouvira lê os eventos e só muda um convite quando você pede: põe o robô como convidado na reunião que você escolher. O acesso fica cifrado e você pode desconectar quando quiser.</p>
         {avisoGoogle(c) && <GoogleUnverifiedNote className="mt-2" />}
         <ListaAgendas c={c} />
       </section>
@@ -87,7 +88,7 @@ export function Ajustes({ aberta, onFechar, c, regra, onRegra, config, onCopiar 
         </div>
         <p className="mt-3 text-[12px] leading-[18px] text-mute">
           O robô entra cerca de 1 minuto antes, como convidado, e espera o anfitrião admitir. Ele avisa no chat que está gravando e qualquer pessoa pode mandá-lo embora digitando <span className="font-medium text-ink-2">/sair-ouvira</span>: ele sai e apaga tudo.
-          {config ? ` Até ${config.maxConcurrent} robôs entram ao mesmo tempo; se todos estiverem ocupados, você recebe um aviso e pode usar a extensão.` : ""}
+          {config ? ` Até ${config.maxConcurrent} robôs entram ao mesmo tempo; se todos estiverem ocupados, você recebe um aviso e pode ${EXTENSION_URL ? "usar a extensão" : "gravar por fora e importar o arquivo"}.` : ""}
         </p>
       </section>
       {config?.inviteEmail && (

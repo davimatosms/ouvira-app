@@ -18,7 +18,7 @@ const TELAS: Tela[] = [
   tela("/app/integracoes/", "Integrações", "das Integrações"),
   tela("/app/", "Lista de reuniões", "da lista de reuniões"),
 ];
-const OUTRA = tela("app", "Outra tela", "do Ouvira");
+const OUTRA = tela("app", "Outra tela", "da Ouvira");
 
 export function telaDoFeedback(pathname: string): Tela {
   const rota = pathname.endsWith("/") ? pathname : `${pathname}/`;
