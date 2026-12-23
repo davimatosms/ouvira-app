@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Avatar, cx } from "@/components/ui/primitives";
 import { ApiError, IS_DEMO, api } from "@/lib/api";
 import { prazoCsv } from "@/lib/csv";
-import { copiarDecisoes, copiarTarefas, nomeArquivo, nomeCurto, semNome, reuniaoTxt, transcricaoSrt, transcricaoVtt } from "@/lib/exportarReuniao";
+import { copiarDecisoes, copiarTarefas, nomeArquivo, nomeCurto, renomearFalante, semNome, reuniaoTxt, transcricaoSrt, transcricaoVtt } from "@/lib/exportarReuniao";
 import { FAILURES, FAILURE_STEPS, failureOf } from "@/lib/failures";
 import { FEATURES } from "@/lib/features";
 import { linkTrecho } from "@/lib/linkTrecho";
@@ -700,17 +700,16 @@ function SummaryTab({ m, onChange }: { m: Meeting; onChange: (fn: (m: Meeting) =
   }
 
   async function renameSpeaker(label: string, name: string) {
-    const speakers = m.speakers.map((s) => (s.label === label ? { ...s, name: name.trim() || s.label } : s));
-    onChange((x) => ({ ...x, speakers }));
-    const updated = await api.patchMeeting(m.id, { speakers }).catch(() => {
+    const { envio, lista } = renomearFalante(m.speakers, label, name);
+    onChange((x) => ({ ...x, speakers: lista }));
+    const updated = await api.patchMeeting(m.id, { speakers: envio }).catch(() => {
       toast({ text: "Não foi possível renomear o falante.", tone: "err" });
       return null;
     });
     // Mesmo nome em dois falantes junta os dois no servidor (#444): traz a lista e as falas já juntas.
-    if (updated && updated.speakers.length < speakers.length) {
-      onChange((x) => ({ ...x, speakers: updated.speakers, segments: updated.segments, speakerStats: updated.speakerStats }));
-      toast({ text: "Falantes com o mesmo nome viraram um só.", tone: "ok" });
-    }
+    if (!updated) return;
+    onChange((x) => ({ ...x, speakers: updated.speakers, segments: updated.segments, speakerStats: updated.speakerStats }));
+    if (updated.speakers.length < lista.length) toast({ text: "Falantes com o mesmo nome viraram um só.", tone: "ok" });
   }
 
   return (

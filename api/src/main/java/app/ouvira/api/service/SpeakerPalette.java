@@ -17,13 +17,23 @@ public final class SpeakerPalette {
         return COLORS.get(index % COLORS.size());
     }
 
+    /**
+     * O nome dado pela pessoa (ou visto no Meet), ou null. Rótulo e "Falante N" não são nome: versões antigas da tela
+     * gravavam os dois (#508) e o número salvo podia repetir o de outro falante.
+     */
+    static String realName(String name) {
+        if (name == null || name.isBlank()) return null;
+        String trimmed = name.trim();
+        return trimmed.matches("SPEAKER_\\d+|Falante \\d+") ? null : trimmed;
+    }
+
     /** Falantes de uma reunião, em ordem de criação, já com cor e nome (ou "Falante N"). */
     public static List<SpeakerResponse> toResponses(List<Speaker> speakers) {
         List<SpeakerResponse> out = new ArrayList<>();
         for (int i = 0; i < speakers.size(); i++) {
             Speaker s = speakers.get(i);
-            String name = s.getDisplayName() != null && !s.getDisplayName().isBlank()
-                    ? s.getDisplayName() : "Falante " + (i + 1);
+            String real = realName(s.getDisplayName());
+            String name = real != null ? real : "Falante " + (i + 1);
             out.add(new SpeakerResponse(s.getLabel(), name, color(i)));
         }
         return out;

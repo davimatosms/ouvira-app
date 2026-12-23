@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatarDecisoes, formatarTarefa, formatarTranscricao, nomeArquivo, nomeFalante, reuniaoTxt } from "../lib/exportarReuniao.ts";
+import { formatarDecisoes, formatarTarefa, formatarTranscricao, nomeArquivo, nomeFalante, renomearFalante, reuniaoTxt } from "../lib/exportarReuniao.ts";
 
 const FALANTES = [
   { label: "SPEAKER_01", name: "Marina" },
@@ -106,4 +106,13 @@ test("nome do arquivo usa o mesmo slug de hoje", () => {
   assert.equal(nomeArquivo("Plano 2026!", ".txt"), "plano-2026-.txt");
   assert.equal(nomeArquivo("Áudio & vídeo", "txt"), "áudio-vídeo.txt");
   assert.equal(nomeArquivo("A  B", "txt"), "a-b.txt");
+});
+
+test("renomear manda só o falante editado; apagar o nome volta ao Falante N (#508)", () => {
+  const falantes = [{ label: "SPEAKER_00", name: "Falante 1" }, { label: "SPEAKER_01", name: "Ana" }];
+  assert.deepEqual(renomearFalante(falantes, "SPEAKER_01", "  "), {
+    envio: [{ label: "SPEAKER_01", name: "" }],
+    lista: [{ label: "SPEAKER_00", name: "Falante 1" }, { label: "SPEAKER_01", name: "Falante 2" }],
+  });
+  assert.deepEqual(renomearFalante(falantes, "SPEAKER_00", " Bia ").envio, [{ label: "SPEAKER_00", name: "Bia" }]);
 });

@@ -154,6 +154,24 @@ class MeetingServiceTest {
     }
 
     @Test
+    void apagarONomeVoltaAoFalanteNSemRepetirNumero() {
+        Meeting m = meeting(Meeting.DONE);
+        when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(m));
+        Speaker a = new Speaker(10L, "SPEAKER_00");
+        Speaker b = new Speaker(10L, "SPEAKER_01");
+        a.setDisplayName("Falante 2");   // gravado pela tela antiga (#508)
+        b.setDisplayName("Ana");
+        when(speakers.findByMeetingIdOrderByIdAsc(10L)).thenReturn(List.of(a, b));
+
+        MeetingDetailResponse r = service.update(1L, 10L, new UpdateMeetingRequest(null, null,
+                List.of(new UpdateMeetingRequest.SpeakerRename("SPEAKER_01", "SPEAKER_01"))));
+
+        assertNull(b.getDisplayName());
+        assertEquals(List.of("Falante 1", "Falante 2"), r.speakers().stream().map(s -> s.name()).toList());
+        verify(speakers, org.mockito.Mockito.never()).delete(any());
+    }
+
+    @Test
     void doisFalantesComOMesmoNomeViramUmSo() {
         Meeting m = meeting(Meeting.DONE);
         when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(m));
