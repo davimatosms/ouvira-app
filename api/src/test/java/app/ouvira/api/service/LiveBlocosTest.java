@@ -139,4 +139,14 @@ class LiveBlocosTest {
         when(repo.find(anyString(), anyString(), any())).thenReturn(new GroqUsage(0, 60, 0, null, null));
         assertFalse(real.liveAllowed(122), "100 do dia menos 40 reservados");
     }
+
+    @Test
+    void naJanelaOTempoDasPalavrasAndaComOTrecho() throws Exception {
+        when(converter.cut(any(), org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyLong(), any())).thenReturn(dir);
+        org.mockito.Mockito.doReturn(new app.ouvira.api.provider.Transcript("pt", "", List.of(
+                new app.ouvira.api.provider.Transcript.Segment(3_000, 4_000, "Oi.",
+                        List.of(new app.ouvira.api.provider.Transcript.Word(3_100, 3_500, "Oi.")))))).when(stt).transcribe(any(), any());
+        assertEquals(List.of(new app.ouvira.api.provider.Transcript.Word(121_100, 121_500, "Oi.")),
+                ao.window(dir, 118_000, 200_000, 120_000).get(0).words());
+    }
 }

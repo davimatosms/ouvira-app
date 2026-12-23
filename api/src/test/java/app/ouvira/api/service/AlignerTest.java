@@ -85,4 +85,118 @@ class AlignerTest {
         assertEquals("Davi Matos", MeetSpeakers.nameOf("nome:Davi Matos"));
         assertNull(MeetSpeakers.nameOf("SPEAKER_00"));
     }
+
+    // ---- tempo por palavra (#514) ----
+
+    /** Um trecho com uma palavra a cada meio segundo. */
+    private static Transcript palavras(String texto) {
+        List<Transcript.Word> words = new java.util.ArrayList<>();
+        for (String w : texto.split(" ")) words.add(new Transcript.Word(words.size() * 500L, words.size() * 500L + 450, w));
+        return new Transcript("pt", texto, List.of(new Transcript.Segment(0, words.size() * 500L, texto, words)));
+    }
+
+    private static SpeakerSegment fala(long de, long ate, String quem) {
+        return new SpeakerSegment(de, ate, quem);
+    }
+
+    private static List<String> falas(List<Aligner.Turn> turns) {
+        return turns.stream().map(t -> t.speakerId().replace("nome:", "") + ": " + t.text()).toList();
+    }
+
+    @Test
+    void cortaOTrechoOndeOFalanteMudaSemPerderAPontuacao() {
+        Transcript t = palavras("Fechamos o prazo? Sim, fica para sexta.");
+        List<SpeakerSegment> meet = List.of(fala(0, 1_500, "nome:Ana"), fala(1_500, 3_500, "nome:Bruno"));
+
+        List<Aligner.Turn> turns = Aligner.align(t, meet, List.of());
+
+        assertEquals(List.of("Ana: Fechamos o prazo?", "Bruno: Sim, fica para sexta."), falas(turns));
+        assertEquals(1_500, turns.get(1).startMs());
+        assertEquals(3_500, turns.get(1).endMs());
+    }
+
+    @Test
+    void semNomesAVozTambemCortaOTrecho() {
+        Transcript t = palavras("Fechamos o prazo? Sim, fica para sexta.");
+        List<SpeakerSegment> diar = List.of(fala(0, 1_500, "SPEAKER_00"), fala(1_500, 3_500, "SPEAKER_01"));
+        assertEquals(List.of("SPEAKER_00: Fechamos o prazo?", "SPEAKER_01: Sim, fica para sexta."),
+                falas(Aligner.align(t, diar)));
+    }
+
+    @Test
+    void respostaCurtaSustentadaPeloNomeSobrevive() {
+        Transcript t = palavras("então vamos fechar assim sim então mando hoje mesmo");
+        List<SpeakerSegment> meet = List.of(fala(0, 2_000, "nome:Ana"), fala(2_000, 2_500, "nome:Bruno"),
+                fala(2_500, 4_500, "nome:Ana"));
+        assertEquals(List.of("Ana: então vamos fechar assim", "Bruno: sim", "Ana: então mando hoje mesmo"),
+                falas(Aligner.align(t, meet, List.of())));
+    }
+
+    @Test
+    void umaPalavraDeRuidoDaVozNaoViraTurno() {
+        Transcript t = palavras("a gente precisa fechar isso ainda nesta semana");
+        List<SpeakerSegment> diar = List.of(fala(0, 1_500, "SPEAKER_00"), fala(1_500, 2_000, "SPEAKER_07"),
+                fala(2_000, 4_000, "SPEAKER_00"));
+        assertEquals(List.of("SPEAKER_00: a gente precisa fechar isso ainda nesta semana"), falas(Aligner.align(t, diar)));
+    }
+
+    @Test
+    void nomeQueApagaAtrasadoNaoLevaAPrimeiraPalavraDoOutro() {
+        Transcript t = palavras("eu acho melhor deixar para sexta.");
+        List<SpeakerSegment> meet = List.of(fala(0, 400, "nome:Ana"), fala(400, 3_000, "nome:Bruno"));
+        assertEquals(List.of("Bruno: eu acho melhor deixar para sexta."), falas(Aligner.align(t, meet, List.of())));
+    }
+
+    @Test
+    void comDoisNomesAoMesmoTempoAVozDesempata() {
+        Transcript t = palavras("Fechamos o prazo? Sim, fica para sexta.");
+        // o Meet deixou a Ana acesa até o fim; a voz mostra que ela parou em 1,5 s
+        List<SpeakerSegment> meet = List.of(fala(0, 3_500, "nome:Ana"), fala(1_000, 3_500, "nome:Bruno"),
+                fala(10_000, 15_000, "nome:Ana"), fala(20_000, 25_000, "nome:Bruno"));
+        List<SpeakerSegment> diar = List.of(fala(0, 1_500, "SPEAKER_00"), fala(1_500, 3_500, "SPEAKER_01"),
+                fala(10_000, 15_000, "SPEAKER_00"), fala(20_000, 25_000, "SPEAKER_01"));
+        assertEquals(List.of("Ana: Fechamos o prazo?", "Bruno: Sim, fica para sexta."), falas(Aligner.align(t, meet, diar)));
+    }
+
+    @Test
+    void comNomesOGrupoMinusculoViraONomeMaisProximo() {
+        Transcript t = new Transcript("pt", "", List.of(new Transcript.Segment(0, 100_000, "Começo."),
+                new Transcript.Segment(100_500, 103_000, "Resto."), new Transcript.Segment(110_000, 200_000, "Fim.")));
+        List<SpeakerSegment> meet = List.of(fala(0, 100_000, "nome:Ana"), fala(110_000, 200_000, "nome:Bruno"));
+        List<SpeakerSegment> diar = List.of(fala(0, 100_000, "SPEAKER_00"), fala(100_500, 103_000, "SPEAKER_39"),
+                fala(110_000, 200_000, "SPEAKER_01"));
+        assertEquals(List.of("Ana: Começo. Resto.", "Bruno: Fim."), falas(Aligner.align(t, meet, diar)));
+    }
+
+    @Test
+    void vozQueFalouBastanteSemNomeContinuaSeparada() {
+        List<SpeakerSegment> meet = List.of(fala(0, 100_000, "nome:Ana"));
+        List<SpeakerSegment> diar = List.of(fala(0, 100_000, "SPEAKER_00"), fala(101_000, 113_000, "SPEAKER_01"));
+        assertEquals(diar, Aligner.absorbTiny(diar, meet));
+    }
+
+    @Test
+    void semNomesQuemFalouPoucoNaoSome() {
+        List<SpeakerSegment> pouco = List.of(fala(0, 60_000, "SPEAKER_00"), fala(60_100, 61_300, "SPEAKER_01"),
+                fala(61_400, 90_000, "SPEAKER_00"), fala(91_000, 91_700, "SPEAKER_02"), fala(92_500, 99_000, "SPEAKER_00"));
+        assertEquals(pouco, Aligner.absorbTiny(pouco, List.of()));
+    }
+
+    @Test
+    void semNomesSoSomeOFragmentoPresoNaFalaDeUmaPessoa() {
+        List<SpeakerSegment> diar = List.of(fala(0, 60_000, "SPEAKER_00"), fala(60_100, 60_500, "SPEAKER_09"),
+                fala(60_600, 90_000, "SPEAKER_00"));
+        assertEquals("SPEAKER_00", Aligner.absorbTiny(diar, List.of()).get(1).speakerId());
+    }
+
+    @Test
+    void semNomesOGrupoMinusculoNaoCortaAFalaDeOutroMasFicaComOTrechoQueEraDele() {
+        List<SpeakerSegment> diar = List.of(fala(0, 2_000, "SPEAKER_00"), fala(2_000, 4_000, "SPEAKER_09"),
+                fala(10_000, 12_000, "SPEAKER_09"), fala(20_000, 200_000, "SPEAKER_00"));
+        Transcript t = palavras("a gente precisa fechar isso ainda hoje ou amanhã cedo");
+        Transcript comSim = new Transcript("pt", "", List.of(t.segments().get(0), new Transcript.Segment(10_000, 12_000, "Sim.",
+                List.of(new Transcript.Word(10_200, 10_600, "Sim.")))));
+        assertEquals(List.of("SPEAKER_00: a gente precisa fechar isso ainda hoje ou amanhã cedo", "SPEAKER_09: Sim."),
+                falas(Aligner.align(comSim, List.of(diar.get(0), fala(2_000, 3_900, "SPEAKER_09"), diar.get(2), diar.get(3)))));
+    }
 }
