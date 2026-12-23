@@ -202,7 +202,13 @@ export const demo = {
     if (!r) return null;
     if (p.title !== undefined) r.title = p.title;
     if (p.summary !== undefined) r.summary = p.summary;
-    if (p.speakers) r.speakers = p.speakers;
+    // Como a API: só os falantes enviados mudam; nome vazio volta ao "Falante N".
+    if (p.speakers) {
+      r.speakers = r.speakers.map((s, i) => {
+        const novo = p.speakers?.find((x) => x.label === s.label);
+        return novo ? { ...s, name: novo.name || `Falante ${i + 1}` } : s;
+      });
+    }
     return structuredClone(r);
   },
   async deleteAudio(id: string) {

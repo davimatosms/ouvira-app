@@ -21,6 +21,18 @@ export type ReuniaoTxt = {
 /** Falante ainda sem nome: a API manda "Falante 1"; dados antigos mandam o rótulo "SPEAKER_01". */
 export const semNome = (nome: string): boolean => /^(Falante \d+|SPEAKER_\d+)$/.test(nome);
 
+/**
+ * Renomear um falante: só ele vai para a API (mandar a lista toda gravava "Falante N" como nome dos outros, #508).
+ * Nome vazio limpa o nome; a lista otimista mostra o "Falante N" pela posição, como a API numera.
+ */
+export function renomearFalante<T extends FalanteTxt>(falantes: readonly T[], rotulo: string, nome: string): { envio: T[]; lista: T[] } {
+  const novo = nome.trim();
+  return {
+    envio: falantes.filter((s) => s.label === rotulo).map((s) => ({ ...s, name: novo })),
+    lista: falantes.map((s, i) => (s.label === rotulo ? { ...s, name: novo || `Falante ${i + 1}` } : s)),
+  };
+}
+
 /** Primeiro nome para botão de filtro; "Falante 2" fica inteiro. */
 export const nomeCurto = (nome: string): string => (semNome(nome) ? nome : nome.split(" ")[0]);
 

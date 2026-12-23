@@ -212,7 +212,7 @@ public class MeetingService {
             List<Speaker> current = speakers.findByMeetingIdOrderByIdAsc(id);
             for (UpdateMeetingRequest.SpeakerRename rename : request.speakers()) {
                 current.stream().filter(s -> s.getLabel().equals(rename.label())).findFirst().ifPresent(s ->
-                        s.setDisplayName(rename.name() == null || rename.name().isBlank() ? null : rename.name().trim()));
+                        s.setDisplayName(SpeakerPalette.realName(rename.name())));
             }
             mergeSameName(id, current);
         }
@@ -227,8 +227,9 @@ public class MeetingService {
     private void mergeSameName(long meetingId, List<Speaker> current) {
         Map<String, Speaker> first = new LinkedHashMap<>();
         for (Speaker s : current) {
-            if (s.getDisplayName() == null || s.getDisplayName().isBlank()) continue;
-            String key = s.getDisplayName().trim().toLowerCase(Locale.ROOT);
+            String name = SpeakerPalette.realName(s.getDisplayName());
+            if (name == null) continue;
+            String key = name.toLowerCase(Locale.ROOT);
             Speaker keep = first.putIfAbsent(key, s);
             if (keep == null) continue;
             segments.moveSpeaker(meetingId, s.getId(), keep.getId());

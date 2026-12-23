@@ -208,9 +208,12 @@ public class McpTools {
         });
         Map<Long, String> speakerNames = new HashMap<>();
         if (!ids.isEmpty()) {
-            for (Speaker s : speakers.findByMeetingIdInOrderByIdAsc(ids)) {
-                speakerNames.put(s.getId(), s.getDisplayName() != null && !s.getDisplayName().isBlank() ? s.getDisplayName() : s.getLabel());
-            }
+            // Mesmo nome da tela: o "Falante N" sai da ordem dos falantes dentro de cada reunião.
+            speakers.findByMeetingIdInOrderByIdAsc(ids).stream().collect(Collectors.groupingBy(Speaker::getMeetingId))
+                    .values().forEach(list -> {
+                        var shown = SpeakerPalette.toResponses(list);
+                        for (int i = 0; i < list.size(); i++) speakerNames.put(list.get(i).getId(), shown.get(i).name());
+                    });
         }
         List<Map<String, Object>> out = new ArrayList<>();
         for (Segment s : found) {
