@@ -346,7 +346,7 @@ export function CoachTrendsCard() {
   const withData = data?.series.filter((w) => w.meetings > 0) ?? [];
   return (
     <Card id="coach" className="scroll-mt-20" aria-labelledby="coach-tt">
-      <div className={head}>
+      <div className={`${head} flex-wrap gap-2`}>
         <h2 id="coach-tt" className="text-[14px] font-semibold">Coaching Trends</h2>
         <div role="group" aria-label="Período" className="flex gap-1">
           {PERIODS.map((p) => (

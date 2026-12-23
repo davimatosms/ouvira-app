@@ -18,7 +18,7 @@ import { Button, Card, Modal, Notice, PageHeader, ProgressBar, SectionLabel, Spi
 const PREFS: { id: keyof Preferences; t: string; d: string }[] = [
   { id: "notifyEmail", t: "Avisar por e-mail quando a reunião ficar pronta", d: "Receba um link assim que o resumo estiver disponível." },
   { id: "recapEmail", t: "Recapitulação por e-mail", d: "Resumo, decisões e tarefas enviados logo depois de cada reunião." },
-  { id: "weeklyEmail", t: "Resumo semanal de tarefas", d: "Toda segunda-feira, com o que vence na semana." },
+  { id: "weeklyEmail", t: "Resumo semanal", d: "Toda sexta às 17h, com as reuniões da semana, as decisões e as tarefas em aberto." },
 ];
 
 const SECTIONS = [

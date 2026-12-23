@@ -194,6 +194,54 @@ class MeetingServiceTest {
         verify(speakers, org.mockito.Mockito.never()).delete(c);
     }
 
+    /** Falantes com os nomes dados (null = sem nome), tarefas com os responsáveis dados, e um PATCH de nome (#519). */
+    private List<String> donosDepoisDeRenomear(List<String> nomes, String rotulo, String novo, String... donos) {
+        Meeting m = meeting(Meeting.DONE);
+        when(meetings.findByIdAndOwnerId(10L, 1L)).thenReturn(Optional.of(m));
+        List<Speaker> falantes = new java.util.ArrayList<>();
+        for (int i = 0; i < nomes.size(); i++) {
+            Speaker s = spy(new Speaker(10L, "SPEAKER_0" + i));
+            doReturn((long) i + 1).when(s).getId();
+            s.setDisplayName(nomes.get(i));
+            falantes.add(s);
+        }
+        when(speakers.findByMeetingIdOrderByIdAsc(10L)).thenReturn(falantes);
+        List<app.ouvira.api.model.Task> tarefas = java.util.Arrays.stream(donos)
+                .map(d -> new app.ouvira.api.model.Task(10L, d, "Fazer", null, null)).toList();
+        when(tasks.findByMeetingIdOrderByIdAsc(10L)).thenReturn(tarefas);
+
+        service.update(1L, 10L, new UpdateMeetingRequest(null, null,
+                List.of(new UpdateMeetingRequest.SpeakerRename(rotulo, novo))));
+
+        return tarefas.stream().map(app.ouvira.api.model.Task::getAssignee).toList();
+    }
+
+    @Test
+    void renomearFalanteRenomeiaOResponsavelDasTarefas() {
+        assertEquals(java.util.Arrays.asList("Ana", "Ana", "Falante 1", "Carlos", null),
+                donosDepoisDeRenomear(java.util.Arrays.asList(null, null), "SPEAKER_01", "Ana",
+                        "Falante 2", "SPEAKER_01", "Falante 1", "Carlos", null));
+    }
+
+    @Test
+    void trocarONomeLevaATarefaDoNomeAnterior() {
+        assertEquals(List.of("Bia", "Carlos"),
+                donosDepoisDeRenomear(List.of("Ana"), "SPEAKER_00", "Bia", "Ana", "Carlos"));
+    }
+
+    @Test
+    void juntarFalantesRenumeraOsResponsaveisSemTrocaEmCadeia() {
+        assertEquals(List.of("Ana", "Ana", "Falante 2", "Falante 3"),
+                donosDepoisDeRenomear(java.util.Arrays.asList("Ana", null, null, null), "SPEAKER_01", "ana",
+                        "Ana", "Falante 2", "Falante 3", "Falante 4"));
+    }
+
+    @Test
+    void apagarONomeDevolveATarefaAoFalanteN() {
+        assertEquals(List.of("Falante 2", "Carlos"),
+                donosDepoisDeRenomear(java.util.Arrays.asList(null, "Ana"), "SPEAKER_01", "", "Ana", "Carlos"));
+    }
+
     @Test
     void falantesSemNomeNaoSeJuntam() {
         Meeting m = meeting(Meeting.DONE);
