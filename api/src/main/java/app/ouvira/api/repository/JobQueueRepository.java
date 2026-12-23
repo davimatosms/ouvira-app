@@ -1,5 +1,6 @@
 package app.ouvira.api.repository;
 
+import org.springframework.data.jpa.repository.Modifying;
 import app.ouvira.api.model.Job;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -56,4 +57,13 @@ public interface JobQueueRepository extends JpaRepository<Job, Long> {
             WHERE (status = 'QUEUED' AND id < :id) OR (status = 'PROCESSING' AND id <> :id)
             """, nativeQuery = true)
     long sumAudioSecondsAhead(@Param("id") Long id, @Param("fallback") int fallback);
+
+    /** Antes de apagar a reunião: guarda o que os jobs dela contaram no dia do envio (#523). */
+    @Modifying
+    @Query(value = """
+            INSERT INTO deleted_usage (owner_id, job_created_at, audio_seconds)
+            SELECT m.owner_id, j.created_at, j.audio_seconds FROM job j JOIN meeting m ON m.id = j.meeting_id
+            WHERE m.id = :meetingId AND j.audio_seconds IS NOT NULL
+            """, nativeQuery = true)
+    void keepDailyUsage(@Param("meetingId") Long meetingId);
 }

@@ -37,7 +37,7 @@ As migrações Flyway (`src/main/resources/db/migration`) rodam na subida. Stack
 | `BILLING_DEMO_CHECKOUT` | `false` | só vale sem `STRIPE_SECRET_KEY`: `true` (dev e demo) deixa o checkout de demonstração ativar o plano sem cobrar; `false` (produção no beta) fecha o checkout com `409` |
 | `STRIPE_WEBHOOK_SECRET` | vazio | segredo do endpoint do webhook (`whsec_...`); sem ele todo webhook é recusado |
 | `STRIPE_PRICE_PRO_MENSAL` / `_PRO_ANUAL` / `_EQUIPE_MENSAL` / `_EQUIPE_ANUAL` / `_EMPRESA_MENSAL` / `_EMPRESA_ANUAL` | vazio | ids dos preços (`price_...`) criados no Stripe; plano sem id responde 400 no checkout |
-| `DAILY_MINUTES_PER_USER` | `120` | teto diário de áudio por usuário (403 ao passar), para ninguém consumir a cota de todos |
+| `DAILY_MINUTES_PER_USER` | `120` | teto diário de áudio por usuário (403 ao passar), para ninguém consumir a cota de todos. Conta o que já foi enviado no dia (inclusive de reunião apagada, salvo a que falhou) e o que o robô está gravando; o envio de arquivo também recusa o que passaria do limite do mês, contando a fila |
 | `APP_URL` | `http://localhost:3000` | base do link do e-mail "reunião pronta" (`/app/reuniao?id=`) |
 | `OUVIRA_TIMEZONE` | `America/Sao_Paulo` | fuso do "dia" do usuário, do reset mensal e dos textos da previsão |
 | `GROQ_STT_AUDIO_PER_HOUR` / `GROQ_STT_AUDIO_PER_DAY` | `1800` / `28800` | cota de áudio do Whisper (segundos). A Groq mede a hora em janela móvel |

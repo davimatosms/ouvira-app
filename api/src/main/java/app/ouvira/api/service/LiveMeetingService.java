@@ -213,6 +213,7 @@ public class LiveMeetingService {
                 throw new ConflictException("Nenhum áudio foi recebido nesta reunião.");
             }
             Integer duration = measure(row.audioKey());
+            usage.lockQuota(userId); // um envio ao mesmo tempo não passa do limite do dia junto (#523)
             long todaySec = usage.secondsEnqueuedToday(userId);
             if (todaySec + (duration == null ? 0 : duration) > dailyMinutes * 60L
                     || (duration == null && todaySec >= dailyMinutes * 60L)) {
