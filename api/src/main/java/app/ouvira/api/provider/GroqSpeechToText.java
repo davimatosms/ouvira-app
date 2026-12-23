@@ -97,7 +97,10 @@ public class GroqSpeechToText implements SpeechToText {
                        @com.fasterxml.jackson.annotation.JsonProperty("avg_logprob") Double avgLogprob) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record GroqResponse(String text, Double duration, List<GroqSegment> segments) {}
+    record GroqResponse(String text, Double duration, List<GroqSegment> segments, List<GroqWord> words) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record GroqWord(String word, double start, double end) {}
 
     private final RestClient http;
     private final AudioConverter converter;
@@ -233,7 +236,8 @@ public class GroqSpeechToText implements SpeechToText {
             for (Transcript.Segment s : parts.get(i)) {
                 long start = s.startMs() + offset;
                 if (start < from || start >= to) continue;
-                out.add(new Transcript.Segment(start, s.endMs() + offset, s.text().trim()));
+                Transcript.Segment moved = s.shift(offset);
+                out.add(new Transcript.Segment(start, moved.endMs(), s.text().trim(), moved.words()));
             }
         }
         return out;
@@ -279,6 +283,9 @@ public class GroqSpeechToText implements SpeechToText {
                 form.add("model", model);
                 form.add("language", language);
                 form.add("response_format", "verbose_json");
+                // o tempo por palavra vem no mesmo pedido; sem "segment" os trechos deixariam de vir
+                form.add("timestamp_granularities[]", "segment");
+                form.add("timestamp_granularities[]", "word");
                 form.add("temperature", "0");
                 if (language != null && language.toLowerCase(java.util.Locale.ROOT).startsWith("pt")) {
                     form.add("prompt", PROMPT_PT);
@@ -290,6 +297,8 @@ public class GroqSpeechToText implements SpeechToText {
                 if (model.equals(fallback)) quota.recordTurboAudio(seconds(response), entity.getHeaders());
                 else quota.recordAudio(seconds(response), entity.getHeaders());
                 if (response == null || response.segments() == null) return List.of();
+                // antes do filtro: as palavras dos trechos inventados também estão na lista
+                Map<GroqSegment, List<Transcript.Word>> words = WordTimes.bySegment(response.segments(), response.words());
                 List<GroqSegment> kept = response.segments().stream()
                         .filter(s -> !WhisperHallucinations.isHallucination(s.text(), s.noSpeechProb(), s.avgLogprob()))
                         .toList();
@@ -297,7 +306,8 @@ public class GroqSpeechToText implements SpeechToText {
                     log.info("Tirei {} trecho(s) inventado(s) pelo Whisper em silêncio", response.segments().size() - kept.size());
                 }
                 return kept.stream()
-                        .map(s -> new Transcript.Segment(Math.round(s.start() * 1000), Math.round(s.end() * 1000), s.text()))
+                        .map(s -> new Transcript.Segment(Math.round(s.start() * 1000), Math.round(s.end() * 1000), s.text(),
+                                words.getOrDefault(s, List.of())))
                         .toList();
             } catch (HttpClientErrorException e) {
                 if (!e.getStatusCode().isSameCodeAs(HttpStatusCode.valueOf(429))) throw e;

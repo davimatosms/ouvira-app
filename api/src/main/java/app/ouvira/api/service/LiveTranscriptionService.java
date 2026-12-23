@@ -152,7 +152,7 @@ public class LiveTranscriptionService {
                 long start = fromMs + seg.startMs();
                 long end = Math.min(toMs, fromMs + seg.endMs());
                 if ((start + end) / 2 < keepFromMs) continue;
-                out.add(new Transcript.Segment(start, end, seg.text().trim()));
+                out.add(new Transcript.Segment(start, end, seg.text().trim(), seg.shift(fromMs).words()));
             }
             return out;
         } catch (IOException e) {

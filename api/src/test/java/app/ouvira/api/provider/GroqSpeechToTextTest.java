@@ -226,4 +226,56 @@ class GroqSpeechToTextTest {
         assertEquals("a b", stt.transcribe(audio, "pt").text());
         server.verify();
     }
+
+    /** Resposta com {@code words} solto ao lado de {@code segments}, palavras sem pontuação. */
+    private static String comPalavras(String segments, String... words) {
+        StringBuilder w = new StringBuilder();
+        for (String x : words) {
+            String[] p = x.split("\\|");
+            w.append(w.isEmpty() ? "" : ",").append("{\"word\":\"" + p[0] + "\",\"start\":" + p[1] + ",\"end\":" + p[2] + "}");
+        }
+        return "{\"text\":\"\",\"duration\":10,\"segments\":[" + segments + "],\"words\":[" + w + "]}";
+    }
+
+    @Test
+    void pedeOTempoPorPalavraNoMesmoPedidoEJuntaComAPontuacaoDoTrecho() {
+        server.expect(requestTo(URL))
+                .andExpect(content().string(org.hamcrest.Matchers.stringContainsInOrder(
+                        "name=\"timestamp_granularities[]\"", "segment", "name=\"timestamp_granularities[]\"", "word")))
+                .andRespond(withSuccess(comPalavras(seg(0, 2, "Guarda-chuva? Sim."), "Guarda|0.1|0.4", "chuva|0.4|0.8", "Sim|1.2|1.5"),
+                        MediaType.APPLICATION_JSON));
+        server.expect(requestTo(URL)).andRespond(withSuccess(
+                comPalavras(seg(1.5, 3, "Até logo."), "Até|1.5|1.8", "logo|1.9|2.3"), MediaType.APPLICATION_JSON));
+
+        Transcript t = stt.transcribe(Path.of("/tmp/a.mp3"), "pt");
+
+        assertEquals(List.of(new Transcript.Word(100, 800, "Guarda-chuva?"), new Transcript.Word(1_200, 1_500, "Sim.")),
+                t.segments().get(0).words());
+        assertEquals(List.of(new Transcript.Word(601_500, 601_800, "Até"), new Transcript.Word(601_900, 602_300, "logo.")),
+                t.segments().get(1).words(), "o segundo pedaço anda junto com o trecho");
+        assertEquals("Guarda-chuva? Sim. Até logo.", t.text());
+        server.verify();   // um pedido por pedaço, como antes
+    }
+
+    @Test
+    void palavrasDeTrechoInventadoSaemComEleENaoDeslocamAsSeguintes() {
+        String inventado = "{\"id\":3,\"start\":2.0,\"end\":4.0,\"text\":\" Tchau.\",\"no_speech_prob\":0.95,\"avg_logprob\":-1.4}";
+        server.expect(requestTo(URL)).andRespond(withSuccess(comPalavras(seg(0, 2, "Bom dia.") + "," + inventado + "," + seg(4, 6, "Tchau, gente."),
+                "Bom|0|0.4", "dia|0.5|0.9", "Tchau|2.1|2.5", "Tchau|4.1|4.5", "gente|4.6|5"), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(URL)).andRespond(withSuccess(json(), MediaType.APPLICATION_JSON));
+
+        Transcript t = stt.transcribe(Path.of("/tmp/a.mp3"), "pt");
+
+        assertEquals("Bom dia. Tchau, gente.", t.text());
+        assertEquals(new Transcript.Word(4_100, 4_500, "Tchau,"), t.segments().get(1).words().get(0));
+    }
+
+    @Test
+    void palavrasQueNaoBatemComOTextoDeixamOTrechoSemTempoPorPalavra() {
+        server.expect(requestTo(URL)).andRespond(withSuccess(comPalavras(seg(0, 5, "Um texto bem diferente."),
+                "nada|0|1", "a|1|2", "ver|2|3"), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(URL)).andRespond(withSuccess(json(), MediaType.APPLICATION_JSON));
+        Transcript t = stt.transcribe(Path.of("/tmp/a.mp3"), "pt");
+        assertEquals(List.of(new Transcript.Segment(0, 5_000, "Um texto bem diferente.")), t.segments());
+    }
 }
