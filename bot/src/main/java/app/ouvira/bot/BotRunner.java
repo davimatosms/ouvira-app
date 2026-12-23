@@ -224,7 +224,7 @@ public class BotRunner {
                        PeopleSeen people, Speakers speakers, SoundWatch sound) {
         long id = claim.sessionId();
         Instant lastProbe = clock.get();
-        Step failed = join(claim, machine, bot, page, recorder);
+        Step failed = join(claim, machine, bot, page, recorder, speakers);
         if (failed != null) return failed;
         CountLog counts = new CountLog(id, bot, page);
         Instant lastBeat = clock.get();
@@ -261,7 +261,7 @@ public class BotRunner {
                 }
             }
             if (step.changed()) {
-                step = apply(id, step, machine, bot, page, recorder);
+                step = apply(id, step, machine, bot, page, recorder, speakers);
                 if (step.finished()) return step;
                 lastBeat = now;
             }
@@ -320,7 +320,8 @@ public class BotRunner {
      * {@link #JOIN_RETRY_WAIT}, até {@link #JOIN_ATTEMPTS} vezes; link inválido ou reunião só com login não mudam
      * numa segunda tentativa. Devolve null se entrou, ou o passo que encerrou a sessão.
      */
-    private Step join(ApiClient.Claim claim, SessionMachine machine, MeetingBot bot, Page page, AudioRecorder recorder) {
+    private Step join(ApiClient.Claim claim, SessionMachine machine, MeetingBot bot, Page page, AudioRecorder recorder,
+                      Speakers speakers) {
         long id = claim.sessionId();
         for (int attempt = 1; ; attempt++) {
             Signal signal;
@@ -349,7 +350,7 @@ public class BotRunner {
                 }
             }
             Step step = machine.on(signal, clock.get());
-            apply(id, step, machine, bot, page, recorder);
+            apply(id, step, machine, bot, page, recorder, speakers);
             return step;
         }
     }
@@ -383,8 +384,9 @@ public class BotRunner {
      * segunda tentativa, devolve o passo de erro do gravador no lugar (e o robô não se anuncia no chat). O aviso no
      * chat sai logo depois, no laço, pelo {@link ChatNotice}.
      */
-    private Step apply(long id, Step step, SessionMachine machine, MeetingBot bot, Page page, AudioRecorder recorder) {
-        if (step.phase() == Phase.RECORDING && !startRecorder(id, recorder)) {
+    private Step apply(long id, Step step, SessionMachine machine, MeetingBot bot, Page page, AudioRecorder recorder,
+                       Speakers speakers) {
+        if (step.phase() == Phase.RECORDING && !startRecorder(id, recorder, speakers)) {
             step = machine.on(Signal.RECORDER_FAILED, clock.get());
         }
         if (step.report() != null && REPORTABLE.contains(step.report())) safeReport(id, step.report(), step.detail());
@@ -550,8 +552,9 @@ public class BotRunner {
     }
 
     /**
-     * Quem falou e quando (#443). Na primeira volta gravando, marca o início da gravação e liga o observador da tela;
-     * a cada {@link #SPEAKERS_EVERY} junta os trechos lidos; no fim manda tudo para a API, antes do áudio. Se depois de
+     * Quem falou e quando (#443). O tempo conta de quando o ffmpeg começou a gravar, não da primeira leitura da tela,
+     * que vem segundos depois (aviso no chat, painel de pessoas) e adiantava os nomes (#514). Na primeira volta gravando,
+     * liga o observador; a cada {@link #SPEAKERS_EVERY} junta os trechos lidos; no fim manda tudo para a API, antes do áudio. Se depois de
      * {@link #SPEAKERS_SILENT} ninguém apareceu falando, deixa no log o que a tela mostra e uma captura.
      */
     private final class Speakers {
@@ -571,10 +574,14 @@ public class BotRunner {
             this.page = page;
         }
 
+        /** O instante zero do áudio, que é também o zero dos nomes. */
+        void recordingStarted(Instant at) {
+            timeline = new SpeakerTimeline(at, botName);
+            started = at;
+        }
+
         void tick(Instant now) {
-            if (timeline == null) {
-                timeline = new SpeakerTimeline(now, botName);
-                started = now;
+            if (lastRead == null) {
                 lastRead = now;
                 bot.watchSpeakers(page, botName);
                 return;
@@ -597,7 +604,7 @@ public class BotRunner {
         }
 
         void send() {
-            if (timeline == null) return;
+            if (lastRead == null) return;   // o observador da tela nem chegou a ligar
             timeline.add(bot.speakerTurns(page, true));
             List<SpeakerTimeline.Turn> turns = timeline.turns();
             if (turns.isEmpty()) {
@@ -615,11 +622,15 @@ public class BotRunner {
     }
 
     /** Liga o ffmpeg, com uma segunda tentativa. Falso se ele não ficou rodando. */
-    private boolean startRecorder(long id, AudioRecorder recorder) {
+    private boolean startRecorder(long id, AudioRecorder recorder, Speakers speakers) {
         for (int attempt = 1; attempt <= 2; attempt++) {
             try {
                 recorder.start();
-                if (recorder.isRecording()) return true;
+                Instant startedAt = clock.get();
+                if (recorder.isRecording()) {
+                    speakers.recordingStarted(startedAt);
+                    return true;
+                }
                 log.error("Sessão {}: o ffmpeg parou logo ao iniciar (tentativa {})", id, attempt);
             } catch (Exception e) {
                 log.error("Sessão {}: ffmpeg não iniciou (tentativa {})", id, attempt, e);

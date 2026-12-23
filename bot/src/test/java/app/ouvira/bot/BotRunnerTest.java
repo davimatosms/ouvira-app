@@ -645,6 +645,7 @@ class BotRunnerTest {
         private final boolean recordsAudio;
         int starts;
         int startErrors;
+        Runnable onStart = () -> {};
         int diesAfterChecks = -1;
         int checks;
         boolean running;
@@ -660,6 +661,7 @@ class BotRunnerTest {
         @Override
         public void start() throws IOException {
             starts++;
+            onStart.run();
             if (startErrors-- > 0) throw new IOException("ffmpeg: Connection refused");
             running = true;
             if (recordsAudio) Files.writeString(output(), "ogg");
@@ -847,11 +849,14 @@ class BotRunnerTest {
 
         @Override
         public void sendChat(Page page, String text) {
+            onChat.run();
             chatAttempts.add(clock.get());
             if (chatFailures < 0 || chatAttempts.size() <= chatFailures) throw new IllegalStateException("chat ainda carregando");
             sent.add(text);
         }
 
+        /** Roda a cada envio ao chat, para simular a demora entre o ffmpeg ligar e a primeira leitura da tela. */
+        Runnable onChat = () -> {};
         Instant watchedAt;
         String watchedBotName;
         /** Trechos de fala que a tela mostra, em segundos depois do início do observador: {nome, início, fim}. */
@@ -1027,6 +1032,34 @@ class BotRunnerTest {
                 new SpeakerTimeline.Turn("Bruno", 21_000, 25_000))), api.speakers);
         assertEquals(List.of(0), api.uploadsBeforeSpeakers, "os nomes chegam antes do áudio, para o processamento já usar");
         assertEquals(List.of(recorder.output()), api.uploads);
+    }
+
+    @Test
+    void osNomesContamDoInicioDoAudioMesmoQueATelaDemoreASerLida() throws Exception {
+        inCallFor(150);
+        meeting.onChat = () -> now = now.plusSeconds(6);   // o ffmpeg já grava enquanto o robô se anuncia no chat
+        meeting.speaking.add(new Object[] {"Ana Souza", 10L, 14L});   // 10 s depois da primeira leitura
+
+        assertEquals(Outcome.UPLOAD, run(recorder(true)));
+
+        assertEquals(List.of(List.of(new SpeakerTimeline.Turn("Ana Souza", 16_000, 20_000))), api.speakers,
+                "a fala está em 16 s no arquivo de áudio, não em 10 s (#514)");
+    }
+
+    @Test
+    void osNomesContamDaTentativaQueFicouGravando() throws Exception {
+        inCallFor(150);
+        FakeRecorder recorder = recorder(true);
+        recorder.startErrors = 1;
+        recorder.onStart = () -> now = now.plusSeconds(4);
+        meeting.onChat = () -> now = now.plusSeconds(6);
+        meeting.speaking.add(new Object[] {"Ana Souza", 10L, 14L});
+
+        assertEquals(Outcome.UPLOAD, run(recorder));
+
+        assertEquals(2, recorder.starts);
+        assertEquals(List.of(List.of(new SpeakerTimeline.Turn("Ana Souza", 16_000, 20_000))), api.speakers,
+                "o tempo da primeira tentativa, que falhou, não entra na conta");
     }
 
     @Test
